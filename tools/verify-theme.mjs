@@ -754,9 +754,9 @@ for (const [feature, source, markers] of [
   ['成员加入时间', membersTemplate + membersScript, ['spec.joinedAt', 'memberJoinedAt']],
   ['成员关系网视图', membersTemplate + membersScript + networkScript + mainCss,
     ['data-member-network', 'data-member-network-canvas', 'data-member-view="network"',
-     'initMemberNetwork', 'member-network-tip', 'is-network-view', 'panX', 'setMode']],
-  ['成员关系网平面拖动与连线依据', membersScript + networkScript,
-    ['clampPan', 'node.vx', 'findHoveredLink', 'data-member-network-link-tip']],
+     'initMemberNetwork', 'member-network-tip', 'is-network-view', 'view.yaw', 'setMode']],
+  ['成员关系星图旋转与连线依据', membersScript + networkScript,
+    ['projectNode', 'CAM_Z', 'findHoveredLink', 'data-member-network-link-tip']],
   ['QQ 加好友链接校验', membersScript + claimScript + qqLinkScript,
     ['normalizeQqLink', 'qm.qq.com', 'cgi-bin/qm/qr', 'decodeQrFromFile']],
   // /cgi-bin/qm/qr 的 path 恰好等于前缀，token 在 k 参数里：不能再拿"路径比前缀长"当判据，

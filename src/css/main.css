@@ -2356,13 +2356,16 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
 .member-network {
   position: relative;
   margin-bottom: var(--space-xl);
-  padding: var(--space-md) var(--space-md) var(--space-sm);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-lg);
-  background:
-    radial-gradient(ellipse at 50% 42%, rgba(var(--primary-rgb, 209, 62, 67), 0.07), transparent 62%),
-    var(--bg-primary);
-  overflow: visible;
+  padding: 0;
+  /* 星图自带夜色：不跟随明暗主题，浅色页面上是一块"舷窗"，暗色页面里直接融进背景 */
+  border: 1px solid rgba(255, 255, 255, .08);
+  border-radius: 18px;
+  background: #06070c;
+  overflow: hidden;
+  isolation: isolate;
+  box-shadow:
+    0 24px 60px -30px rgba(0, 0, 0, .6),
+    inset 0 0 0 1px rgba(255, 255, 255, .03);
 }
 .member-network[hidden] { display: none; }
 .directory-content--members.is-network-view .members-list,
@@ -2373,30 +2376,156 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
 .member-network canvas {
   display: block;
   width: 100%;
-  /* 关系网区块整体放大：高度抬到 68vh / 最长 720px。
-     节点分布在整块画布里，高度放开后视野直接变大，成员不会挤在一条窄带上 */
-  height: clamp(440px, 68vh, 720px);
-  min-height: 440px;
+  height: clamp(460px, 62vh, 660px);
+  min-height: 460px;
   cursor: grab;
   touch-action: none;
 }
 .member-network canvas:focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
+  outline: 2px solid rgba(255, 255, 255, .45);
+  outline-offset: -4px;
 }
-/* 提示气泡位置由脚本按头像坐标直接写入 left/top，这里不能再叠加位移 */
-.member-network-tip {
+
+/* 星图抬头：标题 + 计数 + 操作提示，压在画布左上角，不占画布空间 */
+.member-network::before {
+  content: '';
   position: absolute;
+  inset: 0 0 auto;
+  height: 120px;
+  background: linear-gradient(to bottom, rgba(4, 5, 10, .72), rgba(4, 5, 10, 0));
+  pointer-events: none;
+  z-index: 1;
+}
+.member-network::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 90px;
+  background: linear-gradient(to top, rgba(4, 5, 10, .74), rgba(4, 5, 10, 0));
+  pointer-events: none;
+  z-index: 1;
+}
+.mn-hud {
+  position: absolute;
+  top: 18px;
+  left: 20px;
   z-index: 2;
   pointer-events: none;
-  padding: 4px 8px;
+}
+.mn-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 7px;
+  font-size: .95rem;
+  letter-spacing: .04em;
+  color: #f3f5fb;
+}
+.mn-title strong { font-weight: 600; }
+.mn-title-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #ff5a4e;
+  box-shadow: 0 0 10px 2px rgba(255, 90, 78, .75);
+}
+.member-network-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 0;
+  font-size: .72rem;
+  color: rgba(226, 232, 246, .46);
+  pointer-events: none;
+}
+.member-network-meta [data-member-network-count] { color: rgba(230, 236, 250, .8); }
+
+/* 星图工具条：暂停自转 / 重置视角，胶囊按钮贴着右上角 */
+.mn-toolbar {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+}
+.mn-btn {
+  padding: 5px 13px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .05);
+  color: rgba(233, 238, 250, .78);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.6;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: color .18s, border-color .18s, background .18s;
+}
+.mn-btn:hover {
+  color: #fff;
+  border-color: rgba(255, 255, 255, .3);
+  background: rgba(255, 255, 255, .1);
+}
+.mn-btn.is-off { color: rgba(233, 238, 250, .5); }
+.mn-btn:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, .5);
+  outline-offset: 2px;
+}
+
+/* 图例：学校/分组配色 + 人数，铺在画布左下角 */
+.mn-legend {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 14px;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  pointer-events: none;
+}
+.mn-legend[hidden] { display: none; }
+.mn-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  line-height: 1.5;
+  color: rgba(230, 236, 250, .72);
+}
+.mn-legend-item i {
+  width: 6px;
+  height: 6px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+.mn-legend-item em {
+  font-style: normal;
+  color: rgba(226, 232, 246, .45);
+  font-variant-numeric: tabular-nums;
+}
+.mn-legend-more { color: rgba(226, 232, 246, .38); }
+
+/* 提示气泡位置由脚本按节点坐标直接写入 left/top，这里不能再叠加位移 */
+.member-network-tip {
+  position: absolute;
+  z-index: 3;
+  pointer-events: none;
+  padding: 4px 9px;
   max-width: 220px;
-  font-size: 0.75rem;
-  color: var(--text-primary);
-  background: var(--bg-secondary);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-sm);
-  box-shadow: var(--shadow-sm);
+  font-size: .75rem;
+  color: #f3f5fb;
+  background: rgba(13, 16, 25, .92);
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 8px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, .5);
+  backdrop-filter: blur(8px);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2407,17 +2536,18 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
    宽度给足，理由通常是一整句话；位置由脚本按指针夹在区块内，不贴边溢出。 */
 .member-network-link-tip {
   position: absolute;
-  z-index: 3;
+  z-index: 4;
   pointer-events: none;
   max-width: min(300px, calc(100% - 24px));
-  padding: 8px 10px;
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md, 10px);
-  background: var(--bg-secondary);
-  box-shadow: var(--shadow-md, 0 6px 20px rgba(0, 0, 0, .12));
-  font-size: 0.75rem;
+  padding: 9px 11px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 12px;
+  background: rgba(13, 16, 25, .95);
+  box-shadow: 0 16px 44px rgba(0, 0, 0, .58);
+  backdrop-filter: blur(10px);
+  font-size: .75rem;
   line-height: 1.6;
-  color: var(--text-secondary);
+  color: rgba(226, 232, 246, .74);
 }
 .member-network-link-tip[hidden] { display: none; }
 .member-network-link-tip-head {
@@ -2427,22 +2557,22 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
   gap: 2px 8px;
 }
 .member-network-link-tip-head strong {
-  font-size: 0.78rem;
+  font-size: .78rem;
   font-weight: 600;
-  color: var(--text-primary);
+  color: #fff;
 }
 .member-network-link-tip-head em {
   font-style: normal;
   padding: 1px 7px;
   border-radius: 999px;
-  background: rgba(var(--primary-rgb, 209, 62, 67), 0.12);
-  color: var(--primary);
-  font-size: 0.68rem;
+  background: rgba(255, 90, 78, .16);
+  color: #ff9a92;
+  font-size: .68rem;
   white-space: nowrap;
 }
 .member-network-link-tip-reason {
   margin: 4px 0 0;
-  font-size: 0.72rem;
+  font-size: .72rem;
   opacity: .92;
 }
 .member-network-list {
@@ -2458,24 +2588,16 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
   font: inherit;
   cursor: pointer;
 }
-.member-network-meta {
-  position: absolute;
-  left: var(--space-lg);
-  right: var(--space-lg);
-  bottom: var(--space-sm);
-  display: flex;
-  justify-content: space-between;
-  gap: var(--space-md);
-  font-size: 0.75rem;
-  color: var(--text-tertiary);
-  pointer-events: none;
-}
 @media (max-width: 767px) {
   .member-view-btn { padding: 0 8px; }
   .member-view-btn-text { display: none; }
-  .member-network canvas { height: clamp(360px, 62vh, 520px); min-height: 360px; }
+  .member-network canvas { height: clamp(420px, 66vh, 540px); min-height: 420px; }
+  .mn-hud { top: 14px; left: 14px; }
+  .mn-title { font-size: .88rem; }
   .member-network-hint { display: none; }
-  .member-network-meta { justify-content: center; }
+  .mn-toolbar { top: 12px; right: 12px; gap: 6px; }
+  .mn-btn { padding: 4px 10px; font-size: 11px; }
+  .mn-legend { display: none; }
 }
 
 /* 网格 / 关系网切换的过渡：进入的一方淡入并轻微上浮，避免硬切造成的位置跳动。
@@ -2499,15 +2621,24 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
 /* 成员关系网：学校关联分析依据
    让连线「有据可查」：谁和谁、属于哪类关联、强度如何、模型给出的判断理由。
    底色用中性半透明，明暗主题共用一套，不额外写暗色覆盖。 */
+/* 分析依据面板放在星图下方，沿用同一套夜色，避免"黑框里嵌白卡" */
 .member-network-affinity {
-  margin: var(--space-sm) var(--space-lg) 0;
-  padding: var(--space-sm) var(--space-md);
-  border: 1px solid var(--border-color);
-  border-radius: var(--radius-md, 12px);
-  background: rgba(127, 127, 127, .06);
+  position: relative;
+  margin: 0 16px 16px;
+  padding: 12px 14px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .04);
   font-size: 12.5px;
   line-height: 1.7;
-  color: var(--text-secondary);
+  color: rgba(226, 232, 246, .66);
+}
+
+.member-network .member-network-affinity-head strong { color: #eef1f8; }
+.member-network .member-network-affinity-pair { color: #eef1f8; }
+.member-network .member-network-affinity-tag {
+  background: rgba(255, 90, 78, .16);
+  color: #ff9a92;
 }
 
 .member-network-affinity-head {
@@ -2569,7 +2700,7 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
 }
 
 @media (max-width: 640px) {
-  .member-network-affinity { margin-inline: var(--space-sm); }
+  .member-network-affinity { margin: 0 10px 12px; }
 }
 
 /* ===== 成员概览（统计 / 地区分布 / 最近加入） ===== */
