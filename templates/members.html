@@ -1,10 +1,22 @@
 <!DOCTYPE html>
+<!--
+  th:with 必须包在 <html> 外层：Thymeleaf 的处理顺序是 th:replace(100) → th:with(600)，
+  写在 <html> 上的 th:with 对 th:replace 的参数不可见（实测会拿到 null）。
+  这里的变量只服务 SEO：把插件注入的「分组 → 成员」嵌套结构拍平成一段可搜索的文字。
+  SpEL 没有 flatten，所以用嵌套投影：先按组把名字拼成串，再把各组的结果拼成整串。
+-->
+<th:block th:with="seoGroups=${groups != null ? groups.?[members != null and !#lists.isEmpty(members)] : null},
+                   seoMemberCount=${seoGroups != null ? #aggregates.sum(seoGroups.![members].![#this.size()]) : 0},
+                   seoGroupNames=${seoGroups != null ? #strings.listJoin(seoGroups.![spec.displayName], '、') : ''},
+                   seoMemberNames=${seoGroups != null ? #strings.listJoin(seoGroups.![members].![#this.![spec.displayName]].![#strings.listJoin(#this, '、')], '、') : ''},
+                   seoDesc=${seoMemberCount > 0 ? #messages.msg('members.seoDesc', seoMemberCount, seoGroupNames, #strings.abbreviate(seoMemberNames, 110)) : #messages.msg('members.description')}">
 <html xmlns:th="https://www.thymeleaf.org"
-      th:replace="~{modules/layout :: html(title=|${#messages.msg('home.members')} - ${site.title}|, content=~{::content}, headExtra=~{::membersHead}, description=|${#messages.msg('members.description')}|, canonical='/members', image=${site.logo}, pageType='website', robots=null)}">
+      th:replace="~{modules/layout :: html(title=|${#messages.msg('home.members')} - ${site.title}|, content=~{::content}, headExtra=~{::membersHead}, description=${seoDesc}, canonical='/members', image=${site.logo}, pageType='website', robots=null)}">
 
-<!-- 成员工牌直接复用 404 的亚克力卡面样式，只在成员页加载 -->
+<!-- 成员工牌直接复用 404 的亚克力卡面样式，只在成员页加载；SEO 片段输出关键词与成员结构化数据 -->
 <th:block th:fragment="membersHead">
   <link rel="stylesheet" th:href="@{/assets/err404/err404.css(v=${theme.spec.version})}" />
+  <th:block th:replace="~{modules/seo :: membersPage(groups=${groups})}"></th:block>
 </th:block>
 
 <th:block th:fragment="content">
@@ -696,7 +708,7 @@
     </div>
     <div class="member-info">
       <div class="member-name-row">
-        <span class="member-name" th:text="${member.spec.displayName}">名称</span>
+        <h3 class="member-name" th:text="${member.spec.displayName}">名称</h3>
         <span class="member-status-badge member-status-badge--verified" th:text="#{members.verified}">已认证</span>
       </div>
       <span data-member-description hidden th:text="${member.spec.description ?: ''}"></span>
@@ -734,7 +746,7 @@
     </div>
     <div class="member-info" th:classappend="${member.spec.qq != null and !#strings.isEmpty(member.spec.qq)} ? ' member-info-with-claim' : ''">
       <div class="member-name-row">
-        <span class="member-name" th:text="${member.spec.displayName}">名称</span>
+        <h3 class="member-name" th:text="${member.spec.displayName}">名称</h3>
         <span class="member-status-badge member-status-badge--pending" th:text="#{members.pending}">待补全</span>
       </div>
       <span data-member-description hidden th:text="${member.spec.description ?: ''}"></span>
@@ -767,3 +779,4 @@
   </button>
 </div>
 </html>
+</th:block>

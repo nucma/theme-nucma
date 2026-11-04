@@ -15,6 +15,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" th:content="${#strings.defaultString(theme.config.appearance?.primary_color, '#D13E43')}" />
+  <!-- 百度移动适配：同一套 HTML 响应式，声明对 PC / 移动都适用 -->
+  <meta name="applicable-device" content="pc,mobile" />
   <title th:text="${title ?: site.title}"></title>
   <meta name="keywords" th:if="${site.seo?.keywords != null and !#strings.isEmpty(site.seo.keywords)}" th:content="${site.seo.keywords}" />
   <!--
@@ -28,6 +30,7 @@
   <meta name="robots" th:if="${robots != null}" th:content="${robots}" />
   <th:block th:if="${theme.config.seo?.enable_metadata != false}">
   <link rel="canonical" th:if="${seoCanonical != null and !#strings.isEmpty(seoCanonical)}" th:href="${seoCanonical}" />
+  <link rel="alternate" type="application/rss+xml" th:href="@{/rss.xml}" th:title="|${site.title} RSS|" />
   <meta property="og:site_name" th:content="${site.title}" />
   <meta property="og:title" th:content="${title ?: site.title}" />
   <meta property="og:description" th:content="${seoDescription}" />
@@ -39,10 +42,11 @@
   <meta name="twitter:description" th:content="${seoDescription}" />
   <meta name="twitter:image" th:if="${seoImage != null and !#strings.isEmpty(seoImage)}" th:content="${seoImage}" />
   </th:block>
-  <script th:if="${theme.config.seo?.enable_structured_data != false}" type="application/ld+json" th:inline="javascript">
+  <!-- 文章页的 Article 结构化数据由 modules/seo.html 输出（它能拿到 post），这里不再重复输出 Article -->
+  <script th:if="${theme.config.seo?.enable_structured_data != false and seoPageType != 'article'}" type="application/ld+json" th:inline="javascript">
     {
       "@context": "https://schema.org",
-      "@type": /*[[${seoPageType == 'article' ? 'Article' : 'WebPage'}]]*/ "WebPage",
+      "@type": "WebPage",
       "name": /*[[${title ?: site.title}]]*/ "Page",
       "description": /*[[${seoDescription}]]*/ "",
       "url": /*[[${seoCanonical}]]*/ "",
@@ -136,6 +140,18 @@
        aria-valuemax="100"
        aria-valuenow="0">
     <span class="reading-progress__bar"></span>
+  </div>
+
+  <!-- 划词工具条：选中正文文字后浮出，划线记录只存在读者本地，不需要登录 -->
+  <div th:if="${seoPageType == 'article' and theme.config.sidebar?.highlight_enabled != false}"
+       id="hlToolbar"
+       class="hl-toolbar"
+       role="toolbar"
+       th:aria-label="#{hl.toolbar}"
+       th:attr="data-tip-saved=#{hl.saved},data-tip-removed=#{hl.removed},data-tip-select=#{hl.selectFirst}">
+    <button type="button" class="hl-toolbar__btn" data-hl-action="mark" th:text="#{hl.mark}">划线</button>
+    <button type="button" class="hl-toolbar__btn" data-hl-action="unmark" hidden th:text="#{hl.unmark}">取消划线</button>
+    <button type="button" class="hl-toolbar__btn hl-toolbar__btn--share" data-hl-action="share" th:text="#{hl.share}">分享</button>
   </div>
 
   <!-- 顶部导航：首页启用新版首屏时由首屏自带的页头接管，这里不再重复渲染 -->
@@ -405,56 +421,91 @@
           class="article-image-viewer"
           aria-labelledby="articleImageViewerTitle"
           hidden>
+    <h2 id="articleImageViewerTitle" class="visually-hidden" th:text="#{lightbox.title}">图片预览</h2>
     <div class="article-image-viewer__shell">
-      <header class="article-image-viewer__header">
-        <div class="article-image-viewer__heading">
-          <h2 id="articleImageViewerTitle" th:text="#{lightbox.title}">图片预览</h2>
-          <span id="articleImageViewerCounter" aria-live="polite"></span>
-        </div>
+      <!-- 顶部：计数 + 关闭，浮在黑场上 -->
+      <div class="article-image-viewer__top">
+        <span id="articleImageViewerCounter" class="article-image-viewer__counter" aria-live="polite"></span>
         <button type="button" class="btn btn-ghost btn-circle btn-sm viewer-icon-btn" data-image-viewer-close aria-label="关闭图片预览" th:aria-label="#{lightbox.close}">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <path d="M18 6 6 18M6 6l12 12"></path>
           </svg>
         </button>
-      </header>
+      </div>
 
+      <!-- 舞台：左箭头 · 图片与说明 · 右箭头 -->
       <div class="article-image-viewer__stage">
-        <button type="button" class="btn btn-ghost btn-circle viewer-nav viewer-nav--prev" data-image-viewer-prev aria-label="上一张图片" th:aria-label="#{lightbox.prev}">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <button type="button" class="viewer-nav viewer-nav--prev" data-image-viewer-prev aria-label="上一张图片" th:aria-label="#{lightbox.prev}">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
             <path d="m15 18-6-6 6-6"></path>
           </svg>
         </button>
-        <div id="articleImageViewerCanvas" class="article-image-viewer__canvas">
-      <img id="articleImageViewerImage" alt="" width="1200" height="800" decoding="async" draggable="false" />
+        <div class="article-image-viewer__body">
+          <div id="articleImageViewerCanvas" class="article-image-viewer__canvas">
+            <img id="articleImageViewerImage" alt="" width="1600" height="1200" decoding="async" draggable="false" />
+          </div>
+          <p id="articleImageViewerCaption" class="article-image-viewer__caption"></p>
         </div>
-        <button type="button" class="btn btn-ghost btn-circle viewer-nav viewer-nav--next" data-image-viewer-next aria-label="下一张图片" th:aria-label="#{lightbox.next}">
-          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <button type="button" class="viewer-nav viewer-nav--next" data-image-viewer-next aria-label="下一张图片" th:aria-label="#{lightbox.next}">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
             <path d="m9 18 6-6-6-6"></path>
           </svg>
         </button>
       </div>
 
-      <footer class="article-image-viewer__footer">
-        <p id="articleImageViewerCaption"></p>
-        <div class="article-image-viewer__toolbar" aria-label="图片缩放" th:aria-label="#{lightbox.zoom}">
-          <button type="button" class="btn btn-ghost btn-circle btn-sm viewer-icon-btn" data-image-viewer-zoom-out aria-label="缩小图片" th:aria-label="#{lightbox.zoomOut}">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35M8 11h6"></path>
-            </svg>
-          </button>
-          <button type="button" class="btn btn-ghost btn-sm viewer-reset-btn" data-image-viewer-reset aria-label="重置图片缩放" th:aria-label="#{lightbox.zoomReset}">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path>
-            </svg>
-            <span id="articleImageViewerZoom">100%</span>
-          </button>
-          <button type="button" class="btn btn-ghost btn-circle btn-sm viewer-icon-btn" data-image-viewer-zoom-in aria-label="放大图片" th:aria-label="#{lightbox.zoomIn}">
-            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-              <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35M11 8v6M8 11h6"></path>
-            </svg>
-          </button>
-        </div>
-      </footer>
+      <!-- 缩放工具：右下角浮动 -->
+      <div class="article-image-viewer__toolbar" aria-label="图片缩放" th:aria-label="#{lightbox.zoom}">
+        <button type="button" class="btn btn-ghost btn-circle btn-sm viewer-icon-btn" data-image-viewer-zoom-out aria-label="缩小图片" th:aria-label="#{lightbox.zoomOut}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35M8 11h6"></path>
+          </svg>
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm viewer-reset-btn" data-image-viewer-reset aria-label="重置图片缩放" th:aria-label="#{lightbox.zoomReset}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path><path d="M3 3v5h5"></path>
+          </svg>
+          <span id="articleImageViewerZoom">100%</span>
+        </button>
+        <button type="button" class="btn btn-ghost btn-circle btn-sm viewer-icon-btn" data-image-viewer-zoom-in aria-label="放大图片" th:aria-label="#{lightbox.zoomIn}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.35-4.35M11 8v6M8 11h6"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 分享图：划词或划线后生成的图片卡片（含二维码），构图在 share-card.js 里 -->
+  <dialog th:if="${seoPageType == 'article' and theme.config.sidebar?.highlight_enabled != false}"
+          id="shareCardDialog"
+          class="share-card-dialog"
+          aria-labelledby="shareCardTitle"
+          th:attr="data-qr-script=@{/assets/js/qr-encoder.js(v=${theme.spec.version})},
+                   data-brand=#{shareCard.brand},
+                   data-brand-short=#{shareCard.brandShort},
+                   data-tip-qr=#{shareCard.qrHint},
+                   data-tip-saved=#{shareCard.saved},
+                   data-tip-failed=#{shareCard.failed}">
+    <div class="share-card-dialog__panel">
+      <header class="share-card-dialog__head">
+        <h2 id="shareCardTitle" th:text="#{shareCard.title}">分享图片</h2>
+        <button type="button" class="btn btn-ghost btn-circle btn-sm viewer-icon-btn" data-share-card-close
+                aria-label="关闭分享图" th:aria-label="#{lightbox.close}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </header>
+      <div class="share-card-dialog__stage">
+        <p class="share-card-dialog__loading" data-share-card-loading th:text="#{shareCard.generating}">正在生成图片…</p>
+        <img id="shareCardImage" alt="分享图片预览" th:alt="#{shareCard.title}" width="1080" height="1440" decoding="async" />
+      </div>
+      <p class="share-card-dialog__tip" th:text="#{shareCard.tip}">长按图片保存，或点下面的按钮下载</p>
+      <div class="share-card-dialog__actions">
+        <button type="button" class="btn btn-primary btn-sm" data-share-card-download th:text="#{shareCard.download}">下载图片</button>
+        <button type="button" class="btn btn-outline btn-sm" data-share-card-native hidden th:text="#{shareCard.share}">直接分享</button>
+        <span id="shareCardStatus" class="sr-only" role="status" aria-live="polite"></span>
+      </div>
     </div>
   </dialog>
 

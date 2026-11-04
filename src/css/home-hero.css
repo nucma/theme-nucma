@@ -120,9 +120,25 @@
 }
 .nh42-l { max-width: 560px; }
 .nh42-title { font-size: clamp(34px, 3.6vw, 52px); line-height: 1.24; }
-.nh42-p { margin: 22px 0 0; max-width: 400px; font-size: 13px; line-height: 1.95; color: #6c6860; }
+/* 副标题：快看体首字墨迹比文字框内缩约 3px，这里补回去，跟标题首字对齐 */
+.nh42-p {
+  margin: 20px 0 0;
+  padding-left: 2px;
+  max-width: 420px;
+  font-size: clamp(15px, 1.15vw, 17px);
+  line-height: 1.8;
+  letter-spacing: .01em;
+  color: #5f5b53;
+}
 .nh42 .nh-btns { margin-top: 30px; }
-.nh42-stats { margin-top: 38px; padding-top: 24px; border-top: 1px solid #e2ded3; }
+/* 横线宽度只包住统计项本身：末组数字到哪儿，线就收到哪儿（最多不超过左栏宽） */
+.nh42-stats {
+  margin-top: 38px;
+  padding-top: 24px;
+  width: max-content;
+  max-width: 100%;
+  border-top: 1px solid #e2ded3;
+}
 .nh42-ph { position: relative; height: clamp(380px, 60vh, 520px); }
 .nh42-t {
   position: absolute;
@@ -983,7 +999,7 @@
   .nh--p42r .nh-mark { width: 22px; height: 22px; font-size: 11px; }
   .nh42 { min-height: 0; padding: 84px var(--nh-gx) 40px; gap: 22px; }
   .nh42-title { font-size: clamp(28px, 7.6vw, 38px); }
-  .nh42-p { margin-top: 16px; font-size: 12.5px; }
+  .nh42-p { margin-top: 16px; padding-left: 2px; font-size: 14.5px; line-height: 1.75; }
   .nh42 .nh-btns { margin-top: 22px; }
   .nh42-stats { margin-top: 26px; padding-top: 18px; gap: 22px; }
   .nh42-ph { height: min(78vw, 420px); min-height: 300px; }

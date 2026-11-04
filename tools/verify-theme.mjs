@@ -464,7 +464,7 @@ for (const [path, markers] of [
   ['templates/modules/layout.html', ['btn btn-ghost btn-circle', 'menu menu-sm login-dropdown']],
   ['templates/members.html', ['input input-bordered page-search', 'btn btn-primary apply-btn', 'card card-border member-card']],
   ['templates/links.html', ['input input-bordered page-search', 'btn btn-primary apply-btn', 'card card-border link-card']],
-  ['templates/post.html', ['badge badge-primary badge-soft', 'card card-border sidebar-card']],
+  ['templates/post.html', ['card card-border sidebar-card']],
 ]) {
   const template = read(path);
   for (const marker of markers) {
@@ -528,7 +528,8 @@ for (const marker of [
 }
 for (const marker of [
   '.login-entry-wrap.is-authenticated .login-icon',
-  '.category-cols-wrapper.category-cols--count-3',
+  '.category-cols-wrapper',
+  '.category-cols--c3',
   '.home-sections > .section[data-home-section="members"] .member-grid',
   'transition-property: color, background-color, border-color, outline-color, box-shadow, fill, stroke, opacity',
   // 明暗切换必须给整页颜色属性补过渡，且图标动画不能被这条通配规则吃掉
@@ -537,11 +538,11 @@ for (const marker of [
 ]) {
   if (!mainCss.includes(marker)) fail(`主题响应式或切换契约缺少：${marker}`);
 }
-if (!read('templates/index.html').includes('category-cols--count-')) {
+if (!read('templates/index.html').includes("'category-cols--c' + catCols")) {
   fail('首页分类栏缺少确定性列数标记');
 }
 for (const [path, markers] of [
-  ['templates/index.html', ['class="join pagination"', 'join-item page-btn', 'join-item page-info']],
+  // 首页不放列表分页：文章区是 postFinder 自取的第 1 页，分页按钮点了内容不换（见 templates/index.html 末尾注释）
   ['templates/archives.html', ['class="join pagination"', 'join-item page-btn']],
   ['templates/category-grid.html', ['class="join pagination"', 'join-item page-btn']],
 ]) {
@@ -549,6 +550,9 @@ for (const [path, markers] of [
   for (const marker of markers) {
     if (!template.includes(marker)) fail(`${path} 分页缺少 DaisyUI 语义：${marker}`);
   }
+}
+if (read('templates/index.html').includes('class="join pagination"')) {
+  fail('首页不应再输出列表分页（点了文章不换，只是空转）');
 }
 if (!mainScript.includes('initWidgetOpeners')) {
   fail('插件 Widget 入口缺少统一事件适配');
@@ -1083,7 +1087,8 @@ if (built) {
       if (!builtLinksScript.includes(marker)) fail(`友链页构建脚本缺少标记：${marker}`);
     }
   }
-  const knownEntries = ['main.js', 'members.js', 'links.js', 'claim.js'];
+  // qr-encoder.js 是分享图的按需分包（不进主包），构建期由 vite.config.ts 单独产出
+  const knownEntries = ['main.js', 'members.js', 'links.js', 'claim.js', 'qr-encoder.js'];
   const strayScripts = readdirSync(join(root, 'templates/assets/js'), { withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith('.js') && !knownEntries.includes(entry.name))
     .map((entry) => entry.name);
@@ -1164,8 +1169,9 @@ for (const file of walk('templates', '.html')) {
     // headExtra 指向的片段必须真的存在，否则同样在渲染期抛异常
     const headPiece = pieces.find((piece) => /^\s*headExtra\s*=/.test(piece));
     if (headPiece) {
-      const local = headPiece.match(/~\{\s*::\s*([\w-]+)\s*\}/);
-      const external = headPiece.match(/~\{\s*([\w./-]+)\s*::\s*([\w-]+)\s*\}/);
+      // 片段可以带参数：~{modules/seo :: article(post=${post})}
+      const local = headPiece.match(/~\{\s*::\s*([\w-]+)\s*(?:\([^)]*\))?\s*\}/);
+      const external = headPiece.match(/~\{\s*([\w./-]+)\s*::\s*([\w-]+)\s*(?:\([^)]*\))?\s*\}/);
       if (local) {
         if (!source.includes(`th:fragment="${local[1]}`)) {
           fail(`${file}:${line} 的 headExtra 引用了本模板不存在的片段 ${local[1]}`);

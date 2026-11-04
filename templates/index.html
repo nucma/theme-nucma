@@ -151,14 +151,22 @@
                 memberBlock=${memberBlocks != null and !#lists.isEmpty(memberBlocks) ? memberBlocks[0] : null},
                 linkBlock=${linkBlocks != null and !#lists.isEmpty(linkBlocks) ? linkBlocks[0] : null},
                 newsCategories=${newsBlock?.category_blocks},
-                newsLimit=${newsBlock?.news_limit ?: 8},
+                newsCols=${newsBlock?.columns != null ? #conversions.convert(newsBlock.columns, 'java.lang.Integer') : 3},
+                newsRows=${newsBlock?.news_rows != null ? #conversions.convert(newsBlock.news_rows, 'java.lang.Integer') : 0},
+                newsLimit=${newsRows > 0 ? newsRows * newsCols : (newsBlock?.news_limit ?: 8)},
+                newsStyle=${newsBlock?.display_style ?: 'grid'},
+                newsCard=${#lists.contains({'editorial', 'immersive', 'scrap', 'bento'}, newsBlock?.card_style) ? newsBlock.card_style : 'editorial'},
+                newsTitleLinesRaw=${newsBlock?.title_lines == null ? '' : #strings.toString(newsBlock.title_lines)},
+                newsTitleLines=${newsTitleLinesRaw == '0' ? null : (#lists.contains({'1', '2', '3'}, newsTitleLinesRaw) ? newsTitleLinesRaw : '2')},
+                catCols=${newsCategories == null or #lists.isEmpty(newsCategories) ? 1 : (#lists.size(newsCategories) < newsCols ? #lists.size(newsCategories) : newsCols)},
+                cardDatePattern=${theme.config.sidebar?.date_style == 'month' ? #messages.msg('format.month') : (theme.config.sidebar?.date_style == 'year' ? #messages.msg('format.year') : 'MM-dd')},
                 memberLimit=${memberBlock?.member_limit ?: 6},
                 memberPinned=${memberBlock?.member_pinned},
                 linkLimit=${linkBlock?.link_limit ?: 8},
                 linkPinned=${linkBlock?.link_pinned}"
        th:data-section-order="${homeOrder != null ? #strings.listJoin(homeOrder, ',') : 'news,members,links'}">
 
-  <!-- 信息公告 -->
+  <!-- 信息公告 / 全部文章 -->
   <section class="section" data-home-section="news"
            th:if="${(homeOrder == null or #lists.contains(homeOrder, 'news')) and (newsCategories == null or #lists.isEmpty(newsCategories))}">
     <!-- 条数按「默认显示数量」自己取数：首页分页只有一页（默认 10 条），
@@ -169,12 +177,45 @@
         <h2 class="section-title-bar" th:text="#{home.announcements}">信息公告</h2>
         <a th:href="@{${#strings.defaultString(site.routes?.archivesUri, '/archives')}}" class="btn btn-ghost btn-sm more-link" th:text="#{common.moreMsg}">更多</a>
       </div>
-      <div class="news-list">
+
+      <div class="news-list" th:if="${newsStyle == 'list'}">
         <a th:each="post : ${newsItems}"
            th:href="@{${post.status?.permalink}}" target="_blank" rel="noopener noreferrer" class="news-item">
           <span class="news-date" th:text="${#temporals.format(post.spec?.publishTime, 'MM-dd')}"></span>
           <span class="news-title" th:text="${post.spec?.title}"></span>
         </a>
+      </div>
+
+      <div class="article-grid" th:unless="${newsStyle == 'list'}"
+           th:style="${newsTitleLines != null ? '--title-lines:' + newsTitleLines : null}"
+           th:classappend="${'article-grid--' + newsCard + (newsTitleLines != null ? ' article-grid--clamp' : '') + ' article-grid--c' + (newsItems == null or #lists.size(newsItems) >= newsCols ? newsCols : (#lists.size(newsItems) < 2 ? 1 : #lists.size(newsItems)))}">
+        <article class="article-card" th:each="post : ${newsItems}"
+                 th:with="cardAuthor=${post.metadata?.annotations != null and !#strings.isEmpty(post.metadata.annotations['nucma.cn/author']) ? post.metadata.annotations['nucma.cn/author'] : post.owner?.displayName},
+                          hasCover=${post.spec?.cover != null and !#strings.isEmpty(post.spec?.cover)},
+                          cardCat=${post.spec?.categories != null and !#lists.isEmpty(post.spec.categories) ? categoryFinder.getByName(post.spec.categories[0]) : null}"
+                 th:classappend="${hasCover ? '' : 'article-card--note'}">
+          <a class="article-link" th:href="@{${post.status?.permalink}}" target="_blank" rel="noopener noreferrer">
+            <div class="article-cover" th:if="${hasCover}">
+              <img th:src="${post.spec?.cover}" th:alt="${post.spec?.title}" loading="lazy" decoding="async"
+                   sizes="(max-width: 767px) 92vw, (max-width: 1023px) 46vw, 380px" width="380" height="238" />
+              <span class="article-tag" th:if="${cardCat != null}" th:text="${cardCat.spec?.displayName}">分类</span>
+            </div>
+            <!-- 无封面的占位格：只有需要图位的卡片样式（如便当格）会在 CSS 里接管显示 -->
+            <div class="article-cover article-cover--empty" th:unless="${hasCover}" aria-hidden="true"><span>NUCMA</span></div>
+            <div class="article-body">
+              <div class="article-meta">
+                <span class="article-cat" th:if="${cardCat != null}" th:text="${cardCat.spec?.displayName}">分类</span>
+                <time class="article-date" th:text="${#temporals.format(post.spec?.publishTime, cardDatePattern)}">11-03</time>
+                <span class="article-pin" th:if="${post.spec?.pinned == true}" th:text="#{home.pinned}">置顶</span>
+              </div>
+              <h3 class="article-title" th:text="${post.spec?.title}">文章标题</h3>
+              <span class="article-author" th:if="${cardAuthor != null and !#strings.isEmpty(cardAuthor)}">
+                <em th:text="#{post.bylinePrefix}">文</em><span th:text="${cardAuthor}">作者</span>
+              </span>
+              <span class="article-more"><span th:text="#{home.heroReadMore}">阅读全文</span><i aria-hidden="true">→</i></span>
+            </div>
+          </a>
+        </article>
       </div>
     </div>
     </th:block>
@@ -185,23 +226,38 @@
            th:if="${(homeOrder == null or #lists.contains(homeOrder, 'news')) and newsCategories != null and !#lists.isEmpty(newsCategories)}">
     <div class="section-container">
       <div class="category-cols-wrapper"
-           th:classappend="${'category-cols--count-' + #lists.size(newsCategories)}">
+           th:classappend="${'category-cols--c' + catCols}">
         <th:block th:each="col : ${newsCategories}"
                   th:with="catPostList = ${postFinder.list({page: 1, size: col.limit ?: 6, categoryName: col.category_name})},
-                           catInfo = ${categoryFinder.getByName(col.category_name)}">
+                           catInfo = ${categoryFinder.getByName(col.category_name)},
+                           catItems = ${catPostList != null ? catPostList.items : null}">
           <div class="category-col">
             <div class="section-header-bar category-col-header">
               <h2 class="section-title-bar" th:text="${col.block_title ?: (catInfo != null ? catInfo.spec?.displayName : #messages.msg('home.categoryPosts'))}"></h2>
               <a th:if="${catInfo != null}" th:href="@{${catInfo.status?.permalink}}" class="btn btn-ghost btn-sm more-link" th:text="#{common.moreMsg}">更多</a>
             </div>
-            <div class="news-list" th:if="${catPostList != null and catPostList.items != null and !catPostList.items.isEmpty()}">
-              <a th:each="post : ${catPostList.items}"
-                 th:href="@{${post.status?.permalink}}" target="_blank" rel="noopener noreferrer" class="news-item">
-                <span class="news-date" th:text="${#temporals.format(post.spec?.publishTime, 'MM-dd')}"></span>
-                <span class="news-title" th:text="${post.spec?.title}"></span>
-              </a>
-            </div>
-            <div class="alert alert-soft alert-vertical empty-state category-col-empty" th:if="${catPostList == null or catPostList.items == null or catPostList.items.isEmpty()}">
+            <th:block th:if="${catItems != null and !#lists.isEmpty(catItems)}">
+              <th:block th:with="lead = ${catItems[0]},
+                                 leadCover = ${lead.spec?.cover != null and !#strings.isEmpty(lead.spec?.cover)}">
+                <a class="cat-lead" th:href="@{${lead.status?.permalink}}" target="_blank" rel="noopener noreferrer"
+                   th:classappend="${leadCover ? '' : 'cat-lead--note'}">
+                  <span class="cat-lead-cover" th:if="${leadCover}">
+                    <img th:src="${lead.spec?.cover}" th:alt="${lead.spec?.title}" loading="lazy" decoding="async"
+                         sizes="(max-width: 767px) 92vw, (max-width: 1023px) 46vw, 360px" width="360" height="203" />
+                  </span>
+                  <span class="cat-lead-title" th:text="${lead.spec?.title}">分类首篇</span>
+                  <span class="cat-lead-date" th:text="${#temporals.format(lead.spec?.publishTime, cardDatePattern)}">11-03</span>
+                </a>
+              </th:block>
+              <div class="news-list category-col-more">
+                <a th:each="post, ps : ${catItems}" th:if="${ps.index > 0}"
+                   th:href="@{${post.status?.permalink}}" target="_blank" rel="noopener noreferrer" class="news-item">
+                  <span class="news-date" th:text="${#temporals.format(post.spec?.publishTime, 'MM-dd')}"></span>
+                  <span class="news-title" th:text="${post.spec?.title}"></span>
+                </a>
+              </div>
+            </th:block>
+            <div class="alert alert-soft alert-vertical empty-state category-col-empty" th:if="${catItems == null or #lists.isEmpty(catItems)}">
               <span th:text="#{common.noPosts}">暂无文章</span>
             </div>
           </div>
@@ -297,16 +353,6 @@
 
   </div>
 
-  <!-- 分页 -->
-  <nav class="join pagination"
-       th:with="homeBlocks=${theme.config.home_hero?.section_blocks},
-                newsBlocks=${homeBlocks != null ? homeBlocks.?[type == 'news'] : null},
-                newsBlock=${newsBlocks != null and !#lists.isEmpty(newsBlocks) ? newsBlocks[0] : null},
-                newsCategories=${newsBlock?.category_blocks}"
-       th:if="${posts != null and (posts.hasPrevious() or posts.hasNext()) and (newsCategories == null or #lists.isEmpty(newsCategories))}">
-    <a th:if="${posts.hasPrevious()}" th:href="@{${posts.prevUrl}}" class="btn btn-outline btn-sm join-item page-btn" th:text="#{common.previousPage}">上一页</a>
-    <span class="badge badge-outline join-item page-info" th:text="|${posts.page} / ${posts.totalPages}|"></span>
-    <a th:if="${posts.hasNext()}" th:href="@{${posts.nextUrl}}" class="btn btn-outline btn-sm join-item page-btn" th:text="#{common.nextPage}">下一页</a>
-  </nav>
+  <!-- 首页不放列表分页：文章区是自己 postFinder 取的第 1 页，这排按钮点了内容不换，只是空转 -->
 </th:block>
 </html>

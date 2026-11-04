@@ -424,6 +424,74 @@ spec:
               value: 8
               min: 1
               max: 30
+              help: 未填「显示行数」时按这个条数取数
+            - $formkit: number
+              key: home-news-rows
+              if: "$value.type === 'news'"
+              name: news_rows
+              label: 显示行数
+              value: 0
+              min: 0
+              max: 6
+              help: 填几就铺几横排，实际条数 = 行数 × 每行列数（例如 3 行 × 3 列 = 9 篇），填了就覆盖上面的「默认显示数量」；填 0 表示不按行数控制
+            - $formkit: select
+              key: home-news-style
+              if: "$value.type === 'news'"
+              name: display_style
+              label: 文章显示样式
+              value: grid
+              options:
+                - label: 卡片网格（封面 + 标题 + 摘要）
+                  value: grid
+                - label: 紧凑列表（日期 + 标题）
+                  value: list
+              help: 添加分类栏后统一使用「首条带图 + 其余列表」，此项只影响未添加分类栏时的全部文章
+            - $formkit: select
+              key: home-news-card-style
+              if: "$value.type === 'news'"
+              name: card_style
+              label: 卡片样式
+              value: editorial
+              options:
+                - label: 编辑部卡片（盒式 + 分类标签 + 圆形箭头）
+                  value: editorial
+                - label: 大图叠字（4:3 沉浸封面压白字）
+                  value: immersive
+                - label: 剪贴簿（纸片卡 + 微斜拍立得 + 红胶带）
+                  value: scrap
+                - label: 便当格（等格铺满 + 底部叠字，无封面用浅色水印格）
+                  value: bento
+              help: 仅「卡片网格」生效；紧凑列表不受影响
+            - $formkit: select
+              key: home-news-title-lines
+              if: "$value.type === 'news'"
+              name: title_lines
+              label: 标题最多行数
+              value: "2"
+              options:
+                - label: 1 行
+                  value: "1"
+                - label: 2 行
+                  value: "2"
+                - label: 3 行
+                  value: "3"
+                - label: 不限（写满一行再换行）
+                  value: "0"
+              help: 仅「卡片网格」生效；选具体行数后超出部分裁掉并以省略号结尾，选「不限」则标题完整换行显示
+            - $formkit: select
+              key: home-news-columns
+              if: "$value.type === 'news'"
+              name: columns
+              label: 每行列数
+              value: 3
+              options:
+                - label: 2 列
+                  value: 2
+                - label: 3 列
+                  value: 3
+                - label: 4 列
+                  value: 4
+              help: 卡片网格与分类栏共用；分类栏少于列数时按实际数量铺满，平板自动降为 2 列、手机单列
             - $formkit: array
               key: home-news-categories
               if: "$value.type === 'news'"
@@ -846,6 +914,18 @@ spec:
           name: show_views
           label: 显示阅读量
           value: true
+        - $formkit: select
+          name: date_style
+          label: 发布日期精度
+          value: day
+          help: 把文章页（标题下方与侧栏「发布于」）的日期收紧到「年月」或「仅年份」，做专题合集时更耐看；选「年月日」则跟随「外观与版式 → 日期格式」。首页卡片的日期会同步收紧，归档页与其他列表不受影响。
+          options:
+            - label: 年月日（跟随全站日期格式）
+              value: day
+            - label: 年月（2026年11月）
+              value: month
+            - label: 仅年份（2026年）
+              value: year
         - $formkit: checkbox
           name: show_cover
           label: 显示文章封面
@@ -854,6 +934,30 @@ spec:
           name: show_tags
           label: 显示文章标签
           value: true
+        - $formkit: checkbox
+          name: pair_images
+          label: 连续图片自动并排
+          value: true
+          help: 正文里前后相邻的两张横图会自动排成一行（各带图注）；竖图、手机端仍为上下排列。关闭后所有图片一律通栏
+        - $formkit: text
+          name: credit_label
+          label: 文末署名标题
+          value: 署名
+          help: '正文末尾「【拍摄: …】」这类署名区的标题，留空则不显示标题'
+        - $formkit: checkbox
+          name: highlight_enabled
+          label: 允许划线
+          value: true
+          help: 读者选中正文即可划线、生成分享图，无需登录。划线记录只保存在读者自己的浏览器里；关闭后旧划线也不再显示
+        - $formkit: select
+          name: highlight_style
+          label: 划线样式
+          value: underline
+          options:
+            - label: 红色下划线（同公众号）
+              value: underline
+            - label: 荧光笔底色
+              value: wash
         - $formkit: checkbox
           name: auto_toc
           label: 自动生成文章目录
