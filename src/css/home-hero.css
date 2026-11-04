@@ -22,11 +22,12 @@
     calc((100% - var(--content-max, 1200px)) / 2 + var(--content-gutter, clamp(1rem, 3vw, 24px))),
     var(--content-gutter, clamp(1rem, 3vw, 24px))
   );
-  /* 首屏页头贴的是「画框」线（--frame-*），与站点头部、页脚同一条外框线；
-     它比首屏大字（--nh-gx）更靠外，这一层差距是刻意的，不要合并成同一个值 */
+  /* 页头贴的是「页脚版心 / 内容红竖条」那条线：页脚 = .container 的 frame 内距 + .footer-inner 的 1152 居中，
+     两层叠加后的净效果就是下面这个式子 —— 宽屏 (100% - 1152)/2，窄屏退回内容内距（--content-gutter）。
+     页头的 logo 与最右工具区因此和页脚首列、以及「信息公告 / 友情链接」标题前的红竖条落在同一条竖线上（2026-11-05）。 */
   --nh-hx: max(
-    calc((100% - var(--frame-max, 1440px)) / 2 + var(--frame-gutter, clamp(1rem, 3vw, 40px))),
-    var(--frame-gutter, clamp(1rem, 3vw, 40px))
+    calc((100% - 1152px) / 2),
+    var(--content-gutter, clamp(1rem, 3vw, 1.5rem))
   );
   position: relative;
   isolation: isolate;
