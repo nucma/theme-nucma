@@ -412,8 +412,9 @@ for (const marker of ['LinkSubmitWidget', 'data-link-application-enabled']) {
 }
 
 const layout = read('templates/modules/layout.html');
-// 全站页头（含首页）由 modules/layout.html 的 siteHeader 片段唯一提供，首屏不再内置页头。
-const siteHeader = '';
+// 全站页头只有一份标记：modules/site-header.html；layout 的 siteHeader 片段只负责套作用域。
+// 首屏不内置页头（0.0.8 起），所以首页与内页用的是同一个粘性外壳。
+const siteHeader = read('templates/modules/site-header.html');
 const pageLayout = read('templates/layout.html');
 if (!/th:fragment="html \(head, content\)"/.test(pageLayout)) {
   fail('templates/layout.html 必须声明 Halo 页面布局契约 html(head, content)');
@@ -467,7 +468,6 @@ if (contentMax == null || frameMax == null) {
   fail(`画框必须比版心宽：--frame-max(${frameMax}) 应大于 --content-max(${contentMax})`);
 }
 for (const [selector, css] of [
-  ['.site-header .container', mainCss],
   ['.site-footer .container', mainCss],
 ]) {
   const rule = css.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{[^}]*\\}`, 's'))?.[0] || '';
@@ -551,7 +551,7 @@ for (const marker of [
   if (!mainCss.includes(marker)) fail(`视觉层级声明缺少 ${marker}`);
 }
 for (const [path, markers] of [
-  ['templates/modules/layout.html', ['btn btn-ghost btn-circle', 'menu menu-sm login-dropdown']],
+  ['templates/modules/site-header.html', ['btn btn-ghost btn-circle', 'menu menu-sm login-dropdown']],
   ['templates/members.html', ['input input-bordered page-search', 'btn btn-primary apply-btn', 'card card-border member-card']],
   ['templates/links.html', ['input input-bordered page-search', 'btn btn-primary apply-btn', 'card card-border link-card']],
   ['templates/post.html', ['card card-border sidebar-card']],
@@ -1303,12 +1303,13 @@ if ((columnsChild?.if || '').replace(/\s+/g, ' ') !== "$value.type === 'news' &&
 }
 if (!columnsChild?.key) fail('首页区块子表单 columns 缺少唯一 key');
 
-// ③ 12 号页脚：兜底列数自适应，脚本按真实 .footer-col 数铺，不留 0px 空列
-if (layout.includes('1.75fr 1fr 1fr max-content')) {
-  fail('12 号页脚不得保留固定 4 列兜底模板（会产生 0px 空列与右侧空白）');
+// ③ 12 号页脚：按 0.0.10 版式（品牌 1.75fr + 其余 1fr + 二维码 max-content）；
+// 后台栏目多于 4 个时由脚本按真实 .footer-col 数覆盖 --l-cols
+if (!layout.includes('1.75fr 1fr 1fr max-content')) {
+  fail('12 号页脚兜底列必须保持 0.0.10 的 1.75fr 1fr 1fr max-content');
 }
-if (!layout.includes('if(n>=2){')) {
-  fail('12 号页脚必须按真实 .footer-col 数（n>=2）设置 --l-cols，不能只在 n>4 时覆盖');
+if (!layout.includes('if(n>4){')) {
+  fail('12 号页脚必须按真实 .footer-col 数覆盖 --l-cols');
 }
 
 // ④ hero → 正文：细线不能压在首屏下沿，否则形成一条全宽硬分界

@@ -1405,3 +1405,128 @@
   background: radial-gradient(58% 100% at 50% 0%, rgba(240, 144, 144, .075), transparent 72%);
 }
 .nh + .home-sections > .section:first-child { padding-top: clamp(52px, 7vw, 92px); }
+
+/* ==========================================================================
+   内页复用首屏页头（与首页同一份标记，见 modules/site-header.html）
+   外壳只提供 .nh--pXX 作用域与 CSS 变量，不参与首屏布局；
+   页头从「absolute 叠在首屏上」改成「sticky 吸顶」，造型仍按所选方案。
+   ========================================================================== */
+.nh.nh-hd-shell {
+  /* 外壳自己当吸顶容器（不再用 display:contents）。
+     原因：.nh 是首屏类，自带 min-height:100svh + overflow:hidden，
+     一旦外壳退化成 block（老浏览器、或 HTML/CSS 版本不同步时的缓存），
+     它就会撑满一整屏，把内页内容整体推下去，顶部留一大片空白。
+     这里显式清零首屏属性，外壳高度永远等于页头高度。 */
+  display: block;
+  position: sticky;
+  top: 0;
+  z-index: 70;
+  min-height: 0;
+  height: auto;
+  padding: 0;
+  overflow: visible;
+  background: transparent;
+  isolation: auto;
+}
+.nh-hd-shell--page .nh-hd {
+  /* 吸顶由外壳承担，页头回到普通流 */
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  transform: none;
+  width: auto;
+  margin: 0;
+  border: 0;
+  border-bottom: 1px solid var(--border-color, #e7e4dc);
+  border-radius: 0;
+  box-shadow: none;
+  background: var(--bg-primary, #fff);
+  color: var(--text-primary, #17171b);
+  animation: none;
+}
+.nh-hd-shell--page .nh-hd.is-scrolled {
+  box-shadow: 0 10px 24px -22px rgba(0, 0, 0, .55);
+}
+/* 3 · 校墙封面：保留居中胶囊造型，悬浮间距改由外壳 padding 提供 */
+.nh--cover.nh-hd-shell--page { padding: 12px 0 6px; }
+.nh--cover.nh-hd-shell--page .nh-hd {
+  width: min(920px, 92%);
+  margin: 0 auto;
+  border-radius: 999px;
+  border: 1px solid rgba(20, 20, 22, .08);
+  background: rgba(255, 255, 255, .88);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  box-shadow: 0 14px 30px -24px rgba(0, 0, 0, .5);
+}
+/* 2 · 品牌墙 / 8 · 层叠卡片：底线由页头自身绘制，外壳不重复 */
+.nh--wall.nh-hd-shell--page .nh-hd,
+.nh--cards.nh-hd-shell--page .nh-hd { border-bottom: 0; }
+/* 6 · 双色分栏：内页没有右侧色块，去掉分栏留白 */
+.nh--p46.nh-hd-shell--page .nh-hd { padding: 0 var(--nh-gx); gap: 24px; }
+.nh--p46.nh-hd-shell--page .nh-brand { padding-left: 0; }
+.nh--p46.nh-hd-shell--page .nh-nav { padding-right: 0; }
+.nh--p46.nh-hd-shell--page .nh-cta {
+  flex: 0 0 auto;
+  padding-right: 0;
+  border-left: 0;
+}
+
+@media (max-width: 719px) {
+  .nh-hd-shell--page .nh-hd { padding: 0 var(--nh-gx); }
+  .nh--cover.nh-hd-shell--page .nh-hd { width: 94%; padding: 0 4px 0 12px; }
+}
+
+/* 工具区：搜索 / 明暗切换 / 登录（首页与内页共用，只渲染一套） */
+.nh-tools {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 8px;
+  flex: 0 0 auto;
+}
+/* 8 · 层叠卡片：首页页头三件是绝对定位，工具区贴着 CTA 左侧排 */
+.nh--cards:not(.nh-hd-shell--page) .nh-tools {
+  position: absolute;
+  right: calc(var(--nh-gx) + 94px);
+  top: 50%;
+  transform: translateY(-50%);
+  margin-left: 0;
+}
+.nh-tools .icon-btn {
+  width: 32px;
+  height: 32px;
+  min-height: 0;
+  padding: 0;
+  color: inherit;
+  background: transparent;
+  box-shadow: none;
+  border: 0;
+}
+.nh-tools .icon-btn:hover {
+  color: var(--nh-red-deep);
+  background: rgba(20, 20, 22, .05);
+  transform: none;
+}
+.nh-tools .icon-btn:active { transform: none; }
+
+/* 菜单对齐：首页首屏外壳（section.nh）与内页外壳（.nh-hd-shell--page）都带 nav-align-*，
+   这里用 .nh 统一匹配，保证后台「菜单对齐」这一设置对首页与内页同时生效、位置完全一致 */
+.nh.nav-align-center .nh-nav { margin-left: auto; margin-right: auto; }
+.nh.nav-align-left .nh-nav { margin-left: clamp(16px, 2.4vw, 40px); margin-right: auto; }
+.nh.nav-align-right .nh-nav { margin-left: auto; margin-right: 0; }
+
+/* 8 · 层叠卡片：内页把绝对定位的三块改回流式，底边装饰线与 66px 红线保留 */
+.nh--cards.nh-hd-shell--page .nh-brand,
+.nh--cards.nh-hd-shell--page .nh-nav,
+.nh--cards.nh-hd-shell--page .nh-cta {
+  position: static;
+  transform: none;
+}
+.nh--cards.nh-hd-shell--page .nh-nav { height: auto; }
+
+/* 窄屏只留品牌 / CTA / 汉堡，工具栏交给抽屉，避免页头拥挤 */
+@media (max-width: 1023px) {
+  .nh-tools { display: none; }
+}

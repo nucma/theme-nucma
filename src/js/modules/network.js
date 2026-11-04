@@ -478,6 +478,7 @@ export function createMemberNetwork(options) {
     hideTip();
     hideLinkTip();
     renderFocusLine();
+    renderAffinityPanel(null);
 
     for (var i = 0; i < list.length; i++) {
       var card = list[i];
@@ -679,7 +680,7 @@ export function createMemberNetwork(options) {
       aiLoaded = true;
       applyAiRelations(null);
       rebuildEdges();
-      renderAffinityPanel();
+      renderAffinityPanel(focusNode);
       renderFocusLine();
       return;
     }
@@ -706,7 +707,7 @@ export function createMemberNetwork(options) {
         }
         applyAiRelations(data);
         rebuildEdges();
-        renderAffinityPanel();
+        renderAffinityPanel(focusNode);
         renderFocusLine();
         requestDraw();
         makeSureAnimating();
@@ -715,7 +716,7 @@ export function createMemberNetwork(options) {
         aiState.status = 'failed';
         aiState.reason = 'ai-unavailable';
         rebuildEdges();
-        renderAffinityPanel();
+        renderAffinityPanel(focusNode);
         renderFocusLine();
       });
   }
@@ -823,34 +824,39 @@ export function createMemberNetwork(options) {
   }
 
   /**
-   * 关系分析面板：把「谁和谁、凭什么有关」摊开给读者。
-   * 关闭主题设置里的「显示分析依据」时整块不渲染。
+   * 关系分析面板：默认收起，点开某位成员后才出现，且只讲「以他为中心」的关联。
+   * focus 为 null 表示当前是全员视图，面板直接隐藏。
    */
-  function renderAffinityPanel() {
+  function renderAffinityPanel(focus) {
     if (!affinityEl || !affinityShowReason) {
       return;
     }
     while (affinityEl.firstChild) {
       affinityEl.removeChild(affinityEl.firstChild);
     }
-    if (!affinityEnabled) {
+    if (!affinityEnabled || !focus) {
       affinityEl.hidden = true;
       return;
     }
 
+    // 只取与当前成员直接相连的关系，其余一概不进面板
+    var mine = relations.filter(function(relation) {
+      return relation.a === focus || relation.b === focus;
+    });
+
     affinityEl.hidden = false;
     var meta = aiState.meta || {};
-    var aiCount = relations.filter(function(relation) {
+    var aiCount = mine.filter(function(relation) {
       return relation.source === 'ai';
     }).length;
 
     var head = document.createElement('div');
     head.className = 'member-network-affinity-head';
     var title = document.createElement('strong');
-    title.textContent = t('network.aiAnalysis');
+    title.textContent = t('network.memberAnalysis', focus.name);
     head.appendChild(title);
     var summary = document.createElement('span');
-    summary.textContent = t('network.analysisMeta', nodes.length, relations.length)
+    summary.textContent = t('network.memberAnalysisMeta', mine.length)
       + (aiCount ? ' · ' + t('network.aiLinks', aiCount) : '')
       + (meta.schoolCount ? ' · ' + t('network.schools', meta.schoolCount) : '');
     head.appendChild(summary);
@@ -868,15 +874,15 @@ export function createMemberNetwork(options) {
       affinityEl.appendChild(noAi);
     }
 
-    if (!relations.length) {
+    if (!mine.length) {
       var empty = document.createElement('p');
       empty.className = 'member-network-affinity-empty';
-      empty.textContent = t('network.noPair');
+      empty.textContent = t('network.memberNoPair', focus.name);
       affinityEl.appendChild(empty);
       return;
     }
 
-    var sorted = relations.slice().sort(function(x, y) {
+    var sorted = mine.slice().sort(function(x, y) {
       return y.strength - x.strength;
     });
     var list = document.createElement('ul');
@@ -885,7 +891,8 @@ export function createMemberNetwork(options) {
       var item = document.createElement('li');
       var pair = document.createElement('span');
       pair.className = 'member-network-affinity-pair';
-      pair.textContent = relation.a.name + ' ↔ ' + relation.b.name;
+      var other = relation.a === focus ? relation.b : relation.a;
+      pair.textContent = other.name;
       item.appendChild(pair);
 
       var tag = document.createElement('em');
@@ -994,6 +1001,7 @@ export function createMemberNetwork(options) {
       stepMotion(400);
     }
     renderFocusLine();
+    renderAffinityPanel(node);
     requestDraw();
     makeSureAnimating();
   }

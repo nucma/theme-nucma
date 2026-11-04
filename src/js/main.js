@@ -416,8 +416,17 @@ import { initHighlight } from './modules/highlight.js';
 
   // ===== 页头滚动状态（内页吸顶页头，与首屏共用同一份标记） =====
   function initHeaderScroll() {
+    const shell = document.querySelector('.nh-hd-shell');
     const header = document.querySelector('.nh-hd-shell--page .nh-hd');
     if (!header) return;
+    // 各版式页头高度不同（72 / 60 / 52px），首屏要靠 --header-h 扣掉页头才会刚好一屏
+    function syncHeaderHeight() {
+      const h = shell ? shell.getBoundingClientRect().height : 0;
+      if (h > 0) document.documentElement.style.setProperty('--header-h', h + 'px');
+    }
+    syncHeaderHeight();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(syncHeaderHeight);
+    window.addEventListener('resize', syncHeaderHeight, { passive: true });
     subscribeScroll(function() {
       header.classList.toggle('is-scrolled', window.scrollY > 6);
     });

@@ -258,7 +258,8 @@ button { font-family: inherit; line-height: 1.4; }
      不会在手机上和正文差出几个像素；上限放到 40px，宽屏才明显比正文靠外 */
   --frame-gutter: clamp(1rem, 3vw, 40px);
   /* 页头是独立于首屏的常驻栏；首屏高度据此扣除，保证「页头 + 首屏 = 一屏」。
-     高度与 [data-visual-style="portal"] .site-header 一致（桌面/移动均为 64px） */
+     这里只是脚本测量前的兜底值：页头高度随首屏版式变化（52 / 60 / 72 / 76px），
+     main.js 的 initHeaderScroll 会把实测高度写回这个变量。 */
   --header-h: 64px;
 }
 

@@ -4,6 +4,25 @@
 
 ---
 
+## 0.0.11 · 2026-11-05
+
+*影响面：成员页关系面板、全站页头、页脚*
+
+### 改动
+
+- **关系分析默认收起**：全员视图下不显示；点开某位成员后才出现，且只列与该成员直接相连的关系，标题为「某某 的关系分析」，无关联时给出明确空态。
+- **页头回 0.0.10**：恢复 `modules/site-header.html` 单一真源，造型跟随首屏版式，内页 `.nh-hd-shell--page` 吸顶。
+- **页脚回 0.0.10**：品牌栏 `1.75fr` + 其余 `1fr` + 二维码 `max-content`，内边距按 1152px 版心居中；平板三栏均分。
+- **页头高度实测**：`--header-h` 由脚本按当前版式页头实测写入，首屏与页头严格合计一屏。
+
+### 回退
+
+- 页头：还原 `templates/modules/site-header.html`、`templates/modules/layout.html`、`src/css/home-hero.css`、`src/js/main.js`。
+- 页脚：还原 `templates/modules/layout.html` 的内联页脚样式与注入脚本。
+- 关系面板：还原 `src/js/modules/network.js` 的 `renderAffinityPanel`。
+
+---
+
 ## 0.0.10 · 2026-11-05
 
 *影响面：成员页关系星图*
