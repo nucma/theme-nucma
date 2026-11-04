@@ -3,25 +3,27 @@ import { t } from './i18n.js';
  * 成员关系星图（3D 星云关系网）。
  *
  * 视觉参照「诗云星图」这类 3D 关系星图：
- * - 节点是发光星点，成员节点内嵌头像，颜色按所属学校（簇）分配；
+ * - 节点只有成员头像，不再画「学校 / 分组」这一层，避免学校名抢走注意力；
+ * - 每个头像的光晕取该头像的主色调（跨域头像走成员插件的同源头像代理，画布才读得到像素）；
  * - 连线是极细的彩色纤维，带流动光点，形成"星云纤维"的质感；
  * - 整张图绕 Y 轴缓慢自转，可拖动旋转、滚轮缩放；
- * - 暗底 + 星尘 + 星云，标签浮在节点旁，字号随距离与重要度变化。
- *
- * 结构语义（三级）：
- *   联盟（中心）— 学校/分组（簇）— 成员
- *   另有学校之间的 AI 关联边（红色、可悬停看判断依据）。
+ * - 头像下方的小字是成员名称，不是学校。
  *
  * 交互约定：
- * - 拖动 = 旋转视角（不是平移），松手带惯性后回归自转。
- * - 滚轮 = 缩放；方向键 = 旋转；回车 = 打开当前命中的成员。
- * - 鼠标移到关联线上 = 显示「谁和谁 · 哪类关联 · 多强 · 为什么」。
- * - 尊重 prefers-reduced-motion：不自转、无惯性，画面静止。
+ * - 第一次点头像 = 以该成员为中心重排，亮起他的关系网（其余头像外推压暗）；
+ * - 再点同一个头像 = 打开他的工作证（复用成员卡上的详情按钮）；
+ * - 点空白处 / 「重置视角」 = 退出聚焦，回到全员星图；
+ * - 拖动 = 旋转视角（不是平移）；滚轮 = 缩放；方向键 = 旋转；回车 = 同点击。
+ *
+ * 关系数据（按优先级，前一层不可用才退到下一层）：
+ * 1. 插件的大模型成员关系接口 member-affinity（若插件提供）；
+ * 2. 插件的 school-affinity（AI 分析学校关联），把学校关联映射到成员之间；
+ * 3. 本地结构关系：同校 → 同组。这一层只保证图不空，界面上会标明来源。
  *
  * 性能约束：
  * - 每帧复用投影结果，不在渲染循环里新建大量对象；
  * - 辉光用离屏精灵，避免每帧 createRadialGradient；
- * - 头像按 URL 缓存并做 LRU 淘汰；
+ * - 头像按 URL 缓存，取色只做一次（20×20 采样）；
  * - 不在视口内或标签页隐藏时停止 rAF。
  */
 
@@ -30,6 +32,7 @@ var GOLDEN = 2.399963229728653;
 
 var MAX_NODES = 140;
 var AVATAR_LIMIT = 160;
+var MAX_RELATIONS = 260;
 
 // 相机与投影：焦距按视口短边取比例，保证不同尺寸下星图占比一致
 var CAM_Z = 4.2;
@@ -38,22 +41,32 @@ var MIN_ZOOM = 0.55;
 var MAX_ZOOM = 2.4;
 
 // 布局半径（世界单位，1 ≈ 视野短边的一半）
-var CLUSTER_RADIUS = 0.56;
-var MEMBER_PUSH = 0.27;
-var MEMBER_RING = 0.22;
+var OVERVIEW_RADIUS = 0.62;
+var ORBIT_RADIUS = 0.50;
+var PARK_RADIUS = 1.22;
+var MEMBER_WORLD_R = 0.092;
+var FOCUS_WORLD_R = 0.126;
 
 // 自转角速度（弧度/毫秒），约 2.5°/s，比参考视频再慢一点
 var AUTO_SPIN = 0.000042;
+var FOCUS_SPIN_RATIO = 0.34;
 
-var REVEAL_DURATION = 620;
-var REVEAL_STAGGER = 45;
+var REVEAL_DURATION = 560;
+var REVEAL_STAGGER = 40;
 
 var DEFAULT_ACCENT = '209,62,67';
-// 学校关联数据由 PluginMembers 提供（服务端调用 AI Foundation 分析）
-var AFFINITY_ENDPOINT = '/apis/api.plugin.halo.run/v1alpha1/plugins/PluginMembers/school-affinity';
+
+// 关系数据：优先成员级（大模型逐对分析），退回学校级（大模型分析学校关联）
+var MEMBER_AFFINITY_ENDPOINT = '/apis/api.plugin.halo.run/v1alpha1/plugins/PluginMembers/member-affinity';
+var SCHOOL_AFFINITY_ENDPOINT = '/apis/api.plugin.halo.run/v1alpha1/plugins/PluginMembers/school-affinity';
+
+// 头像代理：QQ 头像 CDN 不返回 CORS 头，画布读不到像素，取主色必须走同源代理
+var AVATAR_CDN = /^https?:\/\/(?:q[1-3]|thirdqq)\.qlogo\.cn\//i;
+var AVATAR_PROXY = '/apis/api.plugin.halo.run/v1alpha1/plugins/PluginMembers/avatar?url=';
+
 var FONT_STACK = 'system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
 
-// 星点配色：按簇分配，暗底上足够亮但不刺眼
+// 头像取色失败时的兜底配色（按成员顺序分配，保证每个人仍有可区分的颜色）
 var PALETTE = [
   '110,231,215',
   '127,178,255',
@@ -65,7 +78,6 @@ var PALETTE = [
   '120,200,255'
 ];
 
-var LINK_MIN_ALPHA = 0.16;
 var CURVE_SAMPLES = 12;
 
 function clamp(value, min, max) {
@@ -79,7 +91,7 @@ function easeOutBack(t) {
   return 1 + c3 * Math.pow(t - 1, 3) + c1 * Math.pow(t - 1, 2);
 }
 
-// 字符串 → 稳定的 0..1 小数：用于给每个节点派生固定的抖动，
+// 字符串 → 稳定的 0..1 小数：给每个成员派生固定的抖动，
 // 同一成员每次刷新都落在同一位置，不会每次进页面都换一张图
 function hash01(text) {
   var h = 2166136261;
@@ -105,7 +117,7 @@ export function createMemberNetwork(options) {
   var buttons = options.buttons || [];
   var affinityEl = options.affinityEl || null;
   var linkTipEl = options.linkTipEl || null;
-  var legendEl = options.legendEl || section.querySelector('[data-member-network-legend]');
+  var focusEl = section.querySelector('[data-member-network-focus]');
   var rotateBtn = section.querySelector('[data-member-network-rotate]');
   var resetBtn = section.querySelector('[data-member-network-reset]');
 
@@ -124,25 +136,28 @@ export function createMemberNetwork(options) {
     : null;
 
   // —— 数据 ——
-  var nodes = [];        // 中心 / 簇 / 成员
-  var clusters = [];
-  var edges = [];        // 结构性纤维 + AI 关联纤维
-  var affinityLinks = [];
-  var affinityLoaded = false;
-  var affinityMeta = null;
-  var affinityReason = '';
-  var linkPaths = [];    // 只有 AI 关联边参与悬停命中
+  var nodes = [];            // 全部是成员，没有学校 / 分组节点
+  var edges = [];            // 由 relations 派生，供渲染用
+  var relations = [];        // { a, b, strength, category, reason, source }
+  var aiLoaded = false;
+  var aiState = { status: 'idle', reason: '', meta: null, source: 'none' };
+  var linkPaths = [];        // 参与悬停命中的连线
   var hoveredLink = null;
   var signature = '';
   var accent = readAccent();
   var avatarCache = new Map();
-  var colorMap = new Map();   // 簇名 → 配色，跨筛选保持不变
 
   // —— 视图 ——
   var view = { yaw: 0.42, pitch: -0.16, zoom: 1 };
+  var zoomTarget = 1;
   var spinVX = 0;
   var spinVY = 0;
   var autoSpin = true;
+
+  // —— 聚焦 ——
+  var focusNode = null;
+  var relatedStrength = new Map();   // 聚焦时：关联节点 → 强度
+  var relatedList = [];
 
   var active = false;
   var inView = true;
@@ -205,6 +220,9 @@ export function createMemberNetwork(options) {
     if (hit) {
       return hit;
     }
+    if (glowCache.size > 220) {
+      glowCache.clear();
+    }
     var size = 128;
     var off = document.createElement('canvas');
     off.width = size;
@@ -223,26 +241,140 @@ export function createMemberNetwork(options) {
     return off;
   }
 
-  // ======================= 数据 =======================
+  // ======================= 头像与主色调 =======================
+
+  function avatarSource(url) {
+    if (!url) {
+      return '';
+    }
+    return AVATAR_CDN.test(url) ? AVATAR_PROXY + encodeURIComponent(url) : url;
+  }
+
+  function rgbToHsl(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    var max = Math.max(r, g, b);
+    var min = Math.min(r, g, b);
+    var l = (max + min) / 2;
+    if (max === min) {
+      return { h: 0, s: 0, l: l };
+    }
+    var d = max - min;
+    var s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+    var h;
+    if (max === r) {
+      h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+    } else if (max === g) {
+      h = ((b - r) / d + 2) / 6;
+    } else {
+      h = ((r - g) / d + 4) / 6;
+    }
+    return { h: h, s: s, l: l };
+  }
+
+  function hslToRgb(h, s, l) {
+    if (s === 0) {
+      var v = Math.round(l * 255);
+      return { r: v, g: v, b: v };
+    }
+    function hue2rgb(p, q, input) {
+      var value = input;
+      if (value < 0) value += 1;
+      if (value > 1) value -= 1;
+      if (value < 1 / 6) return p + (q - p) * 6 * value;
+      if (value < 1 / 2) return q;
+      if (value < 2 / 3) return p + (q - p) * (2 / 3 - value) * 6;
+      return p;
+    }
+    var q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+    var p = 2 * l - q;
+    return {
+      r: Math.round(hue2rgb(p, q, h + 1 / 3) * 255),
+      g: Math.round(hue2rgb(p, q, h) * 255),
+      b: Math.round(hue2rgb(p, q, h - 1 / 3) * 255)
+    };
+  }
+
+  /**
+   * 只取有彩色像素的加权平均：去掉接近纯黑（头发）与接近纯白（背景）的像素，
+   * 再按饱和度加权，避免整张图的平均色变成灰。最后把明度/饱和度夹到发光区间，
+   * 否则深色头像的光晕在深底上会看不见。
+   */
+  function sampleAvatarColor(image) {
+    try {
+      var size = 20;
+      var off = document.createElement('canvas');
+      off.width = size;
+      off.height = size;
+      var g = off.getContext('2d', { willReadFrequently: true });
+      g.drawImage(image, 0, 0, size, size);
+      var data = g.getImageData(0, 0, size, size).data;
+      var sumR = 0, sumG = 0, sumB = 0, weight = 0;
+      for (var i = 0; i < data.length; i += 4) {
+        var alpha = data[i + 3] / 255;
+        if (alpha < 0.6) {
+          continue;
+        }
+        var r = data[i], gg = data[i + 1], b = data[i + 2];
+        var max = Math.max(r, gg, b);
+        var min = Math.min(r, gg, b);
+        var lum = (0.2126 * r + 0.7152 * gg + 0.0722 * b) / 255;
+        if (lum > 0.93 || lum < 0.07) {
+          continue;
+        }
+        var sat = max === 0 ? 0 : (max - min) / max;
+        var w = 0.2 + sat * sat * 3.4;
+        sumR += r * w;
+        sumG += gg * w;
+        sumB += b * w;
+        weight += w;
+      }
+      if (!weight) {
+        return null;
+      }
+      var hsl = rgbToHsl(sumR / weight, sumG / weight, sumB / weight);
+      // 近灰头像给一点色相偏移也没有意义，直接交给兜底配色
+      if (hsl.s < 0.09) {
+        return null;
+      }
+      var rgb = hslToRgb(hsl.h, clamp(hsl.s, 0.44, 0.9), clamp(hsl.l, 0.46, 0.6));
+      return rgb.r + ',' + rgb.g + ',' + rgb.b;
+    } catch (error) {
+      // 画布被污染（非代理的跨域头像）时读不到像素，退回兜底配色
+      return null;
+    }
+  }
 
   function loadAvatar(url) {
+    if (!url) {
+      return null;
+    }
     var cached = avatarCache.get(url);
     if (cached) {
       avatarCache.delete(url);
       avatarCache.set(url, cached);
       return cached;
     }
-    var entry = { image: new Image(), ready: false };
+    var entry = { image: new Image(), ready: false, color: null, triedFallback: false, source: url };
     entry.image.decoding = 'async';
     entry.image.onload = function() {
       entry.ready = entry.image.naturalWidth > 0;
+      if (entry.ready) {
+        entry.color = sampleAvatarColor(entry.image);
+      }
       requestDraw();
+      makeSureAnimating();
     };
     entry.image.onerror = function() {
       entry.ready = false;
-      avatarCache.delete(url);
+      // 代理不可用（插件未启用 / 版本较旧）时退回原始地址，至少别把头像丢掉
+      if (!entry.triedFallback && entry.source && entry.image.src.indexOf(AVATAR_PROXY) >= 0) {
+        entry.triedFallback = true;
+        entry.image.src = url;
+        return;
+      }
+      requestDraw();
     };
-    entry.image.src = url;
+    entry.image.src = avatarSource(url);
     avatarCache.set(url, entry);
     if (avatarCache.size > AVATAR_LIMIT) {
       avatarCache.delete(avatarCache.keys().next().value);
@@ -265,16 +397,9 @@ export function createMemberNetwork(options) {
     return list.length + ':' + parts.join('|');
   }
 
-  function colorOf(key) {
-    if (!colorMap.has(key)) {
-      colorMap.set(key, PALETTE[colorMap.size % PALETTE.length]);
-    }
-    return colorMap.get(key);
-  }
-
-  // 球面均匀分布（Fibonacci），簇之间的三维间距稳定，不会挤在赤道上
+  // 球面均匀分布（Fibonacci），成员之间三维间距稳定，不会挤在赤道上
   function spherePoint(index, total, radius) {
-    var y = 1 - (index + 0.5) * 2 / total;
+    var y = 1 - (index + 0.5) * 2 / Math.max(1, total);
     var ring = Math.sqrt(Math.max(0, 1 - y * y));
     var phi = index * GOLDEN;
     return {
@@ -284,54 +409,51 @@ export function createMemberNetwork(options) {
     };
   }
 
-  // 以 dir 为主轴建一组正交基，成员沿这组基做环状散布（像卫星绕行星）
-  function basisOf(dir) {
-    var helper = Math.abs(dir.y) > 0.9 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 };
-    var u = {
-      x: helper.y * dir.z - helper.z * dir.y,
-      y: helper.z * dir.x - helper.x * dir.z,
-      z: helper.x * dir.y - helper.y * dir.x
-    };
-    var len = Math.hypot(u.x, u.y, u.z) || 1;
-    u.x /= len; u.y /= len; u.z /= len;
-    var v = {
-      x: dir.y * u.z - dir.z * u.y,
-      y: dir.z * u.x - dir.x * u.z,
-      z: dir.x * u.y - dir.y * u.x
-    };
-    return { u: u, v: v };
-  }
-
-  function makeNode(kind, name, x, y, z, worldR, color) {
+  function makeNode(name, x, y, z, worldR, fallbackColor) {
     return {
-      kind: kind,
+      kind: 'member',
       name: name,
       x: x,
       y: y,
       z: z,
+      tx: x,
+      ty: y,
+      tz: z,
       worldR: worldR,
-      color: color,
+      targetR: worldR,
+      fallbackColor: fallbackColor,
       avatar: null,
       card: null,
       trigger: null,
       group: '',
       school: '',
+      initial: '',
       // 屏幕态
       sx: 0,
       sy: 0,
       radius: 0,
       depth: 1,
+      depthAlpha: 1,
       alpha: 1,
+      targetAlpha: 1,
       depthScale: 1,
       scale: 1,
       hoverEase: 0,
-      reveal: 0
+      reveal: 0,
+      delay: 0
     };
   }
 
+  function nodeColor(node) {
+    if (node.avatar && node.avatar.color) {
+      return node.avatar.color;
+    }
+    return node.fallbackColor || accent;
+  }
+
   /**
-   * 构图：联盟 → 学校/分组 → 成员。
-   * 簇用学名（缺省退回分组），这样颜色和"关系"都对得上真实数据。
+   * 构图：只有成员，没有学校 / 分组这一层。
+   * 学校只作为"关系依据"参与连线，不再出现在节点与标签上。
    */
   function buildGraph(cards) {
     var list = cards;
@@ -343,287 +465,346 @@ export function createMemberNetwork(options) {
       }
     }
 
-    // 1. 分簇
-    var buckets = {};
-    var order = [];
-    var cardInfo = [];
-    for (var i = 0; i < list.length; i++) {
-      var card = list[i];
-      var nameEl = card.querySelector('.member-name');
-      var img = card.querySelector('.member-avatar img');
-      var group = card.getAttribute('data-group') || '';
-      var school = (card.getAttribute('data-school') || '').trim();
-      var key = school || group || t('members.ungrouped');
-      if (!buckets[key]) {
-        buckets[key] = [];
-        order.push(key);
-      }
-      buckets[key].push(i);
-      cardInfo.push({
-        name: (nameEl ? (nameEl.textContent || '').trim() : '') || t('members.labelMembers'),
-        avatar: img && img.getAttribute('src') ? loadAvatar(img.getAttribute('src')) : null,
-        group: group,
-        school: school,
-        key: key,
-        slot: card.closest ? card.closest('.member-card-slot') : null,
-        card: card
-      });
-    }
-
     nodes = [];
-    clusters = [];
     edges = [];
+    relations = [];
     linkPaths.length = 0;
     hovered = null;
     focused = null;
     hoveredLink = null;
+    focusNode = null;
+    relatedStrength.clear();
+    relatedList = [];
     hideTip();
     hideLinkTip();
+    renderFocusLine();
 
-    // 2. 中心节点：联盟本身
-    var center = makeNode('center', t('network.coreLabel'), 0, 0, 0, 0.050, accent);
-    center.reveal = 0;
-    nodes.push(center);
-
-    // 3. 簇节点
-    var totalClusters = order.length;
-    var clusterR = totalClusters === 1 ? 0 : CLUSTER_RADIUS;
-    var clusterNodes = [];
-    for (var c = 0; c < totalClusters; c++) {
-      var key2 = order[c];
-      var point = totalClusters === 1
-        ? { x: -0.58, y: 0.04, z: 0 }
-        : spherePoint(c, totalClusters, clusterR);
-      var node = makeNode('cluster', key2, point.x, point.y, point.z, 0.046, colorOf(key2));
-      node.count = buckets[key2].length;
-      node.index = c;
-      clusterNodes.push(node);
+    for (var i = 0; i < list.length; i++) {
+      var card = list[i];
+      var nameEl = card.querySelector('.member-name');
+      var img = card.querySelector('.member-avatar img');
+      var avatarUrl = img && img.getAttribute('src') ? img.getAttribute('src') : '';
+      var slot = card.closest ? card.closest('.member-card-slot') : null;
+      var name = (nameEl ? (nameEl.textContent || '').trim() : '') || t('members.labelMembers');
+      var node = makeNode(
+        name,
+        0,
+        0,
+        0,
+        MEMBER_WORLD_R,
+        PALETTE[i % PALETTE.length]
+      );
+      node.avatar = avatarUrl ? loadAvatar(avatarUrl) : null;
+      node.card = card;
+      node.group = card.getAttribute('data-group') || '';
+      node.school = (card.getAttribute('data-school') || '').trim();
+      node.trigger = slot ? slot.querySelector('[data-member-preview]') : null;
+      node.initial = name.slice(0, 1);
+      node.delay = 60 + i * REVEAL_STAGGER;
       nodes.push(node);
-      clusters.push({ key: key2, label: key2, color: node.color, count: node.count, node: node });
     }
 
-    // 4. 成员节点：绕着所属簇的径向方向散开
-    for (var k = 0; k < totalClusters; k++) {
-      var clusterNode = clusterNodes[k];
-      var members = buckets[order[k]];
-      if (totalClusters === 1) {
-        // 只有一所学校时，成员散在中心右侧，形成一条可读的横链
-        for (var q = 0; q < members.length; q++) {
-          var info1 = cardInfo[members[q]];
-          var ang = q * GOLDEN;
-          var mr = members.length === 1 ? 0 : 0.20;
-          var node1 = makeNode(
-            'member',
-            info1.name,
-            0.56 + Math.cos(ang) * mr,
-            Math.sin(ang) * mr,
-            Math.cos(ang * 0.7) * 0.14,
-            0.086,
-            clusterNode.color
-          );
-          node1.avatar = info1.avatar;
-          node1.card = info1.card;
-          node1.group = info1.group;
-          node1.school = info1.school;
-          node1.trigger = info1.slot ? info1.slot.querySelector('[data-member-preview]') : null;
-          node1.initial = info1.name.slice(0, 1);
-          node1.cluster = clusterNode;
-          nodes.push(node1);
-          edges.push(makeEdge(clusterNode, node1, 'member', 0.55, null));
-          edges.push(makeEdge(center, node1, 'ray', 0.22, null));
-        }
-        continue;
-      }
-      var dir = normalize(clusterNode.x, clusterNode.y, clusterNode.z);
-      if (!dir.len) {
-        dir = { x: 1, y: 0, z: 0, len: 1 };
-      }
-      var basis = basisOf(dir);
-      var reach = totalClusters === 1 ? 0.34 : CLUSTER_RADIUS + MEMBER_PUSH;
-      for (var m = 0; m < members.length; m++) {
-        var info = cardInfo[members[m]];
-        var angle = m * GOLDEN + k * 0.9;
-        var ring = members.length === 1 ? MEMBER_RING * 0.9 : MEMBER_RING;
-        var jitter = (hash01(info.name) - 0.5) * 0.12;
-        var px = dir.x * reach
-          + (basis.u.x * Math.cos(angle) + basis.v.x * Math.sin(angle)) * ring
-          + dir.x * jitter;
-        var py = dir.y * reach
-          + (basis.u.y * Math.cos(angle) + basis.v.y * Math.sin(angle)) * ring
-          + dir.y * jitter;
-        var pz = dir.z * reach
-          + (basis.u.z * Math.cos(angle) + basis.v.z * Math.sin(angle)) * ring
-          + dir.z * jitter;
-        var memberNode = makeNode('member', info.name, px, py, pz, 0.086, clusterNode.color);
-        memberNode.avatar = info.avatar;
-        memberNode.card = info.card;
-        memberNode.group = info.group;
-        memberNode.school = info.school;
-        memberNode.trigger = info.slot ? info.slot.querySelector('[data-member-preview]') : null;
-        memberNode.initial = info.name.slice(0, 1);
-        memberNode.cluster = clusterNode;
-        nodes.push(memberNode);
-
-        // 成员 → 所属簇（实线关系）
-        edges.push(makeEdge(clusterNode, memberNode, 'member', 0.55, null));
-        // 成员 → 联盟（极淡放射线，只负责让中心有"汇聚"的观感）
-        edges.push(makeEdge(center, memberNode, 'ray', 0.22, null));
-      }
-    }
-
-    // 5. 联盟 → 簇
-    for (var e = 0; e < clusterNodes.length; e++) {
-      edges.push(makeEdge(center, clusterNodes[e], 'spine', 0.4 + Math.min(0.6, clusterNodes[e].count * 0.18), null));
-    }
-
-    // 6. AI 关联边：只连簇，避免把"学校的关联"画成"成员的关联"
-    rebuildAffinityEdges(clusterNodes);
-
-    // 7. 入场延迟：中心最先亮，随后簇，最后成员
-    var order2 = 0;
+    // 初始位置先落在球面上，聚焦动画从真实位置开始，不会有"从原点炸开"的跳变
+    layoutOverview(nodes);
     for (var n = 0; n < nodes.length; n++) {
-      var item = nodes[n];
-      item.delay = item.kind === 'center' ? 0
-        : item.kind === 'cluster' ? 90 + order2++ * REVEAL_STAGGER
-          : 220 + order2++ * REVEAL_STAGGER * 0.6;
+      nodes[n].x = nodes[n].tx;
+      nodes[n].y = nodes[n].ty;
+      nodes[n].z = nodes[n].tz;
+      nodes[n].alpha = nodes[n].targetAlpha;
     }
 
+    buildLocalRelations();
+    rebuildEdges();
+
+    zoomTarget = 1;
     revealAt = prefersReducedMotion() ? 0 : now();
-    buildLegend();
     buildFocusList();
     loadAffinity();
   }
 
-  function normalize(x, y, z) {
-    var len = Math.hypot(x, y, z);
-    if (!len) {
-      return { x: 0, y: 0, z: 0, len: 0 };
+  // ======================= 关系数据 =======================
+
+  function addRelation(a, b, strength, category, reason, source) {
+    if (!a || !b || a === b || relations.length >= MAX_RELATIONS) {
+      return null;
     }
-    return { x: x / len, y: y / len, z: z / len, len: len };
+    var lo = a.name < b.name ? a : b;
+    var hi = a.name < b.name ? b : a;
+    for (var i = 0; i < relations.length; i++) {
+      var existing = relations[i];
+      if (existing.a === lo && existing.b === hi) {
+        if (strength > existing.strength) {
+          existing.strength = strength;
+          existing.category = category;
+          existing.reason = reason;
+          existing.source = source;
+        }
+        return existing;
+      }
+    }
+    var link = {
+      a: lo,
+      b: hi,
+      strength: clamp(strength, 0, 1),
+      category: category,
+      reason: reason || '',
+      source: source
+    };
+    relations.push(link);
+    return link;
+  }
+
+  /**
+   * 本地结构关系：同校一条（强），同组一条（弱）。
+   * 同校成员很多时只连成一条链，避免 n² 条线把画面糊死。
+   */
+  function buildLocalRelations() {
+    var bySchool = {};
+    var byGroup = {};
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i];
+      if (node.school) {
+        (bySchool[node.school] = bySchool[node.school] || []).push(node);
+      }
+      if (node.group) {
+        (byGroup[node.group] = byGroup[node.group] || []).push(node);
+      }
+    }
+
+    Object.keys(bySchool).forEach(function(school) {
+      var bucket = bySchool[school];
+      if (bucket.length < 2) {
+        return;
+      }
+      if (bucket.length <= 6) {
+        for (var m = 0; m < bucket.length; m++) {
+          for (var k = m + 1; k < bucket.length; k++) {
+            addRelation(bucket[m], bucket[k], 0.62, 'school', t('network.sameSchoolReason'), 'local');
+          }
+        }
+        return;
+      }
+      // 人数多时连成环：每人只连左右各一位，线少但仍成网
+      for (var r = 0; r < bucket.length; r++) {
+        addRelation(bucket[r], bucket[(r + 1) % bucket.length], 0.5, 'school',
+          t('network.sameSchoolReason'), 'local');
+      }
+    });
+
+    Object.keys(byGroup).forEach(function(group) {
+      var bucket = byGroup[group];
+      if (bucket.length < 2 || bucket.length > 12) {
+        return;
+      }
+      for (var r = 0; r < bucket.length; r++) {
+        addRelation(bucket[r], bucket[(r + 1) % bucket.length], 0.38, 'group',
+          t('network.sameGroupReason'), 'local');
+      }
+    });
+  }
+
+  /**
+   * 把 AI 关联落到成员上：
+   * - 成员级接口（member-affinity）直接用；
+   * - 学校级接口（school-affinity）按两成员所属学校的关联推导，
+   *   强度略降，理由沿用模型给出的原话。
+   */
+  function applyAiRelations(data) {
+    if (!data || !Array.isArray(data.links) || !data.links.length) {
+      return 0;
+    }
+    var byName = {};
+    var bySchool = {};
+    for (var i = 0; i < nodes.length; i++) {
+      byName[nodes[i].name] = nodes[i];
+      if (nodes[i].school) {
+        (bySchool[nodes[i].school] = bySchool[nodes[i].school] || []).push(nodes[i]);
+      }
+    }
+
+    var memberLevel = data.links.some(function(link) {
+      return link && byName[link.a] && byName[link.b];
+    });
+
+    var added = 0;
+    if (memberLevel) {
+      aiState.source = 'member';
+      data.links.forEach(function(link) {
+        var a = byName[link.a];
+        var b = byName[link.b];
+        if (!a || !b) {
+          return;
+        }
+        var strength = typeof link.strength === 'number' ? link.strength : 0.3;
+        if (strength < affinityMinStrength) {
+          return;
+        }
+        if (addRelation(a, b, strength, link.category || 'link', link.reason || '', 'ai')) {
+          added++;
+        }
+      });
+      return added;
+    }
+
+    aiState.source = 'school';
+    data.links.forEach(function(link) {
+      var left = bySchool[link.a];
+      var right = bySchool[link.b];
+      if (!left || !right) {
+        return;
+      }
+      var strength = (typeof link.strength === 'number' ? link.strength : 0.3) * 0.85;
+      if (strength < affinityMinStrength) {
+        return;
+      }
+      for (var m = 0; m < left.length; m++) {
+        for (var k = 0; k < right.length; k++) {
+          if (addRelation(left[m], right[k], strength, link.category || 'link',
+            link.reason || '', 'ai')) {
+            added++;
+          }
+        }
+      }
+    });
+    return added;
+  }
+
+  /**
+   * 拉取关系数据。先问成员级接口，404 / 空结果再退学校级；
+   * 两层都不可用就只剩本地同校同组，界面上会写明"AI 不可用"。
+   */
+  function loadAffinity() {
+    if (!affinityEnabled) {
+      aiState.status = 'disabled';
+      aiLoaded = true;
+      applyAiRelations(null);
+      rebuildEdges();
+      renderAffinityPanel();
+      renderFocusLine();
+      return;
+    }
+    if (aiLoaded) {
+      rebuildEdges();
+      return;
+    }
+    aiLoaded = true;
+    aiState.status = 'loading';
+
+    fetchJson(MEMBER_AFFINITY_ENDPOINT)
+      .then(function(data) {
+        if (data && Array.isArray(data.links) && data.links.length) {
+          return data;
+        }
+        return fetchJson(SCHOOL_AFFINITY_ENDPOINT);
+      })
+      .then(function(data) {
+        aiState.status = data ? 'ready' : 'failed';
+        aiState.reason = data && data.reason ? data.reason : '';
+        aiState.meta = data && data.meta ? data.meta : null;
+        if (data && data.enabled === false) {
+          aiState.status = 'disabled';
+        }
+        applyAiRelations(data);
+        rebuildEdges();
+        renderAffinityPanel();
+        renderFocusLine();
+        requestDraw();
+        makeSureAnimating();
+      })
+      .catch(function() {
+        aiState.status = 'failed';
+        aiState.reason = 'ai-unavailable';
+        rebuildEdges();
+        renderAffinityPanel();
+        renderFocusLine();
+      });
+  }
+
+  function fetchJson(url) {
+    return fetch(url, { headers: { 'Accept': 'application/json' } })
+      .then(function(resp) {
+        return resp.ok ? resp.json() : null;
+      })
+      .catch(function() {
+        return null;
+      });
+  }
+
+  function rebuildEdges() {
+    edges = [];
+    linkPaths.length = 0;
+    hoveredLink = null;
+    for (var i = 0; i < relations.length; i++) {
+      var relation = relations[i];
+      var edge = makeEdge(relation.a, relation.b, relation.strength, relation);
+      edges.push(edge);
+      linkPaths.push(edge);
+    }
+  }
+
+  /** 与指定成员有关的关系，按强度排序 */
+  function relationsOf(node) {
+    var out = [];
+    for (var i = 0; i < relations.length; i++) {
+      var relation = relations[i];
+      if (relation.a === node || relation.b === node) {
+        out.push(relation);
+      }
+    }
+    out.sort(function(x, y) {
+      return y.strength - x.strength;
+    });
+    return out;
   }
 
   /**
    * 一条纤维：三点贝塞尔，控制点在两端中点法向偏移，弧线走向随位置变化。
    * 控制点只依赖世界坐标，构图时算一次即可。
    */
-  function makeEdge(a, b, kind, weight, link) {
-    var mid = {
-      x: (a.x + b.x) / 2,
-      y: (a.y + b.y) / 2,
-      z: (a.z + b.z) / 2
+  function makeEdge(a, b, weight, link) {
+    var seed = hash01(a.name + '>' + b.name);
+    return {
+      a: a,
+      b: b,
+      weight: weight,
+      link: link,
+      // 弯曲量按当前长度比例算，控制点在绘制时求值：聚焦重排后弧线不会脱节
+      bendRatio: (0.12 + seed * 0.1) * (seed > 0.5 ? 1 : -1),
+      strands: weight >= 0.6 ? 5 : (weight >= 0.4 ? 4 : 3),
+      particles: seed > 0.35 ? [{ t: seed, speed: 0.00012 + seed * 0.00018 }] : [],
+      ctrl: { x: 0, y: 0, z: 0 },
+      points: []
     };
+  }
+
+  /** 控制点跟着两端实时重算：中点 + 垂直于连线的偏移 */
+  function updateEdgeCtrl(edge) {
+    var a = edge.a;
+    var b = edge.b;
     var dx = b.x - a.x;
     var dy = b.y - a.y;
     var dz = b.z - a.z;
     var length = Math.hypot(dx, dy, dz) || 1;
-    // 垂直于 a→b 的随机方向（由两端坐标派生，稳定不跳）
-    var seed = hash01(a.name + '>' + b.name);
     var helper = Math.abs(dy / length) > 0.9 ? { x: 1, y: 0, z: 0 } : { x: 0, y: 1, z: 0 };
     var nx = helper.y * dz - helper.z * dy;
     var ny = helper.z * dx - helper.x * dz;
     var nz = helper.x * dy - helper.y * dx;
     var nlen = Math.hypot(nx, ny, nz) || 1;
-    var bend = length * (0.14 + seed * 0.12) * (seed > 0.5 ? 1 : -1);
-    return {
-      a: a,
-      b: b,
-      kind: kind,
-      weight: weight,
-      link: link || null,
-      ctrl: {
-        x: mid.x + (nx / nlen) * bend,
-        y: mid.y + (ny / nlen) * bend,
-        z: mid.z + (nz / nlen) * bend
-      },
-      strands: kind === 'affinity' ? 5 : (kind === 'ray' ? 2 : (kind === 'spine' ? 5 : 4)),
-      particles: seed > 0.35 ? [{ t: seed, speed: 0.00012 + seed * 0.00018 }] : [],
-      points: []
-    };
+    var bend = length * edge.bendRatio;
+    edge.ctrl.x = (a.x + b.x) / 2 + (nx / nlen) * bend;
+    edge.ctrl.y = (a.y + b.y) / 2 + (ny / nlen) * bend;
+    edge.ctrl.z = (a.z + b.z) / 2 + (nz / nlen) * bend;
   }
 
-  /**
-   * AI 关联边只依赖簇数据，分析结果晚到时要能重新接边，所以单独拆出来。
-   */
-  function rebuildAffinityEdges(clusterNodes) {
-    edges = edges.filter(function(edge) {
-      return edge.kind !== 'affinity';
-    });
-    linkPaths.length = 0;
-    hoveredLink = null;
-    if (!affinityLinks.length || clusterNodes.length < 2) {
-      return;
-    }
-    var byLabel = {};
-    for (var i = 0; i < clusterNodes.length; i++) {
-      byLabel[clusterNodes[i].name] = clusterNodes[i];
-    }
-    var maxStrength = 0;
-    for (var m = 0; m < affinityLinks.length; m++) {
-      var value = normalizedStrength(affinityLinks[m]);
-      if (value > maxStrength) {
-        maxStrength = value;
-      }
-    }
-    if (!(maxStrength > 0)) {
-      maxStrength = 1;
-    }
-    for (var k = 0; k < affinityLinks.length; k++) {
-      var link = affinityLinks[k];
-      var from = byLabel[link.a];
-      var to = byLabel[link.b];
-      if (!from || !to || from === to) {
-        continue;
-      }
-      var edge = makeEdge(from, to, 'affinity', clamp(normalizedStrength(link) / maxStrength, 0, 1), link);
-      edges.push(edge);
-      linkPaths.push(edge);
-    }
-  }
+  // ======================= 关系分析面板 =======================
 
-  // ======================= 侧栏图例 =======================
-
-  function buildLegend() {
-    if (!legendEl) {
-      return;
-    }
-    while (legendEl.firstChild) {
-      legendEl.removeChild(legendEl.firstChild);
-    }
-    if (!clusters.length) {
-      legendEl.hidden = true;
-      return;
-    }
-    legendEl.hidden = false;
-    var shown = clusters.slice(0, 8);
-    for (var i = 0; i < shown.length; i++) {
-      var item = document.createElement('li');
-      item.className = 'mn-legend-item';
-      var dot = document.createElement('i');
-      dot.style.background = 'rgb(' + shown[i].color + ')';
-      dot.style.boxShadow = '0 0 8px rgba(' + shown[i].color + ',.85)';
-      item.appendChild(dot);
-      var label = document.createElement('span');
-      label.textContent = shown[i].label;
-      item.appendChild(label);
-      var num = document.createElement('em');
-      num.textContent = String(shown[i].count);
-      item.appendChild(num);
-      legendEl.appendChild(item);
-    }
-    if (clusters.length > shown.length) {
-      var rest = document.createElement('li');
-      rest.className = 'mn-legend-item mn-legend-more';
-      rest.textContent = '+' + (clusters.length - shown.length);
-      legendEl.appendChild(rest);
-    }
-  }
-
-  // ======================= AI 关联面板 =======================
-
-  var AFFINITY_CATEGORY_LABELS = {
+  var CATEGORY_LABELS = {
     cooperation: t('network.partner'),
     region: t('network.region'),
-    organization: t('network.smallOrg')
+    organization: t('network.smallOrg'),
+    school: t('network.sameSchool'),
+    group: t('network.sameGroup'),
+    link: t('network.linkFallback')
   };
 
   function strengthLabel(value) {
@@ -636,14 +817,13 @@ export function createMemberNetwork(options) {
     return t('network.weak');
   }
 
-  /** 关联强度归一：缺失或非法值按 0.3 处理，避免 NaN 传进 canvas */
   function normalizedStrength(link) {
     var value = link && typeof link.strength === 'number' ? link.strength : 0.3;
     return clamp(value, 0, 1);
   }
 
   /**
-   * 关联依据面板：把「分析了什么、凭什么连这条线」摊开给读者。
+   * 关系分析面板：把「谁和谁、凭什么有关」摊开给读者。
    * 关闭主题设置里的「显示分析依据」时整块不渲染。
    */
   function renderAffinityPanel() {
@@ -653,18 +833,16 @@ export function createMemberNetwork(options) {
     while (affinityEl.firstChild) {
       affinityEl.removeChild(affinityEl.firstChild);
     }
-    if (!affinityEnabled || affinityReason === 'disabled-by-admin'
-      || affinityReason === 'ai-unavailable') {
+    if (!affinityEnabled) {
       affinityEl.hidden = true;
       return;
     }
 
     affinityEl.hidden = false;
-    var meta = affinityMeta || {};
-    var aspects = Array.isArray(meta.aspects) ? meta.aspects : [];
-    var aspectText = aspects.map(function(key) {
-      return AFFINITY_CATEGORY_LABELS[key] || key;
-    }).join(' · ');
+    var meta = aiState.meta || {};
+    var aiCount = relations.filter(function(relation) {
+      return relation.source === 'ai';
+    }).length;
 
     var head = document.createElement('div');
     head.className = 'member-network-affinity-head';
@@ -672,100 +850,67 @@ export function createMemberNetwork(options) {
     title.textContent = t('network.aiAnalysis');
     head.appendChild(title);
     var summary = document.createElement('span');
-    summary.textContent = (meta.schoolCount ? t('network.schools', meta.schoolCount) : t('network.schoolsInAnalysis'))
-      + (aspectText ? ' · ' + aspectText : '')
-      + (affinityLinks.length ? ' · ' + t('network.groups', affinityLinks.length) : ' · ' + t('network.noLink'));
+    summary.textContent = t('network.analysisMeta', nodes.length, relations.length)
+      + (aiCount ? ' · ' + t('network.aiLinks', aiCount) : '')
+      + (meta.schoolCount ? ' · ' + t('network.schools', meta.schoolCount) : '');
     head.appendChild(summary);
     affinityEl.appendChild(head);
 
-    if (!affinityLinks.length) {
+    if (aiState.status === 'failed' || aiState.reason === 'ai-unavailable') {
+      var offline = document.createElement('p');
+      offline.className = 'member-network-affinity-empty';
+      offline.textContent = t('network.aiFallback');
+      affinityEl.appendChild(offline);
+    } else if (aiState.status === 'ready' && aiCount === 0) {
+      var noAi = document.createElement('p');
+      noAi.className = 'member-network-affinity-empty';
+      noAi.textContent = t('network.aiNoLinks');
+      affinityEl.appendChild(noAi);
+    }
+
+    if (!relations.length) {
       var empty = document.createElement('p');
       empty.className = 'member-network-affinity-empty';
-      empty.textContent = affinityReason === 'not-enough-schools'
-        ? t('network.tooFewSchools')
-        : t('network.noPair');
+      empty.textContent = t('network.noPair');
       affinityEl.appendChild(empty);
       return;
     }
 
+    var sorted = relations.slice().sort(function(x, y) {
+      return y.strength - x.strength;
+    });
     var list = document.createElement('ul');
     list.className = 'member-network-affinity-list';
-    affinityLinks.slice(0, 8).forEach(function(link) {
+    sorted.slice(0, 8).forEach(function(relation) {
       var item = document.createElement('li');
       var pair = document.createElement('span');
       pair.className = 'member-network-affinity-pair';
-      pair.textContent = link.a + ' ↔ ' + link.b;
+      pair.textContent = relation.a.name + ' ↔ ' + relation.b.name;
       item.appendChild(pair);
 
       var tag = document.createElement('em');
       tag.className = 'member-network-affinity-tag';
-      tag.textContent = (AFFINITY_CATEGORY_LABELS[link.category] || t('network.linkFallback'))
-        + ' · ' + strengthLabel(normalizedStrength(link));
+      tag.textContent = (CATEGORY_LABELS[relation.category] || t('network.linkFallback'))
+        + ' · ' + strengthLabel(relation.strength);
       item.appendChild(tag);
 
-      if (link.reason) {
+      // 本地兜底关系的理由几乎一模一样，面板里只给大模型结论配理由
+      if (relation.reason && relation.source === 'ai') {
         var why = document.createElement('span');
         why.className = 'member-network-affinity-reason';
-        why.textContent = link.reason;
+        why.textContent = relation.reason;
         item.appendChild(why);
       }
       list.appendChild(item);
     });
     affinityEl.appendChild(list);
 
-    if (affinityLinks.length > 8) {
+    if (sorted.length > 8) {
       var more = document.createElement('p');
       more.className = 'member-network-affinity-empty';
-      more.textContent = t('network.omitted', affinityLinks.length - 8);
+      more.textContent = t('network.omitted', sorted.length - 8);
       affinityEl.appendChild(more);
     }
-  }
-
-  /**
-   * 拉取学校关联数据。AI 分析成本较高，服务端有缓存，前端只请求一次。
-   */
-  function loadAffinity() {
-    if (affinityLoaded) {
-      rebuildAffinityEdges(nodes.filter(function(node) {
-        return node.kind === 'cluster';
-      }));
-      return;
-    }
-    if (!affinityEnabled) {
-      affinityLoaded = true;
-      return;
-    }
-    var schools = clusters.filter(function(cluster) {
-      return !!cluster.key;
-    });
-    if (schools.length < 2) {
-      return;
-    }
-    affinityLoaded = true;
-    fetch(AFFINITY_ENDPOINT, { headers: { 'Accept': 'application/json' } })
-      .then(function(resp) { return resp.ok ? resp.json() : null; })
-      .then(function(data) {
-        if (!data) {
-          return;
-        }
-        affinityMeta = data.meta || null;
-        affinityReason = data.reason || '';
-        var links = Array.isArray(data.links) ? data.links : [];
-        affinityLinks = links.filter(function(link) {
-          if (!link || !link.a || !link.b || link.a === link.b) {
-            return false;
-          }
-          return normalizedStrength(link) >= affinityMinStrength;
-        });
-        rebuildAffinityEdges(nodes.filter(function(node) {
-          return node.kind === 'cluster';
-        }));
-        renderAffinityPanel();
-        requestDraw();
-      })
-      .catch(function() {
-        affinityLinks = [];
-      });
   }
 
   function buildFocusList() {
@@ -776,16 +921,13 @@ export function createMemberNetwork(options) {
       listEl.removeChild(listEl.firstChild);
     }
     nodes.forEach(function(node) {
-      if (node.kind !== 'member') {
-        return;
-      }
       var item = document.createElement('li');
       var button = document.createElement('button');
       button.type = 'button';
       button.className = 'member-network-node-button';
-      button.textContent = node.group ? node.name + '（' + node.group + '）' : node.name;
+      button.textContent = node.name;
       button.addEventListener('click', function() {
-        openNode(node);
+        activateNode(node);
       });
       button.addEventListener('focus', function() {
         focused = node;
@@ -809,6 +951,7 @@ export function createMemberNetwork(options) {
     var sig = signatureOf(next);
     if (sig !== signature) {
       signature = sig;
+      aiLoaded = false;
       buildGraph(next);
     }
     if (countEl) {
@@ -820,16 +963,126 @@ export function createMemberNetwork(options) {
     }
   }
 
+  // ======================= 聚焦与布局 =======================
+
+  function setFocus(node) {
+    if (focusNode === node) {
+      return;
+    }
+    focusNode = node;
+    hovered = null;
+    hideTip();
+    relatedStrength.clear();
+    relatedList = [];
+    if (node) {
+      var links = relationsOf(node);
+      for (var i = 0; i < links.length; i++) {
+        var other = links[i].a === node ? links[i].b : links[i].a;
+        if (!relatedStrength.has(other) || relatedStrength.get(other) < links[i].strength) {
+          relatedStrength.set(other, links[i].strength);
+        }
+      }
+      relatedList = Array.from(relatedStrength.keys()).sort(function(x, y) {
+        return relatedStrength.get(y) - relatedStrength.get(x);
+      });
+      zoomTarget = 1.1;
+    } else {
+      zoomTarget = 1;
+    }
+    layoutTargets();
+    if (prefersReducedMotion()) {
+      stepMotion(400);
+    }
+    renderFocusLine();
+    requestDraw();
+    makeSureAnimating();
+  }
+
+  function layoutOverview(list) {
+    for (var i = 0; i < list.length; i++) {
+      var point = spherePoint(i, list.length, OVERVIEW_RADIUS);
+      list[i].tx = point.x;
+      list[i].ty = point.y * 0.86;
+      list[i].tz = point.z;
+      list[i].targetR = MEMBER_WORLD_R;
+      list[i].targetAlpha = 1;
+    }
+  }
+
+  /**
+   * 聚焦：被选中的头像移到中心并放大，直接关联的成员围成一圈，
+   * 其余头像推到外圈压暗——"以我为中心的关系网"一眼能读出来。
+   */
+  function layoutTargets() {
+    if (!focusNode) {
+      layoutOverview(nodes);
+      return;
+    }
+    focusNode.tx = 0;
+    focusNode.ty = 0;
+    focusNode.tz = 0;
+    focusNode.targetR = FOCUS_WORLD_R;
+    focusNode.targetAlpha = 1;
+
+    var orbitCount = relatedList.length;
+    // 每个成员的环绕起点不同（由名字派生），换人聚焦时不会每次都摆成同一条直线
+    var phase = hash01(focusNode.name) * TAU;
+    var tilt = 0.3;
+    var parked = [];
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i];
+      if (node === focusNode) {
+        continue;
+      }
+      var index = relatedList.indexOf(node);
+      if (index >= 0) {
+        var angle = phase + (index / Math.max(1, orbitCount)) * TAU;
+        var radius = ORBIT_RADIUS * (orbitCount <= 6 ? 1 : 1.06);
+        // 椭圆轨道整体倾斜一点，两个关联人时也不会连成一条水平线
+        var ox = Math.cos(angle) * radius;
+        var oy = Math.sin(angle) * radius * 0.74;
+        node.tx = ox * Math.cos(tilt) - oy * Math.sin(tilt);
+        node.ty = ox * Math.sin(tilt) + oy * Math.cos(tilt);
+        node.tz = Math.sin(angle * 1.7) * 0.26;
+        node.targetR = MEMBER_WORLD_R * 0.95;
+        node.targetAlpha = 0.96;
+      } else {
+        parked.push(node);
+      }
+    }
+    for (var p = 0; p < parked.length; p++) {
+      var point = spherePoint(p, parked.length, PARK_RADIUS);
+      parked[p].tx = point.x;
+      parked[p].ty = point.y * 0.8;
+      parked[p].tz = point.z;
+      parked[p].targetR = MEMBER_WORLD_R * 0.62;
+      // 与聚焦无关的成员只留极淡的存在感，不参与视觉竞争
+      parked[p].targetAlpha = 0.07;
+    }
+  }
+
+  function renderFocusLine() {
+    if (!focusEl) {
+      return;
+    }
+    if (!focusNode) {
+      focusEl.hidden = true;
+      focusEl.textContent = '';
+      return;
+    }
+    var count = relatedList.length;
+    focusEl.hidden = false;
+    focusEl.textContent = count
+      ? t('members.networkFocus', focusNode.name, count)
+      : t('members.networkFocusEmpty', focusNode.name);
+  }
+
   // ======================= 3D 投影 =======================
 
   var focal = 0;
   // 画布通常比高宽得多：横向拉伸一点，星图才不会缩在中间一条竖带上
   var xStretch = 1;
 
-  /**
-   * 绕 Y 轴（偏航）+ X 轴（俯仰）旋转，再按透视投影到屏幕。
-   * 屏幕坐标写进 node 上，避免每帧为每个节点新建对象。
-   */
   function projectNode(node) {
     var cy = Math.cos(view.yaw);
     var sy = Math.sin(view.yaw);
@@ -847,12 +1100,12 @@ export function createMemberNetwork(options) {
     }
     var scale = focal / depth * view.zoom;
     node.sx = width / 2 + x1 * scale * xStretch;
-    node.sy = height / 2 - 6 + y2 * scale;
+    node.sy = height / 2 + 4 + y2 * scale;
     node.depth = depth;
-    // 近大远小：以相机距离 4.2 为基准，最近 1.17、最远 0.83
+    // 近大远小：以相机距离 4.2 为基准
     node.depthScale = clamp(1 + (CAM_Z - depth) * 0.16, 0.82, 1.18);
     node.radius = node.worldR * scale;
-    node.alpha = clamp(0.30 + (5.4 - depth) * 0.30, 0.22, 1);
+    node.depthAlpha = clamp(0.34 + (5.4 - depth) * 0.30, 0.24, 1);
   }
 
   // ======================= 背景 =======================
@@ -887,10 +1140,6 @@ export function createMemberNetwork(options) {
     starSeed++;
   }
 
-  /**
-   * 背景：深空底色 + 两团极淡星云 + 星尘。
-   * 星尘只随偏航轻微横移，给出"视角在转"的视差提示。
-   */
   function drawBackdrop(time) {
     ctx.fillStyle = '#06070c';
     ctx.fillRect(0, 0, width, height);
@@ -927,7 +1176,6 @@ export function createMemberNetwork(options) {
     }
     ctx.restore();
 
-    // 边缘压暗，把视线收进中间
     var vignette = ctx.createRadialGradient(width / 2, height / 2, Math.min(width, height) * 0.28,
       width / 2, height / 2, Math.max(width, height) * 0.72);
     vignette.addColorStop(0, 'rgba(0,0,0,0)');
@@ -956,7 +1204,7 @@ export function createMemberNetwork(options) {
       }
       var scale = focal / depth * view.zoom;
       var sx = width / 2 + x1 * scale * xStretch;
-      var sy2 = height / 2 - 6 + y2 * scale;
+      var sy2 = height / 2 + 4 + y2 * scale;
       if (sx < -5 || sy2 < -5 || sx > width + 5 || sy2 > height + 5) {
         continue;
       }
@@ -993,19 +1241,21 @@ export function createMemberNetwork(options) {
       var scale = focal / depth * view.zoom;
       return {
         x: width / 2 + x1 * scale * xStretch,
-        y: height / 2 - 6 + y2 * scale,
+        y: height / 2 + 4 + y2 * scale,
         d: depth
       };
     }
 
     var a = edge.a;
     var b = edge.b;
+    updateEdgeCtrl(edge);
     var sa = project(a.x, a.y, a.z);
     var sb = project(b.x, b.y, b.z);
     var sc = project(edge.ctrl.x, edge.ctrl.y, edge.ctrl.z);
     var depth = (sa.d + sb.d) / 2;
     var depthAlpha = clamp((5.5 - depth) / 2.2, 0.18, 1);
-    var alpha = depthAlpha * (dim ? 0.22 : 1);
+    var visibility = Math.min(a.alpha, b.alpha);
+    var alpha = depthAlpha * (dim ? 0.14 : 1) * clamp(0.35 + visibility * 0.85, 0, 1);
 
     if ((sa.x < -120 && sb.x < -120) || (sa.x > width + 120 && sb.x > width + 120)) {
       return;
@@ -1018,25 +1268,23 @@ export function createMemberNetwork(options) {
     var nx = -dy / len;
     var ny = dx / len;
 
-    var rgbA = edge.kind === 'affinity' ? accent : a.color;
-    var rgbB = edge.kind === 'affinity' ? accent : b.color;
+    var rgbA = nodeColor(a);
+    var rgbB = nodeColor(b);
     var grad = ctx.createLinearGradient(sa.x, sa.y, sb.x, sb.y);
-    var front = edge.kind === 'affinity' ? 0.9 : (edge.kind === 'ray' ? 0.30 : 0.62);
+    var front = 0.28 + edge.weight * 0.62;
     grad.addColorStop(0, 'rgba(' + rgbA + ',' + (front * alpha).toFixed(3) + ')');
-    grad.addColorStop(1, 'rgba(' + rgbB + ',' + (front * alpha * 0.72).toFixed(3) + ')');
+    grad.addColorStop(1, 'rgba(' + rgbB + ',' + (front * alpha * 0.78).toFixed(3) + ')');
 
     ctx.save();
     ctx.strokeStyle = grad;
     ctx.lineCap = 'round';
     var strands = edge.strands;
-    var spread = edge.kind === 'affinity' ? 2.4 : 1.8;
+    var spread = 1.9;
     for (var i = 0; i < strands; i++) {
       var offset = (i - (strands - 1) / 2) * spread;
       var wobble = Math.sin(i * 2.1 + edge.weight * 6) * 1.1;
-      ctx.lineWidth = edge.kind === 'affinity'
-        ? 0.9 + edge.weight * 1.5
-        : (edge.kind === 'ray' ? 0.5 : 0.6 + edge.weight * 0.7);
-      ctx.globalAlpha = (0.55 + (i === Math.floor(strands / 2) ? 0.35 : 0)) * alpha;
+      ctx.lineWidth = 0.55 + edge.weight * 1.05;
+      ctx.globalAlpha = (0.5 + (i === Math.floor(strands / 2) ? 0.35 : 0)) * alpha;
       ctx.beginPath();
       ctx.moveTo(sa.x + nx * offset, sa.y + ny * offset);
       ctx.quadraticCurveTo(
@@ -1048,32 +1296,28 @@ export function createMemberNetwork(options) {
       ctx.stroke();
     }
     // 柔光层：宽而淡，让纤维有"发光"而非"铅笔线"的质感
-    if (edge.kind !== 'ray') {
-      ctx.save();
-      ctx.globalCompositeOperation = 'lighter';
-      ctx.globalAlpha = 0.10 * alpha;
-      ctx.strokeStyle = 'rgba(' + rgbA + ',0.55)';
-      ctx.lineWidth = edge.kind === 'affinity' ? 5 : 3.4;
-      ctx.beginPath();
-      ctx.moveTo(sa.x, sa.y);
-      ctx.quadraticCurveTo(sc.x, sc.y, sb.x, sb.y);
-      ctx.stroke();
-      ctx.restore();
-    }
+    ctx.save();
+    ctx.globalCompositeOperation = 'lighter';
+    ctx.globalAlpha = (0.06 + edge.weight * 0.08) * alpha;
+    ctx.strokeStyle = 'rgba(' + rgbA + ',0.55)';
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(sa.x, sa.y);
+    ctx.quadraticCurveTo(sc.x, sc.y, sb.x, sb.y);
+    ctx.stroke();
+    ctx.restore();
     ctx.restore();
 
-    // 命中检测用的折线（仅 AI 关联边需要悬停）
-    if (edge.kind === 'affinity') {
-      var points = edge.points;
-      points.length = 0;
-      for (var p = 0; p <= CURVE_SAMPLES; p++) {
-        var curveT = p / CURVE_SAMPLES;
-        var mt = 1 - curveT;
-        points.push({
-          x: mt * mt * sa.x + 2 * mt * curveT * sc.x + curveT * curveT * sb.x,
-          y: mt * mt * sa.y + 2 * mt * curveT * sc.y + curveT * curveT * sb.y
-        });
-      }
+    // 命中检测用的折线
+    var points = edge.points;
+    points.length = 0;
+    for (var p = 0; p <= CURVE_SAMPLES; p++) {
+      var curveT = p / CURVE_SAMPLES;
+      var mt = 1 - curveT;
+      points.push({
+        x: mt * mt * sa.x + 2 * mt * curveT * sc.x + curveT * curveT * sb.x,
+        y: mt * mt * sa.y + 2 * mt * curveT * sc.y + curveT * curveT * sb.y
+      });
     }
 
     // 流动光点：沿纤维缓慢滑行，给静止画面一点生命
@@ -1087,10 +1331,10 @@ export function createMemberNetwork(options) {
       var sp2 = project(pxw, pyw, pzw);
       var fade = Math.sin(tt * Math.PI);
       ctx.save();
-      ctx.globalAlpha = 0.55 * alpha * fade;
+      ctx.globalAlpha = 0.5 * alpha * fade;
       ctx.fillStyle = '#fff6ea';
       ctx.beginPath();
-      ctx.arc(sp2.x, sp2.y, 1.1 + edge.weight * 1.1, 0, TAU);
+      ctx.arc(sp2.x, sp2.y, 1 + edge.weight * 1.1, 0, TAU);
       ctx.fill();
       ctx.restore();
     }
@@ -1103,93 +1347,79 @@ export function createMemberNetwork(options) {
     if (!(radius > 0.8)) {
       return;
     }
-    var emphasized = node.hoverEase > 0.02;
-    var alpha = node.alpha;
+    var color = nodeColor(node);
+    var isFocus = node === focusNode;
+    var alpha = clamp(node.alpha * node.depthAlpha, 0, 1);
+    if (alpha < 0.02) {
+      return;
+    }
 
-    // 1. 外层辉光
+    // 1. 外层辉光：用头像主色，聚焦的头像再亮一档
     ctx.save();
     ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = (node.kind === 'member' ? 0.42 : node.kind === 'center' ? 0.24 : 0.55) * alpha * (0.75 + node.hoverEase * 0.6);
-    var glowR = radius * (node.kind === 'center' ? 4.6 : node.kind === 'cluster' ? 3.8 : 3.4);
-    var sprite = glowSprite(node.color);
+    ctx.globalAlpha = (isFocus ? 0.62 : 0.42) * alpha * (0.78 + node.hoverEase * 0.55);
+    var glowR = radius * (isFocus ? 3.9 : 3.2);
+    var sprite = glowSprite(color);
     ctx.drawImage(sprite, node.sx - glowR, node.sy - glowR, glowR * 2, glowR * 2);
-    if (emphasized) {
-      ctx.globalAlpha = 0.30 * node.hoverEase;
+    if (node.hoverEase > 0.02) {
+      ctx.globalAlpha = 0.3 * node.hoverEase;
       ctx.drawImage(sprite, node.sx - glowR * 1.9, node.sy - glowR * 1.9, glowR * 3.8, glowR * 3.8);
     }
     ctx.restore();
 
-    // 2. 本体：成员是头像，簇与中心是发光核
-    if (node.kind === 'member') {
-      var entry = node.avatar;
-      ctx.save();
-      ctx.globalAlpha = clamp(alpha + 0.18, 0, 1);
-      ctx.beginPath();
-      ctx.arc(node.sx, node.sy, radius, 0, TAU);
-      ctx.closePath();
-      ctx.clip();
-      if (entry && entry.ready) {
-        var image = entry.image;
-        var size = Math.min(image.naturalWidth, image.naturalHeight);
-        ctx.drawImage(
-          image,
-          (image.naturalWidth - size) / 2,
-          (image.naturalHeight - size) / 2,
-          size,
-          size,
-          node.sx - radius,
-          node.sy - radius,
-          radius * 2,
-          radius * 2
-        );
-        // 远处压暗，近处提亮，强化纵深
-        if (node.depth > CAM_Z) {
-          ctx.fillStyle = 'rgba(4,6,12,' + clamp((node.depth - CAM_Z) * 0.30, 0, 0.5).toFixed(3) + ')';
-          ctx.fillRect(node.sx - radius, node.sy - radius, radius * 2, radius * 2);
-        }
-      } else {
-        ctx.fillStyle = 'rgba(' + node.color + ',0.9)';
-        ctx.fillRect(node.sx - radius, node.sy - radius, radius * 2, radius * 2);
-        ctx.fillStyle = 'rgba(8,10,16,0.85)';
-        ctx.font = '600 ' + Math.max(9, Math.round(radius * 0.9)) + 'px ' + FONT_STACK;
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(node.initial || '', node.sx, node.sy + 1);
-      }
-      ctx.restore();
-
-      // 彩色描边：像一圈光晕把头像圈住
-      ctx.save();
-      ctx.globalAlpha = clamp(alpha + 0.1, 0, 1);
-      ctx.beginPath();
-      ctx.arc(node.sx, node.sy, radius, 0, TAU);
-      ctx.strokeStyle = 'rgba(' + node.color + ',' + (0.75 + node.hoverEase * 0.25).toFixed(2) + ')';
-      ctx.lineWidth = Math.max(1, radius * 0.10);
-      ctx.stroke();
-      ctx.restore();
-      return;
-    }
-
-    // 簇 / 中心：白热核 + 彩色外环
+    // 2. 头像本体
+    var entry = node.avatar;
     ctx.save();
-    ctx.globalAlpha = clamp(alpha + 0.2, 0, 1);
-    var core = ctx.createRadialGradient(node.sx, node.sy, 0, node.sx, node.sy, radius * 1.5);
-    core.addColorStop(0, 'rgba(255,255,255,0.98)');
-    core.addColorStop(0.38, 'rgba(' + node.color + ',0.92)');
-    core.addColorStop(1, 'rgba(' + node.color + ',0)');
-    ctx.fillStyle = core;
+    ctx.globalAlpha = clamp(alpha + 0.15, 0, 1);
     ctx.beginPath();
-    ctx.arc(node.sx, node.sy, radius * 1.5, 0, TAU);
-    ctx.fill();
+    ctx.arc(node.sx, node.sy, radius, 0, TAU);
+    ctx.closePath();
+    ctx.clip();
+    if (entry && entry.ready) {
+      var image = entry.image;
+      var size = Math.min(image.naturalWidth, image.naturalHeight);
+      ctx.drawImage(
+        image,
+        (image.naturalWidth - size) / 2,
+        (image.naturalHeight - size) / 2,
+        size,
+        size,
+        node.sx - radius,
+        node.sy - radius,
+        radius * 2,
+        radius * 2
+      );
+      if (node.depth > CAM_Z) {
+        ctx.fillStyle = 'rgba(4,6,12,' + clamp((node.depth - CAM_Z) * 0.3, 0, 0.5).toFixed(3) + ')';
+        ctx.fillRect(node.sx - radius, node.sy - radius, radius * 2, radius * 2);
+      }
+    } else {
+      ctx.fillStyle = 'rgba(' + color + ',0.85)';
+      ctx.fillRect(node.sx - radius, node.sy - radius, radius * 2, radius * 2);
+      ctx.fillStyle = 'rgba(8,10,16,0.85)';
+      ctx.font = '600 ' + Math.max(9, Math.round(radius * 0.9)) + 'px ' + FONT_STACK;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(node.initial || '', node.sx, node.sy + 1);
+    }
     ctx.restore();
 
-    // 悬停时给个细环，明确"可以点"
-    if (node.hoverEase > 0.02) {
+    // 3. 描边：主色光圈；聚焦时再加一圈虚焦外环，明确"我就是中心"
+    ctx.save();
+    ctx.globalAlpha = clamp(alpha + 0.1, 0, 1);
+    ctx.beginPath();
+    ctx.arc(node.sx, node.sy, radius, 0, TAU);
+    ctx.strokeStyle = 'rgba(' + color + ',' + (0.7 + node.hoverEase * 0.3).toFixed(2) + ')';
+    ctx.lineWidth = Math.max(1, radius * 0.1);
+    ctx.stroke();
+    ctx.restore();
+
+    if (isFocus || node.hoverEase > 0.02) {
       ctx.save();
-      ctx.globalAlpha = node.hoverEase * 0.9;
+      ctx.globalAlpha = isFocus ? 0.55 : node.hoverEase * 0.7;
       ctx.beginPath();
-      ctx.arc(node.sx, node.sy, radius * 1.9, 0, TAU);
-      ctx.strokeStyle = 'rgba(255,255,255,0.55)';
+      ctx.arc(node.sx, node.sy, radius * (isFocus ? 1.55 : 1.34), 0, TAU);
+      ctx.strokeStyle = 'rgba(' + color + ',0.9)';
       ctx.lineWidth = 1;
       ctx.stroke();
       ctx.restore();
@@ -1197,23 +1427,21 @@ export function createMemberNetwork(options) {
   }
 
   /**
-   * 标签：贴在节点右侧，按重要度取字号；越靠前（离相机近）越亮。
-   * 做一次简单的矩形避让，成员多的时候不会糊成一团。
+   * 头像下方的小字：成员名称，不显示学校。
+   * 名称比头像宽时优先放下方，其次上方、右侧、左侧；都被占就跳过（悬停时除外）。
    */
   var labelRects = [];
 
   function drawLabels() {
     labelRects.length = 0;
-    // 中心 → 簇 → 成员：重要度高先占位
     var ordered = nodes.slice().sort(function(a, b) {
-      var rank = { center: 0, cluster: 1, member: 2 };
-      if (rank[a.kind] !== rank[b.kind]) {
-        return rank[a.kind] - rank[b.kind];
-      }
-      return a.depth - b.depth;
+      if (a === focusNode) return -1;
+      if (b === focusNode) return 1;
+      if ((a === hovered || a === focused)) return -1;
+      if ((b === hovered || b === focused)) return 1;
+      return b.alpha - a.alpha;
     });
 
-    // 节点自身占位：标签不允许压在别的头像/光点上
     var occupied = [];
     for (var o = 0; o < nodes.length; o++) {
       var other = nodes[o];
@@ -1244,58 +1472,41 @@ export function createMemberNetwork(options) {
 
     for (var i = 0; i < ordered.length; i++) {
       var node = ordered[i];
-
-      if (node.kind === 'member' && node.radius < 7 && node.hoverEase < 0.4) {
+      if (node.alpha < 0.24) {
         continue;
       }
-      if (node.kind === 'member' && node.cluster && node.cluster.name === node.name
-        && node.hoverEase < 0.4) {
-        continue;
-      }
-      if (node.kind === 'member' && node.cluster && node.cluster.name === node.name
-        && node.hoverEase < 0.4) {
-        continue;
-      }
-      var narrow = width < 600;
-      var base = node.kind === 'center' ? (narrow ? 12 : 13)
-        : node.kind === 'cluster' ? (narrow ? 11.5 : 13.5)
-          : (narrow ? 10.5 : 12);
-      var size = base * clamp(node.depthScale, 0.9, 1.16);
       var text = node.name;
       if (!text) {
         continue;
       }
-      var memberMax = narrow ? 6 : 8;
-      var clusterMax = narrow ? 7 : 10;
-      if (node.kind === 'member' && text.length > memberMax) {
-        text = text.slice(0, memberMax - 1) + '…';
-      }
-      if (node.kind === 'cluster' && text.length > clusterMax) {
-        text = text.slice(0, clusterMax - 1) + '…';
+      var narrow = width < 600;
+      var isFocus = node === focusNode;
+      var size = clamp(node.radius * 0.34, narrow ? 10 : 11, isFocus ? 18 : 15);
+      var maxLength = narrow ? 7 : 10;
+      if (text.length > maxLength) {
+        text = text.slice(0, maxLength - 1) + '…';
       }
 
       ctx.save();
-      ctx.font = (node.kind === 'center' ? '600 ' : '500 ') + size.toFixed(1) + 'px ' + FONT_STACK;
+      ctx.font = (isFocus ? '600 ' : '500 ') + size.toFixed(1) + 'px ' + FONT_STACK;
       var textWidth = ctx.measureText(text).width;
-      var gap = Math.max(6, node.radius * node.scale) + 8;
+      var gap = Math.max(6, node.radius * node.scale) + 7;
       var rect = null;
       var x = 0;
       var y = 0;
-      // 四向候选：右 / 左 / 上 / 下，再加两条斜向；都被占就放弃（悬停时除外）
       var candidates = [
-        { x: node.sx + gap, y: node.sy + size * 0.34, align: 'left' },
-        { x: node.sx - gap - textWidth, y: node.sy + size * 0.34, align: 'left' },
-        { x: node.sx - textWidth / 2, y: node.sy - gap - 4, align: 'left' },
-        { x: node.sx - textWidth / 2, y: node.sy + gap + size * 1.15, align: 'left' },
-        { x: node.sx + gap * 0.8, y: node.sy - gap * 0.85, align: 'left' },
-        { x: node.sx - gap * 0.8 - textWidth, y: node.sy - gap * 0.85, align: 'left' }
+        { x: node.sx - textWidth / 2, y: node.sy + gap + size },
+        { x: node.sx - textWidth / 2, y: node.sy - gap - 1 },
+        { x: node.sx + gap, y: node.sy + size * 0.34 },
+        { x: node.sx - gap - textWidth, y: node.sy + size * 0.34 }
       ];
       for (var c = 0; c < candidates.length; c++) {
         var cand = candidates[c];
-        if (cand.x < 16 || cand.x + textWidth > width - 16 || cand.y < size + 10 || cand.y > height - 16) {
+        if (cand.x < 10 || cand.x + textWidth > width - 10
+          || cand.y < size + 8 || cand.y > height - 10) {
           continue;
         }
-        var box = { x: cand.x - 3, y: cand.y - size, w: textWidth + 6, h: size * 1.45 };
+        var box = { x: cand.x - 3, y: cand.y - size, w: textWidth + 6, h: size * 1.4 };
         if (!hits(box, node)) {
           rect = box;
           x = cand.x;
@@ -1304,31 +1515,47 @@ export function createMemberNetwork(options) {
         }
       }
       if (!rect) {
-        if (node.hoverEase < 0.4) {
+        if (node.alpha < 0.7 && node !== focusNode) {
           ctx.restore();
           continue;
         }
-        x = clamp(node.sx + gap, 16, Math.max(16, width - textWidth - 16));
-        y = node.sy + size * 0.34;
-        rect = { x: x - 3, y: y - size, w: textWidth + 6, h: size * 1.45 };
+        x = clamp(node.sx - textWidth / 2, 10, Math.max(10, width - textWidth - 10));
+        y = clamp(node.sy + gap + size, size + 8, height - 10);
+        rect = { x: x - 3, y: y - size, w: textWidth + 6, h: size * 1.4 };
       }
       labelRects.push(rect);
 
-      var labelAlpha = clamp(node.alpha + (node.kind === 'member' ? 0.22 : 0.48), 0, 1);
+      var labelAlpha = clamp(node.alpha * (isFocus ? 1 : 0.88) + 0.1, 0, 1);
       ctx.globalAlpha = labelAlpha;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
-      ctx.shadowColor = 'rgba(0,0,0,0.85)';
-      ctx.shadowBlur = 6;
-      ctx.fillStyle = node.kind === 'member' ? 'rgba(233,236,245,0.94)' : 'rgba(255,255,255,0.98)';
+      ctx.shadowColor = 'rgba(0,0,0,0.9)';
+      ctx.shadowBlur = isFocus ? 9 : 6;
+      ctx.fillStyle = isFocus
+        ? 'rgba(255,255,255,1)'
+        : 'rgba(233,236,245,0.94)';
       ctx.fillText(text, x, y);
       ctx.restore();
     }
   }
 
-  // ======================= 主循环 =======================
+  // ======================= 动画与主循环 =======================
 
   var time_now = 0;
+
+  /** 每帧把节点朝目标位置收一点：既做布局过渡，也做"聚焦"的推拉动画 */
+  function stepMotion(delta) {
+    var k = clamp(delta / 190, 0.05, 1);
+    for (var i = 0; i < nodes.length; i++) {
+      var node = nodes[i];
+      node.x += (node.tx - node.x) * k;
+      node.y += (node.ty - node.y) * k;
+      node.z += (node.tz - node.z) * k;
+      node.worldR += (node.targetR - node.worldR) * k;
+      node.alpha += (node.targetAlpha - node.alpha) * k;
+    }
+    view.zoom += (zoomTarget - view.zoom) * k;
+  }
 
   function draw() {
     if (!width || !height) {
@@ -1353,26 +1580,25 @@ export function createMemberNetwork(options) {
         var revealT = clamp((time - revealAt - node.delay) / REVEAL_DURATION, 0, 1);
         appear = revealT <= 0 ? 0.001 : easeOutBack(revealT);
       }
-      var hoverTarget = (node === hovered || node === focused) ? 1 : 0;
+      var hoverTarget = (node === hovered || node === focused || node === focusNode) ? 1 : 0;
       if (prefersReducedMotion()) {
         node.hoverEase = hoverTarget;
       } else {
         node.hoverEase += (hoverTarget - node.hoverEase) * 0.2;
       }
-      node.scale = appear * (1 + node.hoverEase * 0.22);
+      node.scale = appear * (1 + node.hoverEase * 0.12);
     }
 
-    // 纤维：远的先画，近的后画；有悬停节点时其余压暗
+    // 纤维：远的先画，近的后画；聚焦时只亮与中心有关的那几条
     var orderedEdges = edges.slice().sort(function(a, b) {
       return (b.a.depth + b.b.depth) - (a.a.depth + a.b.depth);
     });
+    var highlight = hovered || focused || focusNode;
     for (var e = 0; e < orderedEdges.length; e++) {
       var edge = orderedEdges[e];
       var dim = false;
-      if (hovered || focused) {
-        var focus = hovered || focused;
-        dim = edge.a !== focus && edge.b !== focus
-          && !(focus.cluster && (edge.a === focus.cluster || edge.b === focus.cluster));
+      if (highlight) {
+        dim = edge.a !== highlight && edge.b !== highlight;
       }
       if (edge === hoveredLink) {
         continue;
@@ -1395,20 +1621,13 @@ export function createMemberNetwork(options) {
 
     drawLabels();
 
-    // 没有任何成员时给一句明确的空状态；中心「联盟」还在，所以不能只看 nodes 是否为空
-    var visibleMembers = 0;
-    for (var mi = 0; mi < nodes.length; mi++) {
-      if (nodes[mi].kind === 'member') {
-        visibleMembers++;
-      }
-    }
-    if (!visibleMembers) {
+    // 没有任何成员时给一句明确的空状态
+    if (!nodes.length) {
       ctx.fillStyle = 'rgba(255,255,255,0.55)';
       ctx.font = '500 14px ' + FONT_STACK;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      // 有中心节点时往下让一点，避免和「联盟」标签叠在一起
-      ctx.fillText(t('network.noMatch'), width / 2, height / 2 + (nodes.length ? 54 : 0));
+      ctx.fillText(t('network.noMatch'), width / 2, height / 2);
     }
   }
 
@@ -1440,7 +1659,6 @@ export function createMemberNetwork(options) {
     lastTime = time;
 
     if (!pointer.dragging) {
-      // 惯性
       if (Math.abs(spinVX) > 0.000004 || Math.abs(spinVY) > 0.000004) {
         view.yaw += spinVX * delta;
         view.pitch += spinVY * delta;
@@ -1451,11 +1669,12 @@ export function createMemberNetwork(options) {
         spinVY = 0;
       }
       if (autoSpin && !prefersReducedMotion()) {
-        view.yaw += AUTO_SPIN * delta;
+        view.yaw += AUTO_SPIN * delta * (focusNode ? FOCUS_SPIN_RATIO : 1);
       }
       view.pitch = clamp(view.pitch, -1.05, 1.05);
     }
 
+    stepMotion(delta);
     draw();
     if (!prefersReducedMotion()) {
       schedule();
@@ -1469,13 +1688,13 @@ export function createMemberNetwork(options) {
     var bestDistance = Infinity;
     for (var i = 0; i < nodes.length; i++) {
       var node = nodes[i];
-      if (node.depth > CAM_Z + 1.0) {
+      if (node.depth > CAM_Z + 1.0 || node.alpha < 0.22) {
         continue;
       }
       var dx = pointer.x - node.sx;
       var dy = pointer.y - node.sy;
       var distance = Math.sqrt(dx * dx + dy * dy);
-      var hit = Math.max(8, node.radius * node.scale + 6);
+      var hit = Math.max(9, node.radius * node.scale + 6);
       if (distance <= hit && distance < bestDistance) {
         best = node;
         bestDistance = distance;
@@ -1496,10 +1715,6 @@ export function createMemberNetwork(options) {
     }
   }
 
-  /**
-   * 连线命中检测：按折线近似取点到线段的最短距离。
-   * 容差随线宽走，否则粗线难点、细线一碰就中，手感是反的。
-   */
   function findHoveredLink() {
     if (!linkPaths.length) {
       return null;
@@ -1508,7 +1723,10 @@ export function createMemberNetwork(options) {
     var bestDistance = Infinity;
     for (var i = 0; i < linkPaths.length; i++) {
       var item = linkPaths[i];
-      var tolerance = 5 + item.weight * 5;
+      if (item.a.alpha < 0.3 || item.b.alpha < 0.3) {
+        continue;
+      }
+      var tolerance = 4 + item.weight * 4;
       var limit = tolerance * tolerance;
       var points = item.points;
       for (var j = 1; j < points.length; j++) {
@@ -1540,9 +1758,7 @@ export function createMemberNetwork(options) {
     return ex * ex + ey * ey;
   }
 
-  /**
-   * 连线提示：把"谁和谁、哪类关联、多强、模型为什么这么判断"摊在鼠标旁边。
-   */
+  /** 连线提示：谁和谁、哪类关联、多强、模型为什么这么判断 */
   function renderLinkTip() {
     if (!linkTipEl) {
       return;
@@ -1560,10 +1776,10 @@ export function createMemberNetwork(options) {
     var head = document.createElement('div');
     head.className = 'member-network-link-tip-head';
     var pair = document.createElement('strong');
-    pair.textContent = link.a + ' ↔ ' + link.b;
+    pair.textContent = link.a.name + ' ↔ ' + link.b.name;
     head.appendChild(pair);
     var tag = document.createElement('em');
-    tag.textContent = (AFFINITY_CATEGORY_LABELS[link.category] || t('network.linkFallback'))
+    tag.textContent = (CATEGORY_LABELS[link.category] || t('network.linkFallback'))
       + ' · ' + strengthLabel(strength);
     head.appendChild(tag);
     linkTipEl.appendChild(head);
@@ -1572,9 +1788,7 @@ export function createMemberNetwork(options) {
     note.className = 'member-network-link-tip-reason';
     note.textContent = link.reason
       ? link.reason
-      : (affinityReason === 'ai-unavailable'
-        ? t('network.aiOffline')
-        : t('network.noDetail'));
+      : (link.source === 'ai' ? t('network.noDetail') : t('network.sameSchoolReason'));
     linkTipEl.appendChild(note);
 
     linkTipEl.hidden = false;
@@ -1593,6 +1807,7 @@ export function createMemberNetwork(options) {
     element.style.top = clamp(top, 10, Math.max(10, maxTop)) + 'px';
   }
 
+  /** 悬停提示只写成员名称：星图上不出现学校 */
   function renderTip() {
     if (!tip) {
       return;
@@ -1602,9 +1817,7 @@ export function createMemberNetwork(options) {
       hideTip();
       return;
     }
-    tip.textContent = target.kind === 'member' && target.group
-      ? target.name + ' · ' + target.group
-      : target.name;
+    tip.textContent = target.name;
     tip.hidden = false;
     var canvasRect = canvas.getBoundingClientRect();
     var sectionRect = section.getBoundingClientRect();
@@ -1615,8 +1828,24 @@ export function createMemberNetwork(options) {
     tip.style.top = Math.max(4, top - tip.offsetHeight - 12 - target.radius) + 'px';
   }
 
-  function openNode(node) {
-    if (!node || node.kind !== 'member') {
+  /**
+   * 点击头像的两段式：
+   * 第一次 = 以他为中心亮关系网；再点同一个 = 打开工作证。
+   */
+  function activateNode(node) {
+    if (!node) {
+      setFocus(null);
+      return;
+    }
+    if (focusNode === node) {
+      openBadge(node);
+      return;
+    }
+    setFocus(node);
+  }
+
+  function openBadge(node) {
+    if (!node || !node.card) {
       return;
     }
     if (node.trigger) {
@@ -1699,9 +1928,7 @@ export function createMemberNetwork(options) {
   }
 
   function describeNetwork() {
-    return t('network.ariaSummary', nodes.filter(function(node) {
-      return node.kind === 'member';
-    }).length) + t('network.ariaHint');
+    return t('network.ariaSummary', nodes.length) + t('network.ariaHint');
   }
 
   function on(target, type, handler, opts) {
@@ -1765,7 +1992,7 @@ export function createMemberNetwork(options) {
       var next = findHovered();
       if (next !== hovered) {
         hovered = next;
-        canvas.style.cursor = next && next.kind === 'member' ? 'pointer' : 'grab';
+        canvas.style.cursor = next ? 'pointer' : 'grab';
         renderTip();
         requestDraw();
         makeSureAnimating();
@@ -1777,7 +2004,6 @@ export function createMemberNetwork(options) {
     pointer.lastX = event.clientX;
     pointer.lastY = event.clientY;
     pointer.moved += Math.abs(dx) + Math.abs(dy);
-    // 拖动 = 转视角：横向改偏航、纵向改俯仰
     view.yaw += dx * 0.006;
     view.pitch = clamp(view.pitch + dy * 0.004, -1.05, 1.05);
     spinVX = dx * 0.00028;
@@ -1801,7 +2027,13 @@ export function createMemberNetwork(options) {
     }
     if (!cancelled && pointer.moved < 8) {
       localPoint(event);
-      openNode(findHovered());
+      var node = findHovered();
+      if (node) {
+        activateNode(node);
+      } else {
+        // 点空白 = 退出聚焦
+        setFocus(null);
+      }
     }
     if (prefersReducedMotion()) {
       spinVX = 0;
@@ -1840,7 +2072,8 @@ export function createMemberNetwork(options) {
   on(canvas, 'wheel', function(event) {
     event.preventDefault();
     var factor = Math.exp(-event.deltaY * 0.0015);
-    view.zoom = clamp(view.zoom * factor, MIN_ZOOM, MAX_ZOOM);
+    zoomTarget = clamp(zoomTarget * factor, MIN_ZOOM, MAX_ZOOM);
+    view.zoom = zoomTarget;
     requestDraw();
     makeSureAnimating();
   }, { passive: false });
@@ -1857,9 +2090,12 @@ export function createMemberNetwork(options) {
       view.pitch = clamp(view.pitch + step * 0.6, -1.05, 1.05);
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
-      openNode(hovered || focused || nodes.find(function(node) {
-        return node.kind === 'member';
-      }));
+      activateNode(hovered || focused || nodes[0]);
+      return;
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      setFocus(null);
+      requestDraw();
       return;
     } else {
       return;
@@ -1879,7 +2115,7 @@ export function createMemberNetwork(options) {
     });
   });
 
-  // 星图工具条：暂停/恢复自转、重置视角
+  // 星图工具条：暂停/恢复自转、重置视角（同时退出聚焦）
   if (rotateBtn) {
     rotateBtn.setAttribute('aria-pressed', 'true');
     on(rotateBtn, 'click', function() {
@@ -1896,9 +2132,11 @@ export function createMemberNetwork(options) {
     on(resetBtn, 'click', function() {
       view.yaw = 0.42;
       view.pitch = -0.16;
-      view.zoom = 1;
       spinVX = 0;
       spinVY = 0;
+      setFocus(null);
+      view.zoom = 1;
+      zoomTarget = 1;
       requestDraw();
       makeSureAnimating();
     });

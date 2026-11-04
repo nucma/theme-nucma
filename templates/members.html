@@ -201,8 +201,10 @@
         </p>
         <p class="member-network-meta">
           <span data-member-network-count th:text="${#messages.msg('members.networkCount', 0)}">0 位成员</span>
-          <span class="member-network-hint" th:text="#{members.networkHint}">拖动旋转 · 滚轮缩放 · 悬停连线看依据 · 点击头像查看详情</span>
+          <span class="member-network-hint" th:text="#{members.networkHint}">点击头像聚焦关系 · 再点一次查看工作证 · 拖动旋转</span>
         </p>
+        <!-- 聚焦提示：显示当前中心成员与关联数，由 network.js 填充 -->
+        <p class="mn-focus" data-member-network-focus hidden></p>
       </div>
 
       <!-- 星图工具条：暂停自转 / 重置视角 -->
@@ -213,15 +215,14 @@
                 th:text="#{members.networkReset}">重置视角</button>
       </div>
 
-      <!-- 图例：按学校（分组）配色，由 network.js 按当前筛选结果填充 -->
-      <ul class="mn-legend" data-member-network-legend hidden></ul>
+      <!-- 图例已下线：星图只展示头像，不再按学校配色与分组 -->
 
       <div class="member-network-tip" data-member-network-tip hidden></div>
       <!-- 关联线提示：鼠标聚焦到某条关联线时显示判断依据，由 network.js 填充 -->
       <div class="member-network-link-tip" data-member-network-link-tip hidden aria-live="polite"></div>
-      <!-- 学校关联分析依据：由 network.js 在取得分析结果后填充，关闭「显示分析依据」时不出现 -->
+      <!-- 关系分析依据：由 network.js 在取得分析结果后填充，关闭「显示分析依据」时不出现 -->
       <aside class="member-network-affinity" data-member-network-affinity hidden
-             aria-label="学校关联分析依据" th:aria-label="#{members.schoolBasisTitle}"></aside>
+             aria-label="成员关系分析依据" th:aria-label="#{members.schoolBasisTitle}"></aside>
       <!-- 关系网的键盘与读屏等价入口：视觉隐藏但可聚焦，焦点落上时同步高亮对应头像 -->
       <ul class="visually-hidden member-network-list" data-member-network-list></ul>
     </section>

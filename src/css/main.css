@@ -2366,43 +2366,16 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
   outline-offset: 2px;
 }
 
-/* 图例：学校/分组配色 + 人数，铺在画布左下角 */
-.mn-legend {
-  position: absolute;
-  left: 20px;
-  right: 20px;
-  bottom: 14px;
-  z-index: 2;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px 18px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  pointer-events: none;
-}
-.mn-legend[hidden] { display: none; }
-.mn-legend-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11.5px;
+/* 聚焦提示：当前中心成员 + 关联数，显示在抬头下方 */
+.mn-focus {
+  margin: 6px 0 0;
+  font-size: .72rem;
   line-height: 1.5;
-  color: rgba(230, 236, 250, .72);
+  color: rgba(255, 255, 255, .82);
+  letter-spacing: .01em;
+  text-shadow: 0 1px 8px rgba(0, 0, 0, .8);
 }
-.mn-legend-item i {
-  width: 6px;
-  height: 6px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-}
-.mn-legend-item em {
-  font-style: normal;
-  color: rgba(226, 232, 246, .45);
-  font-variant-numeric: tabular-nums;
-}
-.mn-legend-more { color: rgba(226, 232, 246, .38); }
+.mn-focus[hidden] { display: none; }
 
 /* 提示气泡位置由脚本按节点坐标直接写入 left/top，这里不能再叠加位移 */
 .member-network-tip {
@@ -2483,13 +2456,14 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
 @media (max-width: 767px) {
   .member-view-btn { padding: 0 8px; }
   .member-view-btn-text { display: none; }
-  .member-network canvas { height: clamp(420px, 66vh, 540px); min-height: 420px; }
+  .member-network canvas { height: clamp(380px, 56vh, 480px); min-height: 380px; }
   .mn-hud { top: 14px; left: 14px; }
   .mn-title { font-size: .88rem; }
-  .member-network-hint { display: none; }
+  .member-network-hint { font-size: .66rem; }
+  .member-network-meta { max-width: 76%; }
   .mn-toolbar { top: 12px; right: 12px; gap: 6px; }
   .mn-btn { padding: 4px 10px; font-size: 11px; }
-  .mn-legend { display: none; }
+  .mn-focus { font-size: .68rem; max-width: 74%; }
 }
 
 /* 网格 / 关系网切换的过渡：进入的一方淡入并轻微上浮，避免硬切造成的位置跳动。

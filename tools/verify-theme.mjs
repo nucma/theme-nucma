@@ -811,6 +811,18 @@ for (const [feature, source, markers] of [
      'initMemberNetwork', 'member-network-tip', 'is-network-view', 'view.yaw', 'setMode']],
   ['成员关系星图旋转与连线依据', membersScript + networkScript,
     ['projectNode', 'CAM_Z', 'findHoveredLink', 'data-member-network-link-tip']],
+  // 星图只画头像：节点不再有学校/簇这一层，名称画在头像下方
+  ['成员星图只画头像', networkScript,
+    ['MEMBER_WORLD_R', 'focusNode', 'drawLabels', 'nodeColor']],
+  // 两段式点击：第一次聚焦关系网，再点同一个头像弹工作证
+  ['成员星图两段式点击', networkScript + membersTemplate,
+    ['activateNode', 'openBadge', 'relatedList', 'data-member-network-focus']],
+  // 头像主色发光：跨域头像走插件同源代理才读得到像素
+  ['成员星图头像主色', networkScript,
+    ['sampleAvatarColor', 'AVATAR_PROXY', 'hslToRgb', 'getImageData']],
+  // 关系分析：先问成员级大模型接口，退回学校级，再退回同校同组
+  ['成员关系分析数据源', networkScript,
+    ['member-affinity', 'school-affinity', 'applyAiRelations', 'buildLocalRelations']],
   ['QQ 加好友链接校验', membersScript + claimScript + qqLinkScript,
     ['normalizeQqLink', 'qm.qq.com', 'cgi-bin/qm/qr', 'decodeQrFromFile']],
   // /cgi-bin/qm/qr 的 path 恰好等于前缀，token 在 k 参数里：不能再拿"路径比前缀长"当判据，
