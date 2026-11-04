@@ -144,9 +144,9 @@ NUCMA 只负责展示、布局和调用公开 Widget / Finder，不在主题内�
 
 | 组件 | 在主题中的作用 | 未安装时的表现 |
 | --- | --- | --- |
-| [成员管理](https://gitee.com/xiui-cc/plugin-members) | 成员页、首页成员公示、`MemberApplyWidget` 申请入口、认领页、404 工牌取人、关系网数据 | 成员区块与申请入口安全降级，404 工牌回落到内置示例，不影响其他页面 |
+| [成员管理](https://gitee.com/nucma/plugin-members) | 成员页、首页成员公示、`MemberApplyWidget` 申请入口、认领页、404 工牌取人、关系网数据 | 成员区块与申请入口安全降级，404 工牌回落到内置示例，不影响其他页面 |
 | [官方链接管理 PluginLinks](https://www.halo.run/store/apps/app-hfbQg) | 友链数据、分组、展示和官方申请表单 | 仅官方插件存在时，主题使用原生同源申请；未启用时显示安全引导，不会另建数据存储 |
-| [友链申请增强](https://gitee.com/xiui-cc/plugin-link-submit-next) | `/links` 页官方申请表单的「获取信息」按钮 | 插件缺失或后台关闭时，表单仍按官方契约完整手动填写 |
+| [友链申请增强](https://gitee.com/nucma/plugin-link-submit-next) | `/links` 页官方申请表单的「获取信息」按钮 | 插件缺失或后台关闭时，表单仍按官方契约完整手动填写 |
 | PluginSearchWidget | 页头搜索入口 | 自动隐藏搜索按钮 |
 | 评论插件 | 文章和独立页面评论区 | 自动不渲染评论区 |
 
@@ -214,7 +214,7 @@ dist/theme-nucma-<version>.zip
 
 | 平台 | 地址 | 用途 |
 | --- | --- | --- |
-| Gitee（主） | <https://gitee.com/xiui-cc/theme-nucma> | 日常开发、分支与 PR、发行版与安装包 |
+| Gitee（主） | <https://gitee.com/nucma/theme-nucma> | 日常开发、分支与 PR、发行版与安装包 |
 | GitHub（镜像） | <https://github.com/chenhufei/theme-nucma> | 只读镜像，由 Gitee Push 镜像自动同步分支与 tag |
 
 发版只推 Gitee，GitHub 侧由镜像自动跟上；发行版资产不会镜像，需要 GitHub Release 时单独补。
@@ -230,6 +230,6 @@ dist/theme-nucma-<version>.zip
 ## 反馈与许可
 
 - 站点：<https://nucma.cn>
-- 仓库：<https://gitee.com/xiui-cc/theme-nucma>
+- 仓库：<https://gitee.com/nucma/theme-nucma>
 - 问题反馈：<https://qm.qq.com/q/YEqkx4fa0M>
 - 许可证：[GPL-3.0](LICENSE)
