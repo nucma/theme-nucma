@@ -88,10 +88,11 @@ const groupNames = groups.map((form) => form.group);
 if (new Set(groupNames).size !== groupNames.length) {
   fail('settings.yaml 存在重复设置分组');
 }
-// 组的顺序即后台看到的分区顺序：先全站外观，再首页（首屏 → 旧版横幅），
-// 然后站点框架（页头、页脚）、内容页（文章、成员、关于、独立页面）、
-// 功能页（404、登录注册），最后 SEO。改动顺序要同步改这里，避免两份真相。
-const expectedGroups = ['appearance', 'home_hero', 'navigation', 'footer', 'sidebar', 'globe', 'about', 'pages', 'error_page', 'auth_page', 'seo'];
+// 组的顺序即后台看到的分区顺序：先全站外观，再首页（首屏 → 首页区块），
+// 然后站点框架（页头、页脚）、内容页（文章、关于、成员与独立页面）、
+// 功能页（404 / 登录注册合并成 system_pages），最后 SEO。
+// 2026-11-04 起与线上 0.0.8 的分组形状一致，改动顺序要同步改这里，避免两份真相。
+const expectedGroups = ['appearance', 'home_hero', 'home_sections', 'navigation', 'footer', 'sidebar', 'about', 'pages', 'system_pages', 'seo'];
 if (JSON.stringify(groupNames) !== JSON.stringify(expectedGroups)) {
   fail(`设置分组顺序异常：${groupNames.join(', ')}`);
 }
@@ -128,24 +129,39 @@ for (const form of groups) {
   if (duplicates.length) fail(`${form.group} 设置存在重复字段：${[...new Set(duplicates)].join(', ')}`);
 }
 
-// 首页区块现在挂在 home_hero 组上（2026-11-03 起 home 组并入 home_hero）。
+// 首页区块独立成组（线上 0.0.8 起从 home_hero 拆出，组名 home_sections）。
 // 注意：sidebar 组也有一个同名 section_blocks（文章页侧边栏），所以必须按组取，不能全局 find。
-const homeForm = groups.find((form) => form.group === 'home_hero');
+const homeForm = groups.find((form) => form.group === 'home_sections');
 const homeSections = homeForm?.formSchema?.find((node) => node.name === 'section_blocks');
 const homeSectionDefaults = new Map((homeSections?.value || []).map((item) => [item.type, item]));
 const homeSectionChildren = new Map((homeSections?.children || []).map((item) => [item.name, item]));
 for (const type of ['news', 'members', 'links']) {
   if (!homeSectionDefaults.has(type)) fail(`首页区块默认值缺少 ${type}`);
 }
-for (const [name, type] of [
-  ['news_limit', 'news'], ['category_blocks', 'news'],
-  ['member_limit', 'members'], ['member_pinned', 'members'],
-  ['link_limit', 'links'], ['link_pinned', 'links'],
-]) {
+// 「文章内容」子表单按 display_style 分段显示（线上 0.0.8 的形状）：
+// 分类分栏只吃 category_blocks，卡片网格才有卡片样式/标题行数/行数，紧凑列表全隐藏。
+const homeSectionIf = {
+  news_limit: "$value.type === 'news' && $value.display_style !== 'columns'",
+  news_rows: "$value.type === 'news' && $value.display_style === 'grid'",
+  display_style: "$value.type === 'news'",
+  card_style: "$value.display_style === 'grid'",
+  title_lines: "$value.display_style === 'grid'",
+  columns: "$value.type === 'news'",
+  category_blocks: "$value.display_style === 'columns'",
+  member_limit: "$value.type === 'members'",
+  member_pinned: "$value.type === 'members'",
+  link_limit: "$value.type === 'links'",
+  link_pinned: "$value.type === 'links'",
+};
+for (const [name, cond] of Object.entries(homeSectionIf)) {
   const child = homeSectionChildren.get(name);
   if (!child) fail(`首页区块子表单缺少 ${name}`);
-  if (child?.if !== `$value.type === '${type}'`) fail(`首页区块子表单 ${name} 条件异常`);
+  if (child?.if !== cond) fail(`首页区块子表单 ${name} 条件异常：${child?.if}`);
   if (!child?.key) fail(`首页区块子表单 ${name} 缺少唯一 key`);
+}
+const displayStyleValues = homeSectionChildren.get('display_style')?.options?.map((o) => o.value) || [];
+if (JSON.stringify(displayStyleValues) !== JSON.stringify(['grid', 'list', 'columns'])) {
+  fail(`首页文章显示样式选项异常：${displayStyleValues.join(', ')}`);
 }
 if (homeSectionChildren.get('category_blocks')?.$formkit !== 'array') {
   fail('首页文章分类栏必须使用内层 array');
@@ -357,6 +373,8 @@ for (const marker of ['LinkSubmitWidget', 'data-link-application-enabled']) {
 }
 
 const layout = read('templates/modules/layout.html');
+// 全站页头已抽到独立片段，与首页首屏共用（内页 + 首页只有一份标记）。
+const siteHeader = read('templates/modules/site-header.html');
 const pageLayout = read('templates/layout.html');
 if (!/th:fragment="html \(head, content\)"/.test(pageLayout)) {
   fail('templates/layout.html 必须声明 Halo 页面布局契约 html(head, content)');
@@ -461,7 +479,7 @@ for (const marker of [
   if (!mainCss.includes(marker)) fail(`视觉层级声明缺少 ${marker}`);
 }
 for (const [path, markers] of [
-  ['templates/modules/layout.html', ['btn btn-ghost btn-circle', 'menu menu-sm login-dropdown']],
+  ['templates/modules/site-header.html', ['btn btn-ghost btn-circle', 'menu menu-sm login-dropdown']],
   ['templates/members.html', ['input input-bordered page-search', 'btn btn-primary apply-btn', 'card card-border member-card']],
   ['templates/links.html', ['input input-bordered page-search', 'btn btn-primary apply-btn', 'card card-border link-card']],
   ['templates/post.html', ['card card-border sidebar-card']],
@@ -565,13 +583,13 @@ const notFoundTemplate = read('templates/error/404.html');
 if (!notFoundTemplate.includes('th:href="@{/}"') || !notFoundTemplate.includes('data-history-back')) {
   fail('404 页面返回链接必须提供首页回退');
 }
-// 404 工牌版：资源只在该页加载，配置全部走 theme.config.error_page
+// 404 工牌版：资源只在该页加载，配置全部走 theme.config.system_pages
 for (const marker of ['/assets/err404/err404.css', '/assets/err404/err404.js', '/assets/err404/qrcode.js', 'window.__ERR404__', 'error404_style']) {
   if (!notFoundTemplate.includes(marker)) fail(`404 模板缺少 ${marker}`);
 }
-const errorPageForm = groups.find((form) => form.group === 'error_page');
+const errorPageForm = groups.find((form) => form.group === 'system_pages');
 if (!errorPageForm) {
-  fail('设置缺少「404 页面」分组');
+  fail('设置缺少「system_pages」分组（404 字段）');
 } else {
   const errorFields = errorPageForm.formSchema.map((node) => node.name);
   for (const name of ['error404_style', 'error404_title', 'error404_title_accent', 'error404_subtitle', 'error404_show_badge', 'error404_badge_members', 'error404_badge_flip', 'error404_animation', 'error404_strap_color']) {
@@ -598,7 +616,7 @@ if (!existsSync(join(root, errCssPath))) {
 if (!mainScript.includes('initHistoryBackLinks')) {
   fail('主脚本缺少历史返回链接增强逻辑');
 }
-// 认证页：覆盖 Halo gateway 布局做外形，样式独立成包，配置走 theme.config.auth_page。
+// 认证页：覆盖 Halo gateway 布局做外形，样式独立成包，配置走 theme.config.system_pages。
 // 表单必须原样交给 Halo —— 自己重写字段名或 action 会直接登不上。
 const gatewayLayoutPath = 'templates/gateway_fragments/layout.html';
 if (!existsSync(join(root, gatewayLayoutPath))) {
@@ -609,7 +627,7 @@ if (!existsSync(join(root, gatewayLayoutPath))) {
     'th:fragment="layout (title, head, body)"',
     'gateway_fragments/common::basicStaticResources',
     '/assets/auth/auth.css',
-    'theme.config.auth_page',
+    'theme.config.system_pages',
     'th:replace="${body}"',
   ]) {
     if (!gatewayLayout.includes(marker)) fail(`认证页布局缺少 ${marker}`);
@@ -630,9 +648,9 @@ if (!existsSync(join(root, gatewayLayoutPath))) {
     }
   }
 }
-const authPageForm = groups.find((form) => form.group === 'auth_page');
+const authPageForm = groups.find((form) => form.group === 'system_pages');
 if (!authPageForm) {
-  fail('设置缺少「登录注册页」分组');
+  fail('设置缺少「system_pages」分组（认证页字段）');
 } else {
   const authFields = authPageForm.formSchema.map((node) => node.name);
   for (const name of [
@@ -821,7 +839,7 @@ for (const alpineDirective of ['x-data=', 'x-show=', 'x-if=', 'x-init=', 'x-coll
   if (allTemplates.includes(alpineDirective)) fail(`模板仍残留 Alpine 指令：${alpineDirective}`);
 }
 for (const marker of ['id="mobileMenuToggle"', 'data-mobile-menu-close', 'aria-hidden="true"']) {
-  if (!layout.includes(marker)) fail(`移动菜单原生交互缺少标记：${marker}`);
+  if (!(layout + siteHeader).includes(marker)) fail(`移动菜单原生交互缺少标记：${marker}`);
 }
 for (const marker of ['<details class="collapse collapse-arrow faq-item"', '<summary class="collapse-title faq-question"']) {
   if (!read('templates/page_about.html').includes(marker)) fail(`关于页 FAQ 缺少原生折叠标记：${marker}`);

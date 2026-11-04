@@ -20,7 +20,7 @@
                    modAt=${post.status?.lastModifyTime != null ? post.status.lastModifyTime : post.spec?.publishTime},
                    publishedIso=${#temporals.format(pubAt, 'yyyy-MM-dd') + 'T' + #temporals.format(pubAt, 'HH:mm:ss') + #temporals.format(pubAt, 'XXX')},
                    modifiedIso=${#temporals.format(modAt, 'yyyy-MM-dd') + 'T' + #temporals.format(modAt, 'HH:mm:ss') + #temporals.format(modAt, 'XXX')},
-                   authorName=${post.metadata?.annotations != null and !#strings.isEmpty(post.metadata.annotations['nucma.cn/author']) ? post.metadata.annotations['nucma.cn/author'] : post.owner?.displayName},
+                   authorName=${post.metadata?.annotations != null and !#strings.isEmpty(post.metadata.annotations['nucma.cn/author']) ? post.metadata.annotations['nucma.cn/author'] : (theme.config.sidebar?.author_text != null and !#strings.isEmpty(theme.config.sidebar.author_text) ? theme.config.sidebar.author_text : post.owner?.displayName)},
                    logoUrl=${site.logo != null and !#strings.isEmpty(site.logo) ? ((#strings.startsWith(site.logo, 'http://') or #strings.startsWith(site.logo, 'https://')) ? site.logo : siteBase + (#strings.startsWith(site.logo, '/') ? site.logo : '/' + site.logo)) : null},
                    imageObj=${coverAbs != null ? {'@type':'ImageObject','url':coverAbs} : (logoUrl != null ? {'@type':'ImageObject','url':logoUrl} : null)},
                    authorObj=${authorName != null and !#strings.isEmpty(authorName) ? {'@type':'Person','name':authorName} : null},

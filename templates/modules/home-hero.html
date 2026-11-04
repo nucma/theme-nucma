@@ -8,7 +8,7 @@
 -->
 <section th:fragment="hero"
          class="nh"
-         th:classappend="${heroLayout == 'p42' ? ' nh--p42r' : ' nh--' + heroLayout}"
+         th:classappend="${(heroLayout == 'p42' ? ' nh--p42r' : ' nh--' + heroLayout) + ' nav-align-' + #strings.defaultString(nav?.nav_align, 'right')}"
          th:with="hero=${theme.config.home_hero},
                   heroLayout=${#strings.defaultString(hero?.layout, 'p42r')},
                   nav=${theme.config.navigation},
@@ -50,37 +50,7 @@
                   memberGroups=${pluginFinder.available('PluginMembers') ? memberFinder.listApprovedMembers() : null},
                   useMembers=${memberGroups != null and memberGroups.items != null and !#lists.isEmpty(memberGroups.items)}">
 
-  <header class="nh-hd">
-    <a class="nh-brand" th:href="@{/}">
-      <img th:if="${hasLogoImage}" class="nh-logo-img" th:src="${logoImage}" th:alt="${brandName}" width="28" height="28" decoding="async" />
-      <s th:if="${showMark}" class="nh-mark" th:text="${logoChar}">N</s>
-      <b th:text="${brandName}">全国高校自媒体联盟</b>
-      <u th:if="${!#strings.isEmpty(brandEn)}" th:text="${brandEn}">NUCMA</u>
-    </a>
-    <nav class="nh-nav" th:aria-label="#{home.heroNavAria}">
-      <th:block th:if="${useMenu}">
-        <a th:each="item : ${navMenu.menuItems}"
-           th:if="${!#strings.isEmpty(item.status?.href ?: item.spec?.href)}"
-           th:href="@{${item.status?.href ?: item.spec?.href}}"
-           th:text="${item.status?.displayName ?: item.spec?.displayName}"
-           th:target="${item.spec?.target?.value}"></a>
-      </th:block>
-      <th:block th:unless="${useMenu}">
-        <th:block th:if="${hasNavItems}">
-          <a th:each="item : ${navItems}"
-             th:if="${item.text != null and !#strings.isEmpty(item.text) and item.url != null and !#strings.isEmpty(item.url)}"
-             th:href="@{${item.url}}"
-             th:text="${item.text}"></a>
-        </th:block>
-      </th:block>
-    </nav>
-    <a class="nh-cta" th:if="${ctaText != null and !#strings.isEmpty(ctaText)}"
-       th:href="@{${ctaUrl}}" th:text="${ctaText}">加入联盟</a>
-    <button class="nh-hm" id="mobileMenuToggle" type="button"
-            aria-controls="mobileMenu" aria-expanded="false" th:aria-label="#{home.heroMenuAria}">
-      <i></i><i></i><i></i>
-    </button>
-  </header>
+  <th:block th:replace="~{modules/site-header :: siteHeader(layout=${heroLayout}, mode='home')}"></th:block>
 
   <!-- 1 / 7 · 图文并置 -->
   <div class="nh42" th:if="${heroLayout == 'p42r' or heroLayout == 'p42'}">
@@ -408,20 +378,6 @@
     </div>
   </div>
 
-  <script th:inline="none">
-    (function () {
-      var sec = document.querySelector('.nh');
-      if (!sec || sec.dataset.navOn) return;
-      sec.dataset.navOn = '1';
-      var here = (location.pathname.replace(/\/+$/, '') || '/');
-      sec.querySelectorAll('.nh-nav a, .nhmin-side a').forEach(function (a) {
-        var href = a.getAttribute('href') || '';
-        if (!href || href.charAt(0) === '#') return;
-        var path = href.replace(/^https?:\/\/[^/]+/i, '').replace(/\/+$/, '') || '/';
-        if (path === here) a.classList.add('on');
-      });
-    })();
-  </script>
 </section>
 </body>
 </html>

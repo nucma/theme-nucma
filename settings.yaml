@@ -5,7 +5,7 @@ metadata:
 spec:
   forms:
     - group: appearance
-      label: 外观与版式
+      label: 全站外观
       formSchema:
         - $formkit: select
           name: visual_style
@@ -54,8 +54,8 @@ spec:
         - $formkit: select
           name: site_bg
           label: 全站承接背景
-          value: auto
-          help: 铺在所有页面最底层。「跟随首屏」时，1/2/6/7/8/9/10/11 号首屏为纯白底；3 校墙封面、4 光斑、5 柔光渐层沿用原纹理并过渡到底色。
+          value: "off"
+          help: 铺在所有页面最底层，默认整站纯白。切「跟随首屏」时，1/2/6/7/8/9/10/11 号首屏为纯白底；3 校墙封面、4 光斑、5 柔光渐层沿用原纹理并过渡到底色。
           options:
             - label: 跟随首屏版式
               value: auto
@@ -68,7 +68,7 @@ spec:
         - $formkit: color
           name: site_bg_color
           label: 全站背景底色
-          value: "#F8F6F1"
+          value: "#FFFFFF"
           help: 用于 3/4/5 号首屏和固定纹理模式：首屏底部过渡到这个颜色，滚动时没有接缝；深色模式会压暗。纯白首屏不受此项影响。
         - $formkit: checkbox
           name: developer_mode
@@ -87,6 +87,7 @@ spec:
           placeholder: 直接输入 JavaScript 代码，无需 <script> 标签
           language: javascript
           height: 240px
+
     - group: home_hero
       label: 首页首屏
       formSchema:
@@ -373,6 +374,11 @@ spec:
           step: 10
           help: 通过拖动条调节 Hero 区域最小高度（当前值会实时显示在右侧输入框中，默认 320px）
 
+
+
+    - group: home_sections
+      label: 首页区块
+      formSchema:
         - $formkit: array
           name: section_blocks
           label: 首页区块排序
@@ -382,6 +388,11 @@ spec:
             - type: news
               title: 文章内容
               news_limit: 8
+              news_rows: 0
+              display_style: grid
+              card_style: editorial
+              title_lines: "2"
+              columns: 3
               category_blocks: []
             - type: members
               title: 成员公示
@@ -391,7 +402,7 @@ spec:
               title: 友情链接
               link_limit: 8
               link_pinned: []
-          help: 拖动调整首页区块顺序；点击区块可设置其显示数量和内容排序。每种区块建议只添加一次
+          help: 首屏之下的区块顺序与内容。拖动调整顺序，点开某个区块设置它的数量与展示方式；每种区块建议只添加一次。
           itemLabels:
             - type: text
               label: $value.title
@@ -418,7 +429,7 @@ spec:
               help: 仅用于后台识别排序项，不改变前台区块标题
             - $formkit: number
               key: home-news-limit
-              if: "$value.type === 'news'"
+              if: "$value.type === 'news' && $value.display_style !== 'columns'"
               name: news_limit
               label: 默认显示数量
               value: 8
@@ -427,7 +438,7 @@ spec:
               help: 未填「显示行数」时按这个条数取数
             - $formkit: number
               key: home-news-rows
-              if: "$value.type === 'news'"
+              if: "$value.type === 'news' && $value.display_style === 'grid'"
               name: news_rows
               label: 显示行数
               value: 0
@@ -441,14 +452,16 @@ spec:
               label: 文章显示样式
               value: grid
               options:
-                - label: 卡片网格（封面 + 标题 + 摘要）
+                - label: 卡片网格（封面 + 标题 + 作者 + 阅读全文）
                   value: grid
                 - label: 紧凑列表（日期 + 标题）
                   value: list
-              help: 添加分类栏后统一使用「首条带图 + 其余列表」，此项只影响未添加分类栏时的全部文章
+                - label: 分类分栏（按分类各起一栏）
+                  value: columns
+              help: 卡片网格是默认样式，可按下方「卡片样式 / 每行列数 / 标题行数」细调；紧凑列表只显示日期与标题；分类分栏需要先在「分类栏内容」里加上 1–3 个分类。
             - $formkit: select
               key: home-news-card-style
-              if: "$value.type === 'news'"
+              if: "$value.display_style === 'grid'"
               name: card_style
               label: 卡片样式
               value: editorial
@@ -464,25 +477,25 @@ spec:
               help: 仅「卡片网格」生效；紧凑列表不受影响
             - $formkit: select
               key: home-news-title-lines
-              if: "$value.type === 'news'"
+              if: "$value.display_style === 'grid'"
               name: title_lines
               label: 标题最多行数
               value: "2"
               options:
+                - label: 不限（写满一行再换行）
+                  value: "0"
                 - label: 1 行
                   value: "1"
                 - label: 2 行
                   value: "2"
                 - label: 3 行
                   value: "3"
-                - label: 不限（写满一行再换行）
-                  value: "0"
               help: 仅「卡片网格」生效；选具体行数后超出部分裁掉并以省略号结尾，选「不限」则标题完整换行显示
             - $formkit: select
               key: home-news-columns
               if: "$value.type === 'news'"
               name: columns
-              label: 每行列数
+              label: 每行列数 / 分栏数
               value: 3
               options:
                 - label: 2 列
@@ -491,17 +504,17 @@ spec:
                   value: 3
                 - label: 4 列
                   value: 4
-              help: 卡片网格与分类栏共用；分类栏少于列数时按实际数量铺满，平板自动降为 2 列、手机单列
+              help: 卡片网格按这个列数铺；分类分栏用它决定一屏放几栏（分类数量少于列数时按实际数量铺满）。平板自动降为 2 列、手机单列
             - $formkit: array
               key: home-news-categories
-              if: "$value.type === 'news'"
+              if: "$value.display_style === 'columns'"
               name: category_blocks
-              label: 分类栏内容排序（留空显示全部文章）
+              label: 分类栏内容（选「分类分栏」时必填）
               value: []
               max: 3
               addLabel: 添加分类栏
               emptyText: 暂无分类栏，将显示全部文章
-              help: 拖动调整分类栏顺序；添加 1-3 个分类栏，两项显示两栏，移动端自动改为单栏
+              help: 拖动调整顺序；添加 1–3 个分类栏，两项显示两栏，移动端自动改为单栏。留空则该区块不输出任何内容。
               itemLabels:
                 - type: text
                   label: $value.block_title
@@ -607,7 +620,7 @@ spec:
                 fieldSelectorKey: metadata.name
 
     - group: navigation
-      label: 页头
+      label: 页头与导航
       formSchema:
         - $formkit: select
           name: logo_mode
@@ -649,7 +662,7 @@ spec:
         - $formkit: select
           name: nav_align
           label: 菜单对齐
-          value: center
+          value: right
           help: 页头内菜单与自定义链接的水平对齐。本组对所有页面生效，首页首屏自带的页头也读这里的设置。
           options:
             - label: 居中对齐
@@ -731,6 +744,7 @@ spec:
               value: ""
               placeholder: 如 38
               help: 首页「极简大字」「光斑」版式把这些链接排成右侧编号列表时，用作行首编号；其它位置忽略。
+
 
     - group: footer
       label: 页脚
@@ -902,8 +916,9 @@ spec:
           name: police_record_code
           label: 公安备案验证码
 
+
     - group: sidebar
-      label: 文章页
+      label: 文章页与侧边栏
       formSchema:
         - $formkit: menuSelect
           name: sidebar_menu
@@ -939,6 +954,11 @@ spec:
           label: 连续图片自动并排
           value: true
           help: 正文里前后相邻的两张横图会自动排成一行（各带图注）；竖图、手机端仍为上下排列。关闭后所有图片一律通栏
+        - $formkit: text
+          name: author_text
+          label: 文章署名文字
+          value: ""
+          help: '留空＝沿用注册作者（后台登录账号，例如 Administrator）。填了就全站文章统一显示这段文字，不再绑定注册用户。单篇要单独署名时，在文章编辑页的「高级 → 自定义元数据」加键 nucma.cn/author、值写作者名，优先级高于这里（首页卡片、归档、文章页署名与 SEO 会一起生效）。'
         - $formkit: text
           name: credit_label
           label: 文末署名标题
@@ -1013,41 +1033,6 @@ spec:
               value: ""
               validation: required
               help: 仅用于后台识别排序项，不改变前台侧栏标题
-    - group: globe
-      label: 成员页与关系网
-      formSchema:
-        - $formkit: select
-          name: globe_default_view
-          label: 默认显示方式
-          value: grid
-          options:
-            - label: 网格
-              value: grid
-            - label: 关系网
-              value: network
-          help: 访客首次打开成员页时使用的视图；访客手动切换后会记住自己的选择，不再跟随此处设置。
-        - $formkit: checkbox
-          name: globe_affinity_enabled
-          label: 显示学校关联连线
-          value: true
-          help: 需与插件「学校关联分析」的开关同时打开；任一处关闭都不会发起 AI 分析请求。
-        - $formkit: select
-          name: globe_affinity_min_strength
-          label: 连线显示阈值
-          value: "0.35"
-          options:
-            - label: 全部（可能较密）
-              value: "0"
-            - label: 中等以上（推荐）
-              value: "0.35"
-            - label: 仅强关联
-              value: "0.7"
-          help: 只显示关联强度不低于该值的连线；阈值越高连线越少，画面更干净。线宽与透明度按当前最强关联等比归一，强关联永远最粗。
-        - $formkit: checkbox
-          name: globe_affinity_show_reason
-          label: 显示分析依据
-          value: true
-          help: 在关系网下方展示参与分析的学校数、分析维度与每条关联的判断理由；鼠标移到连线上也会即时显示该条的判断理由。
 
     - group: about
       label: 关于页
@@ -1326,24 +1311,10 @@ spec:
               rows: 3
               validation: required
 
+
     - group: pages
-      label: 独立页面
+      label: 成员页与独立页面
       formSchema:
-        - $formkit: checkbox
-          name: page_comment_enabled
-          label: 自定义页评论区
-          value: true
-          help: 开启后自定义页面底部显示评论区
-        - $formkit: checkbox
-          name: links_comment_enabled
-          label: 友链页评论区
-          value: false
-          help: 开启后友链页底部显示评论区
-        - $formkit: checkbox
-          name: members_comment_enabled
-          label: 成员页评论区
-          value: false
-          help: 开启后成员页底部显示评论区；成员页的默认视图与关系网连线见「成员页与关系网」组
         - $formkit: checkbox
           name: members_overview_enabled
           label: 成员页概览
@@ -1355,8 +1326,57 @@ spec:
           value: ""
           help: 境内公开发布含中国地图的页面需标注审图号，格式如「GS(2024)1234号」。留空则不显示；未取得审图号前建议关闭成员页概览，或改用自然资源部标准地图底图。
 
-    - group: error_page
-      label: 404 页面
+        - $formkit: checkbox
+          name: members_comment_enabled
+          label: 成员页评论区
+          value: false
+          help: 开启后成员页底部显示评论区；成员页的默认视图与关系网连线见「成员页与关系网」组
+        - $formkit: select
+          name: globe_default_view
+          label: 默认显示方式
+          value: grid
+          options:
+            - label: 网格
+              value: grid
+            - label: 关系网
+              value: network
+          help: 访客首次打开成员页时使用的视图；访客手动切换后会记住自己的选择，不再跟随此处设置。
+        - $formkit: checkbox
+          name: globe_affinity_enabled
+          label: 显示学校关联连线
+          value: true
+          help: 需与插件「学校关联分析」的开关同时打开；任一处关闭都不会发起 AI 分析请求。
+        - $formkit: select
+          name: globe_affinity_min_strength
+          label: 连线显示阈值
+          value: "0.35"
+          options:
+            - label: 全部（可能较密）
+              value: "0"
+            - label: 中等以上（推荐）
+              value: "0.35"
+            - label: 仅强关联
+              value: "0.7"
+          help: 只显示关联强度不低于该值的连线；阈值越高连线越少，画面更干净。线宽与透明度按当前最强关联等比归一，强关联永远最粗。
+        - $formkit: checkbox
+          name: globe_affinity_show_reason
+          label: 显示分析依据
+          value: true
+          help: 在关系网下方展示参与分析的学校数、分析维度与每条关联的判断理由；鼠标移到连线上也会即时显示该条的判断理由。
+
+        - $formkit: checkbox
+          name: page_comment_enabled
+          label: 自定义页评论区
+          value: true
+          help: 开启后自定义页面底部显示评论区
+        - $formkit: checkbox
+          name: links_comment_enabled
+          label: 友链页评论区
+          value: false
+          help: 开启后友链页底部显示评论区
+
+    - group: system_pages
+      label: 系统页面（404 / 登录注册）
       formSchema:
         - $formkit: select
           name: error404_style
@@ -1495,9 +1515,6 @@ spec:
           label: 织带颜色
           value: "#cf3538"
           help: 挂绳织带的主色，高光与暗部由它推导。
-    - group: auth_page
-      label: 登录注册页
-      formSchema:
         - $formkit: checkbox
           name: auth_polish
           label: 启用登录页美化
@@ -1629,8 +1646,9 @@ spec:
           label: 跟随站点明暗模式
           value: true
           help: 读取访客在主题里保存的明暗偏好，自动切换认证页配色；关闭则始终使用浅色。
+
     - group: seo
-      label: SEO
+      label: SEO 与分享
       formSchema:
         - $formkit: checkbox
           name: enable_metadata

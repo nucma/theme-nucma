@@ -335,7 +335,9 @@ html.theme-transitioning #themeToggle * {
   html.theme-transitioning body *::before,
   html.theme-transitioning body *::after { transition: none !important; }
 }
-body { font-family: var(--font-sans); font-size: 16px; line-height: 1.7; color: var(--text-primary); background: var(--bg-primary); min-height: 100vh; display: flex; flex-direction: column; overflow-x: hidden; width: 100%; font-feature-settings: "palt"; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+/* overflow-x 用 clip 而不是 hidden：hidden 会让 body 变成滚动容器，
+   页面滚动实际发生在 html 上，body 里的 position:sticky 页头就永远粘不住。 */
+body { font-family: var(--font-sans); font-size: 16px; line-height: 1.7; color: var(--text-primary); background: var(--bg-primary); min-height: 100vh; display: flex; flex-direction: column; overflow-x: clip; width: 100%; font-feature-settings: "palt"; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
 body.menu-open { overflow: hidden; }
 html.mobile-toc-open, html.image-viewer-open { overflow: hidden; }
 [hidden] { display: none !important; }
@@ -381,7 +383,7 @@ button { font-family: inherit; line-height: 1.4; }
 
 /* ===== 原生滚动显现动画兜底 ===== */
 .no-js .news-item, .no-js .member-card, .no-js .link-card, .no-js .category-card,
-.no-js .faq-item, .no-js .archive-timeline-item, .no-js .about-timeline-item, .no-js .about-service-item,
+.no-js .faq-item, .no-js .archive-flow-item, .no-js .about-timeline-item, .no-js .about-service-item,
 .no-js .moment-item, .no-js .photo-item,
 .no-js .sidebar-card, .no-js .section-header-bar, .no-js .post-card, .no-js .intro-stat {
   opacity: 1 !important;
@@ -4148,8 +4150,12 @@ html.member-badge-open body { overflow: hidden; }
   --nk-ease: .26s cubic-bezier(.22, 1, .36, 1);
   gap: 0;
 }
+/* 归档行自带完整布局，不依赖通用 .article-link 的 display:flex，也不借用
+   历史 .archive-timeline-item（旧版 CSS 会给它白底/边框/时间轴圆点/位移 hover）。
+   这样即使模板与样式表版本不一致，行式归档也不会退回竖排或被裁切。 */
 .article-grid--portalflow > .article-card {
-  width: 100%; background: none; border: 0; border-radius: var(--nk-r); box-shadow: none;
+  display: block; width: 100%; overflow: visible;
+  background: none; border: 0; border-radius: var(--nk-r); box-shadow: none;
   border-bottom: 1px dashed var(--nk-dash);
 }
 .article-grid--portalflow > .article-card:hover,
@@ -4157,7 +4163,9 @@ html.member-badge-open body { overflow: hidden; }
   background: var(--nk-paper); border-bottom-color: transparent; box-shadow: var(--nk-xs); transform: none;
 }
 .article-grid--portalflow .article-link {
-  flex-direction: row; align-items: center; gap: 22px; height: auto;
+  display: flex; flex-direction: row; align-items: center; gap: 22px; height: auto;
+  overflow: visible; white-space: normal; text-overflow: clip;
+  color: inherit; text-decoration: none; font-size: inherit; font-weight: inherit;
   padding: 15px 14px 15px 12px; transition: padding var(--nk-ease), background-color var(--nk-ease);
 }
 .article-grid--portalflow > .article-card:hover .article-link,
@@ -5521,7 +5529,7 @@ h1, h2, h3, h4, h5, h6,
 .category-card,
 .sidebar-card,
 .faq-item,
-.archive-timeline-item,
+.archive-flow-item,
 .moment-item,
 .photo-item {
   transition: color var(--transition-normal), background-color var(--transition-normal), border-color var(--transition-normal), box-shadow var(--transition-normal), opacity var(--transition-normal), transform var(--transition-normal);
@@ -6580,4 +6588,34 @@ h1, h2, h3, h4, h5, h6,
 .prose img:hover {
   transform: none;
   box-shadow: none;
+}
+
+/* ===== 手机端排版收紧（390px 实测） =====
+   1) 页头站名：中文站在 flex 里被压到 0 宽，靠 overflow 裁掉，窄屏直接不输出，
+      留「方标 + 英文字标」；没配英文字标时中文照旧显示。
+   2) 文章页：26.5px 标题 + 18px 导语 + 16.5/1.9 正文，一屏只读得下一段。
+   3) 首页便当格：196px 行高 + 16px 标题，三张卡 616px，首屏看不到第二张。 */
+@media (max-width: 640px) {
+  .logo { gap: 6px; }
+  .logo span { display: none; }
+  .logo:not(:has(u)) span { display: inline-block; }
+  .logo u { white-space: nowrap; }
+  /* 英文字标还差 2px 就被裁掉：把右侧图标组与列间距各收一档腾出余量 */
+  .header-inner { gap: 6px; }
+  .header-actions { gap: 2px; }
+
+  .section-title-bar { font-size: 16.5px; padding-left: 12px; }
+  .section-header-bar { margin-bottom: var(--space-md); }
+
+  .article-grid--bento { grid-auto-rows: minmax(168px, auto); }
+  .article-grid--bento .article-title { font-size: 15px; line-height: 1.4; }
+
+  .post-title { font-size: clamp(21px, 5.4vw, 26px); line-height: 1.34; }
+  .post-deck { font-size: 14.5px; line-height: 1.55; margin: 8px auto 0; }
+  .post-header { margin-bottom: 22px; }
+  .post-byline { margin-top: 16px; }
+  .prose, .prose > p:first-of-type { font-size: 15.5px; line-height: 1.78; }
+  .prose blockquote { font-size: 15.5px; }
+  .prose h2 { font-size: 17.5px; margin-top: 1.9em; }
+  .prose h3 { font-size: 15.5px; }
 }

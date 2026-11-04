@@ -4,7 +4,8 @@
 <th:block th:fragment="content"
           th:with="globalDateFmt=${theme.config.appearance?.date_format == null or #strings.isEmpty(theme.config.appearance?.date_format) ? #messages.msg('format.date') : #strings.replace(#strings.replace(theme.config.appearance.date_format, 'YYYY', 'yyyy'), 'DD', 'dd')},
                    postDateStyle=${theme.config.sidebar?.date_style ?: 'day'},
-                   postDatePattern=${postDateStyle == 'month' ? #messages.msg('format.month') : (postDateStyle == 'year' ? #messages.msg('format.year') : globalDateFmt)}">
+                   postDatePattern=${postDateStyle == 'month' ? #messages.msg('format.month') : (postDateStyle == 'year' ? #messages.msg('format.year') : globalDateFmt)},
+                   creditName=${post.metadata?.annotations != null and !#strings.isEmpty(post.metadata.annotations['nucma.cn/author']) ? post.metadata.annotations['nucma.cn/author'] : (theme.config.sidebar?.author_text != null and !#strings.isEmpty(theme.config.sidebar.author_text) ? theme.config.sidebar.author_text : (post.owner?.displayName ?: ''))}">
   <div class="post-layout">
     <!-- 左侧：文章内容 -->
     <article class="post-main"
@@ -15,7 +16,7 @@
                       data-highlight-style=${theme.config.sidebar?.highlight_style ?: 'underline'},
                       data-article-url=${post?.status?.permalink},
                       data-article-category=${post?.categories != null and !post.categories.isEmpty() ? post.categories[0].spec?.displayName : ''},
-                      data-article-author=${post.metadata?.annotations != null and !#strings.isEmpty(post.metadata.annotations['nucma.cn/author']) ? post.metadata.annotations['nucma.cn/author'] : (post?.owner != null ? post.owner.displayName : '')},
+                      data-article-author=${creditName},
                       data-author-prefix=#{post.bylinePrefix},
                       data-article-date=${#temporals.format(post.spec?.publishTime, postDatePattern)}">
       <!-- 文章头部：栏目 · 日期 · 阅读 → 标题 → 副标题（标题块居中），署名单独一行左顶格 -->
@@ -39,10 +40,10 @@
         <p class="post-deck" th:if="${deckText != null and !#strings.isEmpty(deckText)}"
            th:text="${deckText}"></p>
 
-        <div class="post-byline" th:if="${post.owner != null}">
+        <div class="post-byline" th:if="${!#strings.isEmpty(creditName)}">
           <span class="post-byline-label" th:text="#{post.bylinePrefix}">文</span>
           <span class="post-byline-sep" aria-hidden="true">/</span>
-          <span class="post-byline-name" th:text="${post.owner?.displayName}"></span>
+          <span class="post-byline-name" th:text="${creditName}"></span>
         </div>
       </header>
 

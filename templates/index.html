@@ -142,7 +142,7 @@
   </section>
 
   <div class="home-sections"
-       th:with="homeBlocks=${theme.config.home_hero?.section_blocks},
+       th:with="homeBlocks=${theme.config.home_sections?.section_blocks},
                 homeOrder=${homeBlocks != null ? homeBlocks.![type] : null},
                 newsBlocks=${homeBlocks != null ? homeBlocks.?[type == 'news'] : null},
                 memberBlocks=${homeBlocks != null ? homeBlocks.?[type == 'members'] : null},
@@ -166,9 +166,9 @@
                 linkPinned=${linkBlock?.link_pinned}"
        th:data-section-order="${homeOrder != null ? #strings.listJoin(homeOrder, ',') : 'news,members,links'}">
 
-  <!-- 信息公告 / 全部文章 -->
+  <!-- 信息公告 / 全部文章：「分类分栏」把整块换成下方按分类各起一栏的写法 -->
   <section class="section" data-home-section="news"
-           th:if="${(homeOrder == null or #lists.contains(homeOrder, 'news')) and (newsCategories == null or #lists.isEmpty(newsCategories))}">
+           th:if="${(homeOrder == null or #lists.contains(homeOrder, 'news')) and newsStyle != 'columns'}">
     <!-- 条数按「默认显示数量」自己取数：首页分页只有一页（默认 10 条），
          直接切 posts.items 会让 11–30 的设置静默失效。 -->
     <th:block th:with="newsItems = ${postFinder.list({page: 1, size: newsLimit})?.items}">
@@ -190,7 +190,7 @@
            th:style="${newsTitleLines != null ? '--title-lines:' + newsTitleLines : null}"
            th:classappend="${'article-grid--' + newsCard + (newsTitleLines != null ? ' article-grid--clamp' : '') + ' article-grid--c' + (newsItems == null or #lists.size(newsItems) >= newsCols ? newsCols : (#lists.size(newsItems) < 2 ? 1 : #lists.size(newsItems)))}">
         <article class="article-card" th:each="post : ${newsItems}"
-                 th:with="cardAuthor=${post.metadata?.annotations != null and !#strings.isEmpty(post.metadata.annotations['nucma.cn/author']) ? post.metadata.annotations['nucma.cn/author'] : post.owner?.displayName},
+                 th:with="cardAuthor=${post.metadata?.annotations != null and !#strings.isEmpty(post.metadata.annotations['nucma.cn/author']) ? post.metadata.annotations['nucma.cn/author'] : (theme.config.sidebar?.author_text != null and !#strings.isEmpty(theme.config.sidebar.author_text) ? theme.config.sidebar.author_text : post.owner?.displayName)},
                           hasCover=${post.spec?.cover != null and !#strings.isEmpty(post.spec?.cover)},
                           cardCat=${post.spec?.categories != null and !#lists.isEmpty(post.spec.categories) ? categoryFinder.getByName(post.spec.categories[0]) : null}"
                  th:classappend="${hasCover ? '' : 'article-card--note'}">
@@ -221,9 +221,9 @@
     </th:block>
   </section>
 
-  <!-- 首页自选分类栏 -->
+  <!-- 首页分类分栏：仅在「文章显示样式 = 分类分栏」时启用；没配分类栏就整块不输出 -->
   <section class="section" data-home-section="news"
-           th:if="${(homeOrder == null or #lists.contains(homeOrder, 'news')) and newsCategories != null and !#lists.isEmpty(newsCategories)}">
+           th:if="${(homeOrder == null or #lists.contains(homeOrder, 'news')) and newsStyle == 'columns' and newsCategories != null and !#lists.isEmpty(newsCategories)}">
     <div class="section-container">
       <div class="category-cols-wrapper"
            th:classappend="${'category-cols--c' + catCols}">

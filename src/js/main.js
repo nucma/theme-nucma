@@ -396,12 +396,26 @@ import { initHighlight } from './modules/highlight.js';
     });
   }
 
-  // ===== Header 滚动阴影 =====
+  // ===== 页头滚动状态（内页吸顶页头，与首屏共用同一份标记） =====
   function initHeaderScroll() {
-    const header = document.querySelector('.site-header');
+    const header = document.querySelector('.nh-hd-shell--page .nh-hd');
     if (!header) return;
     subscribeScroll(function() {
-      header.classList.toggle('is-scrolled', window.scrollY > 10);
+      header.classList.toggle('is-scrolled', window.scrollY > 6);
+    });
+  }
+
+  // ===== 页头当前项高亮（首页首屏与内页共用） =====
+  function initActiveNav() {
+    const scope = document.querySelector('.nh');
+    if (!scope || scope.dataset.navOn) return;
+    scope.dataset.navOn = '1';
+    const here = (location.pathname.replace(/\/+$/, '') || '/');
+    scope.querySelectorAll('.nh-nav a, .nhmin-side a').forEach(function(a) {
+      const href = a.getAttribute('href') || '';
+      if (!href || href.charAt(0) === '#') return;
+      const path = href.replace(/^https?:\/\/[^/]+/i, '').replace(/\/+$/, '') || '/';
+      if (path === here) a.classList.add('on');
     });
   }
 
@@ -662,7 +676,7 @@ import { initHighlight } from './modules/highlight.js';
   // ===== 滚动显现动画 =====
   function initScrollReveal() {
     var selector = '.news-item, .member-card, .link-card, .category-card, ' +
-      '.faq-item, .archive-timeline-item, .about-timeline-item, .about-service-item, ' +
+      '.faq-item, .archive-flow-item, .about-timeline-item, .about-service-item, ' +
       '.moment-item, .photo-item, ' +
       '.sidebar-card, .section-header-bar, .post-card, .intro-stat';
     var items = document.querySelectorAll(selector);
@@ -1569,6 +1583,7 @@ import { initHighlight } from './modules/highlight.js';
     initArticleActions();
     initImageAccessibility();
     initHeaderScroll();
+    initActiveNav();
     initMobileMenu();
     initLoginMenu();
     // 先按后台固定项顺序排序，再应用显示数量限制。

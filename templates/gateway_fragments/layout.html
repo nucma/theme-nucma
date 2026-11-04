@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html th:lang="${#locale.toLanguageTag()}" xmlns:th="https://www.thymeleaf.org"
       th:fragment="layout (title, head, body)"
-      th:with="ap=${theme.config.auth_page},
+      th:with="ap=${theme.config.system_pages},
                authOn=${ap?.auth_polish != false},
                layoutMode=${#strings.defaultString(ap?.auth_layout, 'split')},
                showStory=${ap?.auth_story_show != false and layoutMode == 'split'},
