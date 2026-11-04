@@ -471,7 +471,7 @@ for (const [path, markers] of [
     if (!template.includes(marker)) fail(`${path} 缺少 DaisyUI 组件 ${marker}`);
   }
 }
-if (!layout.includes('th:data-visual-style="${theme.config.appearance?.visual_style ?: \'portal\'}"')) {
+if (!layout.includes('th:data-visual-style="${#strings.defaultString(theme.config.appearance?.visual_style, \'portal\')}"')) {
   fail('layout 缺少全站视觉风格数据属性');
 }
 if (!layout.includes("setProperty('--primary-rgb'")) {
