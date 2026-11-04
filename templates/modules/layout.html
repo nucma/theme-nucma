@@ -123,7 +123,7 @@
       th:classappend="${(seoPageType == 'article' ? ' page-article' : '') + (siteBgStyle == 'off' ? ' site-bg-off' : '') + (siteBgStyle == 'auto' and !heroKeepsTint ? ' site-bg-white' : '')}"
       th:data-template="${_templateId}"
       th:data-theme-version="${theme.spec.version}"
-      th:style="${'--site-paper:' + (#strings.defaultString(theme.config.appearance?.site_bg_color, '#F8F6F1'))}">
+      th:style="${'--site-paper:' + (#strings.defaultString(theme.config.appearance?.site_bg_color, '#FFFFFF'))}">
   <div class="site-bg" aria-hidden="true"
        th:classappend="${' site-bg--' + siteBgStyle + (siteBgStyle == 'auto' ? ' site-bg--h-' + bgLayout : '')}"></div>
   <a class="skip-link" href="#mainContent" th:text="#{a11y.skipToContent}">跳到主要内容</a>

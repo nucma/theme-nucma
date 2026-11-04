@@ -54,7 +54,7 @@ spec:
         - $formkit: color
           name: site_bg_color
           label: 全站背景底色
-          value: '#F8F6F1'
+          value: '#FFFFFF'
           help: 用于 3/4/5 号首屏和固定纹理模式：首屏底部过渡到这个颜色，滚动时没有接缝；深色模式会压暗。纯白首屏不受此项影响。
         - $formkit: checkbox
           name: developer_mode
