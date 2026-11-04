@@ -166,10 +166,34 @@
 }
 .nh42-l { max-width: 560px; }
 .nh42-title { font-size: clamp(34px, 3.6vw, 52px); line-height: 1.24; }
-.nh42-p { margin: 22px 0 0; max-width: 400px; font-size: 13px; line-height: 1.95; color: #6c6860; }
+/* 副标题：快看体首字墨迹比文字框内缩约 3px，这里补回去，跟标题首字对齐 */
+.nh42-p {
+  margin: 20px 0 0;
+  padding-left: 2px;
+  max-width: 420px;
+  font-size: clamp(15px, 1.15vw, 17px);
+  line-height: 1.8;
+  letter-spacing: .01em;
+  color: #5f5b53;
+}
 .nh42 .nh-btns { margin-top: 30px; }
-.nh42-stats { margin-top: 38px; padding-top: 24px; border-top: 1px solid #e2ded3; }
+/* 横线宽度只包住统计项本身：末组数字到哪儿，线就收到哪儿（最多不超过左栏宽） */
+.nh42-stats {
+  margin-top: 38px;
+  padding-top: 24px;
+  width: max-content;
+  max-width: 100%;
+  border-top: 1px solid #e2ded3;
+}
 .nh42-ph { position: relative; height: clamp(380px, 60vh, 520px); }
+/* PC 首屏三块封面放大一档：高度 +13%、右栏多分约 4% 宽（面积 +19%）。
+   只在 ≥1024px 生效，平板/手机维持原尺寸。 */
+@media (min-width: 1024px) {
+  .nh42-ph { height: clamp(420px, 68vh, 588px); }
+}
+@media (min-width: 1181px) {
+  .nh42 { grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr); }
+}
 .nh42-t {
   position: absolute;
   display: block;
@@ -1061,12 +1085,16 @@
   .nh--p42r .nh-hd { top: 12px; padding: 0 var(--nh-hx); gap: 12px; }
   .nh--p42r .nh-brand b { font-size: 14px; }
   .nh--p42r .nh-mark { width: 22px; height: 22px; font-size: 11px; }
-  .nh42 { min-height: 0; padding: 84px var(--nh-gx) 40px; gap: 22px; }
-  .nh42-title { font-size: clamp(28px, 7.6vw, 38px); }
-  .nh42-p { margin-top: 16px; font-size: 12.5px; }
-  .nh42 .nh-btns { margin-top: 22px; }
-  .nh42-stats { margin-top: 26px; padding-top: 18px; gap: 22px; }
-  .nh42-ph { height: min(78vw, 420px); min-height: 300px; }
+  /* 手机端首屏收紧：原来 84px 顶距 + 29.6px 大标题把封面整块挤出首屏，
+     这里统一降一档，让「标题—按钮—统计—封面」在一屏内读完。 */
+  .nh42 { min-height: 0; padding: 70px var(--nh-gx) 30px; gap: 18px; }
+  .nh42-title { font-size: clamp(24px, 6.4vw, 32px); line-height: 1.28; }
+  .nh42-p { margin-top: 12px; padding-left: 2px; font-size: 13.5px; line-height: 1.68; }
+  .nh42 .nh-btns { margin-top: 16px; }
+  .nh42-stats { margin-top: 20px; padding-top: 14px; gap: 16px; }
+  .nh42-stats .nh-stat b { font-size: 21px; }
+  .nh42-stats .nh-stat > span { margin-top: 5px; font-size: 9.5px; }
+  .nh42-ph { height: min(74vw, 380px); min-height: 280px; }
   .nh42-tag { font-size: 9px; padding: 6px 9px; }
   .nh42-idx { font-size: 8.5px; padding: 4px 8px; }
 

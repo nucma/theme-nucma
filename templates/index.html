@@ -158,6 +158,8 @@
                 newsUseColumns=${newsBlock?.display_style == 'columns' and newsCategories != null and !#lists.isEmpty(newsCategories)},
                 newsCard=${#lists.contains({'editorial', 'immersive', 'scrap', 'bento'}, newsBlock?.card_style) ? newsBlock.card_style : 'editorial'},
                 newsTitleLines=${#lists.contains({'0', '1', '2', '3'}, newsBlock?.title_lines == null ? '' : #strings.toString(newsBlock.title_lines)) ? #strings.toString(newsBlock.title_lines) : '0'},
+                catCols=${newsCategories == null or #lists.isEmpty(newsCategories) ? 1 : (#lists.size(newsCategories) < newsCols ? #lists.size(newsCategories) : newsCols)},
+                cardDatePattern=${theme.config.sidebar?.date_style == 'month' ? #messages.msg('format.month') : (theme.config.sidebar?.date_style == 'year' ? #messages.msg('format.year') : 'MM-dd')},
                 memberLimit=${memberBlock?.member_limit != null ? #conversions.convert(memberBlock.member_limit, 'java.lang.Integer') : 6},
                 memberPinned=${memberBlock?.member_pinned},
                 linkLimit=${linkBlock?.link_limit != null ? #conversions.convert(linkBlock.link_limit, 'java.lang.Integer') : 8},
@@ -174,7 +176,7 @@
     <!-- ① 分类分栏 -->
     <div class="section-container" th:if="${newsUseColumns}">
       <div class="category-cols-wrapper"
-           th:classappend="${'category-cols--count-' + #lists.size(newsCategories)}">
+           th:classappend="${'category-cols--c' + catCols}">
         <th:block th:each="col : ${newsCategories}"
                   th:with="catPostList = ${postFinder.list({page: 1, size: col.limit != null ? #conversions.convert(col.limit, 'java.lang.Integer') : 6, categoryName: col.category_name})},
                            catInfo = ${categoryFinder.getByName(col.category_name)}">
@@ -183,14 +185,28 @@
               <h2 class="section-title-bar" th:text="${col.block_title != null and !#strings.isEmpty(col.block_title) ? col.block_title : (catInfo != null ? catInfo.spec?.displayName : #messages.msg('home.categoryPosts'))}"></h2>
               <a th:if="${catInfo != null}" th:href="@{${catInfo.status?.permalink}}" class="btn btn-ghost btn-sm more-link" th:text="#{common.moreMsg}">更多</a>
             </div>
-            <div class="news-list" th:if="${catPostList != null and catPostList.items != null and !#lists.isEmpty(catPostList.items)}">
-              <a th:each="post : ${catPostList.items}"
-                 th:href="@{${post.status?.permalink}}" target="_blank" rel="noopener noreferrer" class="news-item">
-                <span class="news-date" th:text="${#temporals.format(post.spec?.publishTime, 'MM-dd')}"></span>
-                <span class="news-title" th:text="${post.spec?.title}"></span>
-              </a>
-            </div>
-            <div class="alert alert-soft alert-vertical empty-state category-col-empty" th:if="${catPostList == null or catPostList.items == null or #lists.isEmpty(catPostList.items)}">
+            <th:block th:if="${catItems != null and !#lists.isEmpty(catItems)}">
+              <th:block th:with="lead = ${catItems[0]},
+                                 leadCover = ${lead.spec?.cover != null and !#strings.isEmpty(lead.spec?.cover)}">
+                <a class="cat-lead" th:href="@{${lead.status?.permalink}}" target="_blank" rel="noopener noreferrer"
+                   th:classappend="${leadCover ? '' : 'cat-lead--note'}">
+                  <span class="cat-lead-cover" th:if="${leadCover}">
+                    <img th:src="${lead.spec?.cover}" th:alt="${lead.spec?.title}" loading="lazy" decoding="async"
+                         sizes="(max-width: 767px) 92vw, (max-width: 1023px) 46vw, 360px" width="360" height="203" />
+                  </span>
+                  <span class="cat-lead-title" th:text="${lead.spec?.title}">分类首篇</span>
+                  <span class="cat-lead-date" th:text="${#temporals.format(lead.spec?.publishTime, cardDatePattern)}">11-03</span>
+                </a>
+              </th:block>
+              <div class="news-list category-col-more">
+                <a th:each="post, ps : ${catItems}" th:if="${ps.index > 0}"
+                   th:href="@{${post.status?.permalink}}" target="_blank" rel="noopener noreferrer" class="news-item">
+                  <span class="news-date" th:text="${#temporals.format(post.spec?.publishTime, 'MM-dd')}"></span>
+                  <span class="news-title" th:text="${post.spec?.title}"></span>
+                </a>
+              </div>
+            </th:block>
+            <div class="alert alert-soft alert-vertical empty-state category-col-empty" th:if="${catItems == null or #lists.isEmpty(catItems)}">
               <span th:text="#{common.noPosts}">暂无文章</span>
             </div>
           </div>

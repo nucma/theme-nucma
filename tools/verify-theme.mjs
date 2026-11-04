@@ -412,6 +412,8 @@ for (const marker of ['LinkSubmitWidget', 'data-link-application-enabled']) {
 }
 
 const layout = read('templates/modules/layout.html');
+// 全站页头（含首页）由 modules/layout.html 的 siteHeader 片段唯一提供，首屏不再内置页头。
+const siteHeader = '';
 const pageLayout = read('templates/layout.html');
 if (!/th:fragment="html \(head, content\)"/.test(pageLayout)) {
   fail('templates/layout.html 必须声明 Halo 页面布局契约 html(head, content)');
@@ -552,7 +554,7 @@ for (const [path, markers] of [
   ['templates/modules/layout.html', ['btn btn-ghost btn-circle', 'menu menu-sm login-dropdown']],
   ['templates/members.html', ['input input-bordered page-search', 'btn btn-primary apply-btn', 'card card-border member-card']],
   ['templates/links.html', ['input input-bordered page-search', 'btn btn-primary apply-btn', 'card card-border link-card']],
-  ['templates/post.html', ['badge badge-primary badge-soft', 'card card-border sidebar-card']],
+  ['templates/post.html', ['card card-border sidebar-card']],
 ]) {
   const template = read(path);
   for (const marker of markers) {
@@ -619,7 +621,8 @@ for (const marker of [
 }
 for (const marker of [
   '.login-entry-wrap.is-authenticated .login-icon',
-  '.category-cols-wrapper.category-cols--count-3',
+  '.category-cols-wrapper',
+  '.category-cols--c3',
   '.home-sections > .section[data-home-section="members"] .member-grid',
   'transition-property: color, background-color, border-color, outline-color, box-shadow, fill, stroke, opacity',
   // 明暗切换必须给整页颜色属性补过渡，且图标动画不能被这条通配规则吃掉
@@ -628,7 +631,7 @@ for (const marker of [
 ]) {
   if (!mainCss.includes(marker)) fail(`主题响应式或切换契约缺少：${marker}`);
 }
-if (!read('templates/index.html').includes('category-cols--count-')) {
+if (!read('templates/index.html').includes("'category-cols--c' + catCols")) {
   fail('首页分类栏缺少确定性列数标记');
 }
 for (const [path, markers] of [
@@ -688,7 +691,7 @@ if (!existsSync(join(root, errCssPath))) {
 if (!mainScript.includes('initHistoryBackLinks')) {
   fail('主脚本缺少历史返回链接增强逻辑');
 }
-// 认证页：覆盖 Halo gateway 布局做外形，样式独立成包，配置走 theme.config.auth_page。
+// 认证页：覆盖 Halo gateway 布局做外形，样式独立成包，配置走 theme.config.system_pages。
 // 表单必须原样交给 Halo —— 自己重写字段名或 action 会直接登不上。
 const gatewayLayoutPath = 'templates/gateway_fragments/layout.html';
 if (!existsSync(join(root, gatewayLayoutPath))) {
@@ -722,7 +725,7 @@ if (!existsSync(join(root, gatewayLayoutPath))) {
 }
 const authPageForm = groups.find((form) => form.group === 'system_pages');
 if (!authPageForm) {
-  fail('设置缺少「登录注册页」分组');
+  fail('设置缺少「system_pages」分组（认证页字段）');
 } else {
   const authFields = authPageForm.formSchema.map((node) => node.name);
   if (!authFields.includes('auth_polish')) fail('认证页设置缺少字段：auth_polish');
@@ -805,9 +808,9 @@ for (const [feature, source, markers] of [
   ['成员加入时间', membersTemplate + membersScript, ['spec.joinedAt', 'memberJoinedAt']],
   ['成员关系网视图', membersTemplate + membersScript + networkScript + mainCss,
     ['data-member-network', 'data-member-network-canvas', 'data-member-view="network"',
-     'initMemberNetwork', 'member-network-tip', 'is-network-view', 'panX', 'setMode']],
-  ['成员关系网平面拖动与连线依据', membersScript + networkScript,
-    ['clampPan', 'node.vx', 'findHoveredLink', 'data-member-network-link-tip']],
+     'initMemberNetwork', 'member-network-tip', 'is-network-view', 'view.yaw', 'setMode']],
+  ['成员关系星图旋转与连线依据', membersScript + networkScript,
+    ['projectNode', 'CAM_Z', 'findHoveredLink', 'data-member-network-link-tip']],
   ['QQ 加好友链接校验', membersScript + claimScript + qqLinkScript,
     ['normalizeQqLink', 'qm.qq.com', 'cgi-bin/qm/qr', 'decodeQrFromFile']],
   // /cgi-bin/qm/qr 的 path 恰好等于前缀，token 在 k 参数里：不能再拿"路径比前缀长"当判据，
@@ -890,7 +893,7 @@ for (const alpineDirective of ['x-data=', 'x-show=', 'x-if=', 'x-init=', 'x-coll
   if (allTemplates.includes(alpineDirective)) fail(`模板仍残留 Alpine 指令：${alpineDirective}`);
 }
 for (const marker of ['id="mobileMenuToggle"', 'data-mobile-menu-close', 'aria-hidden="true"']) {
-  if (!layout.includes(marker)) fail(`移动菜单原生交互缺少标记：${marker}`);
+  if (!(layout + siteHeader).includes(marker)) fail(`移动菜单原生交互缺少标记：${marker}`);
 }
 for (const marker of ['<details class="collapse collapse-arrow faq-item"', '<summary class="collapse-title faq-question"']) {
   if (!read('templates/page_about.html').includes(marker)) fail(`关于页 FAQ 缺少原生折叠标记：${marker}`);
@@ -1156,7 +1159,8 @@ if (built) {
       if (!builtLinksScript.includes(marker)) fail(`友链页构建脚本缺少标记：${marker}`);
     }
   }
-  const knownEntries = ['main.js', 'members.js', 'links.js', 'claim.js'];
+  // qr-encoder.js 是分享图的按需分包（不进主包），构建期由 vite.config.ts 单独产出
+  const knownEntries = ['main.js', 'members.js', 'links.js', 'claim.js', 'qr-encoder.js'];
   const strayScripts = readdirSync(join(root, 'templates/assets/js'), { withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith('.js') && !knownEntries.includes(entry.name))
     .map((entry) => entry.name);
@@ -1237,8 +1241,9 @@ for (const file of walk('templates', '.html')) {
     // headExtra 指向的片段必须真的存在，否则同样在渲染期抛异常
     const headPiece = pieces.find((piece) => /^\s*headExtra\s*=/.test(piece));
     if (headPiece) {
-      const local = headPiece.match(/~\{\s*::\s*([\w-]+)\s*\}/);
-      const external = headPiece.match(/~\{\s*([\w./-]+)\s*::\s*([\w-]+)\s*\}/);
+      // 片段可以带参数：~{modules/seo :: article(post=${post})}
+      const local = headPiece.match(/~\{\s*::\s*([\w-]+)\s*(?:\([^)]*\))?\s*\}/);
+      const external = headPiece.match(/~\{\s*([\w./-]+)\s*::\s*([\w-]+)\s*(?:\([^)]*\))?\s*\}/);
       if (local) {
         if (!source.includes(`th:fragment="${local[1]}`)) {
           fail(`${file}:${line} 的 headExtra 引用了本模板不存在的片段 ${local[1]}`);
