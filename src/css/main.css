@@ -2212,6 +2212,8 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
 .member-view-toggle {
   display: inline-flex;
   flex: 0 0 auto;
+  /* 靠右对齐：分组筛选隐藏（沉浸态）时仍保持原位，不被 space-between 顶到最左 */
+  margin-left: auto;
   gap: 2px;
   padding: 2px;
   border: 1px solid var(--border-color);
@@ -2245,6 +2247,154 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
   outline-offset: 2px;
 }
 .member-view-btn svg { width: 12px; height: 12px; flex: 0 0 auto; }
+
+/* ===== 关系网沉浸态 =====
+   进入「关系网」视图后整页切夜色：深空底 + 星空闪烁，
+   隐藏标题/筛选/概览，星图与关系分析外框融进背景，营造沉浸式星云。 */
+
+html.is-network-immersive {
+  background: #06070c;
+}
+
+html.is-network-immersive body {
+  background: transparent;
+}
+
+/* 静态星空：稀疏的白色/淡蓝星点，铺满视口（浮在深空底之上、内容之下） */
+html.is-network-immersive body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1px 1px at 12% 18%, rgba(255,255,255,.9) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 27% 41%, rgba(255,255,255,.75) 50%, transparent 51%),
+    radial-gradient(1px 1px at 41% 9%, rgba(214,228,255,.8) 50%, transparent 51%),
+    radial-gradient(2px 2px at 56% 33%, rgba(255,255,255,.85) 50%, transparent 51%),
+    radial-gradient(1px 1px at 68% 62%, rgba(255,255,255,.6) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 82% 24%, rgba(255,255,255,.8) 50%, transparent 51%),
+    radial-gradient(1px 1px at 93% 51%, rgba(224,236,255,.65) 50%, transparent 51%),
+    radial-gradient(1px 1px at 6% 67%, rgba(255,255,255,.7) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 22% 88%, rgba(255,255,255,.6) 50%, transparent 51%),
+    radial-gradient(1px 1px at 45% 76%, rgba(224,236,255,.7) 50%, transparent 51%),
+    radial-gradient(2px 2px at 63% 91%, rgba(255,255,255,.55) 50%, transparent 51%),
+    radial-gradient(1px 1px at 78% 79%, rgba(255,255,255,.7) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 90% 88%, rgba(255,255,255,.6) 50%, transparent 51%),
+    radial-gradient(1px 1px at 34% 55%, rgba(255,255,255,.5) 50%, transparent 51%);
+  background-size: 620px 620px;
+  background-repeat: repeat;
+}
+
+/* 闪烁星空：叠加一层更亮的星点，缓慢明灭，营造呼吸感 */
+html.is-network-immersive body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1.5px 1.5px at 18% 33%, rgba(255,255,255,.95) 50%, transparent 51%),
+    radial-gradient(2px 2px at 39% 58%, rgba(255,255,255,.9) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 61% 21%, rgba(255,255,255,.85) 50%, transparent 51%),
+    radial-gradient(1px 1px at 74% 70%, rgba(255,255,255,.8) 50%, transparent 51%),
+    radial-gradient(2px 2px at 9% 79%, rgba(255,255,255,.75) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 87% 44%, rgba(255,255,255,.85) 50%, transparent 51%),
+    radial-gradient(1px 1px at 51% 88%, rgba(255,255,255,.7) 50%, transparent 51%),
+    radial-gradient(1.5px 1.5px at 29% 14%, rgba(255,255,255,.8) 50%, transparent 51%);
+  background-size: 720px 720px;
+  background-repeat: repeat;
+  animation: network-stars-twinkle 6s ease-in-out infinite;
+}
+
+@keyframes network-stars-twinkle {
+  0%, 100% { opacity: .32; }
+  50% { opacity: .9; }
+}
+
+/* 隐藏标题 / 筛选 / 概览：改用 visibility 保持占位，切换时布局不塌陷、所有元素原位不动 */
+html.is-network-immersive .page-header,
+html.is-network-immersive .member-filters,
+html.is-network-immersive .member-overview {
+  visibility: hidden;
+}
+
+/* 沉浸态下顶部导航栏融入夜色：背景透明透出星空，去掉白色/深灰实心底与浅色底线 */
+html.is-network-immersive .nh-hd-shell--page .nh-hd {
+  background: transparent;
+  border-bottom-color: transparent;
+  color: rgba(236, 241, 250, .92);
+}
+
+/* 星图全屏：覆盖整个视口，与整页夜色彻底融为一体，不再是一块嵌在页面里的「舷窗」。
+   背景用不透明深空色，盖住下方页脚/评论等文档流内容；星空由画布内的星点与星尘提供 */
+html.is-network-immersive .member-network {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  background: #06070c;
+  box-shadow: none;
+  overflow: hidden;
+}
+
+/* 沉浸态去掉星图顶部/底部的深色渐变遮罩：否则上下两段颜色比中间深 */
+html.is-network-immersive .member-network::before,
+html.is-network-immersive .member-network::after {
+  display: none;
+}
+
+/* 画布铺满视口 */
+html.is-network-immersive .member-network canvas {
+  height: 100vh;
+  min-height: 100vh;
+}
+
+/* 切换按钮回到原位（导航栏下方的右上角），不和导航栏右侧的搜索/主题/头像按钮挤在同一行 */
+html.is-network-immersive .member-view-toggle {
+  position: fixed;
+  top: 88px;
+  right: 20px;
+  z-index: 80;
+  margin-left: 0;
+}
+
+/* 星图抬头（「成员关系星图」标题 + 计数 + 说明 + 聚焦提示）整块去掉：
+   全屏星图里不再需要这块文字，聚焦信息改由关系分析面板呈现 */
+html.is-network-immersive .mn-hud {
+  display: none;
+}
+
+/* 星图工具条（停止旋转 / 重置视角）跟着切换按钮下移，贴在其下方 */
+html.is-network-immersive .mn-toolbar {
+  top: 132px;
+}
+
+/* 关系分析（查看全部关系）浮到屏幕底部居中，盖在星图上而非脱离文档流 */
+html.is-network-immersive .member-network-all {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 80;
+  width: min(1060px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  border-color: rgba(255, 255, 255, .12);
+  background: rgba(10, 13, 22, .9);
+  box-shadow: 0 16px 44px rgba(0, 0, 0, .5);
+  backdrop-filter: blur(10px);
+}
+
+/* 沉浸态隐藏评论区分隔线与整块评论区：全屏星图期间不再显示评论输入框 */
+html.is-network-immersive .post-comments {
+  display: none;
+}
+
+/* 全屏星图期间锁定页面滚动，避免 body 在固定层下方仍可滚动 */
+html.is-network-immersive body {
+  overflow: hidden;
+}
 
 .member-network {
   position: relative;
@@ -2488,14 +2638,25 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
 /* 成员关系网：学校关联分析依据
    让连线「有据可查」：谁和谁、属于哪类关联、强度如何、模型给出的判断理由。
    底色用中性半透明，明暗主题共用一套，不额外写暗色覆盖。 */
-/* 分析依据面板放在星图下方，沿用同一套夜色，避免"黑框里嵌白卡" */
+/* 分析依据面板叠在星图左下角（浮层），不再占星图下方一整条通栏，避免卡片过长（2026-11-05） */
 .member-network-affinity {
-  position: relative;
-  margin: 0 16px 16px;
-  padding: 12px 14px;
-  border: 1px solid rgba(255, 255, 255, .1);
-  border-radius: 12px;
-  background: rgba(255, 255, 255, .04);
+  position: absolute;
+  left: 16px;
+  top: 112px;
+  bottom: 14px;
+  z-index: 3;
+  width: 148px;
+  max-width: calc(100% - 32px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 14px;
+  background: rgba(10, 13, 22, .78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, .6);
   font-size: 12.5px;
   line-height: 1.7;
   color: rgba(226, 232, 246, .66);
@@ -2508,35 +2669,167 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
   color: #ff9a92;
 }
 
+/* 抬头：头像 + 名字同一水平线，整体居中 */
 .member-network-affinity-head {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 10px;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
 }
 
-.member-network-affinity-head strong {
-  font-size: 12.5px;
+.member-network-affinity-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.member-network-affinity-avatar {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .08);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18);
+  font-size: 10.5px;
   font-weight: 600;
-  letter-spacing: .02em;
-  color: var(--text-primary);
+  color: rgba(238, 241, 248, .9);
 }
 
-.member-network-affinity-head span { font-size: 11.5px; }
+.member-network-affinity-avatar img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.member-network-affinity-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .01em;
+  color: #eef1f8;
+}
+
+/* 聚焦提示：第一行「几组关系」，换行「参与分析几所学校」 */
+.member-network-affinity-focus {
+  margin: 9px 0 10px;
+  font-size: 11px;
+  line-height: 1.55;
+  text-align: center;
+  color: rgba(226, 232, 246, .62);
+  white-space: pre-line;
+  word-break: break-word;
+}
+
+.member-network-affinity-meta {
+  max-width: 100%;
+  margin-left: 28px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: rgba(226, 232, 246, .5);
+}
 
 .member-network-affinity-list {
-  display: grid;
-  gap: 7px;
-  margin: 8px 0 0;
+  display: block;
+  margin: 12px 0 0;
   padding: 0;
   list-style: none;
 }
 
 .member-network-affinity-list li {
+  display: block;
+  margin: 0 0 8px;
+}
+
+/* 关联成员胶囊：等长通栏，头像 + 名字左对齐，名称超长省略号 */
+.member-network-affinity-chip-btn {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 3px 8px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 12px 6px 6px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .05);
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  transition: border-color .18s ease, background-color .18s ease;
+}
+
+.member-network-affinity-chip-btn:hover,
+.member-network-affinity-chip-btn:focus-visible {
+  border-color: rgba(255, 255, 255, .28);
+  background: rgba(255, 255, 255, .1);
+}
+
+.member-network-affinity-chip-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 5.6em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #eef1f8;
+}
+
+/* 关联揭示浮层：默认隐藏，悬停/聚焦时出现在胶囊右侧（竖向排列下右侧空间更稳） */
+.member-network-affinity-pop {
+  position: absolute;
+  left: calc(100% + 8px);
+  top: 50%;
+  transform: translateY(-50%) translateX(-4px);
+  min-width: 150px;
+  max-width: 220px;
+  padding: 8px 11px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 10px;
+  background: rgba(10, 13, 22, .96);
+  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, .7);
+  font-size: 11px;
+  line-height: 1.55;
+  color: rgba(226, 232, 246, .78);
+  text-align: left;
+  white-space: normal;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity .16s ease, transform .16s ease, visibility .16s;
+  z-index: 20;
+}
+
+.member-network-affinity-chip-btn:hover .member-network-affinity-pop,
+.member-network-affinity-chip-btn:focus-visible .member-network-affinity-pop {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(-50%) translateX(0);
+}
+
+.member-network-affinity-pop-line {
+  display: block;
+  font-weight: 600;
+  color: #eef1f8;
+}
+
+.member-network-affinity-pop-reason {
+  display: block;
+  margin-top: 3px;
+  color: rgba(226, 232, 246, .6);
 }
 
 .member-network-affinity-pair {
@@ -2560,10 +2853,183 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
   opacity: .9;
 }
 
+@media (max-width: 640px) {
+  .member-network-affinity-list { gap: 7px; }
+}
+
+/* 关系胶囊走马灯：竖向滚动容器，撑满弹窗剩余高度，超出时内容从下往上循环渐出渐隐 */
+.member-network-affinity-scroll {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  margin-top: 4px;
+  /* 上下渐隐遮罩 */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
+}
+
+/* 走马灯状态：原列表 + 复制列表，各自向上平移自身高度实现无缝循环 */
+.member-network-affinity-scroll.is-marquee .member-network-affinity-list {
+  margin-top: 0;
+  animation: affinityMarquee 5s linear infinite;
+}
+
+/* 复制列表紧贴原列表下方，去掉顶部间距，保证 -100% 位移首尾无缝 */
+.member-network-affinity-scroll.is-marquee .member-network-affinity-list-clone {
+  margin-top: 0;
+}
+
+.member-network-affinity-scroll:hover .member-network-affinity-list,
+.member-network-affinity-scroll.is-marquee .member-network-affinity-list:hover {
+  animation-play-state: paused;
+}
+
+@keyframes affinityMarquee {
+  0% { transform: translateY(0); }
+  100% { transform: translateY(-100%); }
+}
+
+/* 「查看全部关系」按钮：面板底部整宽 */
+.member-network-affinity-viewall {
+  display: block;
+  width: 100%;
+  margin-top: 10px;
+  padding: 7px 0;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .06);
+  font-size: 12px;
+  font-weight: 600;
+  color: #eef1f8;
+  cursor: pointer;
+  transition: background-color .18s ease, border-color .18s ease;
+}
+
+.member-network-affinity-viewall:hover,
+.member-network-affinity-viewall:focus-visible {
+  background: rgba(255, 255, 255, .12);
+  border-color: rgba(255, 255, 255, .28);
+}
+
+/* 「查看全部关系」展开面板：星图下方通栏卡片，与星图同夜色 */
+.member-network-all {
+  margin: 14px 0 0;
+  padding: 16px 18px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 14px;
+  background: #0a0d16;
+  color: rgba(226, 232, 246, .7);
+}
+
+.member-network-all[hidden] { display: none; }
+
+.member-network-all-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.member-network-all-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #eef1f8;
+}
+
+.member-network-all-title .member-network-affinity-avatar {
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+}
+
+.member-network-all-title-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.member-network-all-close {
+  flex: 0 0 auto;
+  padding: 5px 12px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .06);
+  font-size: 12px;
+  color: rgba(226, 232, 246, .8);
+  cursor: pointer;
+}
+
+.member-network-all-close:hover,
+.member-network-all-close:focus-visible {
+  background: rgba(255, 255, 255, .12);
+}
+
+.member-network-all-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.member-network-all-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .04);
+}
+
+/* 列表项头像放大，与「名字 + 关系统计」两行字高度协调，垂直居中 */
+.member-network-all-item .member-network-affinity-avatar {
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
+  font-size: 16px;
+  border-radius: 50%;
+}
+
+.member-network-all-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.member-network-all-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #eef1f8;
+}
+
+.member-network-all-meta {
+  font-size: 11px;
+  color: rgba(226, 232, 246, .55);
+}
+
+.member-network-all-reason {
+  font-size: 11px;
+  line-height: 1.55;
+  color: rgba(226, 232, 246, .5);
+}
+
+/* 说明句：降到次级灰并限宽约 34 个汉字，别让 1060px 面板里出现一条 80 字的横线 */
 .member-network-affinity-empty {
   margin: 6px 0 0;
-  font-size: 11.5px;
-  opacity: .85;
+  max-width: 34em;
+  font-size: 11px;
+  line-height: 1.65;
+  color: rgba(226, 232, 246, .5);
 }
 
 @media (max-width: 640px) {

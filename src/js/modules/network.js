@@ -66,6 +66,28 @@ var AVATAR_PROXY = '/apis/api.plugin.halo.run/v1alpha1/plugins/PluginMembers/ava
 
 var FONT_STACK = 'system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
 
+// —— 前端假成员（仅预览用，不改数据库）——
+// 真实成员少时（线上目前 6 人），星图太稀疏，走马灯 / 「查看全部关系」看不出效果。
+// 这里注入一批合成成员卡片，结构对齐 .member-card 的读取字段，buildGraph 一视同仁。
+// 上线前把 TEST_MEMBERS_ENABLED 置 false 即可，不影响任何真实数据。
+// i18n-ignore-start：以下为测试成员姓名/学校/分组，属临时预览数据，不进词典
+var TEST_MEMBERS_ENABLED = true;
+var TEST_MEMBERS = [
+  { name: '重大万能墙', school: '重庆大学', group: '重庆校墙联' },
+  { name: '重大虎溪墙', school: '重庆大学', group: '重庆校墙联' },
+  { name: '重大A区墙', school: '重庆大学', group: '重庆校墙联' },
+  { name: '重大B区墙', school: '重庆大学', group: '重庆校墙联' },
+  { name: '重大C区墙', school: '重庆大学', group: '重庆校墙联' },
+  { name: '重大D区墙', school: '重庆大学', group: '重庆校墙联' },
+  { name: '西大万能墙', school: '西南大学', group: '重庆校墙联' },
+  { name: '西政万能墙', school: '西南政法大学', group: '重庆校墙联' },
+  { name: '重师万能墙', school: '重庆师范大学', group: '重庆校墙联' },
+  { name: '重邮万能墙', school: '重庆邮电大学', group: '重庆校墙联' },
+  { name: '川外万能墙', school: '四川外国语大学', group: '重庆校墙联' },
+  { name: '西大北碚墙', school: '西南大学', group: '重庆校墙联' }
+];
+// i18n-ignore-end
+
 // 头像取色失败时的兜底配色（按成员顺序分配，保证每个人仍有可区分的颜色）
 var PALETTE = [
   '110,231,215',
@@ -117,6 +139,8 @@ export function createMemberNetwork(options) {
   var buttons = options.buttons || [];
   var affinityEl = options.affinityEl || null;
   var linkTipEl = options.linkTipEl || null;
+  // 「查看全部关系」面板在 section 之外（星图下方），从 document 查，不能 section.querySelector
+  var allEl = document.querySelector('[data-member-network-all]') || null;
   var focusEl = section.querySelector('[data-member-network-focus]');
   var rotateBtn = section.querySelector('[data-member-network-rotate]');
   var resetBtn = section.querySelector('[data-member-network-reset]');
@@ -172,6 +196,13 @@ export function createMemberNetwork(options) {
   var lastTime = 0;
   var listeners = [];
   var starSeed = 0;
+
+  // —— 沉浸态：进入「关系网」视图后整页切夜色 ——
+  // immersive = 是否处于「关系网 + 强制夜色」状态；用户手动切回白天则解除。
+  var immersive = false;
+  var immersivePrevTheme = 'light';
+  var suppressThemeWatch = false;
+  var themeTransitionTimer = null;
 
   function now() {
     return window.performance && window.performance.now ? window.performance.now() : Date.now();
@@ -463,6 +494,31 @@ export function createMemberNetwork(options) {
       for (var s = 0; s < MAX_NODES; s++) {
         list.push(cards[Math.floor(s * step)]);
       }
+    }
+
+    // 前端假成员注入：真实成员过少时补到星图里，便于预览走马灯与「查看全部关系」。
+    // 合成卡片是纯内存 DOM，不进列表、不进库，只喂给 buildGraph。
+    if (TEST_MEMBERS_ENABLED) {
+      var existing = {};
+      for (var ei = 0; ei < list.length; ei++) {
+        var en = list[ei].querySelector('.member-name');
+        if (en) existing[(en.textContent || '').trim()] = true;
+      }
+      var synthetic = [];
+      for (var ti = 0; ti < TEST_MEMBERS.length; ti++) {
+        var fake = TEST_MEMBERS[ti];
+        if (existing[fake.name]) continue;
+        var holder = document.createElement('div');
+        holder.setAttribute('data-school', fake.school);
+        holder.setAttribute('data-group', fake.group);
+        var nameSpan = document.createElement('span');
+        nameSpan.className = 'member-name';
+        nameSpan.textContent = fake.name;
+        holder.appendChild(nameSpan);
+        // 不塞头像 img：buildGraph 读不到 src 时走首字占位，符合「头像缺失」的真实情况
+        synthetic.push(holder);
+      }
+      list = list.concat(synthetic);
     }
 
     nodes = [];
@@ -827,12 +883,38 @@ export function createMemberNetwork(options) {
    * 关系分析面板：默认收起，点开某位成员后才出现，且只讲「以他为中心」的关联。
    * focus 为 null 表示当前是全员视图，面板直接隐藏。
    */
+  // 面板抬头的头像：先显首字，图到了再换，避免头像未就绪时留一个空圈
+  function buildAffinityAvatar(node) {
+    var box = document.createElement('span');
+    box.className = 'member-network-affinity-avatar';
+    var fallback = node && node.initial ? node.initial : '·';
+    var src = node && node.avatar && node.avatar.source ? avatarSource(node.avatar.source) : '';
+    box.textContent = fallback;
+    if (!src) {
+      return box;
+    }
+    var img = new Image();
+    img.alt = '';
+    img.onload = function() {
+      if (img.naturalWidth > 0) {
+        box.textContent = '';
+        box.appendChild(img);
+      }
+    };
+    img.src = src;
+    return box;
+  }
+
   function renderAffinityPanel(focus) {
     if (!affinityEl || !affinityShowReason) {
       return;
     }
     while (affinityEl.firstChild) {
       affinityEl.removeChild(affinityEl.firstChild);
+    }
+    // 焦点变化时收起「查看全部关系」展开面板，避免残留上一个成员的关系
+    if (allEl) {
+      allEl.hidden = true;
     }
     if (!affinityEnabled || !focus) {
       affinityEl.hidden = true;
@@ -845,34 +927,32 @@ export function createMemberNetwork(options) {
     });
 
     affinityEl.hidden = false;
-    var meta = aiState.meta || {};
-    var aiCount = mine.filter(function(relation) {
-      return relation.source === 'ai';
-    }).length;
 
+    affinityEl.setAttribute('role', 'group');
+    affinityEl.setAttribute('aria-label', t('network.memberAnalysis', focus.name));
+    // 抬头只留「头像 + 名字」；关系统计已上移到聚焦行（hud），弹窗内不再重复显示
     var head = document.createElement('div');
     head.className = 'member-network-affinity-head';
+    var who = document.createElement('span');
+    who.className = 'member-network-affinity-who';
+    who.appendChild(buildAffinityAvatar(focus));
     var title = document.createElement('strong');
-    title.textContent = t('network.memberAnalysis', focus.name);
-    head.appendChild(title);
-    var summary = document.createElement('span');
-    summary.textContent = t('network.memberAnalysisMeta', mine.length)
-      + (aiCount ? ' · ' + t('network.aiLinks', aiCount) : '')
-      + (meta.schoolCount ? ' · ' + t('network.schools', meta.schoolCount) : '');
-    head.appendChild(summary);
+    title.className = 'member-network-affinity-name';
+    title.textContent = focus.name;
+    who.appendChild(title);
+    head.appendChild(who);
     affinityEl.appendChild(head);
 
-    if (aiState.status === 'failed' || aiState.reason === 'ai-unavailable') {
-      var offline = document.createElement('p');
-      offline.className = 'member-network-affinity-empty';
-      offline.textContent = t('network.aiFallback');
-      affinityEl.appendChild(offline);
-    } else if (aiState.status === 'ready' && aiCount === 0) {
-      var noAi = document.createElement('p');
-      noAi.className = 'member-network-affinity-empty';
-      noAi.textContent = t('network.aiNoLinks');
-      affinityEl.appendChild(noAi);
+    // 聚焦提示：去掉重复的名字，第一行只写「几组关系」，换行再写「参与分析几所学校」
+    var focusMeta = aiState.meta || {};
+    var focusLines = [t('network.memberAnalysisMeta', mine.length)];
+    if (focusMeta.schoolCount) {
+      focusLines.push(t('network.schools', focusMeta.schoolCount));
     }
+    var focusLineEl = document.createElement('p');
+    focusLineEl.className = 'member-network-affinity-focus';
+    focusLineEl.textContent = focusLines.join('\n');
+    affinityEl.appendChild(focusLineEl);
 
     if (!mine.length) {
       var empty = document.createElement('p');
@@ -885,32 +965,84 @@ export function createMemberNetwork(options) {
     var sorted = mine.slice().sort(function(x, y) {
       return y.strength - x.strength;
     });
+    // 关联成员：竖向单列胶囊，头像 + 名字占满浮层宽度。
+    // 成员多时浮层内走马灯（下→上渐出渐隐）；「查看全部关系」按钮在星图下方展开完整列表。
+    var scroll = document.createElement('div');
+    scroll.className = 'member-network-affinity-scroll';
     var list = document.createElement('ul');
     list.className = 'member-network-affinity-list';
     sorted.slice(0, 8).forEach(function(relation) {
-      var item = document.createElement('li');
-      var pair = document.createElement('span');
-      pair.className = 'member-network-affinity-pair';
       var other = relation.a === focus ? relation.b : relation.a;
-      pair.textContent = other.name;
-      item.appendChild(pair);
+      var item = document.createElement('li');
+      item.className = 'member-network-affinity-chip';
 
-      var tag = document.createElement('em');
-      tag.className = 'member-network-affinity-tag';
-      tag.textContent = (CATEGORY_LABELS[relation.category] || t('network.linkFallback'))
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'member-network-affinity-chip-btn';
+      chip.setAttribute('aria-label',
+        other.name + '：' + (CATEGORY_LABELS[relation.category] || t('network.linkFallback'))
+        + ' · ' + strengthLabel(relation.strength)
+        + (relation.reason && relation.source === 'ai' ? ' · ' + relation.reason : ''));
+      chip.appendChild(buildAffinityAvatar(other));
+      var name = document.createElement('span');
+      name.className = 'member-network-affinity-chip-name';
+      name.textContent = other.name;
+      chip.appendChild(name);
+
+      // 关联揭示浮层：分类 + 强度 +（AI 结论的理由）
+      var pop = document.createElement('span');
+      pop.className = 'member-network-affinity-pop';
+      var line = document.createElement('span');
+      line.className = 'member-network-affinity-pop-line';
+      line.textContent = (CATEGORY_LABELS[relation.category] || t('network.linkFallback'))
         + ' · ' + strengthLabel(relation.strength);
-      item.appendChild(tag);
-
-      // 本地兜底关系的理由几乎一模一样，面板里只给大模型结论配理由
+      pop.appendChild(line);
       if (relation.reason && relation.source === 'ai') {
         var why = document.createElement('span');
-        why.className = 'member-network-affinity-reason';
+        why.className = 'member-network-affinity-pop-reason';
         why.textContent = relation.reason;
-        item.appendChild(why);
+        pop.appendChild(why);
       }
+      chip.appendChild(pop);
+
+      item.appendChild(chip);
       list.appendChild(item);
     });
-    affinityEl.appendChild(list);
+    scroll.appendChild(list);
+    affinityEl.appendChild(scroll);
+
+    // 胶囊超出可视高度时启动走马灯：复制一份内容，向上无缝循环滚动（无跳变卡顿）。
+    var markMarquee = function() {
+      var overflow = list.scrollHeight > scroll.clientHeight + 4;
+      var running = scroll.classList.contains('is-marquee');
+      if (overflow === running) return;
+      if (overflow) {
+        // 复制一份列表实现首尾无缝衔接
+        var clone = list.cloneNode(true);
+        clone.className = 'member-network-affinity-list member-network-affinity-list-clone';
+        clone.setAttribute('aria-hidden', 'true');
+        scroll.appendChild(clone);
+        scroll.classList.add('is-marquee');
+      } else {
+        var extra = scroll.querySelector('.member-network-affinity-list-clone');
+        if (extra) scroll.removeChild(extra);
+        scroll.classList.remove('is-marquee');
+      }
+    };
+    requestAnimationFrame(markMarquee);
+    window.addEventListener('resize', markMarquee, { passive: true });
+
+    // 主要关系人旁放「查看全部关系」：点开在星图下方通栏展示，无需悬浮
+    if (sorted.length > 0) {
+      var viewAll = document.createElement('button');
+      viewAll.type = 'button';
+      viewAll.className = 'member-network-affinity-viewall';
+      viewAll.textContent = t('network.viewAll');
+      viewAll.addEventListener('click', function() {
+        toggleAllPanel(focus);
+      });
+      affinityEl.appendChild(viewAll);
+    }
 
     if (sorted.length > 8) {
       var more = document.createElement('p');
@@ -918,6 +1050,90 @@ export function createMemberNetwork(options) {
       more.textContent = t('network.omitted', sorted.length - 8);
       affinityEl.appendChild(more);
     }
+  }
+
+  // 展开「全部关系」：星图下方通栏面板，列出该成员全部关系（不截断、不悬浮）。
+  function renderAllPanel(focus) {
+    if (!allEl) {
+      return;
+    }
+    while (allEl.firstChild) {
+      allEl.removeChild(allEl.firstChild);
+    }
+    if (!focus) {
+      allEl.hidden = true;
+      return;
+    }
+    var mine = relations.filter(function(relation) {
+      return relation.a === focus || relation.b === focus;
+    });
+    allEl.hidden = false;
+
+    var head = document.createElement('div');
+    head.className = 'member-network-all-head';
+    var title = document.createElement('span');
+    title.className = 'member-network-all-title';
+    title.appendChild(buildAffinityAvatar(focus));
+    var titleText = document.createElement('span');
+    titleText.className = 'member-network-all-title-text';
+    titleText.textContent = t('network.memberAnalysis', focus.name);
+    title.appendChild(titleText);
+    head.appendChild(title);
+    var close = document.createElement('button');
+    close.type = 'button';
+    close.className = 'member-network-all-close';
+    close.textContent = t('network.viewAllClose');
+    close.addEventListener('click', function() {
+      allEl.hidden = true;
+    });
+    head.appendChild(close);
+    allEl.appendChild(head);
+
+    if (!mine.length) {
+      var empty = document.createElement('p');
+      empty.className = 'member-network-affinity-empty';
+      empty.textContent = t('network.memberNoPair', focus.name);
+      allEl.appendChild(empty);
+      return;
+    }
+
+    var sorted = mine.slice().sort(function(x, y) { return y.strength - x.strength; });
+    var grid = document.createElement('ul');
+    grid.className = 'member-network-all-grid';
+    sorted.forEach(function(relation) {
+      var other = relation.a === focus ? relation.b : relation.a;
+      var item = document.createElement('li');
+      item.className = 'member-network-all-item';
+      item.appendChild(buildAffinityAvatar(other));
+      var body = document.createElement('span');
+      body.className = 'member-network-all-body';
+      var nm = document.createElement('span');
+      nm.className = 'member-network-all-name';
+      nm.textContent = other.name;
+      body.appendChild(nm);
+      var meta = document.createElement('span');
+      meta.className = 'member-network-all-meta';
+      meta.textContent = (CATEGORY_LABELS[relation.category] || t('network.linkFallback'))
+        + ' · ' + strengthLabel(relation.strength);
+      body.appendChild(meta);
+      if (relation.reason && relation.source === 'ai') {
+        var why = document.createElement('span');
+        why.className = 'member-network-all-reason';
+        why.textContent = relation.reason;
+        body.appendChild(why);
+      }
+      item.appendChild(body);
+      grid.appendChild(item);
+    });
+    allEl.appendChild(grid);
+  }
+
+  function toggleAllPanel(focus) {
+    if (allEl && !allEl.hidden) {
+      allEl.hidden = true;
+      return;
+    }
+    renderAllPanel(focus);
   }
 
   function buildFocusList() {
@@ -1078,11 +1294,17 @@ export function createMemberNetwork(options) {
       focusEl.textContent = '';
       return;
     }
-    var count = relatedList.length;
+    // 聚焦行：名字 + 直接相连关系数 +（大模型参与分析的学校数）
+    var mine = relations.filter(function(relation) {
+      return relation.a === focusNode || relation.b === focusNode;
+    });
+    var meta = aiState.meta || {};
     focusEl.hidden = false;
-    focusEl.textContent = count
-      ? t('members.networkFocus', focusNode.name, count)
-      : t('members.networkFocusEmpty', focusNode.name);
+    var line = t('members.networkFocus', focusNode.name, mine.length);
+    if (meta.schoolCount) {
+      line += ' · ' + t('network.schools', meta.schoolCount);
+    }
+    focusEl.textContent = line;
   }
 
   // ======================= 3D 投影 =======================
@@ -1123,7 +1345,7 @@ export function createMemberNetwork(options) {
 
   function initStars() {
     stars.length = 0;
-    for (var i = 0; i < 220; i++) {
+    for (var i = 0; i < 140; i++) {
       stars.push({
         x: Math.random(),
         y: Math.random(),
@@ -1134,7 +1356,7 @@ export function createMemberNetwork(options) {
     }
     // 3D 星尘：跟着视角一起转，给"球形空间"一点体积感
     dust3d.length = 0;
-    for (var d = 0; d < 96; d++) {
+    for (var d = 0; d < 64; d++) {
       var p = spherePoint(d, 96, 1.05 + Math.random() * 0.75);
       dust3d.push({
         x: p.x,
@@ -1149,8 +1371,12 @@ export function createMemberNetwork(options) {
   }
 
   function drawBackdrop(time) {
-    ctx.fillStyle = '#06070c';
-    ctx.fillRect(0, 0, width, height);
+    // 沉浸态：画布保持透明，透出整页 body 的深空底色与 CSS 星空层，
+    // 只保留彩色光晕与画布内自转的星点，让星图真正「融进背景」。
+    if (!immersive) {
+      ctx.fillStyle = '#06070c';
+      ctx.fillRect(0, 0, width, height);
+    }
 
     var drift = Math.sin(view.yaw) * width * 0.02;
     var blobs = [
@@ -1184,6 +1410,10 @@ export function createMemberNetwork(options) {
     }
     ctx.restore();
 
+    // 暗角只在非沉浸态绘制：沉浸态已由整页背景统一，无需再压暗四角
+    if (immersive) {
+      return;
+    }
     var vignette = ctx.createRadialGradient(width / 2, height / 2, Math.min(width, height) * 0.28,
       width / 2, height / 2, Math.max(width, height) * 0.72);
     vignette.addColorStop(0, 'rgba(0,0,0,0)');
@@ -1537,8 +1767,9 @@ export function createMemberNetwork(options) {
       ctx.globalAlpha = labelAlpha;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
-      ctx.shadowColor = 'rgba(0,0,0,0.9)';
-      ctx.shadowBlur = isFocus ? 9 : 6;
+      // 不用 shadowBlur：它是 canvas 里最重的操作之一，全屏几十个标签每帧模糊会明显掉帧；
+      // 浅色文字在深空底上本来就可读，直接纯色填充即可
+      ctx.shadowBlur = 0;
       ctx.fillStyle = isFocus
         ? 'rgba(255,255,255,1)'
         : 'rgba(233,236,245,0.94)';
@@ -1620,7 +1851,10 @@ export function createMemberNetwork(options) {
       drawEdge(hoveredLink, false);
     }
 
+    // 按 depth 降序绘制（远的先画、近的后画）；聚焦节点额外排到最后，保证永远不被其他成员盖住
     var orderedNodes = nodes.slice().sort(function(a, b) {
+      if (a === focusNode) return 1;
+      if (b === focusNode) return -1;
       return b.depth - a.depth;
     });
     for (var n = 0; n < orderedNodes.length; n++) {
@@ -1882,6 +2116,69 @@ export function createMemberNetwork(options) {
     requestDraw();
   }
 
+  // —— 沉浸态：进入关系网后整页切夜色，退出时恢复 ——
+
+  /**
+   * 直接落明暗主题值（不依赖 main.js 内部的 applyTheme）。
+   * 只改 DOM 上的 data-theme / data-color-scheme / class，不写任何存储：
+   * 主题偏好仍由用户主动操作（main.js）或服务端管理，沉浸态只是视觉上的临时覆盖，
+   * 避免污染用户原始偏好、导航离开后主题错乱。
+   * animate 为真时复用 main.js 的 theme-transitioning 类做整页颜色过渡。
+   */
+  function forceTheme(actual, animate) {
+    suppressThemeWatch = true;
+    var root = document.documentElement;
+    if (animate && !prefersReducedMotion()) {
+      root.classList.add('theme-transitioning');
+      window.clearTimeout(themeTransitionTimer);
+      themeTransitionTimer = window.setTimeout(function() {
+        root.classList.remove('theme-transitioning');
+      }, 480);
+    }
+    root.setAttribute('data-theme', actual);
+    root.setAttribute('data-color-scheme', actual);
+    root.classList.remove('light', 'dark');
+    root.classList.add(actual);
+    // 同步主题切换按钮的按压态（main.js 内部状态，这里手动对齐避免图标与 aria 脱节）
+    var toggles = document.querySelectorAll('#themeToggle, [data-theme-toggle]');
+    for (var i = 0; i < toggles.length; i++) {
+      toggles[i].setAttribute('aria-pressed', String(actual === 'dark'));
+    }
+    suppressThemeWatch = false;
+  }
+
+  function enterImmersive() {
+    if (immersive) {
+      return;
+    }
+    immersive = true;
+    immersivePrevTheme = document.documentElement.getAttribute('data-theme') === 'dark'
+      ? 'dark' : 'light';
+    document.documentElement.classList.add('is-network-immersive');
+    if (immersivePrevTheme !== 'dark') {
+      forceTheme('dark', true);
+    }
+    // 沉浸态会抬高画布高度，等 CSS 生效后按新尺寸重排画布与节点投影
+    window.requestAnimationFrame(function() {
+      resize();
+    });
+  }
+
+  // restoreTheme：退出时是否把主题恢复到进入前的值；用户手动切到白天时不恢复
+  function exitImmersive(restoreTheme) {
+    if (!immersive) {
+      return;
+    }
+    immersive = false;
+    document.documentElement.classList.remove('is-network-immersive');
+    if (restoreTheme && immersivePrevTheme !== document.documentElement.getAttribute('data-theme')) {
+      forceTheme(immersivePrevTheme, true);
+    }
+    window.requestAnimationFrame(function() {
+      resize();
+    });
+  }
+
   function setMode(mode, persist) {
     var network = mode === 'network' || mode === 'globe';
     if (network === active) {
@@ -1908,6 +2205,7 @@ export function createMemberNetwork(options) {
         revealAt = now();
         schedule();
       }
+      enterImmersive();
     } else {
       stopLoop();
       hovered = null;
@@ -1916,6 +2214,7 @@ export function createMemberNetwork(options) {
       hideTip();
       hideLinkTip();
       replayEnter(container, 'is-grid-entering');
+      exitImmersive(true);
     }
   }
 
@@ -2208,6 +2507,12 @@ export function createMemberNetwork(options) {
     var themeObserver = new MutationObserver(function() {
       accent = readAccent();
       requestDraw();
+      // 沉浸态下若检测到主题被外力切成白天（用户手动点主题按钮），
+      // 立即解除沉浸态并恢复隐藏元素与白色背景；不抢用户的选择。
+      if (!suppressThemeWatch && immersive && active
+        && document.documentElement.getAttribute('data-theme') === 'light') {
+        exitImmersive(false);
+      }
     });
     themeObserver.observe(document.documentElement, {
       attributes: true,

@@ -227,6 +227,10 @@
       <ul class="visually-hidden member-network-list" data-member-network-list></ul>
     </section>
 
+    <!-- 「查看全部关系」展开面板：星图下方通栏展示某成员的全部关系（无需悬浮），由 network.js 填充 -->
+    <aside class="member-network-all" data-member-network-all hidden
+           aria-label="成员全部关系" th:aria-label="#{members.networkAllTitle}"></aside>
+
     <!-- 全量视图：按分组分段展示 -->
     <div th:if="${isAllGroups}" class="members-list">
       <th:block th:each="group : ${groups}"
