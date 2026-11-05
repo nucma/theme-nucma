@@ -1019,18 +1019,6 @@ spec:
           name: show_views
           label: 显示阅读量
           value: true
-        - $formkit: select
-          name: date_style
-          label: 发布日期精度
-          value: day
-          help: 把文章页（标题下方与侧栏「发布于」）的日期收紧到「年月」或「仅年份」，做专题合集时更耐看；选「年月日」则跟随「外观与版式 → 日期格式」。首页卡片的日期会同步收紧，归档页与其他列表不受影响。
-          options:
-            - label: 年月日（跟随全站日期格式）
-              value: day
-            - label: 年月（2026年11月）
-              value: month
-            - label: 仅年份（2026年）
-              value: year
         - $formkit: checkbox
           name: show_cover
           label: 显示文章封面
@@ -1088,35 +1076,6 @@ spec:
               value: wash
           if: $get('highlight_enabled').value != false
           key: post-highlight_style
-        - $formkit: checkbox
-          name: pair_images
-          label: 连续图片自动并排
-          value: true
-          help: 正文里前后相邻的两张横图会自动排成一行（各带图注）；竖图、手机端仍为上下排列。关闭后所有图片一律通栏
-        - $formkit: text
-          name: author_text
-          label: 文章署名文字
-          value: ""
-          help: '留空＝沿用注册作者（后台登录账号，例如 Administrator）。填了就全站文章统一显示这段文字，不再绑定注册用户。单篇要单独署名时，在文章编辑页的「高级 → 自定义元数据」加键 nucma.cn/author、值写作者名，优先级高于这里（首页卡片、归档、文章页署名与 SEO 会一起生效）。'
-        - $formkit: text
-          name: credit_label
-          label: 文末署名标题
-          value: 署名
-          help: '正文末尾「【拍摄: …】」这类署名区的标题，留空则不显示标题'
-        - $formkit: checkbox
-          name: highlight_enabled
-          label: 允许划线
-          value: true
-          help: 读者选中正文即可划线、生成分享图，无需登录。划线记录只保存在读者自己的浏览器里；关闭后旧划线也不再显示
-        - $formkit: select
-          name: highlight_style
-          label: 划线样式
-          value: underline
-          options:
-            - label: 红色下划线（同公众号）
-              value: underline
-            - label: 荧光笔底色
-              value: wash
         - $formkit: checkbox
           name: auto_toc
           label: 自动生成文章目录
