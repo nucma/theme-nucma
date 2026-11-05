@@ -109,8 +109,8 @@ export default defineConfig({
             })
           }
         }
-        // 分享图二维码：二维码编码器只在生成分享图时按需加载，不进主包。
-        // 和 404 页共用同一份源码；bundle:false 的原因同上（UMD 写法，包 IIFE 会丢 this）。
+        // 分享图二维码：编码器只在生成分享图时按需加载，不进主包。
+        // 与 404 页共用同一份源码；bundle:false 的原因同 err404（UMD 写法，打 IIFE 会丢 this）。
         if (existsSync(resolve(rootDir, 'src/err404/qrcode.js'))) {
           await esbuild({
             entryPoints: [resolve(rootDir, 'src/err404/qrcode.js')],

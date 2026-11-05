@@ -891,6 +891,7 @@ import { initHighlight } from './modules/highlight.js';
     if (letterOpening || !hasCjk) content.classList.add('prose--letter');
   }
 
+
   // ===== 文末署名：把连续的「【标签: 内容】」段落收成一块版权页 =====
   // 通讯稿、实践报告常用这种署名行；规则只在文章末尾生效，正文中间的【】引用不受影响。
   function initPostCredit() {
@@ -1090,6 +1091,7 @@ import { initHighlight } from './modules/highlight.js';
       }, { passive: true });
     }
   }
+
 
   // ===== 文章阅读进度 =====
   function initReadingProgress() {

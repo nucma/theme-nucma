@@ -40,6 +40,9 @@
         <p class="post-deck" th:if="${deckText != null and !#strings.isEmpty(deckText)}"
            th:text="${deckText}"></p>
 
+        <!--
+          署名：三级回落 —— 单篇元数据 nucma.cn/author（「文章署名」插件写入）→ 主题设置「文章署名文字」→ 注册作者。
+        -->
         <div class="post-byline" th:if="${!#strings.isEmpty(creditName)}">
           <span class="post-byline-label" th:text="#{post.bylinePrefix}">文</span>
           <span class="post-byline-sep" aria-hidden="true">/</span>

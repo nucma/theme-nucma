@@ -41,7 +41,8 @@
   <meta name="twitter:description" th:content="${seoDescription}" />
   <meta name="twitter:image" th:if="${seoImage != null and !#strings.isEmpty(seoImage)}" th:content="${seoImage}" />
   </th:block>
-  <!-- 文章页的 Article 结构化数据由 modules/seo.html 输出（它能拿到 post），这里不再重复输出 Article -->
+  <!-- 文章页的 Article 结构化数据由 modules/seo.html 输出（它能拿到 post），这里不再重复输出 Article，
+       否则同一页会出现两个 Article，搜索引擎只会取第一个。 -->
   <script th:if="${theme.config.seo?.enable_structured_data != false and seoPageType != 'article'}" type="application/ld+json" th:inline="javascript">
     {
       "@context": "https://schema.org",
@@ -366,6 +367,7 @@
       </div>
     </div>
   </dialog>
+
 
   <!-- 页脚 -->
   <footer class="site-footer" th:fragment="siteFooter"

@@ -2869,10 +2869,11 @@ html.is-network-immersive body {
   mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
 }
 
-/* 走马灯状态：原列表 + 复制列表，各自向上平移自身高度实现无缝循环 */
+/* 走马灯状态：原列表 + 复制列表，各自向上平移自身高度实现无缝循环。
+   时长由 JS 按内容高度写入 --affinity-marquee-duration（每 30px 约 1s），成员越多越慢。 */
 .member-network-affinity-scroll.is-marquee .member-network-affinity-list {
   margin-top: 0;
-  animation: affinityMarquee 5s linear infinite;
+  animation: affinityMarquee var(--affinity-marquee-duration, 5s) linear infinite;
 }
 
 /* 复制列表紧贴原列表下方，去掉顶部间距，保证 -100% 位移首尾无缝 */
@@ -2888,6 +2889,19 @@ html.is-network-immersive body {
 @keyframes affinityMarquee {
   0% { transform: translateY(0); }
   100% { transform: translateY(-100%); }
+}
+
+/* 关掉动效偏好时不滚动，改成面板内手动滚动，内容照样全部可达 */
+@media (prefers-reduced-motion: reduce) {
+  .member-network-affinity-scroll.is-marquee .member-network-affinity-list {
+    animation: none;
+  }
+  .member-network-affinity-scroll.is-marquee {
+    -webkit-mask-image: none;
+    mask-image: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
 }
 
 /* 「查看全部关系」按钮：面板底部整宽 */
@@ -7564,9 +7578,19 @@ h1, h2, h3, h4, h5, h6,
   }
 }
 
-/* ===== 正文划线 + 划词工具条 + 分享图 =====
-   划线用主题色，不用浏览器默认的蓝；工具条浮在选区上方，深色小胶囊，
-   和文章页的「少装饰」取向一致，不抢正文。 */
+/* ===== 文章署名 / 划线 / 分享图 / 图组 ===== */
+
+/* 署名行：跟标题同侧左顶格，比正文小一档，不抢标题 */
+.post-byline {
+  display: flex; align-items: baseline; gap: 6px;
+  font-size: 0.82rem; letter-spacing: 0.04em;
+  color: var(--text-tertiary);
+}
+.post-byline-label { font-size: 0.72rem; color: var(--text-tertiary); }
+.post-byline-sep { color: var(--border-strong, #d6d2ca); }
+.post-byline-name { font-weight: 600; color: var(--text-secondary); }
+
+/* 正文划线：用主题色，不用浏览器默认的蓝；选中底色同样跟着主色走 */
 ::selection {
   background: color-mix(in srgb, var(--primary) 20%, transparent);
   color: inherit;
@@ -7575,7 +7599,6 @@ h1, h2, h3, h4, h5, h6,
   background: color-mix(in srgb, var(--primary) 20%, transparent);
   color: inherit;
 }
-
 .prose .hl-mark {
   cursor: pointer;
   text-decoration: underline;
@@ -7595,6 +7618,7 @@ h1, h2, h3, h4, h5, h6,
   box-decoration-break: clone;
 }
 
+/* 划词工具条：浮在选区上方，深色小胶囊 */
 .hl-toolbar {
   display: none;
   position: fixed;
@@ -7650,15 +7674,12 @@ h1, h2, h3, h4, h5, h6,
 }
 .hl-toolbar__btn--share:hover { background: var(--primary); }
 
-/* 分享图弹层 */
-/* Tailwind 的全局 `margin:0` 会把 UA 给模态 dialog 的 margin:auto 抹掉，
-   弹层就贴到左上角，所以这里显式补回居中。 */
+/* 分享图弹层：Tailwind 的全局 margin:0 会抹掉 dialog 的 margin:auto，这里显式补回居中 */
 .share-card-dialog {
   padding: 0;
   border: 0;
   background: transparent;
   max-width: 100vw;
-  max-height: 100vh;
   overflow: visible;
   margin: auto;
   inset: 0;
@@ -7667,8 +7688,6 @@ h1, h2, h3, h4, h5, h6,
 .share-card-dialog::backdrop {
   background: rgba(22, 18, 16, 0.66);
 }
-/* 弹层本体做成一张浅色纸卡：图片、提示、按钮都落在卡上，
-   不再散在遮罩里（白字浮在暗底上会看不清） */
 .share-card-dialog__panel {
   display: flex;
   flex-direction: column;
@@ -7738,47 +7757,93 @@ h1, h2, h3, h4, h5, h6,
   .share-card-dialog__stage img { max-height: calc(94vh - 210px); }
 }
 
-/* ===== 文章页收口：目录卡 / 图组间距 / 标题区节奏 =====
-   这一段放在文件最后，专门压过视觉风格变体里的侧栏卡装饰
-   （[data-visual-style] 的 3px 红顶线与 hover 抬升会让目录卡像另开一套设计）。 */
-[data-visual-style] .post-sidebar .sidebar-card,
-[data-visual-style] .post-sidebar .sidebar-card:hover,
-.post-sidebar .sidebar-card:hover {
-  border: 0;
-  border-top: 1px solid var(--border-color);
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  transform: none;
+/* 图组：脚本把「同一个 figure 里的多张图」和「后台连续插入的两张横图」
+   收成 .prose-gallery，桌面并排、窄屏上下；无脚本时下面的 :has 规则兜底。
+   注意要显式清掉 .prose img 的 1.5em 外边距与阴影，否则并排后会撑出大片空白。 */
+.prose .prose-gallery {
+  display: grid;
+  grid-template-columns: repeat(var(--gallery-cols, 2), minmax(0, 1fr));
+  gap: 6px;
+  margin: 1.15em 0;
 }
-.post-sidebar .toc-card { padding-top: 18px; }
-.post-sidebar .toc li { margin-bottom: 0; }
-.post-sidebar .toc a {
-  padding: 7px 0 7px 14px;
-  font-size: 12.5px;
-  line-height: 1.6;
-  letter-spacing: 0.01em;
-  color: var(--text-secondary);
-}
-.post-sidebar .toc a::before { width: 2px; }
-.post-sidebar .toc a:hover { padding-left: 14px; color: var(--primary); }
-.post-sidebar .toc a.active { padding-left: 14px; }
-
-/* 图组之间、图与图注之间都收一档：原来的 2.6em 上下留白让两行图隔了 90 多像素 */
-.prose .prose-gallery { margin: 1.15em 0; }
-.prose .prose-gallery figcaption { margin-top: 6px; }
-.prose figure:has(> img + img) { margin: 1.15em 0; }
-.prose .prose-gallery > figure > figcaption { margin-bottom: 2px; }
-
-/* 旧「内容风格」段里另有一份 .prose img（1.5em 外边距 + 大圆角 + 阴影 + hover 上浮），
-   会把图注顶到图下 26px、两张图之间凭空多出 50px。这里统一收成新闻配图的样子。 */
-.prose img,
-.prose figure > img,
+.prose .prose-gallery > figure { margin: 0; min-width: 0; }
 .prose .prose-gallery > figure > img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
   margin: 0;
   border-radius: 2px;
   box-shadow: none;
 }
+.prose .prose-gallery > figure > img:hover { transform: none; box-shadow: none; }
+.prose .prose-gallery figcaption { margin-top: 6px; }
+.prose .prose-gallery > figcaption { grid-column: 1 / -1; }
+.prose figure:has(> img + img) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  align-items: start;
+}
+.prose figure:has(> img + img) img {
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  margin: 0;
+}
+.prose figure:has(> img + img) figcaption { grid-column: 1 / -1; }
+.prose p:has(> img) { margin: 1.6em 0; }
+.prose p:has(> img + img) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  align-items: start;
+}
+.prose p:has(> img + img) img { width: 100%; height: 100%; object-fit: cover; margin: 0; }
+@media (max-width: 480px) {
+  .prose .prose-gallery { grid-template-columns: 1fr; gap: 10px; }
+  .prose .prose-gallery > figure > img { aspect-ratio: auto; }
+  .prose figure:has(> img + img) { grid-template-columns: 1fr; }
+}
+
+/* 文末署名：脚本把连续的「【标签: 内容】」段落收成这一块，排成版权页的样子 */
+.post-credit {
+  margin: 3.6em 0 0;
+  padding: 26px 0 0;
+  border-top: 1px solid var(--border-color);
+  background: none;
+  display: grid;
+  justify-content: start;
+  gap: 2px;
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--text-secondary);
+}
+.post-credit-label {
+  justify-self: start;
+  font-size: 10.5px;
+  letter-spacing: 0.26em;
+  color: var(--text-tertiary);
+  margin-bottom: 8px;
+}
+.post-credit-row {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  gap: 16px;
+  align-items: baseline;
+}
+.post-credit-key {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: var(--text-tertiary);
+  text-align: right;
+  flex: none;
+}
+.post-credit-val { letter-spacing: 0.02em; }
+@media (max-width: 640px) {
+  .post-credit { padding: 22px 0 0; font-size: 12.5px; }
+  .post-credit-row { grid-template-columns: 54px minmax(0, 1fr); gap: 12px; }
+}
+
 .prose img:hover {
   transform: none;
   box-shadow: none;

@@ -16,6 +16,7 @@
 <!-- 成员工牌直接复用 404 的亚克力卡面样式，只在成员页加载；SEO 片段输出关键词与成员结构化数据 -->
 <th:block th:fragment="membersHead">
   <link rel="stylesheet" th:href="@{/assets/err404/err404.css(v=${theme.spec.version})}" />
+  <!-- 成员公示的结构化数据：每位成员一条 Person，供搜索引擎识别姓名/学校/分组 -->
   <th:block th:replace="~{modules/seo :: membersPage(groups=${groups})}"></th:block>
 </th:block>
 

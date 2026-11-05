@@ -1171,7 +1171,13 @@ if (built) {
       if (!builtLinksScript.includes(marker)) fail(`友链页构建脚本缺少标记：${marker}`);
     }
   }
-  // qr-encoder.js 是分享图的按需分包（不进主包），构建期由 vite.config.ts 单独产出
+  // 分享图二维码编码器：只在生成分享图时按需加载，独立成文件，不算死分包。
+  if (existsSync(join(root, 'templates/assets/js/qr-encoder.js'))) {
+    const builtQrEncoder = read('templates/assets/js/qr-encoder.js');
+    for (const marker of ['var qrcode', 'createSvgTag']) {
+      if (!builtQrEncoder.includes(marker)) fail(`二维码编码器构建产物缺少标记：${marker}`);
+    }
+  }
   const knownEntries = ['main.js', 'members.js', 'links.js', 'claim.js', 'qr-encoder.js'];
   const strayScripts = readdirSync(join(root, 'templates/assets/js'), { withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith('.js') && !knownEntries.includes(entry.name))
@@ -1250,7 +1256,8 @@ for (const file of walk('templates', '.html')) {
     if (unknown.length) {
       fail(`${file}:${line} 调用 layout :: html 传了签名里没有的参数 ${unknown.join(', ')}（签名要求：${signatureParams.join(', ')}）`);
     }
-    // headExtra 指向的片段必须真的存在，否则同样在渲染期抛异常
+    // headExtra 指向的片段必须真的存在，否则同样在渲染期抛异常。
+    // 允许带参数（如 modules/seo :: article(post=${post})），参数会作为 fragment 的形参传入。
     const headPiece = pieces.find((piece) => /^\s*headExtra\s*=/.test(piece));
     if (headPiece) {
       // 片段可以带参数：~{modules/seo :: article(post=${post})}

@@ -155,6 +155,7 @@
                 newsRows=${newsBlock?.news_rows != null ? #conversions.convert(newsBlock.news_rows, 'java.lang.Integer') : 0},
                 newsLimit=${newsRows > 0 ? newsRows * newsCols : (newsBlock?.news_limit != null ? #conversions.convert(newsBlock.news_limit, 'java.lang.Integer') : 8)},
                 newsStyle=${newsBlock?.display_style != null ? newsBlock.display_style : 'grid'},
+                cardDatePattern=${theme.config.sidebar?.date_style == 'month' ? #messages.msg('format.month') : (theme.config.sidebar?.date_style == 'year' ? #messages.msg('format.year') : 'MM-dd')},
                 newsUseColumns=${newsBlock?.display_style == 'columns' and newsCategories != null and !#lists.isEmpty(newsCategories)},
                 newsCard=${#lists.contains({'editorial', 'immersive', 'scrap', 'bento'}, newsBlock?.card_style) ? newsBlock.card_style : 'editorial'},
                 newsTitleLines=${#lists.contains({'0', '1', '2', '3'}, newsBlock?.title_lines == null ? '' : #strings.toString(newsBlock.title_lines)) ? #strings.toString(newsBlock.title_lines) : '0'},
@@ -239,7 +240,7 @@
                th:style="${newsTitleLines != '0' ? '--title-lines:' + newsTitleLines : null}"
                th:classappend="${'article-grid--' + newsCard + (newsTitleLines != '0' ? ' article-grid--clamp' : '') + ' article-grid--c' + (newsItems == null or #lists.size(newsItems) >= newsCols ? newsCols : (#lists.size(newsItems) < 2 ? 1 : #lists.size(newsItems)))}">
             <article class="article-card" th:each="post : ${newsItems}"
-                     th:with="cardAuthor=${post.metadata?.annotations != null and !#strings.isEmpty(post.metadata.annotations['nucma.cn/author']) ? post.metadata.annotations['nucma.cn/author'] : post.owner?.displayName},
+                     th:with="cardAuthor=${post.metadata?.annotations != null and !#strings.isEmpty(post.metadata.annotations['nucma.cn/author']) ? post.metadata.annotations['nucma.cn/author'] : (theme.config.sidebar?.author_text != null and !#strings.isEmpty(theme.config.sidebar.author_text) ? theme.config.sidebar.author_text : post.owner?.displayName)},
                               hasCover=${post.spec?.cover != null and !#strings.isEmpty(post.spec?.cover)},
                               cardCat=${post.spec?.categories != null and !#lists.isEmpty(post.spec.categories) ? categoryFinder.getByName(post.spec.categories[0]) : null}"
                      th:classappend="${hasCover ? '' : ' article-card--note'}">
@@ -253,7 +254,7 @@
                 <div class="article-body">
                   <div class="article-meta">
                     <span class="article-cat" th:if="${cardCat != null}" th:text="${cardCat.spec?.displayName}">分类</span>
-                    <time class="article-date" th:text="${#temporals.format(post.spec?.publishTime, 'MM-dd')}">11-03</time>
+                    <time class="article-date" th:text="${#temporals.format(post.spec?.publishTime, cardDatePattern)}">11-03</time>
                     <span class="article-pin" th:if="${post.spec?.pinned == true}" th:text="#{home.pinned}">置顶</span>
                   </div>
                   <h3 class="article-title" th:text="${post.spec?.title}">文章标题</h3>

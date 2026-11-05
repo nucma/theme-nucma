@@ -10,15 +10,15 @@ spec:
   description: 面向校园、青年组织与公共服务门户的多风格 Halo 主题，提供专题模板与响应式阅读体验
   logo: /themes/theme-nucma/assets/avatar-nucma.svg
   homepage: https://nucma.cn
-  repo: https://github.com/chenhufei/theme-nucma
+  repo: https://gitee.com/nucma/theme-nucma
   issues: https://qm.qq.com/q/YEqkx4fa0M
-  version: "0.0.12"
+  version: "0.0.10"
   requires: ">=2.27.0"
   settingName: theme-nucma-setting
   configMapName: theme-nucma-config
   license:
     - name: "GPL-3.0"
-      url: "https://github.com/chenhufei/theme-nucma/blob/main/LICENSE"
+      url: "https://gitee.com/nucma/theme-nucma/blob/main/LICENSE"
   customTemplates:
     page:
       - name: 关于页
