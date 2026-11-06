@@ -85,12 +85,12 @@ git clone https://gitee.com/nucma/theme-nucma.git
 - **老站点**：升级前先跑一次迁移，把老数据搬进新组、并清掉僵尸分组：
 
 ```bash
-node scripts/migrate-theme-settings.mjs --base-url https://你的站点 --user 管理员账号 --pass 密码
+node tools/migrate-theme-settings.mjs --base-url https://你的站点 --user 管理员账号 --pass 密码
 # 确认计划无误后加 --apply 真正写入
 # 想连模板早已不读的僵尸分组一起清理，再加 --prune-unknown-groups
 ```
 
-规则：新组已有该字段时**不覆盖**（站长在新界面改过的值优先）；写入前自动备份到 `.local-halo/`；脚本幂等，没有老分组时直接退出。
+规则：新组已有该字段时**不覆盖**（站长在新界面改过的值优先）；写入前自动备份到 `.backup/`（已 gitignore）；脚本幂等，没有老分组时直接退出。
 
 ---
 
@@ -294,6 +294,10 @@ node tools/zip-digest.mjs /tmp/dl-theme.zip             # 线上
    git commit -m "feat(scope): 改动要点；x.y.z"
    git tag -a x.y.z -m "x.y.z"
    git push gitee main --follow-tags
+   # 若被分支保护拒绝（protected branch）：不得解除保护，
+   # 改推 git push gitee main:xiui → 开 PR xiui → main → 合并要三步（少一步 405）：
+   #   POST .../pulls/{n}/review → POST .../pulls/{n}/test → PUT .../pulls/{n}/merge
+   # 合并后 git fetch + git merge --ff-only origin/main 对齐
    ```
 
 6. Gitee 建发行版，挂原始 zip / jar，发布说明按「级别 + 影响面 + 验证结果 + 未验证项」写。
