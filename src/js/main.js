@@ -2,6 +2,7 @@ import { t } from './modules/i18n.js';
 import { initDiagnostics } from './modules/diagnostics.js';
 import { initHighlight } from './modules/highlight.js';
 import { initSiteSearch } from './modules/site-search.js';
+import { initCommentSkin } from './modules/comment-skin.js';
 
 /**
  * NUCMA 国风主题 - 主脚本
@@ -1636,6 +1637,7 @@ import { initSiteSearch } from './modules/site-search.js';
     initHistoryBackLinks();
     initWidgetOpeners();
     initSiteSearch();
+    initCommentSkin();
     initBannerAnimation();
     initHeroMembersMarquee();
     initHeaderLinksCarousel();

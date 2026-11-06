@@ -14,6 +14,8 @@
                       data-credit-label=${theme.config.sidebar?.credit_label != null and !#strings.isEmpty(theme.config.sidebar.credit_label) ? theme.config.sidebar.credit_label : #messages.msg('post.creditLabel')},
                       data-highlight=${theme.config.sidebar?.highlight_enabled != false},
                       data-highlight-style=${theme.config.sidebar?.highlight_style ?: 'underline'},
+                      data-highlight-show-others=${theme.config.sidebar?.highlight_show_others != false},
+                      data-post-name=${post?.metadata?.name},
                       data-article-url=${post?.status?.permalink},
                       data-article-category=${post?.categories != null and !post.categories.isEmpty() ? post.categories[0].spec?.displayName : ''},
                       data-article-author=${creditName},
@@ -32,6 +34,17 @@
             <span class="post-kicker-sep" aria-hidden="true">·</span>
             <span th:text="${#messages.msg('post.viewsSuffix', post.stats?.visit)}"></span>
           </th:block>
+          <!-- 整篇文章的分享图：标题旁边的小胶囊（JS 拿到分享弹窗后才显示，没脚本时不露出死按钮） -->
+          <button type="button" class="post-share-chip" data-share-article hidden
+                  th:if="${theme.config.sidebar?.highlight_enabled != false}"
+                  aria-label="分享这篇文章" th:aria-label="#{post.shareCardAria}"
+                  title="分享这篇文章" th:title="#{post.shareCardAria}">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <circle cx="18" cy="5" r="3"></circle><circle cx="6" cy="12" r="3"></circle><circle cx="18" cy="19" r="3"></circle>
+              <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"></path>
+            </svg>
+            <span th:text="#{common.share}">分享</span>
+          </button>
         </div>
 
         <h1 class="post-title" th:text="${post.spec?.title}"></h1>
@@ -60,18 +73,134 @@
       <!-- 文章内容 -->
       <div class="post-content prose" th:utext="${post.content?.content}"></div>
 
-      <!-- 上一篇/下一篇：对开两栏，中间一条竖线 -->
-      <nav class="post-nav" th:with="cursor = ${postFinder.cursor(post.metadata.name)}"
-           th:aria-label="#{post.navLabel}">
-        <a th:if="${cursor.hasPrevious()}" th:href="@{${cursor.previous.status?.permalink}}" class="post-nav-item prev">
-          <span class="post-nav-label" th:text="#{common.previous}">上一篇</span>
-          <span class="post-nav-title" th:text="${cursor.previous.spec?.title}"></span>
-        </a>
-        <a th:if="${cursor.hasNext()}" th:href="@{${cursor.next.status?.permalink}}" class="post-nav-item next">
-          <span class="post-nav-label" th:text="#{common.next}">下一篇</span>
-          <span class="post-nav-title" th:text="${cursor.next.spec?.title}"></span>
-        </a>
-      </nav>
+      <!--
+        文末推荐（取代「上一篇 / 下一篇」）：六套版式 + 三种来源，均可后台配置。
+        来源 same_category（同分类，不足回落全站）/ latest（全站最新）/ manual（手动指定）。
+        每套的取数统一在这里准备，HTML 结构按 recStyle 分支。
+      -->
+      <th:block th:with="recStyle=${theme.config.sidebar?.rec_style ?: 'r3'},
+                         recSource=${theme.config.sidebar?.rec_source ?: 'same_category'},
+                         recCount=${theme.config.sidebar?.rec_count ?: 4},
+                         recManual=${theme.config.sidebar?.rec_manual_posts},
+                         recCat=${post.categories != null and !post.categories.isEmpty() ? post.categories[0] : null},
+                         curName=${post.metadata.name},
+                         recPool=${recSource == 'manual' ? null : (recCat != null ? postFinder.list({page: 1, size: recCount + 2, categoryName: recCat.metadata.name}) : postFinder.list({page: 1, size: recCount + 2}))?.items},
+                         recs=${recSource == 'manual' ? recManual : (recPool != null ? recPool.?[metadata != null and metadata.name != #curName] : null)}">
+        <section class="post-recs" th:attr="data-rec-style=${recStyle}"
+                 th:if="${theme.config.sidebar?.show_recs != false and recs != null and !#lists.isEmpty(recs)}"
+                 th:aria-label="#{post.recsLabel}">
+          <h2 class="post-recs-title" th:text="#{post.recsTitle}">推荐阅读</h2>
+
+          <!-- R1 大图：封面 + 图下一行（竖条 + 分类 || 标题） -->
+          <div class="rec-wrap rec-wrap-r1" th:if="${recStyle == 'r1'}">
+            <a class="rec-item" th:each="rpName, ri : ${recs}" th:if="${ri.index < recCount}"
+               th:href="@{${rp.status?.permalink}}"
+               th:with="rp=${recSource == 'manual' ? postFinder.getByName(rpName) : rpName},
+               rpCover=${rp.spec?.cover},
+                        rpCat=${rp.categories != null and !rp.categories.isEmpty() ? rp.categories[0].spec?.displayName : ''}">
+              <span class="rec-cover" th:classappend="${rpCover != null and !#strings.isEmpty(rpCover) ? 'photo' : (rpCat != '' ? 'c' + ((ri.index % 3) + 1) : 'nucma')}">
+                <img th:if="${rpCover != null and !#strings.isEmpty(rpCover)}" th:src="${rpCover}"
+                     th:alt="${rp.spec?.title}" width="1600" height="681" sizes="(max-width: 900px) 100vw, 900px" loading="lazy" decoding="async" />
+                <span class="rec-cap" th:if="${rpCover == null or #strings.isEmpty(rpCover)}"
+                      th:text="${rpCat != '' ? rpCat : 'NUCMA'}"></span>
+                <span class="rec-mark" th:if="${rpCover == null or #strings.isEmpty(rpCover)} and ${rp.metadata?.annotations != null and !#strings.isEmpty(rp.metadata.annotations['nucma.cn/author'])}"
+                      th:text="${rp.metadata.annotations['nucma.cn/author']}"></span>
+              </span>
+              <span class="hline"><span class="col" th:text="${rpCat}"></span><span class="div">||</span><span class="tt" th:text="${rp.spec?.title}"></span></span>
+            </a>
+          </div>
+
+          <!-- R2 双列网格 -->
+          <div class="rec-wrap rec-wrap-r2" th:if="${recStyle == 'r2'}">
+            <a class="rec-item" th:each="rpName, ri : ${recs}" th:if="${ri.index < recCount}"
+               th:href="@{${rp.status?.permalink}}"
+               th:with="rp=${recSource == 'manual' ? postFinder.getByName(rpName) : rpName},
+               rpCover=${rp.spec?.cover},
+                        rpCat=${rp.categories != null and !rp.categories.isEmpty() ? rp.categories[0].spec?.displayName : ''}">
+              <span class="rec-cover" th:classappend="${rpCover != null and !#strings.isEmpty(rpCover) ? 'photo' : (rpCat != '' ? 'c' + ((ri.index % 3) + 1) : 'nucma')}">
+                <img th:if="${rpCover != null and !#strings.isEmpty(rpCover)}" th:src="${rpCover}"
+                     th:alt="${rp.spec?.title}" width="1600" height="681" sizes="(max-width: 900px) 100vw, 900px" loading="lazy" decoding="async" />
+                <span class="rec-cap" th:if="${rpCover == null or #strings.isEmpty(rpCover)}"
+                      th:text="${rpCat != '' ? rpCat : 'NUCMA'}"></span>
+                <span class="rec-mark" th:if="${rpCover == null or #strings.isEmpty(rpCover)} and ${rp.metadata?.annotations != null and !#strings.isEmpty(rp.metadata.annotations['nucma.cn/author'])}"
+                      th:text="${rp.metadata.annotations['nucma.cn/author']}"></span>
+              </span>
+              <span class="hline"><span class="col" th:text="${rpCat}"></span><span class="div">||</span><span class="tt" th:text="${rp.spec?.title}"></span></span>
+            </a>
+          </div>
+
+          <!-- R3 左图右文（默认）：132px 小图 + 竖条 + 作者 / 标题 -->
+          <div class="rec-wrap rec-wrap-r3" th:if="${recStyle == 'r3'}">
+            <a class="rec-item" th:each="rpName, ri : ${recs}" th:if="${ri.index < recCount}"
+               th:href="@{${rp.status?.permalink}}"
+               th:with="rp=${recSource == 'manual' ? postFinder.getByName(rpName) : rpName},
+               rpCover=${rp.spec?.cover},
+                        rpCat=${rp.categories != null and !rp.categories.isEmpty() ? rp.categories[0].spec?.displayName : ''},
+                        rpAuthor=${rp.metadata?.annotations != null and !#strings.isEmpty(rp.metadata.annotations['nucma.cn/author']) ? rp.metadata.annotations['nucma.cn/author'] : (theme.config.sidebar?.author_text != null and !#strings.isEmpty(theme.config.sidebar.author_text) ? theme.config.sidebar.author_text : (rp.owner?.displayName ?: ''))}">
+              <span class="rec-cover" th:classappend="${rpCover != null and !#strings.isEmpty(rpCover) ? 'photo' : (rpCat != '' ? 'c' + ((ri.index % 3) + 1) : 'nucma')}">
+                <img th:if="${rpCover != null and !#strings.isEmpty(rpCover)}" th:src="${rpCover}"
+                     th:alt="${rp.spec?.title}" width="132" height="83" loading="lazy" decoding="async" />
+                <span class="rec-cap" th:if="${rpCover == null or #strings.isEmpty(rpCover)}"
+                      th:text="${rpCat != '' ? rpCat : 'NUCMA'}"></span>
+              </span>
+              <span class="rec-body">
+                <span class="rec-author" th:if="${!#strings.isEmpty(rpAuthor)}" th:text="${rpAuthor}"></span>
+                <span class="rec-title" th:text="${rp.spec?.title}"></span>
+              </span>
+            </a>
+          </div>
+
+          <!-- R4 图上叠字：封面当底，文字压暗色渐变上 -->
+          <div class="rec-wrap rec-wrap-r4" th:if="${recStyle == 'r4'}">
+            <a class="rec-item" th:each="rpName, ri : ${recs}" th:if="${ri.index < recCount}"
+               th:href="@{${rp.status?.permalink}}"
+               th:with="rp=${recSource == 'manual' ? postFinder.getByName(rpName) : rpName},
+               rpCover=${rp.spec?.cover},
+                        rpCat=${rp.categories != null and !rp.categories.isEmpty() ? rp.categories[0].spec?.displayName : ''}">
+              <span class="rec-cover" th:classappend="${rpCover != null and !#strings.isEmpty(rpCover) ? 'photo' : (rpCat != '' ? 'c' + ((ri.index % 3) + 1) : 'nucma')}">
+                <img th:if="${rpCover != null and !#strings.isEmpty(rpCover)}" th:src="${rpCover}"
+                     th:alt="${rp.spec?.title}" width="1600" height="681" sizes="(max-width: 900px) 100vw, 900px" loading="lazy" decoding="async" />
+                <span class="rec-cap" th:if="${rpCover == null or #strings.isEmpty(rpCover)}"
+                      th:text="${rpCat != '' ? rpCat : 'NUCMA'}"></span>
+                <span class="rec-mark" th:if="${rpCover == null or #strings.isEmpty(rpCover)} and ${rp.metadata?.annotations != null and !#strings.isEmpty(rp.metadata.annotations['nucma.cn/author'])}"
+                      th:text="${rp.metadata.annotations['nucma.cn/author']}"></span>
+                <span class="rec-veil"><span class="hline"><span class="col" th:text="${rpCat}"></span><span class="div">||</span><span class="tt" th:text="${rp.spec?.title}"></span></span></span>
+              </span>
+            </a>
+          </div>
+
+          <!-- R5 纯文字：竖线 + 分类 || 标题 -->
+          <div class="rec-wrap rec-wrap-r5" th:if="${recStyle == 'r5'}">
+            <a class="rec-item" th:each="rpName, ri : ${recs}" th:if="${ri.index < recCount}"
+               th:href="@{${rp.status?.permalink}}"
+               th:with="rp=${recSource == 'manual' ? postFinder.getByName(rpName) : rpName},
+               rpCat=${rp.categories != null and !rp.categories.isEmpty() ? rp.categories[0].spec?.displayName : ''}">
+              <span class="hline"><span class="col" th:text="${rpCat}"></span><span class="div">||</span><span class="tt" th:text="${rp.spec?.title}"></span></span>
+            </a>
+          </div>
+
+          <!-- R7 整块卡片：分类+作者眉标一行，文章名放大加粗 -->
+          <div class="rec-wrap rec-wrap-r7" th:if="${recStyle == 'r7'}">
+            <a class="rec-item" th:each="rpName, ri : ${recs}" th:if="${ri.index < recCount}"
+               th:href="@{${rp.status?.permalink}}"
+               th:with="rp=${recSource == 'manual' ? postFinder.getByName(rpName) : rpName},
+               rpCover=${rp.spec?.cover},
+                        rpCat=${rp.categories != null and !rp.categories.isEmpty() ? rp.categories[0].spec?.displayName : ''},
+                        rpAuthor=${rp.metadata?.annotations != null and !#strings.isEmpty(rp.metadata.annotations['nucma.cn/author']) ? rp.metadata.annotations['nucma.cn/author'] : (theme.config.sidebar?.author_text != null and !#strings.isEmpty(theme.config.sidebar.author_text) ? theme.config.sidebar.author_text : (rp.owner?.displayName ?: ''))}">
+              <span class="rec-cover" th:classappend="${rpCover != null and !#strings.isEmpty(rpCover) ? 'photo' : (rpCat != '' ? 'c' + ((ri.index % 3) + 1) : 'nucma')}">
+                <img th:if="${rpCover != null and !#strings.isEmpty(rpCover)}" th:src="${rpCover}"
+                     th:alt="${rp.spec?.title}" width="1600" height="681" sizes="(max-width: 900px) 100vw, 900px" loading="lazy" decoding="async" />
+                <span class="rec-veil" th:if="${rpCover != null and !#strings.isEmpty(rpCover)}"></span>
+                <span class="rec-row">
+                  <span class="rec-cap" th:if="${rpCat != ''}" th:text="${rpCat}"></span>
+                  <span class="rec-mark" th:if="${!#strings.isEmpty(rpAuthor)}" th:text="${rpAuthor}"></span>
+                </span>
+                <span class="rec-ti" th:text="${rp.spec?.title}"></span>
+              </span>
+            </a>
+          </div>
+        </section>
+      </th:block>
 
       <div class="post-tags" th:if="${theme.config.sidebar?.show_tags != false and post.tags != null and !post.tags.isEmpty()}">
         <a th:each="tag : ${post.tags}" th:href="@{${tag.status?.permalink}}"

@@ -66,28 +66,6 @@ var AVATAR_PROXY = '/apis/api.plugin.halo.run/v1alpha1/plugins/PluginMembers/ava
 
 var FONT_STACK = 'system-ui, -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif';
 
-// —— 前端假成员（仅预览用，不改数据库）——
-// 真实成员少时（线上目前 6 人），星图太稀疏，走马灯 / 「查看全部关系」看不出效果。
-// 这里注入一批合成成员卡片，结构对齐 .member-card 的读取字段，buildGraph 一视同仁。
-// 上线前把 TEST_MEMBERS_ENABLED 置 false 即可，不影响任何真实数据。
-// i18n-ignore-start：以下为测试成员姓名/学校/分组，属临时预览数据，不进词典
-var TEST_MEMBERS_ENABLED = true;
-var TEST_MEMBERS = [
-  { name: '重大万能墙', school: '重庆大学', group: '重庆校墙联' },
-  { name: '重大虎溪墙', school: '重庆大学', group: '重庆校墙联' },
-  { name: '重大A区墙', school: '重庆大学', group: '重庆校墙联' },
-  { name: '重大B区墙', school: '重庆大学', group: '重庆校墙联' },
-  { name: '重大C区墙', school: '重庆大学', group: '重庆校墙联' },
-  { name: '重大D区墙', school: '重庆大学', group: '重庆校墙联' },
-  { name: '西大万能墙', school: '西南大学', group: '重庆校墙联' },
-  { name: '西政万能墙', school: '西南政法大学', group: '重庆校墙联' },
-  { name: '重师万能墙', school: '重庆师范大学', group: '重庆校墙联' },
-  { name: '重邮万能墙', school: '重庆邮电大学', group: '重庆校墙联' },
-  { name: '川外万能墙', school: '四川外国语大学', group: '重庆校墙联' },
-  { name: '西大北碚墙', school: '西南大学', group: '重庆校墙联' }
-];
-// i18n-ignore-end
-
 // 头像取色失败时的兜底配色（按成员顺序分配，保证每个人仍有可区分的颜色）
 var PALETTE = [
   '110,231,215',
@@ -496,31 +474,6 @@ export function createMemberNetwork(options) {
       for (var s = 0; s < MAX_NODES; s++) {
         list.push(cards[Math.floor(s * step)]);
       }
-    }
-
-    // 前端假成员注入：真实成员过少时补到星图里，便于预览走马灯与「查看全部关系」。
-    // 合成卡片是纯内存 DOM，不进列表、不进库，只喂给 buildGraph。
-    if (TEST_MEMBERS_ENABLED) {
-      var existing = {};
-      for (var ei = 0; ei < list.length; ei++) {
-        var en = list[ei].querySelector('.member-name');
-        if (en) existing[(en.textContent || '').trim()] = true;
-      }
-      var synthetic = [];
-      for (var ti = 0; ti < TEST_MEMBERS.length; ti++) {
-        var fake = TEST_MEMBERS[ti];
-        if (existing[fake.name]) continue;
-        var holder = document.createElement('div');
-        holder.setAttribute('data-school', fake.school);
-        holder.setAttribute('data-group', fake.group);
-        var nameSpan = document.createElement('span');
-        nameSpan.className = 'member-name';
-        nameSpan.textContent = fake.name;
-        holder.appendChild(nameSpan);
-        // 不塞头像 img：buildGraph 读不到 src 时走首字占位，符合「头像缺失」的真实情况
-        synthetic.push(holder);
-      }
-      list = list.concat(synthetic);
     }
 
     nodes = [];

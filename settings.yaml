@@ -1064,6 +1064,64 @@ spec:
           name: show_tags
           label: 显示文章标签
           value: true
+        - $formkit: checkbox
+          name: show_recs
+          id: show_recs
+          label: 文末推荐文章
+          help: 文章末尾显示「推荐阅读」区块（取代上一篇/下一篇）
+          value: true
+        - $formkit: select
+          name: rec_style
+          label: 推荐样式
+          value: r3
+          key: sidebar-rec_style
+          if: "$get('show_recs').value === true"
+          options:
+            - label: 左图右文（默认）
+              value: r3
+            - label: 大图
+              value: r1
+            - label: 双列网格
+              value: r2
+            - label: 图上叠字
+              value: r4
+            - label: 纯文字
+              value: r5
+            - label: 整块卡片
+              value: r7
+          help: 六套版式可选，切换后立即生效
+        - $formkit: select
+          name: rec_source
+          id: rec_source
+          label: 推荐来源
+          value: same_category
+          key: sidebar-rec_source
+          if: "$get('show_recs').value === true"
+          options:
+            - label: 同分类最新
+              value: same_category
+            - label: 全站最新
+              value: latest
+            - label: 手动指定
+              value: manual
+          help: 同分类不足时自动回落到全站最新
+        - $formkit: postSelect
+          name: rec_manual_posts
+          label: 手动指定文章
+          value: []
+          multiple: true
+          key: sidebar-rec_manual_posts
+          if: "$get('show_recs').value === true && $get('rec_source').value === 'manual'"
+          help: 按选择顺序展示，最多取「展示数量」条
+        - $formkit: number
+          name: rec_count
+          label: 展示数量
+          value: 4
+          min: 1
+          max: 12
+          key: sidebar-rec_count
+          if: "$get('show_recs').value === true"
+          help: 文末推荐最多展示的文章条数
         - $formkit: select
           name: date_style
           label: 发布日期精度
@@ -1113,6 +1171,33 @@ spec:
               value: wash
           if: $get('highlight_enabled').value != false
           key: post-highlight_style
+        - $formkit: checkbox
+          name: highlight_show_others
+          label: 显示他人划线
+          value: true
+          help: 开启后，读者划过并提交的文字对全网可见（按相同文字合并计数，显示有几位读者划过）；关闭后只显示读者自己本机的划线，不展示他人划线。
+          if: $get('highlight_enabled').value != false
+          key: post-highlight_show_others
+        - $formkit: select
+          name: highlight_count_style
+          label: 划线计数样式
+          value: count3
+          help: 点开已有划线时，工具条里「N 人划线」的显示样式。默认「数字强调」。
+          if: $get('highlight_enabled').value != false
+          options:
+            - label: '① 红点 + 灰字'
+              value: count1
+            - label: '② 红底白字胶囊'
+              value: count2
+            - label: '③ 数字强调 + 竖分隔线（默认）'
+              value: count3
+            - label: '④ 浅底块'
+              value: count4
+            - label: '⑤ 眼睛图标 + 数字'
+              value: count5
+            - label: '⑥ 描边胶囊'
+              value: count6
+          key: post-highlight_count_style
         - $formkit: checkbox
           name: auto_toc
           label: 自动生成文章目录
