@@ -6,6 +6,10 @@ import packageJson from './package.json' with { type: 'json' }
 
 const rootDir = import.meta.dirname
 
+// 本地想预览「成员稀少时星图补假成员」的效果，用 HALO_THEME_DEV=1 npm run dev 构建。
+// 生产 / 默认构建下 __DEV__ 折叠成 false，假成员连同注入分支被 tree-shake 掉。
+const devMode = process.env.HALO_THEME_DEV === '1' || process.env.HALO_THEME_DEV === 'true'
+
 export default defineConfig({
   base: './',
   build: {
@@ -68,6 +72,7 @@ export default defineConfig({
             minify: true,
             legalComments: 'none',
             logLevel: 'info',
+            define: { __DEV__: String(devMode) },
           })
         }
         // 静态数据资产：地图 JSON 体积较大，走运行时按需请求，不打进 JS 包。

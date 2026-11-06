@@ -108,7 +108,8 @@ footer.site-footer .footer-links a:hover{color:var(--n-red)!important}
  footer.site-footer .l-qr .footer-custom-text{margin-top:0}
  footer.site-footer .footer-custom-img{width:66px;height:66px;flex:0 0 auto}
  footer.site-footer .footer-custom-text{margin-top:0;width:auto!important}
- footer.site-footer .footer-bottom{flex-direction:column;align-items:flex-start!important;gap:4px;padding:14px 0 0!important}
+ footer.site-footer .footer-bottom{flex-direction:column;align-items:center!important;gap:4px;padding:14px 0 0!important;text-align:center!important}
+ footer.site-footer .footer-copyright,footer.site-footer .footer-links{text-align:center!important;align-items:center!important;justify-content:center!important;width:100%!important}
  .l-wm{display:none} }
 /* ===== 明暗模式适配：深色 ===== */
 [data-theme="dark"] footer.site-footer{

@@ -208,6 +208,20 @@
             </div>
           </th:block>
         </th:block>
+        <!-- 兜底：既没配页头菜单也没配自定义链接时，给一组站点核心入口，避免菜单展开后一片空白 -->
+        <th:block th:with="mobileHasMenu=${theme.config.navigation?.header_menu != null and !#strings.isEmpty(theme.config.navigation?.header_menu)},
+                           mobileHasLinks=${theme.config.navigation?.custom_links != null and !#lists.isEmpty(theme.config.navigation?.custom_links)}">
+          <div class="mobile-nav-section mobile-nav-section--fallback" role="group" aria-label="快捷导航" th:aria-label="#{nav.menuAria}"
+               th:unless="${mobileHasMenu or mobileHasLinks}">
+            <div class="mobile-nav-label" th:text="#{nav.menuAria}">快捷导航</div>
+            <div class="mobile-menu-links">
+              <a class="mobile-nav-link mobile-nav-link--menu" th:href="@{/}"><span th:text="#{nav.home}">首页</span></a>
+              <a class="mobile-nav-link mobile-nav-link--menu" th:href="@{${#strings.defaultString(site.routes?.archivesUri, '/archives')}}"><span th:text="#{search.groupPost}">文章</span></a>
+              <a class="mobile-nav-link mobile-nav-link--menu" th:href="@{${#strings.defaultString(site.routes?.categoriesUri, '/categories')}}"><span th:text="#{common.categories}">分类</span></a>
+              <a class="mobile-nav-link mobile-nav-link--menu" th:href="@{/members}"><span th:text="#{search.groupMember}">成员</span></a>
+            </div>
+          </div>
+        </th:block>
       </nav>
     </div>
   </div>
