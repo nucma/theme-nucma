@@ -4,6 +4,41 @@
 
 ---
 
+## 0.0.15 · 2026-11-06
+
+*影响面：成员星图的假成员数据、404 页内置快照、构建脚本。纯内部清理，前台观感不变（生产站成员星图本就未启用）。*
+
+### 修复（小）
+
+- **前端假成员开关改为编译期隔离**：`network.js` 里 `TEST_MEMBERS_ENABLED` 原先硬编码 `true`，靠「上线前手动改成 false」维持，一旦星图上线、忘改开关，12 个虚构成员（重大万能墙 / 西大万能墙…）会立刻混进关系网。现改为 `var TEST_MEMBERS_ENABLED = __DEV__`，构建脚本用 esbuild `define` 把 `__DEV__` 折叠成常量；整段假成员数据与注入分支都包进 `if (__DEV__)`，生产构建下连数组字面量一起被删除（实测产物里搜不到任何假成员名）。本地想预览星图密集效果用 `HALO_THEME_DEV=1 npm run dev`。
+- **404 页内置快照删除测试成员**：`err404.js` 的 fallback 快照里原有一个 `测试成员1`（假 QQ 号 `2323122332`、`verified:false`），会在成员插件停用时冒出来，现已删除。
+
+### 说明
+
+- 构建脚本 `vite.config.ts` 新增 `__DEV__` 注入（`HALO_THEME_DEV=1` 时 `true`，否则 `false`），仅作用于 esbuild 打包的 JS，不影响 CSS / 模板。
+- `npm run check` 57 模板 + 4 组插件契约通过；生产构建后产物中无假成员名残留。
+
+---
+
+## 0.0.14 · 2026-11-06
+
+*影响面：移动端页脚（样式一 style12）、移动端汉堡菜单、成员页自助认领弹窗。纯前端修复与移动端适配改进。*
+
+### 修复（小）
+
+- **移动端页脚底部版权栏不居中**：`main.css` 移动端断点给 `.footer-bottom` 设了 `text-align:center; justify-content:center`，而「样式一」外置样式 `style12.css` 又把它覆盖成 `align-items:flex-start`，结果版权与备案号文字居中、容器却左对齐，观感错位。`style12.css` 移动端块改为 `align-items:center + text-align:center`，并让版权、备案两栏各自 `text-align:center + justify-content:center + width:100%`，与品牌区一致。
+- **移动端成员认领弹窗过高需双层嵌套下滑**：DaisyUI `.modal-box` 默认 `max-height: calc(100vh - 5em)` 且弹窗自身 `overflow` 与内容盒滚动叠加，矮屏手机上「整页滚动 + 弹窗内滚动」两层套叠。给 `.claim-modal-box` 移动端补 `max-height: calc(100dvh - 2rem)`（`100vh` 兜底）+ `overflow-y:auto + overscroll-behavior:contain`，关闭按钮 `sticky` 贴顶，只保留弹窗内单层滚动。
+
+### 改进（小）
+
+- **汉堡菜单现代化 + 兜底**：开关按钮三条线改为「汉堡 → 关闭」的 X 形变形动画（`.nh-hm.is-active`）；抽屉加 `env(safe-area-inset-*)` 适配刘海屏、遮罩加 `backdrop-filter`、菜单分组标签加主题色竖条。并修掉「没配页头菜单也没配自定义链接时抽屉一片空白」——新增兜底导航（首页 / 文章 / 分类 / 成员），复用既有 i18n 键（新增 `nav.home`）。
+
+### 说明
+
+- 安装包 91 个文件、资源指纹 `0.0.14-*`；`npm run check` 57 模板 + 4 组插件契约通过，移动端实测（390×844）三项修复均验证通过。
+
+---
+
 ## 0.0.13 · 2026-11-06
 
 *影响面：成员页与 404 页的工牌卡片、所有页面的页脚（样式与脚本改为外置资源）、成员页错误提示文案。纯内部整理，前台观感与 0.0.12 一致。*

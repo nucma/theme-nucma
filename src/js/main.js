@@ -58,6 +58,7 @@ import { initCommentSkin } from './modules/comment-skin.js';
       lastFocused = document.activeElement;
       setElementOpen(menu, true);
       toggle.setAttribute('aria-expanded', 'true');
+      toggle.classList.add('is-active');
       document.body.classList.add('menu-open');
       window.requestAnimationFrame(function() {
         if (closeButton) closeButton.focus();
@@ -67,6 +68,7 @@ import { initCommentSkin } from './modules/comment-skin.js';
     function closeMenu(restoreFocus) {
       setElementOpen(menu, false);
       toggle.setAttribute('aria-expanded', 'false');
+      toggle.classList.remove('is-active');
       document.body.classList.remove('menu-open');
       if (restoreFocus !== false && lastFocused instanceof HTMLElement) lastFocused.focus();
     }
