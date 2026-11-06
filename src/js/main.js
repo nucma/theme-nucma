@@ -57,6 +57,7 @@ import { initSiteSearch } from './modules/site-search.js';
       lastFocused = document.activeElement;
       setElementOpen(menu, true);
       toggle.setAttribute('aria-expanded', 'true');
+      toggle.classList.add('is-active');
       document.body.classList.add('menu-open');
       window.requestAnimationFrame(function() {
         if (closeButton) closeButton.focus();
@@ -66,6 +67,7 @@ import { initSiteSearch } from './modules/site-search.js';
     function closeMenu(restoreFocus) {
       setElementOpen(menu, false);
       toggle.setAttribute('aria-expanded', 'false');
+      toggle.classList.remove('is-active');
       document.body.classList.remove('menu-open');
       if (restoreFocus !== false && lastFocused instanceof HTMLElement) lastFocused.focus();
     }

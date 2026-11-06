@@ -109,7 +109,11 @@
   color: inherit;
   cursor: pointer;
 }
-.nh-hm i { display: block; width: 17px; height: 1.5px; background: currentColor; opacity: .72; }
+.nh-hm i { display: block; width: 17px; height: 1.5px; background: currentColor; opacity: .72; border-radius: 1px; transition: transform .28s cubic-bezier(.22,.8,.25,1), opacity .2s ease, width .2s ease; }
+/* 汉堡 → 关闭：三条线收起成 X，展开状态下让移动菜单的开关有明确反馈 */
+.nh-hm.is-active i:nth-child(1) { transform: translateY(5.5px) rotate(45deg); }
+.nh-hm.is-active i:nth-child(2) { opacity: 0; transform: scaleX(0); }
+.nh-hm.is-active i:nth-child(3) { transform: translateY(-5.5px) rotate(-45deg); }
 
 /* ---------- 1 · 图文并置 ---------- */
 .nh--p42r .nh-hd { height: 64px; top: 16px; padding: 0 var(--nh-hx); gap: 22px; }
