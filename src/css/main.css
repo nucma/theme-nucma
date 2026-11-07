@@ -1279,6 +1279,9 @@ button { font-family: inherit; line-height: 1.4; }
   padding-left: 14px; letter-spacing: 0.02em; position: relative;
   text-wrap: balance;
 }
+/* 标题旁的计数徽标（成员公示「6」/友情链接「17」）用 vertical-align:middle 对齐到行框中线，
+   而中文标题的字面重心偏下，徽标会显得下沉；整体上移一点让数字与标题视觉居中对齐 */
+.section-title-bar .badge { position: relative; top: -2px; }
 .section-title-bar::before {
   content: ''; position: absolute; left: 0; top: 50%;
   transform: translateY(-50%);
@@ -1997,6 +2000,10 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
 .post-sidebar .sidebar-card::before { display: none; }
 .sidebar-card:hover { box-shadow: none; border-color: var(--border-color); }
 .sidebar-card:hover::before { opacity: 0; }
+/* 手机端：文章信息卡片是文章页最后一块内容，收起它与页脚之间多余的 margin */
+@media (max-width: 640px) {
+  .post-sidebar .sidebar-card { margin-bottom: 0; }
+}
 .sidebar-title {
   font-family: var(--font-sans);
   font-size: 11px;
@@ -3925,6 +3932,9 @@ html.member-badge-open body { overflow: hidden; }
 
 @media (max-width: 1024px) {
   .page-article .site-main { padding-bottom: calc(var(--space-3xl) + 4.5rem); }
+  @media (max-width: 640px) {
+    .page-article .site-main { padding-bottom: 1.5rem; }
+  }
   .article-mobile-actions {
     position: fixed;
     right: max(0.75rem, env(safe-area-inset-right));
@@ -5399,6 +5409,8 @@ html.member-badge-open body { overflow: hidden; }
   padding-inline: var(--frame-gutter);
 }
 .site-main { padding-bottom: var(--space-3xl); }
+/* 手机端底部留白收敛：全站 64px 在窄屏与页脚上边距叠加成大片空白，压到 24px */
+@media (max-width: 640px) { .site-main { padding-bottom: 1.5rem; } }
 /* 文章页末尾只留一档呼吸，不必按全站版心留白；窄屏仍避让底部工具条 */
 @media (min-width: 768px) { .page-article .site-main { padding-bottom: 72px; } }
 .footer-inner {

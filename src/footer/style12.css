@@ -91,25 +91,39 @@ footer.site-footer .footer-copyright,footer.site-footer .footer-links,footer.sit
 footer.site-footer .footer-links a:hover{color:var(--n-red)!important}
 @media(max-width:980px){ footer.site-footer .footer-inner{grid-template-columns:var(--l-cols-t,1fr 1fr 1fr);gap:28px var(--l-gap-t,22px)}
  footer.site-footer .f-brand{grid-column:1/-1} .l-wm{font-size:130px} }
-/* 手机：品牌区居中、按钮拉通，二维码横过来跟在标题下面 */
+/* 手机：品牌区居中、按钮拉通，主菜单与关注二维码左右双列并排 */
 @media(max-width:640px){
- footer.site-footer .footer-inner{grid-template-columns:1fr 1fr;gap:26px 18px;padding:28px 0 20px!important}
+ footer.site-footer{margin-top:0!important}
+ footer.site-footer .footer-inner{grid-template-columns:1fr 1fr;gap:24px 18px;padding:28px 0 20px!important}
  footer.site-footer .f-brand{grid-column:1/-1;text-align:center!important}
  footer.site-footer .f-brand>*{text-align:center!important}
  footer.site-footer .f-brand .l-mark{justify-content:center}
  .l-btn{align-self:stretch;display:flex;justify-content:center;width:auto;padding:13px 18px}
  footer.site-footer .f-brand a.l-btn{width:auto;display:flex}
  .l-name{font-size:17.5px;margin-top:11px} .l-slogan{letter-spacing:.2em;font-size:10.5px}
- footer.site-footer .l-qr{grid-column:1/-1}
- footer.site-footer .footer-custom-item{flex-direction:row!important;align-items:center;gap:12px}
- footer.site-footer .l-qr .footer-custom-items{display:flex!important;flex-wrap:wrap;justify-content:flex-start!important;
+ /* 手机端菜单/关注区双列并排：品牌区占满全行，「主菜单」「关注我们」各占一列左右并排，
+    内容在各列内居中，消除单列堆叠造成的左右大片留白。 */
+ footer.site-footer .footer-col,footer.site-footer .footer-nav,footer.site-footer .footer-nav a,
+ footer.site-footer .footer-info,footer.site-footer .footer-info p{text-align:center!important}
+ footer.site-footer .footer-col{align-items:center!important}
+ footer.site-footer .footer-nav{align-items:center!important}
+ footer.site-footer .footer-nav a:hover{transform:none}
+ footer.site-footer .footer-col-title{justify-content:center!important}
+ footer.site-footer .l-qr .footer-col-title{justify-content:center!important}
+ footer.site-footer .footer-custom-item{flex-direction:column!important;align-items:center;gap:10px}
+ footer.site-footer .l-qr .footer-custom-items{display:flex!important;flex-wrap:wrap;justify-content:center!important;
   align-items:center!important;gap:14px 16px}
- footer.site-footer .l-qr .footer-custom-item{display:flex!important;flex-direction:row!important;align-items:center!important;gap:12px;flex:0 0 auto}
+ footer.site-footer .l-qr .footer-custom-item{display:flex!important;flex-direction:column!important;align-items:center!important;gap:10px;flex:0 0 auto}
  footer.site-footer .l-qr .footer-custom-text{margin-top:0}
  footer.site-footer .footer-custom-img{width:66px;height:66px;flex:0 0 auto}
- footer.site-footer .footer-custom-text{margin-top:0;width:auto!important}
+ footer.site-footer .footer-custom-text{margin-top:0;width:auto!important;text-align:center!important}
+ footer.site-footer .l-qr .footer-custom-text{text-align:center!important}
  footer.site-footer .footer-bottom{flex-direction:column;align-items:center!important;gap:4px;padding:14px 0 0!important;text-align:center!important}
  footer.site-footer .footer-copyright,footer.site-footer .footer-links{text-align:center!important;align-items:center!important;justify-content:center!important;width:100%!important}
+ /* 手机端页脚收紧：菜单行距压一档、标语提字号、版权加深加对比 */
+ footer.site-footer .footer-nav a{line-height:2.0!important}
+ .l-slogan{font-size:11.5px!important;letter-spacing:.2em}
+ footer.site-footer .footer-copyright,footer.site-footer .footer-links,footer.site-footer .footer-links a{font-size:12px!important;color:#8f8987!important}
  .l-wm{display:none} }
 /* ===== 明暗模式适配：深色 ===== */
 [data-theme="dark"] footer.site-footer{
