@@ -801,7 +801,6 @@ for (const [feature, source, markers] of [
   ['友链拼音搜索', linksTemplate + linksScript, ['data-link-search', 'id="linkSearchEmpty"', 'initLinkSearch', "import('pinyin-pro')", "pattern: 'first'", 'assets/js/links.js']],
   ['成员本地搜索', membersTemplate + membersScript, ['id="memberSearchInput"', "import('pinyin-pro')", 'initMemberFilters', 'recompute', 'assets/js/members.js']],
   ['成员本地二维码', membersTemplate + cardsTemplate + membersScript, ['data-member-qr', 'data-qr-text', "import('qrcode')", 'initMemberQrPopups', "removeProperty('width')", "removeProperty('height')", "setAttribute('aria-hidden'", 'pointerleave', 'focusout']],
-  ['成员分布地图', membersTemplate + membersScript + mainCss, ['data-member-map', 'data-member-map-src', 'renderVectorMap', 'buildMapSvg', 'buildSouthSeaInset', 'member-map-svg', 'member-map-inset-frame', 'member-map-legend']],
   ['弹窗滚动条稳定', mainCss, ['scrollbar-gutter: stable']],
   ['认领弹窗表单节奏', membersTemplate + mainCss, ['claim-modal-form', 'claim-modal-field', 'claim-modal-label', 'claim-modal-input', 'claim-modal-actions', 'id="claimCodeHint"']],
   ['认领资料编辑与只读 QQ 头像', membersTemplate + claimTemplate + membersScript + claimScript + mainCss,
@@ -847,28 +846,11 @@ if (amapLeak.length) fail(`高德地图接入应已移除：${amapLeak.join(', '
 if (membersTemplate.includes('data-claim-target-email') || membersScript.includes('targetEmail')) {
   fail('认领弹窗脱敏邮箱回显必须只保留一行');
 }
-if (!existsSync(join(root, 'src/data/china-provinces.json'))) {
-  fail('缺少中国地图数据资产：src/data/china-provinces.json');
-} else {
-  const mapData = JSON.parse(read('src/data/china-provinces.json'));
-  if (!Array.isArray(mapData.provinces) || mapData.provinces.length < 34) {
-    fail(`中国地图省级要素不足：${mapData.provinces?.length ?? 0}`);
-  }
-  const southSea = mapData.southSea;
-  if (!southSea || !southSea.dash || !southSea.islands || !southSea.hainan) {
-    fail('中国地图缺少南海诸岛附图，公开版必须完整表示南海诸岛与九段线');
-  } else if (!membersScript.includes('buildSouthSeaInset')) {
-    fail('成员页未渲染南海诸岛附图');
-  }
-}
 const literalLinkAttrs = templates
   .filter((path) => /(?:^|\s)(?:data-[a-z-]+|src|href)="@\{/.test(read(path)))
   .map((path) => relative(root, path).replaceAll('\\', '/'));
 if (literalLinkAttrs.length) {
   fail(`Thymeleaf 链接表达式写在普通属性里会原样输出：${literalLinkAttrs.join(', ')}`);
-}
-if (!membersTemplate.includes('th:attr="data-member-map-src=@{')) {
-  fail('成员地图数据地址必须用 th:attr 生成链接表达式');
 }
 if (postTemplate.includes('目录生成脚本')) {
   fail('标准文章模板仍包含旧的内联目录脚本');
@@ -1118,7 +1100,7 @@ if (existsSync(join(root, 'i18n/default.properties'))) {
 }
 
 if (built) {
-  for (const path of ['templates/assets/css/main.css', 'templates/assets/css/KuaiKanShiJieTi.woff2', 'templates/assets/js/main.js', 'templates/assets/js/members.js', 'templates/assets/js/links.js', 'templates/assets/data/china-provinces.json', 'templates/assets/build-info.json']) {
+  for (const path of ['templates/assets/css/main.css', 'templates/assets/css/KuaiKanShiJieTi.woff2', 'templates/assets/js/main.js', 'templates/assets/js/members.js', 'templates/assets/js/links.js', 'templates/assets/build-info.json']) {
     if (!existsSync(join(root, path))) fail(`构建产物不存在：${path}`);
   }
   // 404 专用资源：模板按文件名引用，缺一个页面就整块失效
@@ -1164,16 +1146,10 @@ if (built) {
   }
   if (existsSync(join(root, 'templates/assets/js/members.js'))) {
     const builtMembersScript = read('templates/assets/js/members.js');
-    for (const marker of ['memberSearchInput', 'data-member-qr', 'data-member-map-src', 'member-map-svg', 'member-map-inset-frame']) {
+    for (const marker of ['memberSearchInput', 'data-member-qr']) {
       if (!builtMembersScript.includes(marker)) fail(`成员页构建脚本缺少标记：${marker}`);
     }
     if (!walk('templates/assets/js/chunks', '.js').length) fail('成员页按需依赖分包不存在');
-  }
-  if (existsSync(join(root, 'templates/assets/data/china-provinces.json'))) {
-    const builtMapData = JSON.parse(read('templates/assets/data/china-provinces.json'));
-    if (!builtMapData.southSea?.dash || !builtMapData.southSea?.islands) {
-      fail('构建产物中的中国地图缺少南海诸岛附图');
-    }
   }
   if (existsSync(join(root, 'templates/assets/js/links.js'))) {
     const builtLinksScript = read('templates/assets/js/links.js');

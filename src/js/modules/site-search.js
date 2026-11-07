@@ -12,6 +12,7 @@
 import { t } from './i18n.js';
 
 var ENDPOINT = '/apis/api.halo.run/v1alpha1/indices/-/search';
+var HIGHLIGHT_API = '/apis/api.plugin.halo.run/v1alpha1/plugins/PluginPostSignature/highlights';
 var HISTORY_KEY = 'nucma.search.history';
 var HISTORY_MAX = 8;
 var LIMIT = 20;
@@ -318,6 +319,52 @@ export function initSiteSearch() {
     listEl.innerHTML = html;
     countEl.textContent = t('search.hitsTotal', rows.length);
     paint();
+    hydrateHighlights();
+  }
+
+  /* 搜索结果的节选优先显示「被划线的话」：对文章/页面类结果异步查划线，
+     取 count 最高的一条替换掉原来的 description/正文截断节选。插件缺失或
+     无划线时保持原样，不打断既有展示。 */
+  function hydrateHighlights() {
+    var posts = [];
+    items.forEach(function (hit, i) {
+      if (!hit || hit.local) return;
+      if (hit.type !== 'post.content.halo.run' && hit.type !== 'page.content.halo.run') return;
+      if (!hit.metadataName) return;
+      posts.push({ hit: hit, index: i });
+    });
+    if (!posts.length) return;
+    posts.forEach(function (entry) {
+      var url = HIGHLIGHT_API + '?postName=' + encodeURIComponent(entry.hit.metadataName);
+      window.fetch(url, { headers: { 'Accept': 'application/json' } })
+        .then(function (resp) { if (!resp.ok) throw new Error('bad'); return resp.json(); })
+        .then(function (data) {
+          var list = Array.isArray(data) ? data : [];
+          if (!list.length) return;
+          var best = list.reduce(function (a, b) {
+            return ((a && a.count) || 0) >= ((b && b.count) || 0) ? a : b;
+          });
+          if (!best || !best.text) return;
+          applyHighlightExcerpt(entry.index, best.text);
+        })
+        .catch(function () { /* 查不到划线就保留原节选 */ });
+    });
+  }
+
+  /* 把某一行的节选替换成划线文本；该行没有第二行（节选）时就补一个。 */
+  function applyHighlightExcerpt(index, text) {
+    var row = listEl.querySelector('[data-i="' + index + '"]');
+    if (!row) return;
+    var main = row.querySelector('.ns__main');
+    if (!main) return;
+    var excerpt = esc(text);
+    var byline = '<span class="ns__byline"><i>' + excerpt + '</i></span>';
+    var existing = main.querySelector('.ns__byline');
+    if (existing) {
+      existing.innerHTML = '<i>' + excerpt + '</i>';
+    } else {
+      main.insertAdjacentHTML('beforeend', byline);
+    }
   }
 
   function paint() {

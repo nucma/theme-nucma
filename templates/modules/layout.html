@@ -151,7 +151,8 @@
        class="hl-toolbar"
        role="toolbar"
        th:aria-label="#{hl.toolbar}"
-       th:attr="data-tip-saved=#{hl.saved},data-tip-removed=#{hl.removed},data-tip-select=#{hl.selectFirst}">
+       th:attr="data-count-style=${theme.config.sidebar?.highlight_count_style ?: 'count3'},data-tip-saved=#{hl.saved},data-tip-removed=#{hl.removed},data-tip-select=#{hl.selectFirst}">
+    <span class="hl-toolbar__count" data-hl-count-label hidden aria-hidden="true"></span>
     <button type="button" class="hl-toolbar__btn" data-hl-action="mark" th:text="#{hl.mark}">划线</button>
     <button type="button" class="hl-toolbar__btn" data-hl-action="unmark" hidden th:text="#{hl.unmark}">取消划线</button>
     <button type="button" class="hl-toolbar__btn hl-toolbar__btn--share" data-hl-action="share" th:text="#{hl.share}">分享</button>
@@ -165,11 +166,26 @@
     <div class="mobile-menu-content">
       <div class="mobile-menu-header">
         <span th:text="${site.title}"></span>
-        <button type="button" data-mobile-menu-close class="btn btn-ghost btn-circle btn-sm icon-btn" aria-label="关闭" th:aria-label="#{common.close}">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M18 6 6 18M6 6l12 12"></path>
-          </svg>
-        </button>
+        <div class="mobile-menu-header-tools">
+          <button th:if="${theme.config.navigation?.theme_toggle_enabled != false}"
+                  type="button" data-theme-toggle
+                  class="mobile-theme-toggle theme-toggle-btn" aria-label="切换主题" th:aria-label="#{theme.switchTheme}" aria-pressed="false">
+            <span class="theme-toggle-icons" aria-hidden="true">
+              <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="5"></circle>
+                <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 5.64l1.42-1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 18.36l1.42 1.42"></path>
+              </svg>
+              <svg class="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+              </svg>
+            </span>
+          </button>
+          <button type="button" data-mobile-menu-close class="btn btn-ghost btn-circle btn-sm icon-btn" aria-label="关闭" th:aria-label="#{common.close}">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6 6 18M6 6l12 12"></path>
+            </svg>
+          </button>
+        </div>
       </div>
       <nav class="mobile-nav" aria-label="移动端导航" th:aria-label="#{nav.mobileAria}">
         <th:block th:if="${theme.config.navigation?.header_menu != null and !#strings.isEmpty(theme.config.navigation?.header_menu)}"
@@ -272,6 +288,7 @@
       <span id="articleActionStatus" class="sr-only" role="status" aria-live="polite"></span>
     </div>
 
+
     <th:block th:if="${theme.config.sidebar?.auto_toc != false}">
       <dialog id="mobileTocDrawer" class="mobile-toc-drawer" aria-labelledby="mobileTocTitle" hidden>
       <div class="mobile-toc-drawer__panel">
@@ -354,6 +371,7 @@
           class="share-card-dialog"
           aria-labelledby="shareCardTitle"
           th:attr="data-qr-script=@{/assets/js/qr-encoder.js(v=${theme.spec.version})},
+                   data-logo=${site.logo},
                    data-brand=#{shareCard.brand},
                    data-brand-short=#{shareCard.brandShort},
                    data-tip-qr=#{shareCard.qrHint},

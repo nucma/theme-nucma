@@ -1,35 +1,50 @@
 /**
  * 划线分享图：浏览器本地合成，不请求任何外部绘制服务。
  *
- * 构图 —— 纸上的一张「摘录卡」：顶部品牌横线，中间是被划线的段落（左侧一道红色竖线
- * 当引号用），下面是文章标题，底部二维码指向原文。逻辑画布 1080×1440（按 2 倍导出）。
- * 颜色读主题的 --primary，后台换主题色这张图会跟着变。
+ * 构图参考「划线段落卡」：顶上放文章标题与作者，中间是被划的那段话——
+ * 选区前后的原文用浅灰接着排下去，一眼能看出这段话是从哪儿摘出来的；
+ * 左下角站点 logo + 站名，右下角一枚二维码。
+ *
+ * 没有背景水印、没有条码、不显示网址。**高度跟着内容长短自己长**，
+ * 短句就是一张方卡，长段落会拉成竖长条。
+ * 红色取主题的 --primary，后台换主题色这张图会跟着变。
  */
 
 var W = 1080;
-var H = 1440;
 var S = 2;
+var MIN_H = 900;
+var MAX_H = 2800;
 
 var SANS = '"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif';
+/* 引文正文单独一个字体口子，方便和标签/署名分开调 */
+var BODY = '"Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif';
 var DISPLAY = '"KuaiKanShiJieTi","Noto Serif SC","Songti SC",serif';
 
-var PAD = 84;
+var PAD = 96;
 var RIGHT = W - PAD;
-var PAPER = '#f8f5ef';
-var INK = '#241d1c';
-var INK_SOFT = '#57534b';
-var MUTED = '#8d8981';
-var HAIRLINE = 'rgba(36,29,28,0.12)';
+var INK = '#000000';
+var MUTED = '#6b625b';
+var FAINT = '#c4bbb3';     // 选区前后的原文，压到很淡
 
-var QR_SIZE = 176;
-var QR_TOP = 1176;
-var HAIRLINE_TOP = 1140;
-var QUOTE_TOP = 330;
-var QUOTE_BOTTOM = HAIRLINE_TOP - 40;
+var HEAD_TOP = 96;
+var TITLE_SIZE = 50;
+var TAG_H = 50;
+var TAG_GAP = 30;
+var TITLE_LEADING = 1.42;
+var QUOTE_GAP = 76;        // 标题区到引文
+var FOOT_GAP = 78;         // 引文到底部信息
+var QR_SIZE = 140;
+var MARK = 64;             // 底部 logo 边长
+var BRAND_SIZE = 26;       // 站名
+var SUB_SIZE = 13;         // 站名下面的字母标
+var META_SIZE = 25;
+var BOTTOM_PAD = 84;
 
-/* 避头尾：这些字不能出现在行首，遇到就挤进上一行 */
+var SIZES = [46, 44, 42, 40, 38, 36, 34];
+/* 整篇分享的字比划线小一档：摘要一二百字，用 46 会排成一条长条 */
+var SIZES_WHOLE = [40, 38, 36, 34, 32, 30, 28];
+
 var NO_LINE_START = '，。、；：？！）》」』】〕”’…—·,.;:?!)]}%';
-var NO_LINE_END = '（《「『【〔“‘([{';
 
 function primaryColor() {
   if (typeof window === 'undefined' || !window.getComputedStyle) return '#d13e43';
@@ -38,52 +53,74 @@ function primaryColor() {
   return /^#[0-9a-f]{3,8}$/i.test(raw) ? raw : '#d13e43';
 }
 
-function clamp(value, min, max) {
-  return Math.max(min, Math.min(max, value));
+function withAlpha(hex, alpha) {
+  var raw = String(hex || '').trim();
+  var match = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(raw);
+  if (!match) return 'rgba(209,62,67,' + alpha + ')';
+  var value = match[1];
+  if (value.length === 3) {
+    value = value[0] + value[0] + value[1] + value[1] + value[2] + value[2];
+  }
+  return 'rgba(' + parseInt(value.slice(0, 2), 16) + ','
+    + parseInt(value.slice(2, 4), 16) + ','
+    + parseInt(value.slice(4, 6), 16) + ',' + alpha + ')';
 }
 
-/* 中英混排的换行：先量宽度，再按避头尾调一次 */
-function wrapText(ctx, text, maxWidth) {
+/* 标题断行：英文数字、以及成对括号里的内容都不许拆开 */
+function titleTokens(text) {
   var chars = Array.from(String(text).replace(/\s+/g, ' ').trim());
-  var lines = [];
-  var line = '';
+  var out = [];
+  var buf = '';
+  var group = '';
+  var depth = 0;
   for (var i = 0; i < chars.length; i++) {
     var ch = chars[i];
-    var next = line + ch;
+    if (depth > 0) {
+      group += ch;
+      if (ch === ')' || ch === '）') {
+        depth -= 1;
+        if (!depth) { out.push(group); group = ''; }
+      }
+      continue;
+    }
+    if (ch === '(' || ch === '（') {
+      if (buf) { out.push(buf); buf = ''; }
+      depth = 1;
+      group = ch;
+      continue;
+    }
+    if (ch.charCodeAt(0) < 0x2e80) { buf += ch; continue; }
+    if (buf) { out.push(buf); buf = ''; }
+    out.push(ch);
+  }
+  if (group) out.push(group);
+  if (buf) out.push(buf);
+  return out;
+}
+
+/* 标题自动换行：一满行就折，只是不让英文数字和成对括号被拆开 */
+function wrapTitle(ctx, text, maxWidth) {
+  var tokens = titleTokens(text);
+  var lines = [];
+  var line = '';
+  for (var i = 0; i < tokens.length; i++) {
+    var token = tokens[i];
+    var next = line + token;
     if (!line || ctx.measureText(next).width <= maxWidth) {
       line = next;
       continue;
     }
-    if (NO_LINE_START.indexOf(ch) >= 0) {
+    if (NO_LINE_START.indexOf(token.charAt(0)) >= 0) {
       line = next;
       continue;
     }
-    if (NO_LINE_END.indexOf(line.slice(-1)) >= 0) {
-      var tail = line.slice(-1);
-      lines.push(line.slice(0, -1));
-      line = tail + ch;
-      continue;
-    }
     lines.push(line);
-    line = ch;
+    line = token;
   }
   if (line) lines.push(line);
   return lines;
 }
 
-/* 超出行数上限时，最后一行裁出省略号 */
-function limitLines(ctx, lines, maxLines, maxWidth) {
-  if (lines.length <= maxLines) return lines;
-  var cut = lines.slice(0, maxLines);
-  var last = cut[maxLines - 1];
-  while (last.length > 1 && ctx.measureText(last + '…').width > maxWidth) {
-    last = last.slice(0, -1);
-  }
-  cut[maxLines - 1] = last.replace(/[，。、；：,.;:]+$/, '') + '…';
-  return cut;
-}
-
-/* 单行截断 */
 function ellipsis(ctx, text, maxWidth) {
   var value = String(text || '');
   if (ctx.measureText(value).width <= maxWidth) return value;
@@ -93,7 +130,6 @@ function ellipsis(ctx, text, maxWidth) {
   return value + '…';
 }
 
-/* Canvas 没有 letter-spacing（Safari 至今不支持），逐字画 */
 function drawSpaced(ctx, text, x, y, spacing) {
   var chars = Array.from(String(text));
   var cursor = x;
@@ -107,13 +143,6 @@ function drawSpaced(ctx, text, x, y, spacing) {
   return cursor - x;
 }
 
-function spacedWidth(ctx, text, spacing) {
-  var chars = Array.from(String(text));
-  var width = 0;
-  chars.forEach(function (ch) { width += ctx.measureText(ch).width + spacing; });
-  return Math.max(0, width - spacing);
-}
-
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
   ctx.moveTo(x + r, y);
@@ -122,6 +151,34 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.arcTo(x, y + h, x, y, r);
   ctx.arcTo(x, y, x + w, y, r);
   ctx.closePath();
+}
+
+/* 多色段落排版：一段话里可以是「浅灰前文 + 深色选区 + 浅灰后文」，
+   逐字量宽，颜色切在哪个字都不会断错行 */
+function layoutRich(ctx, segments, size, maxWidth) {
+  var lineHeight = Math.round(size * 1.76);
+  var lines = [];
+  var line = { chars: [], width: 0 };
+  segments.forEach(function (segment) {
+    Array.from(String(segment.text || '')).forEach(function (ch) {
+      var width = ctx.measureText(ch).width;
+      if (line.chars.length && line.width + width > maxWidth) {
+        if (NO_LINE_START.indexOf(ch) >= 0) {
+          line.chars.push({ ch: ch, color: segment.color });
+          line.width += width;
+          lines.push(line);
+          line = { chars: [], width: 0 };
+          return;
+        }
+        lines.push(line);
+        line = { chars: [], width: 0 };
+      }
+      line.chars.push({ ch: ch, color: segment.color });
+      line.width += width;
+    });
+  });
+  if (line.chars.length) lines.push(line);
+  return { lines: lines, lineHeight: lineHeight, size: size };
 }
 
 /* ---------- 二维码 ---------- */
@@ -147,12 +204,8 @@ function loadQrEncoder(url) {
 function drawQr(ctx, encoder, text, x, y, size) {
   ctx.save();
   ctx.fillStyle = '#ffffff';
-  roundRect(ctx, x, y, size, size, 6);
+  roundRect(ctx, x, y, size, size, 8);
   ctx.fill();
-  ctx.strokeStyle = 'rgba(36,29,28,0.08)';
-  ctx.lineWidth = 1;
-  ctx.stroke();
-
   var qr = null;
   try {
     qr = encoder(0, 'M');
@@ -166,28 +219,30 @@ function drawQr(ctx, encoder, text, x, y, size) {
     return false;
   }
   var count = qr.getModuleCount();
-  var quiet = 2;
-  var cell = Math.max(2, Math.floor((size - 24) / (count + quiet * 2)));
-  var span = cell * count;
-  var originX = x + Math.round((size - span) / 2);
-  var originY = y + Math.round((size - span) / 2);
+  var inset = 6;                       // 只留一点点白，白块本身当静区
+  var cell = (size - inset * 2) / count;
+  var originX = x + inset;
+  var originY = y + inset;
   ctx.fillStyle = '#1f1b18';
   for (var row = 0; row < count; row++) {
     for (var col = 0; col < count; col++) {
-      if (qr.isDark(row, col)) ctx.fillRect(originX + col * cell, originY + row * cell, cell, cell);
+      if (qr.isDark(row, col)) {
+        ctx.fillRect(Math.round(originX + col * cell), Math.round(originY + row * cell),
+          Math.ceil(cell), Math.ceil(cell));
+      }
     }
   }
   ctx.restore();
   return true;
 }
 
-/* ---------- 字体 ---------- */
+/* ---------- 字体与图片 ---------- */
 
 function whenFontsReady() {
   if (typeof document === 'undefined' || !document.fonts) return Promise.resolve();
   var jobs = [];
   if (document.fonts.load) {
-    jobs.push(document.fonts.load('400 40px ' + SANS.split(',')[0]).catch(function () { return null; }));
+    jobs.push(document.fonts.load('400 40px ' + BODY.split(',')[0]).catch(function () { return null; }));
     jobs.push(document.fonts.load('400 40px KuaiKanShiJieTi').catch(function () { return null; }));
   }
   if (document.fonts.ready) {
@@ -199,6 +254,222 @@ function whenFontsReady() {
   ]);
 }
 
+function loadImage(url) {
+  if (!url || typeof Image === 'undefined') return Promise.resolve(null);
+  return new Promise(function (resolve) {
+    var image = new Image();
+    var done = false;
+    var finish = function (value) {
+      if (done) return;
+      done = true;
+      resolve(value);
+    };
+    image.onload = function () { finish(image); };
+    image.onerror = function () { finish(null); };
+    image.src = url;
+    window.setTimeout(function () { finish(null); }, 2200);
+  });
+}
+
+/* ---------- 上下文截取 ---------- */
+
+/* 中文之间因为原文换行留下的空格，排进卡片里会很难看。
+   不用带汉字范围的正则（主题检查会判成「写死了中文」），按字符码判断。 */
+function cleanCjk(text) {
+  var value = String(text || '').replace(/[\s\u00a0]+/g, ' ').trim();
+  var out = '';
+  for (var i = 0; i < value.length; i++) {
+    var ch = value.charAt(i);
+    if (ch === ' ') {
+      var prev = value.charCodeAt(i - 1);
+      var next = value.charCodeAt(i + 1);
+      if (prev > 0x2e80 && next > 0x2e80) continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
+/* 整篇分享：摘要太长会把卡片拉成一张长图，收到最近的一个句号为止 */
+function trimArticle(text, max) {
+  var value = cleanCjk(text);
+  if (!value) return '';
+  var body = value.length > max ? value.slice(0, max) : value;
+  if (value.length > max) {
+    var cut = -1;
+    for (var i = body.length - 1; i > 0; i--) {
+      if ('。！？…'.indexOf(body.charAt(i)) >= 0) { cut = i; break; }
+    }
+    if (cut > max * 0.55) body = body.slice(0, cut + 1);
+  }
+  /* 结尾不是句末标点就补省略号，否则卡片读起来像被硬砍了一刀 */
+  var tail = body.charAt(body.length - 1);
+  if (tail && '。！？…」』”"）)'.indexOf(tail) < 0) body += '…';
+  return body;
+}
+
+/* 选区前一段：取结尾的整句，太短就多要一句，避免开头是半个词 */
+function trimBefore(text) {
+  var value = cleanCjk(text);
+  if (!value) return '';
+  var tail = value.slice(-14);
+  var cut = tail.search(/[。！？；…]/);
+  if (cut >= 0 && tail.length - cut > 7) return tail.slice(cut + 1).trim();
+  return tail;
+}
+
+/* 选区后一段：取到第一个句末标点为止 */
+function trimAfter(text) {
+  var value = cleanCjk(text);
+  if (!value) return '';
+  var head = value.slice(0, 16);
+  var cut = head.search(/[。！？；…]/);
+  if (cut > 5) return head.slice(0, cut + 1);
+  return head;
+}
+
+/* ---------- 版面计算 ---------- */
+
+function measure(ctx, parts, size) {
+  ctx.font = '400 ' + size + 'px ' + BODY;
+  var body = layoutRich(ctx, parts.segments, size, RIGHT - PAD);
+
+  /* 末行只剩一两个浅色的前后文会孤零零吊着，收掉 */
+  while (body.lines.length > 1) {
+    var tail = body.lines[body.lines.length - 1];
+    if (tail.width > (RIGHT - PAD) * 0.24) break;
+    var faintOnly = true;
+    for (var t = 0; t < tail.chars.length; t++) {
+      if (tail.chars[t].color !== FAINT) { faintOnly = false; break; }
+    }
+    if (!faintOnly) break;
+    body.lines.pop();
+  }
+
+  /* 末行行盒下沿有一截空的行距，算进版面会在引文和页脚之间顶出一条空带 */
+  var bodyHeight = (body.lines.length - 1) * body.lineHeight + size;
+
+  var titleLines = [];
+  if (parts.title) {
+    ctx.font = '400 ' + TITLE_SIZE + 'px ' + DISPLAY;
+    titleLines = wrapTitle(ctx, parts.title, RIGHT - PAD).slice(0, 3);
+  }
+  var titleHeight = titleLines.length * Math.round(TITLE_SIZE * TITLE_LEADING);
+  var metaHeight = parts.meta ? Math.round(META_SIZE + 20) : 0;
+  var tagHeight = parts.tag ? TAG_H + TAG_GAP : 0;
+
+  var quoteTop = HEAD_TOP + tagHeight + titleHeight + metaHeight + QUOTE_GAP;
+  var footTop = quoteTop + bodyHeight + FOOT_GAP;
+  var total = footTop + QR_SIZE + BOTTOM_PAD;
+
+  return {
+    size: size,
+    lines: body.lines,
+    lineHeight: body.lineHeight,
+    titleLines: titleLines,
+    titleHeight: titleHeight,
+    tagHeight: tagHeight,
+    metaHeight: metaHeight,
+    quoteTop: quoteTop,
+    bodyHeight: bodyHeight,
+    footTop: footTop,
+    total: total
+  };
+}
+
+function planLayout(ctx, parts) {
+  var best = null;
+  var sizes = parts.whole ? SIZES_WHOLE : SIZES;
+  for (var i = 0; i < sizes.length; i++) {
+    best = measure(ctx, parts, sizes[i]);
+    if (best.total <= MAX_H) break;
+  }
+
+  if (best.total < MIN_H) {
+    var extra = MIN_H - best.total;
+    var up = Math.round(extra * 0.35);
+    best.quoteTop += up;
+    best.footTop += up + (extra - up);
+    best.total = MIN_H;
+  }
+  return best;
+}
+
+/* ---------- 卡面元素 ---------- */
+
+function paintPaper(ctx, accent, height) {
+  var base = ctx.createLinearGradient(0, 0, W * 0.3, height);
+  base.addColorStop(0, '#fdfbf8');
+  base.addColorStop(0.5, '#fbf6f1');
+  base.addColorStop(1, '#f6ece5');
+  ctx.fillStyle = base;
+  ctx.fillRect(0, 0, W, height);
+
+  var glow = ctx.createRadialGradient(W * 0.06, height * 0.02, 0, W * 0.06, height * 0.02, W * 0.6);
+  glow.addColorStop(0, 'rgba(255,255,255,0.55)');
+  glow.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, height);
+
+  var warm = ctx.createRadialGradient(W * 1.0, height * 1.02, 0, W * 1.0, height * 1.02, W * 0.72);
+  warm.addColorStop(0, withAlpha(accent, 0.07));
+  warm.addColorStop(1, withAlpha(accent, 0));
+  ctx.fillStyle = warm;
+  ctx.fillRect(0, 0, W, height);
+}
+
+/* 底部 logo：有图就画图，没图用红方块 + 站名首字（跟站头同一形态） */
+function paintMark(ctx, accent, logo, char, x, y, size) {
+  if (logo) {
+    ctx.save();
+    roundRect(ctx, x, y, size, size, size / 2);
+    ctx.clip();
+    ctx.drawImage(logo, x, y, size, size);
+    ctx.restore();
+    return;
+  }
+  var cx = x + size / 2;
+  var cy = y + size / 2;
+  var radius = size / 2;
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(120,30,20,0.30)';
+  ctx.shadowBlur = size * 0.22;
+  ctx.shadowOffsetY = size * 0.08;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fillStyle = accent;
+  ctx.fill();
+  ctx.restore();
+
+  /* 左上一点高光、右下压一点暗，红块才有厚度 */
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.clip();
+  var shade = ctx.createRadialGradient(cx - radius * 0.34, cy - radius * 0.4, radius * 0.06,
+    cx, cy, radius * 1.05);
+  shade.addColorStop(0, 'rgba(255,255,255,0.28)');
+  shade.addColorStop(0.52, 'rgba(255,255,255,0)');
+  shade.addColorStop(1, 'rgba(0,0,0,0.20)');
+  ctx.fillStyle = shade;
+  ctx.fillRect(x, y, size, size);
+  ctx.restore();
+
+  /* 一圈细白环，压在纸面上不糊边 */
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius - 1.2, 0, Math.PI * 2);
+  ctx.strokeStyle = 'rgba(255,255,255,0.88)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.textAlign = 'center';
+  ctx.font = '400 ' + Math.round(size * 0.54) + 'px ' + DISPLAY;
+  ctx.fillText(char, cx, cy + size * 0.19);
+  ctx.textAlign = 'left';
+}
+
 /* ---------- 主构图 ---------- */
 
 export function createShareCard(options) {
@@ -206,144 +477,114 @@ export function createShareCard(options) {
   var accent = primaryColor();
   var brand = opts.brand || 'NUCMA';
   var brandShort = opts.brandShort || 'NUCMA';
-  var qrHint = opts.qrHint || '';
-  var quote = String(opts.quote || '').trim();
   var title = String(opts.title || '').trim();
-  var meta = [opts.category, opts.date].filter(Boolean).join(' · ');
+  var date = String(opts.date || '').trim();
+  var author = String(opts.author || '').trim();
+  var quote = String(opts.quote || '').trim();
   var url = opts.url || (typeof location !== 'undefined' ? location.href : '');
-  /* 文章 permalink 是站内相对路径，二维码必须扫出绝对地址 */
   if (url && !/^[a-z]+:\/\//i.test(url) && typeof location !== 'undefined') {
     url = location.origin + (url.charAt(0) === '/' ? '' : '/') + url;
   }
 
-  return Promise.all([whenFontsReady(), loadQrEncoder(opts.qrScript)])
+  return Promise.all([whenFontsReady(), loadQrEncoder(opts.qrScript), loadImage(opts.logo)])
     .then(function (results) {
       var encoder = results[1];
+      var logo = results[2];
+
+      /* 整篇分享只排一段正文（摘要/首段），划线分享才有前后浅灰的上下文 */
+      var wholeText = trimArticle(opts.body || '', 240);
+      var parts = {
+        title: title,
+        tag: String(opts.category || '').trim(),
+        meta: [author, date].filter(Boolean).join('   ·   '),
+        whole: !!wholeText,
+        segments: wholeText
+          ? [{ text: wholeText, color: INK }]
+          : [
+            { text: trimBefore(opts.before), color: FAINT },
+            { text: cleanCjk(quote || title), color: INK },
+            { text: trimAfter(opts.after), color: FAINT }
+          ]
+      };
+
+      var probe = document.createElement('canvas').getContext('2d');
+      probe.textBaseline = 'alphabetic';
+      var box = planLayout(probe, parts);
+      var height = box.total;
+
       var canvas = document.createElement('canvas');
       canvas.width = W * S;
-      canvas.height = H * S;
+      canvas.height = height * S;
       var ctx = canvas.getContext('2d');
       ctx.scale(S, S);
       ctx.textBaseline = 'alphabetic';
 
-      /* 纸底 + 一圈极淡的内框，像裱起来的摘录卡 */
-      ctx.fillStyle = PAPER;
-      ctx.fillRect(0, 0, W, H);
-      ctx.strokeStyle = 'rgba(36,29,28,0.07)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(40.5, 40.5, W - 81, H - 81);
+      paintPaper(ctx, accent, height);
 
-      /* 顶部品牌 */
-      ctx.fillStyle = accent;
-      ctx.fillRect(PAD, 96, 46, 5);
-      ctx.font = '400 21px ' + SANS;
-      ctx.fillStyle = INK_SOFT;
+      /* 顶部：分类标签 → 文章标题 → 作者 / 日期 */
       ctx.textAlign = 'left';
-      drawSpaced(ctx, brand, PAD, 148, 3.4);
-      ctx.font = '400 17px ' + SANS;
-      ctx.fillStyle = MUTED;
-      ctx.textAlign = 'right';
-      drawSpacedRight(ctx, brandShort, RIGHT, 148, 4);
-
-      ctx.strokeStyle = HAIRLINE;
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(PAD, 180.5);
-      ctx.lineTo(RIGHT, 180.5);
-      ctx.stroke();
-
-      /* 栏目 · 日期 */
-      if (meta) {
-        ctx.font = '400 19px ' + SANS;
-        ctx.textAlign = 'left';
-        var cursor = PAD;
-        if (opts.category) {
-          ctx.fillStyle = accent;
-          cursor += drawSpaced(ctx, opts.category, cursor, 236, 2.4);
-          if (opts.date) {
-            ctx.fillStyle = MUTED;
-            ctx.fillText('·', cursor + 14, 236);
-            cursor += 14 + ctx.measureText('·').width + 14;
-          }
-        }
-        if (opts.date) {
-          ctx.fillStyle = MUTED;
-          drawSpaced(ctx, opts.date, cursor, 236, 1.2);
-        }
+      var headY = HEAD_TOP;
+      if (parts.tag) {
+        ctx.font = '800 21px ' + SANS;
+        var tagText = ellipsis(ctx, parts.tag, 340);
+        var tagWidth = ctx.measureText(tagText).width + 44;
+        roundRect(ctx, PAD, headY, tagWidth, TAG_H, 6);
+        ctx.fillStyle = accent;
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(tagText, PAD + 22, headY + 32);
+        headY += TAG_H + TAG_GAP;
+      }
+      if (box.titleLines.length) {
+        ctx.font = '400 ' + TITLE_SIZE + 'px ' + DISPLAY;
+        ctx.fillStyle = INK;
+        var lineTime = Math.round(TITLE_SIZE * TITLE_LEADING);
+        box.titleLines.forEach(function (line, index) {
+          ctx.fillText(line, PAD, headY + lineTime * index + TITLE_SIZE);
+        });
+      }
+      if (parts.meta) {
+        ctx.font = '500 ' + META_SIZE + 'px ' + SANS;
+        ctx.fillStyle = MUTED;
+        drawSpaced(ctx, parts.meta, PAD + 1, headY + box.titleHeight + 34, 1.05);
       }
 
-      /* 摘录正文：按长度选字号，整块在可用高度里垂直居中 */
-      var quoteText = quote || title;
-      var sizes = [42, 38, 34, 30];
-      var maxWidth = RIGHT - (PAD + 32);
-      var maxHeight = QUOTE_BOTTOM - QUOTE_TOP;
-      var chosen = null;
-      for (var i = 0; i < sizes.length && !chosen; i++) {
-        var size = sizes[i];
-        ctx.font = '400 ' + size + 'px ' + SANS;
-        var lines = wrapText(ctx, quoteText, maxWidth);
-        var lineHeight = Math.round(size * 1.85);
-        if (lines.length * lineHeight <= maxHeight) {
-          chosen = { size: size, lines: lines, lineHeight: lineHeight };
-        }
-      }
-      if (!chosen) {
-        var fallbackSize = 28;
-        ctx.font = '400 ' + fallbackSize + 'px ' + SANS;
-        var fitLines = limitLines(ctx, wrapText(ctx, quoteText, maxWidth), Math.floor(maxHeight / 52), maxWidth);
-        chosen = { size: fallbackSize, lines: fitLines, lineHeight: 52 };
-      }
-
-      var blockHeight = chosen.lines.length * chosen.lineHeight;
-      /* 顶部对齐：短摘录下方留白比「上下各空一大块」更像一张排版过的卡片 */
-      var quoteTop = QUOTE_TOP;
-
-      /* 引号竖线：比文字块略矮，两端各收 8px */
-      ctx.fillStyle = accent;
-      ctx.fillRect(PAD, quoteTop + 8, 4, Math.max(24, blockHeight - 16));
-
-      ctx.font = '400 ' + chosen.size + 'px ' + SANS;
-      ctx.fillStyle = INK;
+      /* 引文：前文浅灰 → 选区深色 → 后文浅灰，连成一段 */
+      ctx.font = '400 ' + box.size + 'px ' + BODY;
       ctx.textAlign = 'left';
-      chosen.lines.forEach(function (line, index) {
-        ctx.fillText(line, PAD + 32, quoteTop + chosen.lineHeight * index + chosen.size);
+      box.lines.forEach(function (line, index) {
+        var x = PAD;
+        var y = box.quoteTop + box.lineHeight * index + box.size;
+        line.chars.forEach(function (cell) {
+          ctx.fillStyle = cell.color;
+          ctx.fillText(cell.ch, x, y);
+          x += ctx.measureText(cell.ch).width;
+        });
       });
 
-      /* 出处：—— 《标题》 */
-      var attrTop = quoteTop + blockHeight + 40;
-      if (title) {
-        ctx.font = '400 23px ' + SANS;
-        ctx.fillStyle = INK_SOFT;
-        var attr = '—— 《' + title + '》';
-        ctx.fillText(ellipsis(ctx, attr, RIGHT - PAD), PAD, Math.min(attrTop, QUOTE_BOTTOM));
+      /* 底部：左 logo + 站名，右下二维码 */
+      var qrTop = box.footTop;
+      var qrLeft = RIGHT - QR_SIZE;
+      drawQr(ctx, encoder, url, qrLeft, qrTop, QR_SIZE);
 
-        if (opts.author) {
-          ctx.font = '400 18px ' + SANS;
-          ctx.fillStyle = MUTED;
-          var byline = (opts.authorPrefix ? opts.authorPrefix + ' / ' : '') + opts.author;
-          ctx.fillText(ellipsis(ctx, byline, RIGHT - PAD), PAD, Math.min(attrTop + 34, QUOTE_BOTTOM + 30));
-        }
-      }
+      /* 底部：左 logo + 站名，右下二维码。文字块整体与二维码那一列居中对齐 */
+      var markTop = qrTop + (QR_SIZE - MARK) / 2;
+      paintMark(ctx, accent, logo, Array.from(brandShort).shift() || 'N', PAD, markTop, MARK);
 
-      /* 底部：二维码 + 提示 + 网址 */
-      drawQr(ctx, encoder, url, PAD, QR_TOP, QR_SIZE);
+      var brandGap = Math.round(BRAND_SIZE * 0.26);
+      var blockH = BRAND_SIZE + brandGap + SUB_SIZE;
+      var blockTop = qrTop + (QR_SIZE - blockH) / 2;
+      var textLeft = PAD + MARK + 20;
 
-      var textLeft = PAD + QR_SIZE + 34;
       ctx.textAlign = 'left';
-      ctx.font = '400 25px ' + SANS;
+      ctx.font = '500 ' + BRAND_SIZE + 'px ' + SANS;
       ctx.fillStyle = INK;
-      ctx.fillText(qrHint, textLeft, QR_TOP + 66);
-
-      ctx.font = '400 16px ' + SANS;
-      ctx.fillStyle = MUTED;
-      var hostPath = url.replace(/^https?:\/\//, '');
-      ctx.fillText(ellipsis(ctx, hostPath, RIGHT - textLeft), textLeft, QR_TOP + 104);
-
-      ctx.strokeStyle = HAIRLINE;
-      ctx.beginPath();
-      ctx.moveTo(PAD, HAIRLINE_TOP + 0.5);
-      ctx.lineTo(RIGHT, HAIRLINE_TOP + 0.5);
-      ctx.stroke();
+      drawSpaced(ctx, ellipsis(ctx, brand, qrLeft - textLeft - 40),
+        textLeft, blockTop + BRAND_SIZE * 0.8, 0.6);
+      ctx.font = '500 ' + SUB_SIZE + 'px ' + SANS;
+      ctx.fillStyle = 'rgba(70,48,44,0.46)';
+      drawSpaced(ctx, brandShort, textLeft + 2,
+        blockTop + BRAND_SIZE + brandGap + SUB_SIZE * 0.8, 4);
 
       return new Promise(function (resolve) {
         canvas.toBlob(function (blob) {
@@ -357,9 +598,4 @@ export function createShareCard(options) {
         }, 'image/png');
       });
     });
-}
-
-function drawSpacedRight(ctx, text, right, y, spacing) {
-  var width = spacedWidth(ctx, text, spacing);
-  drawSpaced(ctx, text, right - width, y, spacing);
 }

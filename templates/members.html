@@ -125,65 +125,7 @@
       </div>
     </div>
 
-    <!-- 成员概览：由页面内真实成员数据实时统计，无数据时不渲染；可在主题「独立页面」设置中关闭 -->
-    <section th:if="${isAllGroups and theme.config.pages?.members_overview_enabled != false}"
-             id="memberOverview" class="member-overview" data-member-overview hidden>
-      <div class="member-overview-bar">
-        <div class="member-overview-head">
-          <h2 class="member-overview-title" th:text="#{members.overviewTitle}">成员概览</h2>
-          <p class="member-overview-desc" th:text="#{members.overviewDesc}">基于本站已公示成员实时统计</p>
-        </div>
-        <div class="member-stat-grid">
-          <div class="member-stat">
-            <strong class="member-stat-value" data-stat-total>0</strong>
-            <span class="member-stat-label" th:text="#{members.labelMembers}">成员</span>
-          </div>
-          <div class="member-stat">
-            <strong class="member-stat-value" data-stat-groups>0</strong>
-            <span class="member-stat-label" th:text="#{members.labelGroups}">分组</span>
-          </div>
-          <div class="member-stat">
-            <strong class="member-stat-value" data-stat-schools>0</strong>
-            <span class="member-stat-label" th:text="#{members.school}">学校</span>
-          </div>
-          <div class="member-stat">
-            <strong class="member-stat-value" data-stat-recent>0</strong>
-            <span class="member-stat-label" th:text="#{members.statNew30}">近 30 天新增</span>
-          </div>
-        </div>
-        <button type="button" class="member-overview-toggle" data-overview-toggle
-                aria-expanded="false" aria-controls="memberOverviewBody">
-          <span data-overview-toggle-text th:text="#{members.overviewToggle}">地区与最近加入</span>
-          <svg class="member-overview-chevron" width="12" height="12" viewBox="0 0 24 24"
-               fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-            <path d="M6 9l6 6 6-6"></path>
-          </svg>
-        </button>
-      </div>
-      <div class="member-overview-body" id="memberOverviewBody" data-overview-body hidden>
-        <div class="member-overview-main">
-          <div class="member-overview-panel">
-            <h3 class="member-overview-panel-title" th:text="#{members.regionTitle}">地区分布</h3>
-            <ul class="member-region-list" data-member-region-list></ul>
-            <p class="member-overview-empty" data-member-region-empty hidden th:text="#{members.regionEmpty}">暂无可识别的地区信息</p>
-          </div>
-          <div class="member-overview-panel">
-            <h3 class="member-overview-panel-title" th:text="#{members.recentTitle}">最近加入</h3>
-            <ol class="member-timeline" data-member-timeline></ol>
-            <p class="member-overview-empty" data-member-timeline-empty hidden th:text="#{members.recentEmpty}">暂无加入记录</p>
-          </div>
-        </div>
-        <figure class="member-map-panel" data-member-map-panel hidden>
-          <figcaption class="member-overview-panel-title" th:text="#{members.mapTitle}">省份分布</figcaption>
-          <div class="member-map" data-member-map
-               th:attr="data-member-map-src=@{/assets/data/china-provinces.json(v=${theme.spec.version})}"></div>
-          <p class="member-map-note" th:text="#{members.mapNote}">按学校信息中的省市关键字归入省级行政区</p>
-          <p class="member-map-note member-map-attrib"
-             th:if="${theme.config.pages?.members_map_review_number != null and !#strings.isEmpty(theme.config.pages.members_map_review_number)}"
-             th:text="${#messages.msg('members.mapReviewNumber') + theme.config.pages.members_map_review_number}">审图号：</p>
-        </figure>
-      </div>
-    </section>
+    <!-- 成员概览已下线：统计概览 / 地区分布 / 省份地图不再渲染 -->
 
     <section class="member-network" data-member-network hidden aria-label="成员关系网视图" th:aria-label="#{members.networkViewAria}"
              th:attr="data-affinity-enabled=${theme.config.pages?.globe_affinity_enabled != false},
@@ -516,8 +458,8 @@
   <!-- 工牌成员池：与 404 同一种 data-* 结构，err404.js 直接读取 -->
   <div id="err404MemberData" hidden
        th:if="${pluginFinder.available('PluginMembers')}">
-    <th:block th:each="g : ${groups != null ? groups : {}}">
-      <span class="err404-member" th:each="mm : ${g.members != null ? g.members : {}}"
+    <th:block th:each="g : ${groups != null ? groups : #lists.listOf()}">
+      <span class="err404-member" th:each="mm : ${g.members != null ? g.members : #lists.listOf()}"
             th:attr="data-name=${mm.spec.displayName ?: ''},
                      data-school=${mm.spec.school ?: ''},
                      data-group=${g.spec.displayName ?: #messages.msg('members.ungrouped')},

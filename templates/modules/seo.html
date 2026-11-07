@@ -18,8 +18,8 @@
                    seoDesc=${post.spec?.excerpt?.raw != null and !#strings.isEmpty(post.spec.excerpt.raw) ? post.spec.excerpt.raw : (post.status?.excerpt != null and !#strings.isEmpty(post.status.excerpt) ? post.status.excerpt : (site.seo?.description ?: site.title))},
                    pubAt=${post.spec?.publishTime},
                    modAt=${post.status?.lastModifyTime != null ? post.status.lastModifyTime : post.spec?.publishTime},
-                   publishedIso=${#temporals.format(pubAt, 'yyyy-MM-dd') + 'T' + #temporals.format(pubAt, 'HH:mm:ss') + #temporals.format(pubAt, 'XXX')},
-                   modifiedIso=${#temporals.format(modAt, 'yyyy-MM-dd') + 'T' + #temporals.format(modAt, 'HH:mm:ss') + #temporals.format(modAt, 'XXX')},
+                   publishedIso=${pubAt != null ? (#temporals.format(pubAt, 'yyyy-MM-dd') + 'T' + #temporals.format(pubAt, 'HH:mm:ss') + #temporals.format(pubAt, 'XXX')) : null},
+                   modifiedIso=${modAt != null ? (#temporals.format(modAt, 'yyyy-MM-dd') + 'T' + #temporals.format(modAt, 'HH:mm:ss') + #temporals.format(modAt, 'XXX')) : null},
                    authorName=${post.metadata?.annotations != null and !#strings.isEmpty(post.metadata.annotations['nucma.cn/author']) ? post.metadata.annotations['nucma.cn/author'] : (theme.config.sidebar?.author_text != null and !#strings.isEmpty(theme.config.sidebar.author_text) ? theme.config.sidebar.author_text : post.owner?.displayName)},
                    logoUrl=${site.logo != null and !#strings.isEmpty(site.logo) ? ((#strings.startsWith(site.logo, 'http://') or #strings.startsWith(site.logo, 'https://')) ? site.logo : siteBase + (#strings.startsWith(site.logo, '/') ? site.logo : '/' + site.logo)) : null},
                    imageObj=${coverAbs != null ? {'@type':'ImageObject','url':coverAbs} : (logoUrl != null ? {'@type':'ImageObject','url':logoUrl} : null)},
@@ -37,8 +37,8 @@
   <meta name="keywords"
         th:content="${(site.seo?.keywords != null and !#strings.isEmpty(site.seo.keywords) ? site.seo.keywords + ',' : '') + (tagNames != null ? tagNames + ',' : '') + (catName != null ? catName : '')}" />
   <!-- 分享卡片：文章时间、栏目、作者、标签 -->
-  <meta property="article:published_time" th:content="${publishedIso}" />
-  <meta property="article:modified_time" th:content="${modifiedIso}" />
+  <meta property="article:published_time" th:if="${publishedIso != null}" th:content="${publishedIso}" />
+  <meta property="article:modified_time" th:if="${modifiedIso != null}" th:content="${modifiedIso}" />
   <meta property="article:author" th:if="${authorName != null and !#strings.isEmpty(authorName)}" th:content="${authorName}" />
   <meta property="article:section" th:if="${catName != null}" th:content="${catName}" />
   <meta property="article:tag" th:each="tag : ${post.tags}" th:content="${tag.spec?.displayName}" />
