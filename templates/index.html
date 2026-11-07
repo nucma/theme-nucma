@@ -160,7 +160,6 @@
                 newsCard=${#lists.contains({'editorial', 'immersive', 'scrap', 'bento'}, newsBlock?.card_style) ? newsBlock.card_style : 'editorial'},
                 newsTitleLines=${#lists.contains({'0', '1', '2', '3'}, newsBlock?.title_lines == null ? '' : #strings.toString(newsBlock.title_lines)) ? #strings.toString(newsBlock.title_lines) : '0'},
                 catCols=${newsCategories == null or #lists.isEmpty(newsCategories) ? 1 : (#lists.size(newsCategories) < newsCols ? #lists.size(newsCategories) : newsCols)},
-                cardDatePattern=${theme.config.sidebar?.date_style == 'month' ? #messages.msg('format.month') : (theme.config.sidebar?.date_style == 'year' ? #messages.msg('format.year') : 'MM-dd')},
                 memberLimit=${memberBlock?.member_limit != null ? #conversions.convert(memberBlock.member_limit, 'java.lang.Integer') : 6},
                 memberPinned=${memberBlock?.member_pinned},
                 linkLimit=${linkBlock?.link_limit != null ? #conversions.convert(linkBlock.link_limit, 'java.lang.Integer') : 8},

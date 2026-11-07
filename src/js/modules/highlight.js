@@ -2,20 +2,62 @@
  * 正文划线 + 划词分享（无需登录）。
  *
  * 仿公众号的做法：选中正文 → 浮出小工具条 → 划线 / 取消划线 / 分享；
- * 划过的地方再点一下，同样浮出工具条。划线记录按文章路径存在浏览器本地
- * （localStorage），后台关掉开关后整块不初始化，旧记录也不再渲染。
+ * 划过的地方再点一下，同样浮出工具条。
+ *
+ * 存储分两层：
+ * - 全网划线：提交到署名插件的公开 API（PluginPostSignature /highlights），
+ *   文本完全相同（严格到标点）合并计数，所以手机划了 PC 也能看到，
+ *   并显示「有几位读者划了这句话」。
+ * - 本地记录：仍留一份在 localStorage，用于识别「自己划过」并在
+ *   「显示他人划线」关闭时兜底只显示自己的。
  *
  * 位置用「正文纯文本偏移量」存，不用 XPath —— 主题改版、图片重新排版都不会错位；
  * 渲染时把一个范围拆成若干个 .hl-mark（同一 data-hl-id），
  * 这样跨段落、跨图片的划线也不会破坏原有结构。
  */
 import { createShareCard } from './share-card.js';
+import { t } from './i18n.js';
 
 var KEY_PREFIX = 'nucma.hl.v1:';
+var SIGN_KEY = 'nucma.hl.sign';
+var GONE_KEY = 'nucma.hl.gone.v1';
+var GONE_TTL = 120000;
 var MAX_MARKS = 200;
+var HIGHLIGHT_API = '/apis/api.plugin.halo.run/v1alpha1/plugins/PluginPostSignature/highlights';
 
 function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
+}
+
+/* 刚取消掉的记录名。Halo 删扩展走异步 GC，删完还要十来秒才从列表里消失，
+   不挡一下会出现「点了取消、刷新后划线又回来」的假象。 */
+function loadGone() {
+  try {
+    var raw = window.localStorage.getItem(GONE_KEY);
+    var saved = raw ? JSON.parse(raw) : {};
+    var now = Date.now();
+    var alive = {};
+    Object.keys(saved).forEach(function (name) {
+      if (saved[name] > now) alive[name] = saved[name];
+    });
+    return alive;
+  } catch (error) {
+    return {};
+  }
+}
+
+/* 本浏览器的匿名标识：不登录也算一位读者，但同一浏览器重复提交不会重复计数。 */
+function ensureSign() {
+  try {
+    var sign = window.localStorage.getItem(SIGN_KEY);
+    if (!sign) {
+      sign = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+      window.localStorage.setItem(SIGN_KEY, sign);
+    }
+    return sign;
+  } catch (error) {
+    return 's' + Math.random().toString(36).slice(2, 10);
+  }
 }
 
 export function initHighlight() {
@@ -35,9 +77,15 @@ export function initHighlight() {
   var markButton = toolbar.querySelector('[data-hl-action="mark"]');
   var unmarkButton = toolbar.querySelector('[data-hl-action="unmark"]');
   var shareButton = toolbar.querySelector('[data-hl-action="share"]');
+  var countLabel = toolbar.querySelector('[data-hl-count-label]');
 
   var storageKey = KEY_PREFIX + location.pathname.replace(/\/+$/, '');
-  var marks = loadMarks();
+  var showOthers = article.dataset.highlightShowOthers !== 'false';
+  var postName = article.dataset.postName || '';
+  var deviceSign = ensureSign();
+  var goneNames = loadGone();
+  var marks = [];        // 渲染用的合并列表（含 count / own）
+  var localMarks = loadMarks();  // 本机划过记录
   var state = null;
   var pinnedAt = 0;
   var selectionTimer = null;
@@ -59,10 +107,79 @@ export function initHighlight() {
 
   function saveMarks() {
     try {
-      window.localStorage.setItem(storageKey, JSON.stringify(marks.slice(-MAX_MARKS)));
+      window.localStorage.setItem(storageKey, JSON.stringify(localMarks.slice(-MAX_MARKS)));
     } catch (error) {
       /* 隐私模式下写入会被拒，划线只在本次会话有效，不弹窗打断阅读 */
     }
+  }
+
+  /* 从署名插件拉全网划线。失败或插件缺失时静默回落，只显示本地记录。 */
+  function fetchRemoteMarks() {
+    if (!showOthers || !postName) return Promise.resolve([]);
+    var url = HIGHLIGHT_API + '?postName=' + encodeURIComponent(postName);
+    return window.fetch(url, { headers: { 'Accept': 'application/json' } })
+      .then(function (resp) {
+        if (!resp.ok) throw new Error('bad status ' + resp.status);
+        return resp.json();
+      })
+      .then(function (data) {
+        var list = Array.isArray(data) ? data : [];
+        return list.map(function (item) {
+          return {
+            id: 'r' + item.name,
+            name: item.name,
+            start: item.start,
+            end: item.end,
+            text: item.text,
+            count: item.count,
+            remote: true,
+            own: false
+          };
+        }).filter(function (item) {
+          return item && typeof item.start === 'number' && typeof item.end === 'number'
+            && item.end > item.start && !goneNames[item.name];
+        });
+      })
+      .catch(function () {
+        return [];
+      });
+  }
+
+  /* 提交一条划线到后端；文本相同由后端合并，并由匿名 sign 去重。
+     返回记录名，存进本地记录，之后才认得出「这条是我划的」。 */
+  function submitRemote(start, end, text) {
+    if (!postName) return Promise.resolve(null);
+    return window.fetch(HIGHLIGHT_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({
+        postName: postName, text: text, start: start, end: end, sign: deviceSign
+      })
+    })
+      .then(function (resp) {
+        if (!resp.ok) throw new Error('bad status ' + resp.status);
+        return resp.json();
+      })
+      .catch(function () {
+        return null;
+      });
+  }
+
+  /* 取消自己的那一次划线：后端从 signers 里移除本机 sign 并同步 count。 */
+  function cancelRemote(name, text) {
+    if (!postName || !name) return Promise.resolve(null);
+    return window.fetch(HIGHLIGHT_API + '/cancel', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+      body: JSON.stringify({ postName: postName, name: name, text: text, sign: deviceSign })
+    })
+      .then(function (resp) {
+        if (!resp.ok) throw new Error('bad status ' + resp.status);
+        return resp.json();
+      })
+      .catch(function () {
+        return null;
+      });
   }
 
   /* 必须收全部文本节点（包括 <style>/<script> 与块之间的换行）——
@@ -91,7 +208,7 @@ export function initHighlight() {
     return range.toString().length;
   }
 
-  function paintMark(id, start, end) {
+  function paintMark(id, start, end, count) {
     var nodes = textNodes();
     var cursor = 0;
     var pieces = [];
@@ -115,6 +232,7 @@ export function initHighlight() {
       var span = document.createElement('span');
       span.className = 'hl-mark';
       span.setAttribute('data-hl-id', id);
+      if (count > 0) span.setAttribute('data-hl-count', String(count));
       try {
         range.surroundContents(span);
       } catch (error) {
@@ -131,10 +249,77 @@ export function initHighlight() {
     content.normalize();
   }
 
+  /* 渲染合并后的 marks：远程（含 count）优先，本地只补远程没有的段落。
+     两条源都用「纯文本偏移」定位，重叠时以远程为准。 */
   function paintAll() {
     clearMarks();
+    var list = [];
     marks.forEach(function (mark) {
-      paintMark(mark.id, mark.start, mark.end);
+      list.push(mark);
+    });
+    list.sort(function (a, b) { return a.start - b.start; });
+    list.forEach(function (mark) {
+      paintMark(mark.id, mark.start, mark.end, mark.count || 0);
+    });
+  }
+
+  /* 合并本地 + 远程：远程直接进列表，并标出哪几条是自己划的（用来给「取消划线」）；
+     本地只补远程没有的段落，保证「显示他人划线」关闭时仍能看到自己划过的。 */
+  function mergeMarks(remote) {
+    var merged = [];
+    remote.forEach(function (r) { merged.push(r); });
+    localMarks.forEach(function (local) {
+      var hit = null;
+      // 优先按提交时拿到的记录名反查，最准
+      if (local.remoteName) {
+        merged.forEach(function (m) {
+          if (!hit && m.name && m.name === local.remoteName) hit = m;
+        });
+      }
+      // 记录名丢了就退回区间重叠判断
+      if (!hit) {
+        merged.forEach(function (m) {
+          if (!hit && m.start < local.end && m.end > local.start) hit = m;
+        });
+      }
+      if (hit) {
+        hit.own = true;
+        hit.localId = local.id;
+        return;
+      }
+      merged.push({
+        id: local.id,
+        name: local.remoteName || null,
+        start: local.start,
+        end: local.end,
+        text: local.text,
+        count: 0,
+        own: true,
+        localId: local.id
+      });
+    });
+    return merged;
+  }
+
+  function markById(id) {
+    var found = null;
+    marks.forEach(function (item) { if (item.id === id) found = item; });
+    return found;
+  }
+
+  /* 自己是否已经划过同一句话（严格到标点，与后端合并口径一致）。 */
+  function ownMarkByText(text) {
+    var found = null;
+    marks.forEach(function (item) {
+      if (!found && item.own && item.text === text) found = item;
+    });
+    return found;
+  }
+
+  function refreshMarks() {
+    fetchRemoteMarks().then(function (remote) {
+      marks = mergeMarks(remote);
+      paintAll();
     });
   }
 
@@ -150,15 +335,40 @@ export function initHighlight() {
     toolbar.removeAttribute('data-open');
     state = null;
     pinnedAt = 0;
+    setCount(0);
+  }
+
+  /* 工具条左侧的「N 人划线」：只有点开已有划线时才有值，新选区不显示。
+     数字单独包一层 <b>，让「数字强调」样式能加粗而不影响单位文字。 */
+  function setCount(count) {
+    if (!countLabel) return;
+    if (count > 0) {
+      countLabel.innerHTML = '<b>' + count + '</b> ' + t('hl.countUnit');
+      countLabel.hidden = false;
+    } else {
+      countLabel.hidden = true;
+      countLabel.textContent = '';
+    }
   }
 
   function showToolbar(rect, next) {
     state = next;
+    // 先定计数文案再量尺寸：计数会让工具条变宽，量晚了气泡会偏
+    setCount(next.count || 0);
     toolbar.setAttribute('data-open', 'true');
     var barWidth = toolbar.offsetWidth;
     var barHeight = toolbar.offsetHeight;
     var center = rect.left + rect.width / 2;
-    var left = clamp(center - barWidth / 2, 10, Math.max(10, window.innerWidth - barWidth - 10));
+    /* 只在正文这一栏里浮：选区贴到右边缘时，工具条不许飘到右侧栏上面去 */
+    var column = content ? content.getBoundingClientRect() : null;
+    var minLeft = 10;
+    var maxLeft = Math.max(10, window.innerWidth - barWidth - 10);
+    if (column && column.width > 0) {
+      minLeft = Math.max(minLeft, Math.round(column.left));
+      maxLeft = Math.min(maxLeft, Math.round(column.right) - barWidth);
+      if (maxLeft < minLeft) maxLeft = minLeft;
+    }
+    var left = clamp(center - barWidth / 2, minLeft, maxLeft);
     var top = rect.top - barHeight - 12;
     var below = false;
     if (top < 8) {
@@ -217,7 +427,9 @@ export function initHighlight() {
       start: start,
       end: end,
       text: text,
-      markId: existing ? existing.id : null,
+      // 只有自己划过的才给「取消划线」；别人的划线仍可再划一次（算作自己这一份）
+      markId: existing && existing.own ? existing.id : null,
+      count: existing ? existing.count || 0 : 0,
       range: range.cloneRange(),
       anchorEl: null
     });
@@ -225,36 +437,63 @@ export function initHighlight() {
 
   function addMark() {
     if (!state) return;
-    if (state.markId) {
-      hideToolbar();
-      return;
-    }
     var start = state.start;
     var end = state.end;
-    marks = marks.filter(function (mark) {
+    var text = content.textContent.slice(start, end);
+    // 已经划过同一句话：这次点「划线」就是取消，绝不重复计数
+    var duplicate = ownMarkByText(text) || (state.markId ? markById(state.markId) : null);
+    if (duplicate && duplicate.own) {
+      removeMark(duplicate.id);
+      return;
+    }
+    localMarks = localMarks.filter(function (mark) {
       return mark.end <= start || mark.start >= end;
     });
-    marks.push({
-      id: 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
-      start: start,
-      end: end,
-      text: content.textContent.slice(start, end)
-    });
-    marks.sort(function (a, b) { return a.start - b.start; });
+    var localId = 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+    var record = { id: localId, start: start, end: end, text: text };
+    localMarks.push(record);
+    localMarks.sort(function (a, b) { return a.start - b.start; });
     saveMarks();
-    paintAll();
     hideToolbar();
     var selection = window.getSelection();
     if (selection) selection.removeAllRanges();
+    // 提交到后端（相同文本合并、同一浏览器去重），记下返回的记录名，
+    // 下次再点这句话就能认出「是我划的」，给的是取消而不是再加一。
+    submitRemote(start, end, text).then(function (saved) {
+      if (saved && saved.name) {
+        record.remoteName = saved.name;
+        saveMarks();
+      }
+      refreshMarks();
+    });
     announce(toolbar.dataset.tipSaved);
   }
 
   function removeMark(id) {
     if (!id) return;
-    marks = marks.filter(function (mark) { return mark.id !== id; });
-    saveMarks();
-    paintAll();
+    var record = markById(id);
+    var localId = record ? (record.localId || (record.remote ? null : record.id)) : id;
+    // 本地记录删掉，避免刷新后又被补画回来
+    if (localId) {
+      localMarks = localMarks.filter(function (mark) { return mark.id !== localId; });
+      saveMarks();
+    }
     hideToolbar();
+    // 后端把自己那一份计数减掉；减到 0 时后端直接删记录，全网都不再显示
+    cancelRemote(record && record.name, record && record.text).then(function (result) {
+      if (record && record.name && result && result.removed) {
+        goneNames[record.name] = Date.now() + GONE_TTL;
+        try {
+          window.localStorage.setItem(GONE_KEY, JSON.stringify(goneNames));
+        } catch (error) {
+          /* 隐私模式下写不进去，只在本次会话内挡一下 */
+        }
+        // 立即从渲染列表摘掉，不等后端异步 GC 完成
+        marks = marks.filter(function (item) { return item.name !== record.name; });
+        paintAll();
+      }
+      refreshMarks();
+    });
     announce(toolbar.dataset.tipRemoved);
   }
 
@@ -277,22 +516,25 @@ export function initHighlight() {
     }
   });
 
-  /* 点已经划过的文字：直接给这一段的分享入口 */
+  /* 点已经划过的文字：直接给这一段的分享入口；
+     只有「自己划的」才给取消划线，他人划线只给分享；
+     有计数时工具条左侧显示「N 人划线」。 */
   content.addEventListener('mousedown', function (event) {
     var mark = event.target.closest('.hl-mark');
     if (!mark) return;
     event.preventDefault();
     var id = mark.getAttribute('data-hl-id');
-    var record = null;
-    marks.forEach(function (item) { if (item.id === id) record = item; });
+    var record = markById(id);
     if (!record) return;
+    var own = !!record.own;
     var rect = mark.getBoundingClientRect();
     pinnedAt = Date.now();
     showToolbar(rect, {
       start: record.start,
       end: record.end,
       text: record.text || content.textContent.slice(record.start, record.end),
-      markId: record.id,
+      markId: own ? record.id : null,
+      count: record.count || 0,
       range: null,
       anchorEl: mark
     });
@@ -352,14 +594,29 @@ export function initHighlight() {
     }
   }
 
-  function openShareCard(text) {
+  /* 整篇卡片的正文字：副标题（摘要）→ 正文首段 → 正文开头 */
+  function articleSummary() {
+    var deck = document.querySelector('.post-deck');
+    var text = deck ? String(deck.textContent || '').trim() : '';
+    if (text) return text;
+    if (!content) return '';
+    var first = content.querySelector('p');
+    if (first) {
+      text = String(first.textContent || '').trim();
+      if (text) return text;
+    }
+    return String(content.textContent || '').trim();
+  }
+
+  /* whole=true 时生成「整篇」卡片：正文用摘要/首段，不再取选区前后文 */
+  function openShareCard(text, whole) {
     if (!dialog) {
       announce(toolbar.dataset.tipSelect);
       return;
     }
     var data = article.dataset;
     pendingShare = null;
-    pendingQuote = text || '';
+    pendingQuote = whole ? '' : (text || '');
     if (dialogImage) {
       dialogImage.hidden = true;
       dialogImage.removeAttribute('src');
@@ -373,8 +630,34 @@ export function initHighlight() {
     } else {
       dialog.setAttribute('open', '');
     }
+    /* 正文开头常被编辑器塞进 <style class="pjax">，textContent 会把里面的 CSS
+       也算进来——取上下文前先克隆一份、把 style/script 摘掉，避免分享图里
+       冒出 "padding:1rem !important" 这种东西。 */
+    var body = '';
+    if (content) {
+      var readable = content.cloneNode(true);
+      var junk = readable.querySelectorAll('style,script,noscript');
+      for (var j = 0; j < junk.length; j++) junk[j].remove();
+      body = readable.textContent || '';
+    }
+    var at = body.indexOf(text);
+    if (at < 0) {
+      /* 选区跨节点时原文里可能夹着换行，压平空格再找一次 */
+      var flat = body.replace(/[\s\u00a0]+/g, ' ');
+      var flatText = String(text).replace(/[\s\u00a0]+/g, ' ');
+      var flatAt = flat.indexOf(flatText);
+      if (flatAt >= 0) {
+        body = flat;
+        at = flatAt;
+      }
+    }
+    var before = whole ? '' : (at > 0 ? body.slice(Math.max(0, at - 90), at) : '');
+    var after = whole ? '' : (at >= 0 ? body.slice(at + text.length, at + text.length + 90) : '');
     createShareCard({
       quote: text || '',
+      before: before,
+      after: after,
+      body: whole ? articleSummary() : '',
       title: data.articleTitle || '',
       category: data.articleCategory || '',
       date: data.articleDate || '',
@@ -383,8 +666,14 @@ export function initHighlight() {
       url: data.articleUrl || location.href,
       brand: dialog.dataset.brand || '',
       brandShort: dialog.dataset.brandShort || '',
+      logo: dialog.dataset.logo || '',
       qrHint: dialog.dataset.tipQr || '',
-      qrScript: dialog.dataset.qrScript || ''
+      qrScript: dialog.dataset.qrScript || '',
+      cardLabel: t('hl.cardLabel'),
+      cardLabelEn: t('hl.cardLabelEn'),
+      metaSource: t('hl.cardSource'),
+      metaAuthor: t('hl.cardAuthor'),
+      metaSection: t('hl.cardSection')
     }).then(function (card) {
       pendingShare = card;
       if (dialogImage) {
@@ -445,5 +734,14 @@ export function initHighlight() {
     }
   }
 
-  paintAll();
+  /* 整篇文章的分享入口：眉标行小胶囊 / 右下角悬浮 / 文末按钮，同一套动作 */
+  var wholeButtons = document.querySelectorAll('[data-share-article]');
+  for (var wb = 0; wb < wholeButtons.length; wb++) {
+    wholeButtons[wb].hidden = false;
+    wholeButtons[wb].addEventListener('click', function () {
+      openShareCard('', true);
+    });
+  }
+
+  refreshMarks();
 }
