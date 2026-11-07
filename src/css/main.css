@@ -4747,6 +4747,12 @@ html.member-badge-open body { overflow: hidden; }
   padding-top: 0;
   border-top: 0;
 }
+/* 文章页评论组件是滚动到底才懒加载的：若空态高度为 0，用户滚到底时评论突然撑高约 207px，
+   把页脚「主菜单/二维码」推到悬浮工具条（目录/分享/复制/顶部）下方盖住。
+   这里给文章页空态评论预留同等高度，让加载前后页面高度一致、滚动不抖、页脚不被压。 */
+.page-article .post-comments:has(> div:empty) {
+  min-height: 13rem;
+}
 
 
 /* ===== 页面 ===== */
