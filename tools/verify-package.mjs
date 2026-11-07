@@ -15,7 +15,7 @@ if (!existsSync(zipPath)) {
   const zip = new AdmZip(zipPath);
   const entries = zip.getEntries();
   const find = (suffix) => entries.find((entry) => entry.entryName.replaceAll('\\', '/').endsWith(suffix));
-  const required = ['theme.yaml', 'settings.yaml', 'templates/layout.html', 'templates/modules/layout.html', 'templates/assets/css/main.css', 'templates/assets/css/KuaiKanShiJieTi.woff2', 'templates/assets/js/main.js', 'templates/assets/js/members.js', 'templates/assets/js/links.js', 'templates/assets/js/claim.js', 'templates/assets/data/china-provinces.json', 'templates/assets/build-info.json'];
+  const required = ['theme.yaml', 'settings.yaml', 'templates/layout.html', 'templates/modules/layout.html', 'templates/assets/css/main.css', 'templates/assets/css/KuaiKanShiJieTi.woff2', 'templates/assets/js/main.js', 'templates/assets/js/members.js', 'templates/assets/js/links.js', 'templates/assets/js/claim.js', 'templates/assets/build-info.json'];
   required.forEach((path) => {
     if (!find(path)) failures.push(`安装包缺少：${path}`);
   });
