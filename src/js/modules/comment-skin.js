@@ -17,10 +17,16 @@ const ATTR = 'data-nucma-cmt';
 
 const CSS = `
   /* put the counter above the editor, the usual reading order */
-  .comment-widget { display: flex; flex-direction: column; }
+  .comment-widget { display: flex; flex-direction: column; padding-top: 0; }
   .comment-widget > comment-list { order: 1; }
   .comment-widget > comment-form { order: 2; }
   .comment-widget > *:not(comment-list):not(comment-form) { order: 3; }
+
+  /* 收敛评论组件顶部留白：插件默认给容器/列表留了 mt-* / pt-* 间距，
+     在成员页、友链页这种评论紧跟列表的页面上会显得空一大截 */
+  .comment-widget,
+  .comment-list,
+  .comment-list-main { margin-top: 0 !important; padding-top: 0 !important; }
 
   /* footer becomes a single row */
   .form__footer {
@@ -84,6 +90,9 @@ function hideToolbar(root) {
     // the thin divider bars only made sense between the format group and the
     // emoji button; with most buttons gone they are orphans — drop them all so
     // the toolbar reads cleanly as: bold · italic · emoji
+    // 注意：选择器是子串匹配第三方插件（halo-comment-widget）的 DOM 形状，
+    // 锁定可用版本 = halo-comment-widget 2.x；插件升级若改了分隔线类名，
+    // 这里会静默失效（分隔线重新出现），届时按新版 DOM 调整即可。
     const dividers = root.querySelectorAll('li div[class*="w-1px"]');
     dividers.forEach((d) => {
       const li = d.closest('li');

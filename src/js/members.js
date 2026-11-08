@@ -13,8 +13,6 @@ import { renderBadgeShare } from './modules/badge-share.js';
 
   var pinyinLoader = null;
   var qrLoader = null;
-  var chinaMapLoader = null;
-  var SVG_NS = 'http://www.w3.org/2000/svg';
   var REVEAL_BATCH = 24;
 
   // i18n-ignore-start 省市/高校关键词是匹配词典，不是界面文案
@@ -83,21 +81,6 @@ import { renderBadgeShare } from './modules/badge-share.js';
     return qrLoader;
   }
 
-  function loadChinaProvinces(url) {
-    if (!chinaMapLoader) {
-      chinaMapLoader = fetch(url, { credentials: 'same-origin' })
-        .then(function(response) {
-          if (!response.ok) throw new Error(t('members.mapLoadFailed', response.status));
-          return response.json();
-        })
-        .catch(function(error) {
-          chinaMapLoader = null;
-          throw error;
-        });
-    }
-    return chinaMapLoader;
-  }
-
   function detectRegion(school) {
     if (!school) return '';
     for (var i = 0; i < REGION_RULES.length; i++) {
@@ -107,318 +90,6 @@ import { renderBadgeShare } from './modules/badge-share.js';
       }
     }
     return '';
-  }
-
-  /** 南海诸岛附图：九段线 + 岛礁 + 海南参照，叠在主图右下角的空白海域。 */
-  function buildSouthSeaInset(southSea) {
-    var inset = document.createElementNS(SVG_NS, 'svg');
-    inset.setAttribute('class', 'member-map-inset');
-    inset.setAttribute('viewBox', southSea.viewBox);
-    inset.setAttribute('aria-hidden', 'true');
-    inset.setAttribute('x', String(southSea.x));
-    inset.setAttribute('y', String(southSea.y));
-    inset.setAttribute('width', String(southSea.width));
-    inset.setAttribute('height', String(southSea.height));
-
-    var frame = document.createElementNS(SVG_NS, 'rect');
-    frame.setAttribute('class', 'member-map-inset-frame');
-    frame.setAttribute('x', '0');
-    frame.setAttribute('y', '0');
-    frame.setAttribute('width', String(southSea.width));
-    frame.setAttribute('height', String(southSea.height));
-    inset.appendChild(frame);
-
-    [southSea.hainan, southSea.islands].forEach(function(d) {
-      if (!d) return;
-      var path = document.createElementNS(SVG_NS, 'path');
-      path.setAttribute('class', 'member-map-inset-land');
-      path.setAttribute('d', d);
-      inset.appendChild(path);
-    });
-
-    if (southSea.dash) {
-      var dash = document.createElementNS(SVG_NS, 'path');
-      dash.setAttribute('class', 'member-map-inset-dash');
-      dash.setAttribute('d', southSea.dash);
-      inset.appendChild(dash);
-    }
-
-    var label = document.createElementNS(SVG_NS, 'text');
-    label.setAttribute('class', 'member-map-inset-label');
-    label.setAttribute('x', String(southSea.label.x));
-    label.setAttribute('y', String(southSea.label.y));
-    label.setAttribute('text-anchor', 'middle');
-    label.textContent = t('members.mapSouthChinaSea');
-    inset.appendChild(label);
-    return inset;
-  }
-
-  function buildMapSvg(data, regions) {
-    var svg = document.createElementNS(SVG_NS, 'svg');
-    svg.setAttribute('class', 'member-map-svg');
-    svg.setAttribute('viewBox', data.viewBox);
-    svg.setAttribute('preserveAspectRatio', 'xMidYMid meet');
-    svg.setAttribute('role', 'img');
-    svg.setAttribute('aria-label', t('members.mapChartTitle'));
-
-    var max = 0;
-    data.provinces.forEach(function(province) {
-      var count = regions[province.name] || 0;
-      if (count > max) max = count;
-    });
-
-    var layer = document.createElementNS(SVG_NS, 'g');
-    layer.setAttribute('class', 'member-map-provinces');
-    data.provinces.forEach(function(province) {
-      var count = regions[province.name] || 0;
-      var path = document.createElementNS(SVG_NS, 'path');
-      path.setAttribute('d', province.path);
-      path.setAttribute('class', count ? 'member-map-province is-active' : 'member-map-province');
-      path.setAttribute('data-province', province.name);
-      if (count && max > 0) {
-        path.style.setProperty('--map-alpha', (0.3 + 0.48 * count / max).toFixed(2));
-      }
-      var title = document.createElementNS(SVG_NS, 'title');
-      title.textContent = t('members.mapProvinceTip', province.name, count);
-      path.appendChild(title);
-      layer.appendChild(path);
-    });
-    svg.appendChild(layer);
-
-    if (data.southSea) svg.appendChild(buildSouthSeaInset(data.southSea));
-    return svg;
-  }
-
-  function buildMapLegend(max) {
-    var legend = document.createElement('div');
-    legend.className = 'member-map-legend';
-
-    var title = document.createElement('span');
-    title.className = 'member-map-legend-title';
-    title.textContent = t('members.memberCount');
-    legend.appendChild(title);
-
-    var scale = document.createElement('span');
-    scale.className = 'member-map-legend-scale';
-    [0.2, 0.4, 0.6, 0.78].forEach(function(alpha) {
-      var swatch = document.createElement('i');
-      swatch.style.setProperty('--map-alpha', String(alpha));
-      scale.appendChild(swatch);
-    });
-    legend.appendChild(scale);
-
-    var hint = document.createElement('span');
-    hint.className = 'member-map-legend-hint';
-    hint.textContent = max > 0 ? t('members.mapLegend', max) : t('members.regionEmpty');
-    legend.appendChild(hint);
-    return legend;
-  }
-
-  function ensureMapTip(container) {
-    var tip = container.querySelector('[data-member-map-tip]');
-    if (!tip) {
-      tip = document.createElement('div');
-      tip.className = 'member-map-tip';
-      tip.setAttribute('data-member-map-tip', '');
-      tip.hidden = true;
-      container.appendChild(tip);
-    }
-    return tip;
-  }
-
-  function bindMapTooltip(container, svg, regions) {
-    var tip = ensureMapTip(container);
-    function hide() {
-      tip.hidden = true;
-    }
-    svg.addEventListener('mousemove', function(event) {
-      var target = event.target.closest ? event.target.closest('.member-map-province') : null;
-      if (!target) {
-        hide();
-        return;
-      }
-      var name = target.getAttribute('data-province');
-      tip.textContent = t('members.mapTipShort', name, regions[name] || 0);
-      tip.hidden = false;
-      var rect = container.getBoundingClientRect();
-      tip.style.left = event.clientX - rect.left + 'px';
-      tip.style.top = event.clientY - rect.top + 'px';
-    });
-    svg.addEventListener('mouseleave', hide);
-    container.addEventListener('mouseleave', hide);
-  }
-
-  function renderVectorMap(container, regions, panel) {
-    var src = container.getAttribute('data-member-map-src');
-    if (!src) return Promise.resolve();
-    return loadChinaProvinces(src).then(function(data) {
-      if (!data || !Array.isArray(data.provinces) || !data.provinces.length) return;
-      var max = 0;
-      data.provinces.forEach(function(province) {
-        var count = regions[province.name] || 0;
-        if (count > max) max = count;
-      });
-      container.textContent = '';
-      var svg = buildMapSvg(data, regions);
-      container.appendChild(svg);
-      mountMapLegend(panel, max);
-      setMapNote(panel, t('members.mapNote'));
-      bindMapTooltip(container, svg, regions);
-      if (panel) panel.hidden = false;
-    }).catch(function(error) {
-      if (window.console && console.warn) console.warn('[nucma] member map failed to load:', error);
-      if (panel) panel.hidden = true;
-    });
-  }
-
-  function mountMapLegend(panel, max) {
-    if (!panel) return;
-    var existing = panel.querySelector('.member-map-legend');
-    if (existing && existing.parentNode) existing.parentNode.removeChild(existing);
-    var legend = buildMapLegend(max);
-    var note = panel.querySelector('.member-map-note');
-    if (note && note.parentNode) note.parentNode.insertBefore(legend, note);
-    else panel.appendChild(legend);
-  }
-
-  function setMapNote(panel, text) {
-    var note = panel ? panel.querySelector('.member-map-note') : null;
-    if (note) note.textContent = text;
-  }
-
-  function cardDate(card) {
-    var raw = card.getAttribute('data-created');
-    if (!raw) return null;
-    var parsed = new Date(raw);
-    return isNaN(parsed.getTime()) ? null : parsed;
-  }
-
-  function formatDate(date) {
-    if (!date) return t('members.unknown');
-    return date.getFullYear() + '-' +
-      String(date.getMonth() + 1).padStart(2, '0') + '-' +
-      String(date.getDate()).padStart(2, '0');
-  }
-
-  function relativeDays(date) {
-    if (!date) return '';
-    var days = Math.floor((Date.now() - date.getTime()) / 86400000);
-    if (days <= 0) return t('members.today');
-    if (days === 1) return t('members.yesterday');
-    if (days < 30) return t('members.daysAgo', days);
-    if (days < 365) return t('members.monthsAgo', Math.floor(days / 30));
-    return t('members.yearsAgo', Math.floor(days / 365));
-  }
-
-  function initMemberOverview(cards) {
-    var overview = document.querySelector('[data-member-overview]');
-    if (!overview || !cards.length) return;
-
-    var groups = {};
-    var schools = {};
-    var regions = {};
-    var recentCutoff = Date.now() - 30 * 86400000;
-    var recent = 0;
-    var dated = [];
-
-    cards.forEach(function(card) {
-      var group = (card.getAttribute('data-group') || '').trim();
-      var school = (card.getAttribute('data-school') || '').trim();
-      var created = cardDate(card);
-      if (group) groups[group] = true;
-      if (school) {
-        schools[school] = true;
-        var region = detectRegion(school);
-        if (region) regions[region] = (regions[region] || 0) + 1;
-      }
-      if (created) {
-        if (created.getTime() >= recentCutoff) recent++;
-        dated.push({ card: card, date: created, group: group || t('members.ungrouped') });
-      }
-    });
-
-    function setStat(name, value) {
-      var el = overview.querySelector('[data-stat-' + name + ']');
-      if (el) el.textContent = String(value);
-    }
-
-    setStat('total', cards.length);
-    setStat('groups', Object.keys(groups).length);
-    setStat('schools', Object.keys(schools).length);
-    setStat('recent', recent);
-
-    var regionList = overview.querySelector('[data-member-region-list]');
-    var regionEmpty = overview.querySelector('[data-member-region-empty]');
-    var regionEntries = Object.keys(regions)
-      .map(function(name) { return { name: name, count: regions[name] }; })
-      .sort(function(a, b) { return b.count - a.count || a.name.localeCompare(b.name, 'zh-Hans-CN'); })
-      .slice(0, 8);
-
-    if (regionList) {
-      regionList.textContent = '';
-      regionEntries.forEach(function(entry) {
-        var item = document.createElement('li');
-        item.className = 'member-region-item';
-        var max = regionEntries[0].count || 1;
-        item.innerHTML =
-          '<span class="member-region-name"></span>' +
-          '<span class="member-region-bar" aria-hidden="true"><span class="member-region-fill"></span></span>' +
-          '<span class="member-region-count"></span>';
-        item.querySelector('.member-region-name').textContent = entry.name;
-        item.querySelector('.member-region-fill').style.width = Math.max(6, Math.round(entry.count / max * 100)) + '%';
-        item.querySelector('.member-region-count').textContent = String(entry.count);
-        regionList.appendChild(item);
-      });
-    }
-    if (regionEmpty) regionEmpty.hidden = regionEntries.length > 0;
-
-    var timeline = overview.querySelector('[data-member-timeline]');
-    var timelineEmpty = overview.querySelector('[data-member-timeline-empty]');
-    dated.sort(function(a, b) { return b.date - a.date; });
-    var latest = dated.slice(0, 6);
-
-    if (timeline) {
-      timeline.textContent = '';
-      latest.forEach(function(entry) {
-        var nameEl = entry.card.querySelector('.member-name');
-        var item = document.createElement('li');
-        item.className = 'member-timeline-item';
-        item.innerHTML =
-          '<span class="member-timeline-dot" aria-hidden="true"></span>' +
-          '<div class="member-timeline-body">' +
-            '<span class="member-timeline-name"></span>' +
-            '<span class="member-timeline-meta"></span>' +
-          '</div>' +
-          '<time class="member-timeline-time"></time>';
-        item.querySelector('.member-timeline-name').textContent = nameEl ? nameEl.textContent.trim() : t('members.labelMembers');
-        item.querySelector('.member-timeline-meta').textContent = entry.group;
-        var time = item.querySelector('.member-timeline-time');
-        time.textContent = relativeDays(entry.date);
-        time.dateTime = entry.date.toISOString();
-        time.title = formatDate(entry.date);
-        timeline.appendChild(item);
-      });
-    }
-    if (timelineEmpty) timelineEmpty.hidden = latest.length > 0;
-
-    var mapContainer = overview.querySelector('[data-member-map]');
-    if (mapContainer) {
-      renderVectorMap(mapContainer, regions, overview.querySelector('[data-member-map-panel]'));
-    }
-
-    var toggle = overview.querySelector('[data-overview-toggle]');
-    var body = overview.querySelector('[data-overview-body]');
-    if (toggle && body) {
-      toggle.addEventListener('click', function() {
-        var expanded = toggle.getAttribute('aria-expanded') === 'true';
-        toggle.setAttribute('aria-expanded', expanded ? 'false' : 'true');
-        body.hidden = expanded;
-        var label = toggle.querySelector('[data-overview-toggle-text]');
-        if (label) label.textContent = expanded ? t('members.overviewToggle') : t('members.collapse');
-      });
-    }
-
-    overview.hidden = false;
   }
 
   /* 成员页工牌弹层：挂绳、卡扣、拖拽与入场全部由 err404.js 驱动，
@@ -440,6 +111,9 @@ import { renderBadgeShare } from './modules/badge-share.js';
     var saveTimer = 0;
     var lastFocus = null;
     var pendingScroll = null;
+    /* 弹窗打开时锁背景滚动：给 body 记 scrollY 并置 fixed，避免 overflow:hidden
+       破坏内页 sticky 吸顶页头（页头会被顶出视口，表现为 header 消失）。 */
+    var bodyScrollY = 0;
 
     /* 分享图预览层：点「保存工作证」先出图，不直接下载 */
     var preview = document.getElementById('badgePreview');
@@ -545,7 +219,13 @@ import { renderBadgeShare } from './modules/badge-share.js';
       if (typeof window.__badgeRest === 'function') window.__badgeRest();
       overlay.removeAttribute('inert');
       overlay.classList.add('is-open');
+      /* 先记下当前滚动量，再加 member-badge-open（该 class 会让 body 变 fixed、scrollY 归零），
+         否则后读 scrollY 恒为 0，header 冻结位置就错了。 */
+      bodyScrollY = window.scrollY || document.documentElement.scrollTop || 0;
       document.documentElement.classList.add('member-badge-open');
+      /* 冻结背景滚动位置：body 置 fixed 时用 top 偏移抵消当前滚动量，
+         让 header 与内容停在原视觉位置，不随 sticky 失效而「消失」。 */
+      document.body.style.top = -bodyScrollY + 'px';
       /* preventScroll：弹层是 fixed 的，但浏览器为了「把焦点元素纳入视口」照样会滚底层页面，
          半透明遮罩下就表现为一进页面就下滑。
          silentFocus：深链落地时页面还没有任何键鼠交互，程序化 focus 一律按 :focus-visible
@@ -572,6 +252,14 @@ import { renderBadgeShare } from './modules/badge-share.js';
       overlay.classList.remove('is-previewing');   /* 关弹层时别把操作条留在透明态 */
       overlay.setAttribute('inert', '');
       document.documentElement.classList.remove('member-badge-open');
+      /* 还原背景滚动：先清掉 body 的 fixed 与 top，等重排完成后再回到原滚动位置
+         （body 从 fixed 变回 relative 需要一帧，否则 scrollTo 落在 fixed 状态上不生效）。 */
+      document.body.style.top = '';
+      requestAnimationFrame(function() {
+        /* behavior:'instant'：全局 html{scroll-behavior:smooth} 会让 scrollTo 变成平滑滚动，
+           关闭弹窗时背景会「自动滑动」回原位，观感像 bug。这里要瞬时归位。 */
+        window.scrollTo({ top: bodyScrollY, left: 0, behavior: 'instant' });
+      });
       /* 关闭后高亮跟着那张卡，不再让卡右上角的眼睛带环；未补全的 div 卡片靠 tabindex="-1" 才接得住焦点。
          高亮写在 .is-badge-return 上而不是等 :focus-visible：主题原有的卡片高亮挂在 :focus-visible，
          鼠标点「返回成员列表」时程序化 focus 不算键盘交互、判不出环，只有键盘路径会亮，
@@ -751,11 +439,14 @@ import { renderBadgeShare } from './modules/badge-share.js';
       });
     }
 
-    /* 本地验证钩子：直接拿到当前成员的分享图 Blob，不触发下载 */
-    window.__badgeShare = function() {
-      if (!currentCard) return Promise.reject(new Error('no member'));
-      return renderBadgeShare(badgeShareData(currentCard));
-    };
+    /* 本地验证钩子（仅开发构建保留，生产构建被 esbuild define 树除）：
+       直接拿到当前成员的分享图 Blob，不触发下载 */
+    if (__DEV__) {
+      window.__badgeShare = function() {
+        if (!currentCard) return Promise.reject(new Error('no member'));
+        return renderBadgeShare(badgeShareData(currentCard));
+      };
+    }
 
     /* 精准命中：按下点在卡片 / 吊带 / 卡扣上才交给物理引擎，
        其余位置的「点击」关闭弹层；拖拽（位移超过 8px）不算点击。 */
@@ -1278,7 +969,11 @@ import { renderBadgeShare } from './modules/badge-share.js';
     }
 
     function openModal(btn) {
-      modal.showModal();
+      if (typeof modal.showModal === 'function') {
+        if (!modal.open) modal.showModal();
+      } else {
+        modal.setAttribute('open', '');
+      }
       resetForm();
       currentButton = btn || null;
       claimed = false;
@@ -1543,10 +1238,24 @@ import { renderBadgeShare } from './modules/badge-share.js';
     var badgeId = badgeDeepLink();
     var network = initMemberNetwork();
     var filters = initMemberFilters(cards, function(matched) { network.setCards(matched); });
-    initMemberOverview(cards);
     initMemberBadge({ network: network, filters: filters, badgeId: badgeId });
     initMemberQrPopups();
     initClaimModal();
+    initSearchPlaceholder();
+  }
+
+  // 搜索框占位文字按端切换：桌面端用完整提示，手机端用精简提示。
+  function initSearchPlaceholder() {
+    var input = document.getElementById('memberSearchInput');
+    if (!input) return;
+    var full = input.getAttribute('data-ph-full') || '';
+    var short = input.getAttribute('data-ph-short') || '';
+    if (!full || !short) return;
+    var mq = window.matchMedia('(max-width: 640px)');
+    var apply = function() { input.placeholder = mq.matches ? short : full; };
+    apply();
+    if (mq.addEventListener) mq.addEventListener('change', apply);
+    else if (mq.addListener) mq.addListener(apply);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

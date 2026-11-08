@@ -160,7 +160,6 @@
                 newsCard=${#lists.contains({'editorial', 'immersive', 'scrap', 'bento'}, newsBlock?.card_style) ? newsBlock.card_style : 'editorial'},
                 newsTitleLines=${#lists.contains({'0', '1', '2', '3'}, newsBlock?.title_lines == null ? '' : #strings.toString(newsBlock.title_lines)) ? #strings.toString(newsBlock.title_lines) : '0'},
                 catCols=${newsCategories == null or #lists.isEmpty(newsCategories) ? 1 : (#lists.size(newsCategories) < newsCols ? #lists.size(newsCategories) : newsCols)},
-                cardDatePattern=${theme.config.sidebar?.date_style == 'month' ? #messages.msg('format.month') : (theme.config.sidebar?.date_style == 'year' ? #messages.msg('format.year') : 'MM-dd')},
                 memberLimit=${memberBlock?.member_limit != null ? #conversions.convert(memberBlock.member_limit, 'java.lang.Integer') : 6},
                 memberPinned=${memberBlock?.member_pinned},
                 linkLimit=${linkBlock?.link_limit != null ? #conversions.convert(linkBlock.link_limit, 'java.lang.Integer') : 8},
@@ -289,11 +288,15 @@
                       data-pinned-ids=${memberPinned == null or #lists.isEmpty(memberPinned) ? '' : #strings.listJoin(memberPinned, ',')}">
           <th:block th:each="group : ${groupsResult.items}">
             <th:block th:each="member : ${group.members}">
-              <th:block th:replace="~{modules/cards :: memberCard(member=${member}, group=${group}, compact=${true})}"></th:block>
+              <th:block th:replace="~{modules/cards :: memberCard(member=${member}, group=${group}, compact=${false})}"></th:block>
             </th:block>
           </th:block>
         </div>
     </div>
+    <!-- 首页成员卡与成员页同一套操作逻辑：悬停/聚焦出二维码、点眼睛开工牌、
+         待补全卡可认领。弹层与脚本统一从 modules/member-overlays.html 引入，数据同源。 -->
+    <th:block th:replace="~{modules/member-overlays :: claimDialog}"></th:block>
+    <th:block th:replace="~{modules/member-overlays :: badgeScene(groups=${groupsResult != null ? groupsResult.items : null})}"></th:block>
     </th:block>
   </section>
 

@@ -160,24 +160,20 @@
 
   <!-- 顶部导航：首页启用新版首屏时由首屏自带的页头接管，这里不再重复渲染 -->
 
-  <!-- 移动端菜单 -->
+  <!-- 移动端菜单：顶部下弹一排横排导航（点击三横展开，导航项/友链横向排列，不全屏） -->
   <div id="mobileMenu" class="mobile-menu" aria-hidden="true" th:fragment="mobileMenu">
     <div class="mobile-menu-overlay"></div>
     <div class="mobile-menu-content">
-      <div class="mobile-menu-header">
-        <span th:text="${site.title}"></span>
-        <button type="button" data-mobile-menu-close class="btn btn-ghost btn-circle btn-sm icon-btn" aria-label="关闭" th:aria-label="#{common.close}">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M18 6 6 18M6 6l12 12"></path>
-          </svg>
-        </button>
-      </div>
+      <button type="button" data-mobile-menu-close class="mobile-menu-close" aria-label="关闭" th:aria-label="#{common.close}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M18 6 6 18M6 6l12 12"></path>
+        </svg>
+      </button>
       <nav class="mobile-nav" aria-label="移动端导航" th:aria-label="#{nav.mobileAria}">
         <th:block th:if="${theme.config.navigation?.header_menu != null and !#strings.isEmpty(theme.config.navigation?.header_menu)}"
                   th:with="menu = ${menuFinder.getByName(theme.config.navigation?.header_menu)}">
           <th:block th:if="${menu != null and !#lists.isEmpty(menu.menuItems)}">
             <div class="mobile-nav-section mobile-nav-section--menu" role="group" aria-label="菜单导航" th:aria-label="#{nav.menuAria}">
-              <div class="mobile-nav-label" th:text="#{nav.menuAria}">菜单导航</div>
               <div class="mobile-menu-links">
                 <a th:each="item : ${menu.menuItems}"
                    th:if="${!#strings.isEmpty(item.status?.href ?: item.spec?.href)}"
@@ -202,19 +198,18 @@
                   <img th:if="${link.image != null and !#strings.isEmpty(link.image)}"
                        th:src="${link.image}"
                        th:alt="${link.text != null ? link.text : ''}"
-                       width="42" height="42" />
+                       width="30" height="30" />
                   <span th:if="${link.text != null and !#strings.isEmpty(link.text)}" th:text="${link.text}"></span>
                 </a>
               </div>
             </div>
           </th:block>
         </th:block>
-        <!-- 兜底：既没配页头菜单也没配自定义链接时，给一组站点核心入口，避免菜单展开后一片空白 -->
+        <!-- 兜底：没配页头菜单时，给一组站点核心入口横排，避免菜单展开后一片空白 -->
         <th:block th:with="mobileHasMenu=${theme.config.navigation?.header_menu != null and !#strings.isEmpty(theme.config.navigation?.header_menu)},
                            mobileHasLinks=${theme.config.navigation?.custom_links != null and !#lists.isEmpty(theme.config.navigation?.custom_links)}">
-          <div class="mobile-nav-section mobile-nav-section--fallback" role="group" aria-label="快捷导航" th:aria-label="#{nav.menuAria}"
+          <div class="mobile-nav-section mobile-nav-section--menu" role="group" aria-label="菜单导航" th:aria-label="#{nav.menuAria}"
                th:unless="${mobileHasMenu or mobileHasLinks}">
-            <div class="mobile-nav-label" th:text="#{nav.menuAria}">快捷导航</div>
             <div class="mobile-menu-links">
               <a class="mobile-nav-link mobile-nav-link--menu" th:href="@{/}"><span th:text="#{nav.home}">首页</span></a>
               <a class="mobile-nav-link mobile-nav-link--menu" th:href="@{${#strings.defaultString(site.routes?.archivesUri, '/archives')}}"><span th:text="#{search.groupPost}">文章</span></a>

@@ -6,9 +6,11 @@
   全部 th:replace 这里。改字段、改徽标、改头像兜底只改这一处，三个页面自动同步。
 
   compact 参数：
-    false / 不传 —— 列表页用。带 QQ 二维码浮层、「补全链接」按钮、详情预览按钮，卡片可点开 QQ 加好友。
-    true        —— 首页用。首页不加载 members.js，二维码与补全弹窗都没有脚本驱动，所以这些交互块不输出，
-                   卡片改成指向成员页/友链页的入口，避免出现空白浮层和点不动的按钮。
+    false / 不传 —— 列表页与首页成员区块用。带 QQ 二维码浮层、「补全链接」按钮、详情预览按钮，
+                   卡片可点开 QQ 加好友；弹层与脚本由 modules/member-overlays.html 提供
+                   （成员页、首页两处都引入，交互行为一致）。
+    true        —— 不再使用，保留以兼容旧调用。历史行为：首页不加载 members.js 时只出指向
+                   成员页的入口卡。首页自 0.0.18 起切到完整交互（与成员页同逻辑）。
 -->
 <div class="member-card-slot" th:fragment="memberCard(member, group, compact)"
      th:with="memberAvatar=${member.spec.avatar != null and !#strings.isEmpty(member.spec.avatar) ? member.spec.avatar : (member.spec.qq != null and !#strings.isEmpty(member.spec.qq) ? 'https://q1.qlogo.cn/g?b=qq&amp;nk=' + member.spec.qq + '&amp;s=640' : '')},

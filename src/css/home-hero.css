@@ -10,7 +10,8 @@
   --nh-red-deep: #b3202a;
   --nh-ink: #17171b;
   --nh-ink-2: #55555a;
-  --nh-ink-3: #8a8a90;
+  /* 浅色主题三级灰字：原 #8a8a90 对白底只有约 3.5:1，压深到 5:1 过 AA（暗色另有覆盖） */
+  --nh-ink-3: #6f6f74;
   --nh-line: #e7e4dc;
   --nh-paper: #fbfaf7;
   --nh-site-paper: var(--site-paper, #f8f6f1);
@@ -161,15 +162,33 @@
 .nh--p42r .nh-cta:hover { background: var(--nh-red); color: #fff; box-shadow: inset 0 0 0 1px var(--nh-red); }
 
 .nh--p42r { background: linear-gradient(180deg, #f4f2ec 0%, #f4f2ec 88%, var(--nh-site-paper) 100%); }
+/* 图文并置版式内容高度不定，别用 .nh 的 min-height:100svh 锁死首屏高度，
+   否则内容不满一屏时底部空一大片、与下方板块衔接断裂（只作用于 p42r/p42）。 */
+.nh--p42r, .nh--p42 { min-height: auto; }
 .nh42 {
   display: grid;
   grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr);
   gap: clamp(30px, 4.6vw, 68px);
   align-items: center;
-  min-height: calc(100svh - var(--header-h, 70px));
+  /* 内容高度常不满一屏：min-height 别锁死 100svh，否则底部会空一大片、
+     与下方「信息公告」衔接断裂。改用 auto 贴合内容，只留上下 padding 作呼吸空间。 */
+  min-height: auto;
   padding: 96px var(--nh-gx) clamp(36px, 7vh, 66px);
 }
 .nh42-l { max-width: 560px; }
+/* 首屏主体入场：依次淡入上浮 */
+.nh42-l > *,
+.nh42 .nh42-ph .nh42-t {
+  animation: nhRise .72s cubic-bezier(.22, .68, .3, 1) both;
+}
+.nh42-l > :nth-child(1) { animation-delay: .06s; }
+.nh42-l > :nth-child(2) { animation-delay: .14s; }
+.nh42-l > :nth-child(3) { animation-delay: .22s; }
+.nh42-l > :nth-child(4) { animation-delay: .30s; }
+.nh42-l > :nth-child(5) { animation-delay: .38s; }
+.nh42 .nh42-ph .nh42-t1 { animation-delay: .18s; }
+.nh42 .nh42-ph .nh42-t2 { animation-delay: .28s; }
+.nh42 .nh42-ph .nh42-t3 { animation-delay: .38s; }
 .nh42-title { font-size: clamp(34px, 3.6vw, 52px); line-height: 1.24; }
 /* 副标题：快看体首字墨迹比文字框内缩约 3px，这里补回去，跟标题首字对齐 */
 .nh42-p {
@@ -212,7 +231,6 @@
     color-mix(in srgb, var(--b, #f4c09c) 72%, #2b1518) 100%);
   background-size: cover;
   background-position: center;
-  box-shadow: 0 44px 80px -52px rgba(70, 40, 30, .8);
   transition: transform .3s cubic-bezier(.2, .7, .1, 1);
 }
 .nh42-t::before {
@@ -1048,6 +1066,8 @@
 /* ---------- 动效 ---------- */
 @keyframes nhIn { from { opacity: 0; transform: translateY(-9px); } to { opacity: 1; transform: none; } }
 @keyframes nhInC { from { opacity: 0; transform: translateX(-50%) translateY(-10px) scale(.985); } to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); } }
+/* 首屏主体入场：依次淡入上浮（标题→副标题→按钮→统计→卡片） */
+@keyframes nhRise { from { opacity: 0; transform: translateY(22px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes nhSlide { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @keyframes nhAur1 { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(5vw, 3vh, 0) scale(1.16); } }
 @keyframes nhAur2 { from { transform: translate3d(0, 0, 0) scale(1.06); } to { transform: translate3d(-4vw, 5vh, 0) scale(.94); } }
@@ -1083,16 +1103,21 @@
 }
 @media (max-width: 719px) {
   .nh { min-height: 0; }
+  /* 手机端页头右侧：「加入联盟」CTA + 明暗切换 + 三横汉堡，CTA 负责把整组推到右侧 */
+  .nh-cta { margin-left: auto; }
+  .nh-mobile-theme { margin-left: 0; }
   .nh--cover { min-height: calc(100svh - var(--header-h, 70px)); }
   .nh-title { letter-spacing: 0; }
   .nh-btn { height: 44px; padding: 0 20px; font-size: 12.5px; }
 
-  .nh--p42r .nh-hd { top: 12px; padding: 0 var(--nh-hx); gap: 10px; }
-  .nh--p42r .nh-brand { gap: 8px; }
-  .nh--p42r .nh-brand b { font-size: 14px; }
-  .nh--p42r .nh-mark { width: 22px; height: 22px; font-size: 11px; }
-  /* 手机端 CTA 收紧：默认 9px16px/12.5px 在 390px 下与站名、汉堡挤满一行 */
-  .nh--p42r .nh-cta { margin-left: auto; padding: 8px 12px; font-size: 11.5px; }
+  .nh--p42r .nh-hd { top: 12px; padding: 0 var(--nh-hx); gap: 8px; }
+  /* 站名允许收缩：小屏放不下时省略号截断，而不是把右侧按钮挤出视口 */
+  .nh--p42r .nh-brand { min-width: 0; flex: 1 1 auto; gap: 8px; overflow: hidden; }
+  .nh--p42r .nh-brand b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nh--p42r .nh-mark { width: 22px; height: 22px; font-size: 11px; flex: 0 0 auto; }
+  /* 手机端页头右侧：CTA + 明暗 + 汉堡并排，间距收紧、CTA 压缩 */
+  .nh--p42r .nh-cta { flex: 0 0 auto; margin-left: 0; padding: 8px 10px; font-size: 11px; letter-spacing: 0; }
+  .nh--p42r .nh-cta::after { display: none; }
   .nh--p42r .nh-tools { gap: 4px; margin-left: 4px; }
   /* 手机端首屏收紧：原来 84px 顶距 + 29.6px 大标题把封面整块挤出首屏，
      这里统一降一档，让「标题—按钮—统计—封面」在一屏内读完。 */
@@ -1243,7 +1268,10 @@
 
 @media (prefers-reduced-motion: reduce) {
   .nh-hd { animation: none; }
+  body[data-template="index"] .nh-hd-shell--page .nh-hd { animation: none; }
   .nhwall-track { animation: none; }
+  .nh42-l > *,
+  .nh42 .nh42-ph .nh42-t { animation: none; }
   .nh-btn, .nh42-t { transition: none; }
 }
 
@@ -1389,45 +1417,13 @@
      ④ 正文第一段多留一档上边距，给首屏和内容之间留呼吸。
    深色模式只换阴影、线与承接层的透明度，结构不变；结构改动请同步 site-bg.css 的纹理渐入区间。
    ========================================================================== */
-.nh { box-shadow: 0 18px 44px -32px rgba(21, 19, 17, .26); }
-[data-theme="dark"] .nh { box-shadow: 0 18px 44px -32px rgba(0, 0, 0, .55); }
+/* 首屏与正文统一为一个颜色（纯白）：去掉首屏下沿的压边影，两段之间完全无分界，
+   避免「两张纸」的割裂感（2026-11-08 用户定稿）。 */
 
 .nh + .home-sections { position: relative; }
-/* 细线落在第一区块的上留白内（首段 padding-top ≥ 52px），不再标记首屏与正文的边界 */
-.nh + .home-sections::before {
-  content: "";
-  position: absolute;
-  z-index: 1;
-  top: clamp(26px, 3vw, 44px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(var(--content-max, 1200px), 100%);
-  height: 1px;
-  background: linear-gradient(90deg,
-    transparent 0,
-    var(--nh-line, #e7e4dc) 28%,
-    var(--nh-line, #e7e4dc) 72%,
-    transparent 100%);
-  opacity: .5;
-  pointer-events: none;
-}
-/* 颜色承接层压在内容下面（z-index:-1），只在卡片之间的留白里透出来 */
-.nh + .home-sections::after {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: clamp(140px, 20vh, 240px);
-  background: radial-gradient(58% 100% at 50% 0%, rgba(var(--primary-rgb, 209, 62, 67), .07), transparent 72%);
-  pointer-events: none;
-}
-[data-theme="dark"] .nh + .home-sections::before { opacity: .35; }
-[data-theme="dark"] .nh + .home-sections::after {
-  background: radial-gradient(58% 100% at 50% 0%, rgba(240, 144, 144, .075), transparent 72%);
-}
-.nh + .home-sections > .section:first-child { padding-top: clamp(52px, 7vw, 92px); }
+/* 首屏与正文统一为一个颜色：分隔线、颜色承接层、压边影都已移除（2026-11-08 用户定稿），
+   两段之间完全无分界，正文第一区块只靠 padding-top 留呼吸空间。 */
+.nh + .home-sections > .section:first-child { padding-top: clamp(40px, 5vw, 64px); }
 
 /* ==========================================================================
    内页复用首屏页头（与首页同一份标记，见 modules/site-header.html）
@@ -1467,6 +1463,10 @@
   background: var(--bg-primary, #fff);
   color: var(--text-primary, #17171b);
   animation: none;
+}
+/* 首页页头也要有入场动画（内页 sticky 页头不播，避免每次跳转都闪一下） */
+body[data-template="index"] .nh-hd-shell--page .nh-hd {
+  animation: nhIn .6s cubic-bezier(.22, .68, .3, 1) both;
 }
 .nh-hd-shell--page .nh-hd.is-scrolled {
   box-shadow: 0 10px 24px -22px rgba(0, 0, 0, .55);
@@ -1549,7 +1549,16 @@
 }
 .nh--cards.nh-hd-shell--page .nh-nav { height: auto; }
 
-/* 窄屏只留品牌 / CTA / 汉堡，工具栏交给抽屉，避免页头拥挤 */
+/* 窄屏只留品牌 / 汉堡，工具栏交给抽屉，避免页头拥挤 */
+/* 手机端明暗切换：桌面端由 .nh-tools 里的 #themeToggle 负责，这里仅窄屏显示，与汉堡并排 */
+.nh-mobile-theme {
+  display: none;
+}
 @media (max-width: 1023px) {
   .nh-tools { display: none; }
+  .nh-mobile-theme { display: inline-flex; width: 34px; height: 34px; min-height: 0; padding: 0; color: inherit; background: transparent; box-shadow: none; border: 0; }
+  .nh-mobile-theme:hover { color: var(--nh-red-deep); background: rgba(20, 20, 22, .05); }
+  .nh-mobile-theme .theme-toggle-icons { width: 18px; height: 18px; }
+  .nh-mobile-theme .theme-toggle-icons > svg { width: 18px; height: 18px; }
+
 }

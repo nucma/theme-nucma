@@ -130,23 +130,21 @@ spec:
           key: hero-title_accent
         - $formkit: text
           name: subtitle
-          label: 副标题（仅 2 / 3 / 6 号版式）
+          label: 副标题
           value: 互动宣教 · 多元交流
-          help: 2 号显示在标题下方，3 号作为封面副标题，6 号竖排在右侧杏色面上。
           if: $get('layout').value === 'wall' || $get('layout').value === 'cover' || $get('layout').value === 'p46'
           key: hero-subtitle
         - $formkit: textarea
           name: lead
-          label: 首屏简介（3 号版式除外）
+          label: 首屏简介
           value: 互动宣教，多元交流。104 所高校的栏目、作品与公告，收进同一个入口，一次发布，全站可见。
           rows: 3
           if: $get('layout').value !== 'cover' && $get('layout').value !== 'none'
           key: hero-lead
         - $formkit: text
           name: eyebrow
-          label: 首屏小字（仅 5 / 6 / 7 / 10 号版式）
+          label: 首屏小字
           value: NUCMA / 2026
-          help: 在 5 号（柔光渐层）、6 号（双色分栏）、7 号（带小字原稿）、10 号（极简大字）四种版式里显示在标题上方；其余版式忽略此项。
           if: $get('layout').value === 'p42' || $get('layout').value === 'p41' || $get('layout').value === 'p46' || $get('layout').value === 'minimal'
           key: hero-eyebrow
         - $formkit: text
@@ -175,10 +173,10 @@ spec:
           key: hero-secondary_url
         - $formkit: array
           name: stats
-          label: 首屏数字（8 / 10 / 11 号版式不显示）
+          label: 首屏数字
           addLabel: 添加数字
           emptyText: 暂无数字
-          help: 每条的「取值方式」可选手填，也可直接取站点真实数据（成员数 / 文章数 / 友链数 / 成员分组数 / 成员学校数）；选真实数据时「数字」一栏自动计算，留空即可。1/2/7 号版式取前 3 个，3/4/9 号取前 4 个，6 号取前 3 个（第 1 个同时作为左侧竖面的主数字），5 号只把第 1 个放进右侧圆环，8/10/11 号不显示数字；12–14 号旧版横幅固定显示真实统计，不读这里。
+          help: 每条的「取值方式」可选手填，也可直接取站点真实数据（成员数 / 文章数 / 友链数 / 成员分组数 / 成员学校数）；选真实数据时「数字」一栏自动计算，留空即可。
           itemLabels:
             - type: text
               label: $value.label
@@ -237,10 +235,10 @@ spec:
           key: hero-stats
         - $formkit: array
           name: blocks
-          label: 首屏三块内容（1 / 7 / 8 / 11 号版式）
+          label: 首屏三块内容
           addLabel: 添加内容块
           emptyText: 暂无内容块
-          help: 1 号版式是右侧三块并置，8 号版式生成三张层叠卡片，11 号版式取前三块标题做红线上的标签。每块可以关联一篇文章、一个分类（专栏），或手填链接；三块都点得动。
+          help: 每块可以关联一篇文章、一个分类（专栏），或手填链接；三块都点得动。
           itemLabels:
             - type: text
               label: $value.title
@@ -343,31 +341,31 @@ spec:
           key: hero-blocks
         - $formkit: attachment
           name: cover_image
-          label: 封面底图（3 / 6 号版式）
+          label: 封面底图
           value: ''
           accepts:
             - image/*
-          help: 3 号版式作为整屏底图，6 号版式在没有填图片的三块内容时作为右侧竖面底图。留空使用主题默认渐变；建议 1920×1080 以上、横向构图。
+          help: 留空使用主题默认渐变；建议 1920×1080 以上、横向构图。
           if: "$get('layout').value === 'cover' || $get('layout').value === 'p46'"
           key: hero-cover_image
         - $formkit: number
           name: member_limit
-          label: 每组展示数量（2 号版式）
+          label: 每组展示数量
           value: 3
           min: 1
           max: 12
-          help: 未指定成员时，每个成员分组最多展示几位（最多读取 8 个分组）；指定成员时以选择为准。只影响首屏 2 号版式，首页「成员公示」区块的数量在本组下方的「首页区块」里单独设置。
+          help: 未指定成员时，每个成员分组最多展示几位（最多读取 8 个分组）；指定成员时以选择为准。
           if: $get('layout').value === 'wall'
           key: hero-member_limit
         - $formkit: select
           name: member_pinned
-          label: 指定展示的成员（2 号版式）
+          label: 指定展示的成员
           value: []
           multiple: true
           sortable: true
           clearable: true
           searchable: true
-          help: 留空展示全部审核通过的成员；选中后只展示这些成员。需启用成员插件。只影响首屏 2 号版式，首页「成员公示」区块的指定成员在本组下方的「首页区块」里单独设置。
+          help: 留空展示全部审核通过的成员；选中后只展示这些成员。需启用成员插件。
           action: /apis/member.plugin.halo.run/v1alpha1/members
           requestOption:
             method: GET
@@ -384,16 +382,15 @@ spec:
           key: hero-member_pinned
         - $formkit: text
           name: member_names
-          label: 成员名单兜底（2 / 5 / 9 号版式）
+          label: 成员名单兜底
           value: 重庆大学,西南大学,西南政法大学,重庆师范大学,重庆邮电大学,四川外国语大学,重庆交通大学,重庆工商大学
-          help: 逗号分隔。2 号版式的成员跑马灯在成员插件不可用、或没有审核通过的成员时用它兜底；5 号（文字行）与 9 号（环形标签）始终用它渲染文字，与插件是否可用无关。
+          help: 逗号分隔。成员插件不可用、或没有审核通过的成员时用它兜底。
           if: $get('layout').value === 'wall' || $get('layout').value === 'p41' || $get('layout').value === 'p82'
           key: hero-member_names
         - $formkit: text
           name: footnote
-          label: 底部注脚（仅 10 号版式）
+          label: 底部注脚
           value: 重庆 · 秘书处　|　nucma.cn
-          help: 仅极简大字版式显示。
           if: "$get('layout').value === 'minimal'"
           key: hero-footnote
         - $formkit: array
@@ -402,7 +399,7 @@ spec:
           value: []
           addLabel: 添加背景图
           emptyText: 留空使用默认背景
-          help: 只在「首屏版式」选 12–14 号（旧版横幅）时生效：添加 1 张作为单图背景，添加多张自动轮播；建议图片尺寸一致（1920×600 以上）。
+          help: 添加 1 张作为单图背景，添加多张自动轮播；建议图片尺寸一致（1920×600 以上）。
           itemLabels:
             - type: image
               label: $value.url
@@ -430,7 +427,7 @@ spec:
           min: 2500
           max: 15000
           step: 500
-          help: 每张图停留显示的时间，默认 5000ms。只影响旧版横幅（12–14 号版式），页头「自定义链接」的滚动间隔在「页头与导航」组里单独设置。
+          help: 每张图停留显示的时间，默认 5000ms。
           if: $get('layout').value === 'legacy-floaters' || $get('layout').value === 'legacy-magazine' || $get('layout').value === 'legacy-classic'
           key: hero-carousel_interval
         - $formkit: select
@@ -563,7 +560,6 @@ spec:
                   value: scrap
                 - label: 便当格（等格铺满 + 底部叠字，无封面用浅色水印格）
                   value: bento
-              help: 仅「卡片网格」生效；紧凑列表不受影响
             - $formkit: select
               key: home-news-title-lines
               if: $value.display_style === 'grid'
@@ -579,7 +575,7 @@ spec:
                   value: '2'
                 - label: 3 行
                   value: '3'
-              help: 仅「卡片网格」生效；选具体行数后超出部分裁掉并以省略号结尾，选「不限」则标题完整换行显示
+              help: 选具体行数后超出部分裁掉并以省略号结尾，选「不限」则标题完整换行显示
             - $formkit: select
               key: home-news-columns
               if: $value.type === 'news' && $value.display_style === 'grid'
@@ -593,12 +589,12 @@ spec:
                   value: 3
                 - label: 4 列
                   value: 4
-              help: 只驱动「卡片网格」的列数（行数非 0 时还参与取数：显示行数 × 每行列数）。「分类分栏」的列数由「分类栏内容」的条目数决定，最多 3 栏，不会读这里；紧凑列表不铺卡片，也不读这里。平板自动降为 2 列、手机单列。
+              help: 行数非 0 时还参与取数（显示行数 × 每行列数）。平板自动降为 2 列、手机单列。
             - $formkit: array
               key: home-news-categories
               if: $value.display_style === 'columns'
               name: category_blocks
-              label: 分类栏内容（选「分类分栏」时必填）
+              label: 分类栏内容
               value: []
               max: 3
               addLabel: 添加分类栏
@@ -730,7 +726,7 @@ spec:
           value: ''
           accepts:
             - image/*
-          help: 仅在「页头 Logo」选择「自定义图片」时生效，建议使用透明底 PNG/SVG。
+          help: 建议使用透明底 PNG/SVG。
           if: "$get('logo_mode').value === 'image'"
           key: nav-logo_image
         - $formkit: text
@@ -793,7 +789,7 @@ spec:
           min: 1500
           max: 10000
           step: 500
-          help: 页头「自定义链接」超过 1 个时会自动上下滚动轮播，此处设置每个链接的停留时间，默认 3500ms。只影响页头，旧版横幅的轮播间隔在「首页首屏」组里单独设置。
+          help: 页头「自定义链接」超过 1 个时会自动上下滚动轮播，此处设置每个链接的停留时间，默认 3500ms。
           key: nav-carousel_interval
           if: "$get('custom_links').value != null && $get('custom_links').value.length > 1"
         - $formkit: array
@@ -890,7 +886,6 @@ spec:
               value: ghost
             - label: 深色实心
               value: dark
-          help: 仅影响页脚 CTA 按钮，不改变页脚其他元素。
           if: "$get('footer_style').value === 'style12' || $get('footer_style').value === 'style33'"
           key: footer-join_style
         - $formkit: select
@@ -922,7 +917,7 @@ spec:
           value: ''
           accepts:
             - image/*
-          help: 可选。上传后会替换上面的内置图标，建议使用透明背景的方形图片（16–24px 显示）。上面的图标选「无图标」时本项不生效。
+          help: 可选。上传后会替换上面的内置图标，建议使用透明背景的方形图片（16–24px 显示）。
           if: "($get('footer_style').value === 'style12' || $get('footer_style').value === 'style33') && $get('footer_join_icon').value !== 'none'"
           key: footer-join_image
         - $formkit: array
@@ -1089,7 +1084,6 @@ spec:
               value: r5
             - label: 整块卡片
               value: r7
-          help: 六套版式可选，切换后立即生效
         - $formkit: select
           name: rec_source
           id: rec_source
@@ -1104,7 +1098,7 @@ spec:
               value: latest
             - label: 手动指定
               value: manual
-          help: 同分类不足时自动回落到全站最新
+          help: 按分类或全站取最新文章，不足展示数量时按实际条数展示
         - $formkit: postSelect
           name: rec_manual_posts
           label: 手动指定文章
@@ -1133,7 +1127,7 @@ spec:
               value: month
             - label: 仅年份（2026年）
               value: year
-          help: 只影响文章页（标题下方与侧栏「发布于」）和首页卡片的日期，归档页与其他列表不受影响；做专题合集时选「年月」更耐看。
+          help: 做专题合集时选「年月」更耐看。
           key: post-date_style
         - $formkit: checkbox
           name: pair_images
@@ -1534,19 +1528,6 @@ spec:
       label: 成员页与独立页面
       formSchema:
         - $formkit: checkbox
-          name: members_overview_enabled
-          id: members_overview_enabled
-          label: 成员页概览
-          value: true
-          help: 开启后成员页分组上方显示统计概览、地区分布与省份地图；关闭仅保留分组与成员列表。默认视图见本组「默认显示方式」，连线样式见本组「显示学校关联连线」
-        - $formkit: text
-          name: members_map_review_number
-          label: 地图审图号
-          value: ''
-          help: 境内公开发布含中国地图的页面需标注审图号，格式如「GS(2024)1234号」。留空则不显示；未取得审图号前建议关闭成员页概览，或改用自然资源部标准地图底图。
-          if: $get('members_overview_enabled').value != false
-          key: pages-members_map_review_number
-        - $formkit: checkbox
           name: members_comment_enabled
           label: 成员页评论区
           value: false
@@ -1767,7 +1748,7 @@ spec:
           name: error404_animation
           label: 入场动画
           value: full
-          help: 只在「工牌互动版」生效；系统设置为「减少动态效果」时始终不播。
+          help: 系统设置为「减少动态效果」时始终不播。
           options:
             - label: 完整（掉落 + 吊带回弹 + 持续慢晃）
               value: full

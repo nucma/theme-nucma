@@ -13,9 +13,8 @@
 <html xmlns:th="https://www.thymeleaf.org"
       th:replace="~{modules/layout :: html(title=|${#messages.msg('home.members')} - ${site.title}|, content=~{::content}, headExtra=~{::membersHead}, description=${seoDesc}, canonical='/members', image=${site.logo}, pageType='website', robots=null)}">
 
-<!-- 成员工牌直接复用 404 的亚克力卡面样式，只在成员页加载；SEO 片段输出关键词与成员结构化数据 -->
+<!-- 工牌弹层与脚本抽到 modules/member-overlays.html（成员页、首页共用）；SEO 片段输出关键词与成员结构化数据 -->
 <th:block th:fragment="membersHead">
-  <link rel="stylesheet" th:href="@{/assets/err404/err404.css(v=${theme.spec.version})}" />
   <!-- 成员公示的结构化数据：每位成员一条 Person，供搜索引擎识别姓名/学校/分组 -->
   <th:block th:replace="~{modules/seo :: membersPage(groups=${groups})}"></th:block>
 </th:block>
@@ -39,13 +38,18 @@
             <circle cx="11" cy="11" r="8"></circle>
             <path d="M21 21l-4.3-4.3"></path>
           </svg>
-          <input type="search" id="memberSearchInput" name="memberSearch" placeholder="搜索名称、学校、QQ 或拼音，空格分隔多关键词" th:placeholder="#{members.searchPlaceholder}"
+          <input type="search" id="memberSearchInput" name="memberSearch"
+                 placeholder="搜索名称、学校、QQ 或拼音，空格分隔多关键词"
+                 data-ph-full="搜索名称、学校、QQ 或拼音，空格分隔多关键词"
+                 data-ph-short="搜索名称 / 学校 / QQ"
+                 th:placeholder="#{members.searchPlaceholderFull}"
+                 th:attr="data-ph-full=#{members.searchPlaceholderFull},data-ph-short=#{members.searchPlaceholder}"
                  autocomplete="off" spellcheck="false" />
         </label>
 
         <button th:if="${pluginFinder.available('PluginMembers')}"
                 type="button"
-                class="btn btn-primary apply-btn"
+                class="btn btn-primary apply-btn apply-btn--desktop"
                 data-widget-open="MemberApplyWidget">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
             <path d="M12 5v14M5 12h14"></path>
@@ -125,65 +129,7 @@
       </div>
     </div>
 
-    <!-- 成员概览：由页面内真实成员数据实时统计，无数据时不渲染；可在主题「独立页面」设置中关闭 -->
-    <section th:if="${isAllGroups and theme.config.pages?.members_overview_enabled != false}"
-             id="memberOverview" class="member-overview" data-member-overview hidden>
-      <div class="member-overview-bar">
-        <div class="member-overview-head">
-          <h2 class="member-overview-title" th:text="#{members.overviewTitle}">成员概览</h2>
-          <p class="member-overview-desc" th:text="#{members.overviewDesc}">基于本站已公示成员实时统计</p>
-        </div>
-        <div class="member-stat-grid">
-          <div class="member-stat">
-            <strong class="member-stat-value" data-stat-total>0</strong>
-            <span class="member-stat-label" th:text="#{members.labelMembers}">成员</span>
-          </div>
-          <div class="member-stat">
-            <strong class="member-stat-value" data-stat-groups>0</strong>
-            <span class="member-stat-label" th:text="#{members.labelGroups}">分组</span>
-          </div>
-          <div class="member-stat">
-            <strong class="member-stat-value" data-stat-schools>0</strong>
-            <span class="member-stat-label" th:text="#{members.school}">学校</span>
-          </div>
-          <div class="member-stat">
-            <strong class="member-stat-value" data-stat-recent>0</strong>
-            <span class="member-stat-label" th:text="#{members.statNew30}">近 30 天新增</span>
-          </div>
-        </div>
-        <button type="button" class="member-overview-toggle" data-overview-toggle
-                aria-expanded="false" aria-controls="memberOverviewBody">
-          <span data-overview-toggle-text th:text="#{members.overviewToggle}">地区与最近加入</span>
-          <svg class="member-overview-chevron" width="12" height="12" viewBox="0 0 24 24"
-               fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
-            <path d="M6 9l6 6 6-6"></path>
-          </svg>
-        </button>
-      </div>
-      <div class="member-overview-body" id="memberOverviewBody" data-overview-body hidden>
-        <div class="member-overview-main">
-          <div class="member-overview-panel">
-            <h3 class="member-overview-panel-title" th:text="#{members.regionTitle}">地区分布</h3>
-            <ul class="member-region-list" data-member-region-list></ul>
-            <p class="member-overview-empty" data-member-region-empty hidden th:text="#{members.regionEmpty}">暂无可识别的地区信息</p>
-          </div>
-          <div class="member-overview-panel">
-            <h3 class="member-overview-panel-title" th:text="#{members.recentTitle}">最近加入</h3>
-            <ol class="member-timeline" data-member-timeline></ol>
-            <p class="member-overview-empty" data-member-timeline-empty hidden th:text="#{members.recentEmpty}">暂无加入记录</p>
-          </div>
-        </div>
-        <figure class="member-map-panel" data-member-map-panel hidden>
-          <figcaption class="member-overview-panel-title" th:text="#{members.mapTitle}">省份分布</figcaption>
-          <div class="member-map" data-member-map
-               th:attr="data-member-map-src=@{/assets/data/china-provinces.json(v=${theme.spec.version})}"></div>
-          <p class="member-map-note" th:text="#{members.mapNote}">按学校信息中的省市关键字归入省级行政区</p>
-          <p class="member-map-note member-map-attrib"
-             th:if="${theme.config.pages?.members_map_review_number != null and !#strings.isEmpty(theme.config.pages.members_map_review_number)}"
-             th:text="${#messages.msg('members.mapReviewNumber') + theme.config.pages.members_map_review_number}">审图号：</p>
-        </figure>
-      </div>
-    </section>
+    <!-- 成员概览已下线：统计概览 / 地区分布 / 省份地图不再渲染 -->
 
     <section class="member-network" data-member-network hidden aria-label="成员关系网视图" th:aria-label="#{members.networkViewAria}"
              th:attr="data-affinity-enabled=${theme.config.pages?.globe_affinity_enabled != false},
@@ -317,241 +263,9 @@
   </div>
 
   <!-- 自助认领弹窗 -->
-  <dialog th:if="${pluginFinder.available('PluginMembers')}"
-          id="claimModal" class="modal" data-claim-modal>
-    <div class="modal-box claim-modal-box">
-      <button type="button" class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
-              data-claim-modal-close aria-label="关闭" th:aria-label="#{common.close}">✕</button>
-      <h3 class="font-bold text-lg" th:text="#{members.claimTitle}">补全我的 QQ 链接</h3>
-      <p class="text-sm text-base-content/60 mt-1" th:text="#{members.claimDesc}">
-        确认头像和个人资料，填入 QQ 加好友链接即可被其他成员添加
-      </p>
+  <th:block th:replace="~{modules/member-overlays :: claimDialog}"></th:block>
 
-      <!-- 步骤 1：确认资料 + 输入链接和验证码 -->
-      <div id="claimStep1" data-claim-step="1">
-        <div class="claim-modal-form">
-          <!-- 头像已收敛为只读：统一使用 QQ 头像，不再提供上传入口 -->
-          <div class="claim-profile">
-            <div class="claim-avatar">
-              <img class="claim-avatar-img" data-claim-avatar-preview alt="" width="56" height="56" hidden />
-              <span class="claim-avatar-fallback" data-claim-avatar-fallback aria-hidden="true">
-                <svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
-                </svg>
-              </span>
-            </div>
-            <div class="claim-avatar-side">
-              <p class="claim-modal-hint" data-avatar-hint th:text="#{members.claimAvatarHint}">头像统一使用你的 QQ 头像，不支持自定义上传</p>
-            </div>
-          </div>
-          <div class="claim-modal-field">
-            <label class="claim-modal-label" for="claimName" th:text="#{members.claimName}">账号名称</label>
-            <input type="text" id="claimName" class="input input-bordered claim-modal-input"
-                   placeholder="例如：清华大学表白墙" th:placeholder="#{members.claimNamePlaceholder}" autocomplete="off" maxlength="100" />
-          </div>
-          <div class="claim-modal-field">
-            <label class="claim-modal-label" for="claimSchool" th:text="#{members.school}">学校</label>
-            <input type="text" id="claimSchool" class="input input-bordered claim-modal-input"
-                   placeholder="例如：清华大学" th:placeholder="#{members.claimSchoolPlaceholder}" autocomplete="off" maxlength="100" />
-            <p class="claim-modal-hint" th:text="#{members.claimSchoolHint}">学校用于统计成员分布里的地区，修改后刷新页面生效</p>
-          </div>
-          <div class="claim-modal-field">
-            <label class="claim-modal-label" for="claimQq" th:text="#{members.claimQq}">QQ 号</label>
-            <input type="text" id="claimQq" class="input input-bordered claim-modal-input"
-                   placeholder="输入你的 QQ 号" th:placeholder="#{members.claimQqPlaceholder}" autocomplete="off" readonly />
-          </div>
-          <div class="claim-modal-field">
-            <label class="claim-modal-label" for="claimLink" th:text="#{members.claimLink}">QQ 加好友链接</label>
-            <div class="claim-link-row">
-              <input type="url" id="claimLink" class="input input-bordered claim-modal-input"
-                     placeholder="https://qm.qq.com/q/xxxxx" autocomplete="off" />
-              <button type="button" class="claim-mini-btn" data-qr-upload-btn th:text="#{members.claimUploadQr}">上传二维码</button>
-            </div>
-            <input type="file" accept="image/*" class="claim-file-input" data-qr-input />
-            <div class="claim-link-hint">
-              <p class="claim-modal-hint">
-                <span th:text="#{members.claimLinkHint}">支持 qm.qq.com 的加好友链接；</span><a href="https://qm.qq.com/" target="_blank" rel="noopener" class="link link-primary" th:text="#{members.claimLinkHintLink}">前往 QQ 官网获取</a>
-              </p>
-              <span class="claim-modal-inline-status" data-qr-status></span>
-            </div>
-          </div>
-          <div class="claim-modal-field" data-claim-email-field>
-            <label class="claim-modal-label" for="claimCode" th:text="#{members.claimCode}">邮箱验证码</label>
-            <div class="claim-modal-code-row">
-              <input type="text" id="claimCode" class="input input-bordered claim-modal-input claim-modal-code-input"
-                     placeholder="输入 6 位验证码" th:placeholder="#{members.claimCodePlaceholder}" autocomplete="off" inputmode="numeric" maxlength="6" />
-              <button type="button" id="claimSendCodeBtn" class="btn btn-outline btn-sm claim-modal-send-code"
-                      data-send-code>
-                <span data-send-code-text th:text="#{members.claimSendCode}">发送验证码</span>
-                <span class="loading loading-spinner loading-xs" data-send-code-loading hidden></span>
-              </button>
-            </div>
-            <p class="claim-modal-hint" id="claimCodeHint" th:text="#{members.claimCodeHint}">验证码将发送至你的 QQ 邮箱（QQ号@qq.com）</p>
-          </div>
-          <div class="claim-modal-field" data-claim-captcha hidden>
-            <label class="claim-modal-label" for="claimCaptchaCode" th:text="#{members.claimCaptcha}">图形验证码</label>
-            <div class="claim-modal-code-row">
-              <input type="text" id="claimCaptchaCode" class="input input-bordered claim-modal-input claim-modal-code-input"
-                     placeholder="输入图中字符" th:placeholder="#{members.claimCaptchaPlaceholder}" autocomplete="off" maxlength="8" />
-              <button type="button" class="claim-mini-btn" data-claim-captcha-refresh
-                      title="点击刷新验证码" th:title="#{members.claimCaptchaRefresh}" aria-label="刷新验证码" th:aria-label="#{links.captchaRefresh}">
-                <img data-claim-captcha-img alt="图形验证码" th:alt="#{members.claimCaptcha}" width="112" height="38" style="height:38px;width:auto;display:block" />
-              </button>
-            </div>
-            <p class="claim-modal-hint" data-claim-captcha-hint th:text="#{members.claimCaptchaHint}">看不清？点击图片刷新</p>
-          </div>
-        </div>
-        <p class="claim-modal-hint claim-modal-hint--review" style="margin-top:-4px;" th:text="#{members.claimReviewHint}">提交后需管理员审核，审核通过后方可在成员列表中显示。</p>
-        <div class="claim-modal-actions">
-          <button type="button" class="btn btn-ghost" data-claim-modal-close th:text="#{common.cancel}">取消</button>
-          <button type="button" class="btn btn-primary" data-claim-submit>
-            <span data-claim-submit-text th:text="#{members.claimSubmit}">提交</span>
-            <span class="loading loading-spinner loading-sm" data-claim-submit-loading hidden></span>
-          </button>
-        </div>
-      </div>
-
-      <!-- 步骤 2：结果 -->
-      <div id="claimStep2" data-claim-step="2" hidden>
-        <div id="claimSuccess" class="mt-4" hidden>
-          <div class="alert alert-success">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-            <span data-claim-success-message th:text="#{members.claimSuccess}">资料已提交，待管理员审核后显示在成员列表中。</span>
-          </div>
-        </div>
-        <div id="claimError" class="mt-4" hidden>
-          <div class="alert alert-error">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-            </svg>
-            <span data-claim-error-message th:text="#{links.submitFailed}">提交失败</span>
-          </div>
-        </div>
-        <p class="claim-modal-hint claim-modal-hint--review" style="margin-top:-4px;" th:text="#{members.claimReviewHint}">提交后需管理员审核，审核通过后方可在成员列表中显示。</p>
-        <div class="claim-modal-actions">
-          <button type="button" class="btn btn-ghost" data-claim-modal-close th:text="#{common.close}">关闭</button>
-          <button type="button" class="btn btn-primary" data-claim-retry hidden th:text="#{common.retry}">重试</button>
-        </div>
-      </div>
-    </div>
-    <form method="dialog" class="modal-backdrop">
-      <button data-claim-modal-close>close</button>
-    </form>
-  </dialog>
-
-  <!--
-    成员详情：原样复用 404 的挂绳场景 —— 同一套织带画布、金属卡扣、
-    拖拽物理与入场（err404.js 初始化 #badge / #strapCanvas / #claspWrap）。
-    点眼睛后卡片从上掉落、吊带被拉长再弹回，可拖着晃；点卡片翻面，
-    左上角「返回成员列表」或点遮罩关闭。
-  -->
-  <div class="member-badge" id="memberBadge" role="dialog" aria-modal="true" tabindex="-1"
-       th:aria-label="#{members.viewDetail}" inert>
-    <div class="member-badge-shade" data-member-badge-close></div>
-
-    <div class="err404-main member-badge-physics">
-      <div class="err404-wrap member-badge-wrap">
-        <section class="err404-scene member-badge-scene" th:aria-label="#{error404.aria.scene}">
-          <canvas class="strap-canvas" id="strapCanvas" aria-hidden="true"></canvas>
-          <th:block th:replace="~{fragments/badge-card :: badgeScene(brandLabel='Members Pass', ariaLabel=${#messages.msg('members.badgeAria')})}"/>
-        </section>
-      </div>
-    </div>
-
-    <!--
-      底部操作条：原来「返回成员列表」「保存工作证」分挂左右上角，会压住吊带入口；
-      现按用户口径挪到卡片下方，顺序固定为「状态行 → 按钮 → 提示小字」。
-    -->
-    <div class="member-badge-bar">
-      <p class="member-badge-save-status" data-member-badge-save-status role="status" aria-live="polite"></p>
-      <div class="member-badge-actions">
-        <button type="button" class="member-badge-back" data-member-badge-close>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M19 12H5"></path><path d="m11 18-6-6 6-6"></path>
-          </svg>
-          <span th:text="#{members.badgeBack}">返回成员列表</span>
-        </button>
-        <button type="button" class="member-badge-save" data-member-badge-save>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-            <path d="M12 3v12"></path><path d="m7 10 5 5 5-5"></path><path d="M5 21h14"></path>
-          </svg>
-          <span data-member-badge-save-label th:text="#{members.badgeSave}">保存工作证</span>
-        </button>
-      </div>
-      <p class="member-badge-hint" th:text="#{members.badgeHint}">点击卡片翻面 · 拖动可摇晃</p>
-    </div>
-  </div>
-
-  <!--
-    分享图预览层：点「保存工作证」不再直接触发下载，而是先在这里出图。
-    手机长按图片即可存相册（iOS / Android 都支持），电脑可点按钮或右键另存。
-  -->
-  <div class="badge-preview" id="badgePreview" role="dialog" aria-modal="true"
-       th:aria-label="#{members.badgePreviewTitle}" hidden>
-    <div class="badge-preview-scrim" data-badge-preview-close></div>
-    <div class="badge-preview-panel">
-      <div class="badge-preview-head">
-        <button type="button" class="badge-preview-close" data-badge-preview-close
-                th:aria-label="#{members.badgePreviewClose}">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
-            <path d="M18 6 6 18"></path><path d="m6 6 12 12"></path>
-          </svg>
-        </button>
-      </div>
-      <div class="badge-preview-stage">
-        <p class="badge-preview-state" data-badge-preview-state th:text="#{members.badgeSaving}">生成中…</p>
-        <img class="badge-preview-img" data-badge-preview-img width="1480" height="1067"
-             th:alt="#{members.badgePreviewAlt}" decoding="async" hidden>
-      </div>
-      <div class="badge-preview-foot">
-        <a class="badge-preview-download" data-badge-preview-download download hidden
-           th:text="#{members.badgePreviewSave}">保存到本地</a>
-        <p class="badge-preview-tip" data-badge-preview-tip th:text="#{members.badgePreviewTip}" hidden>手机长按图片保存 · 电脑右键另存为</p>
-      </div>
-    </div>
-  </div>
-
-  <!-- 工牌成员池：与 404 同一种 data-* 结构，err404.js 直接读取 -->
-  <div id="err404MemberData" hidden
-       th:if="${pluginFinder.available('PluginMembers')}">
-    <th:block th:each="g : ${groups != null ? groups : {}}">
-      <span class="err404-member" th:each="mm : ${g.members != null ? g.members : {}}"
-            th:attr="data-name=${mm.spec.displayName ?: ''},
-                     data-school=${mm.spec.school ?: ''},
-                     data-group=${g.spec.displayName ?: #messages.msg('members.ungrouped')},
-                     data-gid=${g.metadata.name ?: ''},
-                     data-avatar=${mm.spec.avatar ?: ''},
-                     data-qq=${mm.spec.qq ?: ''},
-                     data-link=${mm.spec.qqFriendLink ?: ''},
-                     data-mid=${mm.metadata.name ?: ''}"></span>
-    </th:block>
-  </div>
-
-  <script th:inline="javascript">
-    window.__ERR404__ = {
-      strapColor: /*[[${#strings.defaultString(theme.config.system_pages?.error404_strap_color, '#cf3538')}]]*/ '#cf3538',
-      animation: /*[[${#strings.defaultString(theme.config.system_pages?.error404_animation, 'full')}]]*/ 'full',
-      flipEnabled: true,
-      /* 弹层模式：只有卡片 / 吊带 / 卡扣可拖，空白处交给“点击关闭” */
-      overlay: true,
-      siteLogo: /*[[${site.logo ?: ''}]]*/ '',
-      siteTitle: /*[[${site.title ?: '全国高校自媒体联盟'}]]*/ '全国高校自媒体联盟',
-      randomMember: false,
-      memberName: '',
-      memberSource: 'plugin',
-      memberGroups: '',
-      memberPick: '',
-      members: ''
-    };
-  </script>
-  <script th:src="@{/assets/err404/qrcode.js(v=${theme.spec.version})}"></script>
-  <script th:src="@{/assets/err404/err404.js(v=${theme.spec.version})}"></script>
-
-  <script th:if="${pluginFinder.available('PluginMembers')}"
-          type="module"
-          th:src="@{/assets/js/members.js(v=${theme.spec.version})}"></script>
+  <th:block th:replace="~{modules/member-overlays :: badgeScene(groups=${groups})}"></th:block>
 
 </th:block>
 

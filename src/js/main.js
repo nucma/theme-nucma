@@ -3,6 +3,7 @@ import { initDiagnostics } from './modules/diagnostics.js';
 import { initHighlight } from './modules/highlight.js';
 import { initSiteSearch } from './modules/site-search.js';
 import { initCommentSkin } from './modules/comment-skin.js';
+import { initLinkLogoFallback } from './modules/link-logo-fallback.js';
 
 /**
  * NUCMA 国风主题 - 主脚本
@@ -73,7 +74,13 @@ import { initCommentSkin } from './modules/comment-skin.js';
       if (restoreFocus !== false && lastFocused instanceof HTMLElement) lastFocused.focus();
     }
 
-    toggle.addEventListener('click', openMenu);
+    toggle.addEventListener('click', function() {
+      if (menu.classList.contains('is-open')) {
+        closeMenu();
+      } else {
+        openMenu();
+      }
+    });
     if (closeButton) closeButton.addEventListener('click', function() { closeMenu(); });
     if (overlay) overlay.addEventListener('click', function() { closeMenu(); });
     links.forEach(function(link) {
@@ -1640,6 +1647,7 @@ import { initCommentSkin } from './modules/comment-skin.js';
     initWidgetOpeners();
     initSiteSearch();
     initCommentSkin();
+    initLinkLogoFallback();
     initBannerAnimation();
     initHeroMembersMarquee();
     initHeaderLinksCarousel();
