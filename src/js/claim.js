@@ -146,19 +146,19 @@ import { normalizeQqLink, decodeQrFromFile } from './modules/qq-link.js';
           if (normalized) {
             linkInput.value = normalized;
             status.textContent = t('members.qrSuccess');
-            status.style.color = '#10b981';
+            status.style.color = 'var(--color-success)';
           } else if (decoded) {
             status.textContent = t('members.qrNotQq');
-            status.style.color = '#ef4444';
+            status.style.color = 'var(--color-error)';
           } else {
             status.textContent = t('members.qrNoCode');
-            status.style.color = '#ef4444';
+            status.style.color = 'var(--color-error)';
           }
         }
       } catch (err) {
         if (status) {
           status.textContent = t('members.qrRetry');
-          status.style.color = '#ef4444';
+          status.style.color = 'var(--color-error)';
         }
       }
 
@@ -206,7 +206,7 @@ import { normalizeQqLink, decodeQrFromFile } from './modules/qq-link.js';
       var linkStatus = formElement.querySelector('[data-qr-status]');
       if (linkStatus) {
         linkStatus.textContent = t('members.linkInvalid');
-        linkStatus.style.color = '#ef4444';
+        linkStatus.style.color = 'var(--color-error)';
       }
       linkInput.focus();
       return;
