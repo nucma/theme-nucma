@@ -85,7 +85,7 @@
                          recCat=${post.categories != null and !post.categories.isEmpty() ? post.categories[0] : null},
                          curName=${post.metadata.name},
                          recPool=${recSource == 'manual' ? null : (recCat != null ? postFinder.list({page: 1, size: recCount + 2, categoryName: recCat.metadata.name}) : postFinder.list({page: 1, size: recCount + 2}))?.items},
-                         recs=${recSource == 'manual' ? recManual : (recPool != null ? recPool.?[metadata != null and metadata.name != curName] : null)}">
+                         recs=${recSource == 'manual' ? (recManual != null ? recManual.?[!#strings.isEmpty(#this) and postFinder.getByName(#this) != null] : null) : (recPool != null ? recPool.?[metadata != null and metadata.name != curName] : null)}">
         <section class="post-recs" th:attr="data-rec-style=${recStyle}"
                  th:if="${theme.config.sidebar?.show_recs != false and recs != null and !#lists.isEmpty(recs)}"
                  th:aria-label="#{post.recsLabel}">
@@ -192,7 +192,7 @@
                      th:alt="${rp.spec?.title}" width="1600" height="681" sizes="(max-width: 900px) 100vw, 900px" loading="lazy" decoding="async" />
                 <span class="rec-veil" th:if="${rpCover != null and !#strings.isEmpty(rpCover)}"></span>
                 <span class="rec-row">
-                  <span class="rec-cap" th:if="${rpCat != ''}" th:text="${rpCat}"></span>
+                  <span class="rec-cap" th:if="${!#strings.isEmpty(rpCat)}" th:text="${rpCat}"></span>
                   <span class="rec-mark" th:if="${!#strings.isEmpty(rpAuthor)}" th:text="${rpAuthor}"></span>
                 </span>
                 <span class="rec-ti" th:text="${rp.spec?.title}"></span>

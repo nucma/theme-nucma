@@ -10,7 +10,8 @@
   --nh-red-deep: #b3202a;
   --nh-ink: #17171b;
   --nh-ink-2: #55555a;
-  --nh-ink-3: #8a8a90;
+  /* 浅色主题三级灰字：原 #8a8a90 对白底只有约 3.5:1，压深到 5:1 过 AA（暗色另有覆盖） */
+  --nh-ink-3: #6f6f74;
   --nh-line: #e7e4dc;
   --nh-paper: #fbfaf7;
   --nh-site-paper: var(--site-paper, #f8f6f1);
