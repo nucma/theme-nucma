@@ -17,10 +17,16 @@ const ATTR = 'data-nucma-cmt';
 
 const CSS = `
   /* put the counter above the editor, the usual reading order */
-  .comment-widget { display: flex; flex-direction: column; }
+  .comment-widget { display: flex; flex-direction: column; padding-top: 0; }
   .comment-widget > comment-list { order: 1; }
   .comment-widget > comment-form { order: 2; }
   .comment-widget > *:not(comment-list):not(comment-form) { order: 3; }
+
+  /* 收敛评论组件顶部留白：插件默认给容器/列表留了 mt-* / pt-* 间距，
+     在成员页、友链页这种评论紧跟列表的页面上会显得空一大截 */
+  .comment-widget,
+  .comment-list,
+  .comment-list-main { margin-top: 0 !important; padding-top: 0 !important; }
 
   /* footer becomes a single row */
   .form__footer {

@@ -76,7 +76,13 @@ import { initLinkLogoFallback } from './modules/link-logo-fallback.js';
       if (restoreFocus !== false && lastFocused instanceof HTMLElement) lastFocused.focus();
     }
 
-    toggle.addEventListener('click', openMenu);
+    toggle.addEventListener('click', function() {
+      if (menu.classList.contains('is-open')) {
+        closeMenu();
+      } else {
+        openMenu();
+      }
+    });
     if (closeButton) closeButton.addEventListener('click', function() { closeMenu(); });
     if (overlay) overlay.addEventListener('click', function() { closeMenu(); });
     links.forEach(function(link) {
