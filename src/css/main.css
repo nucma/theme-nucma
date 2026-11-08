@@ -2485,7 +2485,9 @@ html.is-network-immersive body {
   height: clamp(460px, 62vh, 660px);
   min-height: 460px;
   cursor: grab;
-  touch-action: none;
+  /* N22：放开纵向手势。none 会把整个画布变成移动端滚动死区，
+     用户手指落在画布上就滑不动页面；pan-y 保留纵向滚动、横向拖拽仍归画布。 */
+  touch-action: pan-y;
 }
 .member-network canvas:focus-visible {
   outline: 2px solid rgba(255, 255, 255, .45);
