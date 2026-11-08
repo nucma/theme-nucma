@@ -56,6 +56,14 @@ spec:
           label: 全站背景底色
           value: '#FFFFFF'
           help: 用于 3/4/5 号首屏和固定纹理模式：首屏底部过渡到这个颜色，滚动时没有接缝；深色模式会压暗。纯白首屏不受此项影响。
+        - $formkit: number
+          name: card_columns
+          label: 卡片每行列数
+          value: 4
+          min: 1
+          max: 6
+          step: 1
+          help: 首页成员/友链区、成员页、友链页的卡片每行显示几个；仅桌面端生效，平板和手机自动降为更少列。
         - $formkit: checkbox
           name: developer_mode
           label: 高级 · 开发者诊断模式

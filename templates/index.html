@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="https://www.thymeleaf.org"
       th:replace="~{modules/layout :: html(title=${site.title}, content=~{::content}, headExtra=~{modules/layout :: noHead}, description=${site.seo?.description ?: site.subtitle}, canonical=${site.url}, image=${site.logo}, pageType='website', robots=null)}">
-<th:block th:fragment="content" th:with="dateFmt=${theme.config.appearance?.date_format == null or #strings.isEmpty(theme.config.appearance?.date_format) ? #messages.msg('format.date') : #strings.replace(#strings.replace(theme.config.appearance.date_format, 'YYYY', 'yyyy'), 'DD', 'dd')}">
+<th:block th:fragment="content" th:with="dateFmt=${theme.config.appearance?.date_format == null or #strings.isEmpty(theme.config.appearance?.date_format) ? #messages.msg('format.date') : #strings.replace(#strings.replace(theme.config.appearance.date_format, 'YYYY', 'yyyy'), 'DD', 'dd')}, cardColumns=${theme.config.appearance?.card_columns != null and !#strings.isEmpty(theme.config.appearance.card_columns) ? theme.config.appearance.card_columns : '0'}">
   <!-- 新版首屏：11 套版式，内容全部来自后台「首屏 Hero」设置组 -->
   <th:block th:if="${theme.config.home_hero?.layout != 'none' and !#strings.startsWith(#strings.defaultString(theme.config.home_hero?.layout, 'p42r'), 'legacy-')}">
     <th:block th:replace="~{modules/home-hero :: hero}"></th:block>
@@ -285,7 +285,8 @@
       </div>
         <div class="member-grid member-grid--plain" th:if="${groupsResult != null and groupsResult.items != null and !#lists.isEmpty(groupsResult.items)}"
              th:attr="data-limit=${memberLimit},
-                      data-pinned-ids=${memberPinned == null or #lists.isEmpty(memberPinned) ? '' : #strings.listJoin(memberPinned, ',')}">
+                      data-pinned-ids=${memberPinned == null or #lists.isEmpty(memberPinned) ? '' : #strings.listJoin(memberPinned, ',')}"
+             th:style="${cardColumns != null and cardColumns != '0' and !#strings.isEmpty(cardColumns)} ? '--card-cols: ' + ${cardColumns} : null">
           <th:block th:each="group : ${groupsResult.items}">
             <th:block th:each="member : ${group.members}">
               <th:block th:replace="~{modules/cards :: memberCard(member=${member}, group=${group}, compact=${false})}"></th:block>
@@ -315,7 +316,8 @@
       </div>
         <div class="link-grid" th:if="${linkGroups != null and !#lists.isEmpty(linkGroups)}"
              th:attr="data-limit=${linkLimit},
-                      data-pinned-ids=${linkPinned == null or #lists.isEmpty(linkPinned) ? '' : #strings.listJoin(linkPinned, ',')}">
+                      data-pinned-ids=${linkPinned == null or #lists.isEmpty(linkPinned) ? '' : #strings.listJoin(linkPinned, ',')}"
+             th:style="${cardColumns != null and cardColumns != '0' and !#strings.isEmpty(cardColumns)} ? '--card-cols: ' + ${cardColumns} : null">
           <th:block th:each="group : ${linkGroups}">
             <th:block th:each="link : ${group?.links}">
               <th:block th:replace="~{modules/cards :: linkCard(link=${link})}"></th:block>

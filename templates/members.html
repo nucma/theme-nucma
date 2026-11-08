@@ -19,7 +19,7 @@
   <th:block th:replace="~{modules/seo :: membersPage(groups=${groups})}"></th:block>
 </th:block>
 
-<th:block th:fragment="content">
+<th:block th:fragment="content" th:with="cardColumns=${theme.config.appearance?.card_columns != null and !#strings.isEmpty(theme.config.appearance.card_columns) ? theme.config.appearance.card_columns : '0'}">
 
   <div class="page-header">
     <div class="page-header-row page-header-row--with-tools">
@@ -196,7 +196,7 @@
                   th:attr="data-total=${#lists.size(group.members)}">0</span>
           </h2>
 
-          <div class="member-grid">
+          <div class="member-grid" th:style="${cardColumns != null and cardColumns != '0' and !#strings.isEmpty(cardColumns)} ? '--card-cols: ' + ${cardColumns} : null">
             <th:block th:each="member : ${group.members}">
               <th:block th:replace="~{modules/cards :: memberCard(member=${member}, group=${group}, compact=${false})}"></th:block>
             </th:block>
@@ -207,7 +207,8 @@
 
     <!-- 单分组视图：groups 已由插件按 ?group= 过滤，这里直接展开，不再按名称二次匹配 -->
     <div class="member-grid" data-member-single-list
-         th:unless="${isAllGroups or #lists.isEmpty(groups)}">
+         th:unless="${isAllGroups or #lists.isEmpty(groups)}"
+         th:style="${cardColumns != null and cardColumns != '0' and !#strings.isEmpty(cardColumns)} ? '--card-cols: ' + ${cardColumns} : null">
       <th:block th:each="group : ${groups}">
         <th:block th:each="member : ${group.members}">
           <th:block th:replace="~{modules/cards :: memberCard(member=${member}, group=${group}, compact=${false})}"></th:block>

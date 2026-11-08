@@ -1585,7 +1585,8 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
 .member-group-title { display: flex; align-items: center; gap: var(--space-sm); font-size: 1rem; font-weight: 600; color: var(--text-primary); margin: 0 0 var(--space-md); }
 .member-group-count { font-size: 0.6875rem; padding: 1px 6px; border-radius: 999px; background: var(--bg-secondary); color: var(--text-tertiary); font-weight: 500; }
 /* members / links 卡片样式统一为 links 风格 */
-.member-grid, .link-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: var(--space-md); min-width: 0; width: 100%; }
+/* 每行列数由后台「卡片每行列数」控制（默认 4），通过 --card-cols 变量注入 */
+.member-grid, .link-grid { display: grid; grid-template-columns: repeat(var(--card-cols, 4), minmax(0, 1fr)); gap: var(--space-md); min-width: 0; width: 100%; }
 .member-card, .link-card {
   display: flex; flex-direction: row; align-items: center; gap: var(--space-md);
   padding: var(--space-md); background: var(--bg-secondary);
@@ -1644,6 +1645,10 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
 .member-avatar { overflow: visible; }
 .member-avatar img { clip-path: inset(0 round var(--radius-sm)); }
 .member-info, .link-body { flex: 1 1 auto; min-width: 0; max-width: 100%; overflow: hidden; }
+/* 成员卡：成员名仅作数据源（工牌/搜索/签名用），视觉上不展示，改由学校名作主标识 */
+.member-name {
+  display: none;
+}
 .member-name, .link-name {
   /* 这两处在模板里是 h3（成员名 / 友链名要进标题层级），
      全局 h1-h6 会套 --font-display 与 700，这里显式拉回正文族与 600 */
@@ -1663,6 +1668,9 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
 .member-name-row .member-name { margin-bottom: 0; flex: 0 1 auto; min-width: 0; }
 .member-status-badge {
   flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  margin-top: 0.3rem;
   padding: 2px 6px;
   font-size: 0.625rem;
   font-weight: 600;
@@ -1697,6 +1705,14 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   line-height: 1.4;
   overflow-wrap: anywhere;
+}
+/* 成员卡：学校名上移到主标识位（原本成员名的字号），黑色醒目 */
+.member-card .member-school {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.35;
+  margin-bottom: 0;
 }
 .member-school-empty { color: var(--text-tertiary); opacity: 0.6; }
 
@@ -6676,6 +6692,36 @@ h1, h2, h3, h4, h5, h6,
 .claim-avatar-img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .claim-avatar-fallback { display: flex; }
 .claim-avatar-side { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+/* 头像旁 QQ 号：只读展示，比下方提示更醒目，与提示文字形成两行 */
+.claim-qq-display {
+  font-size: 0.95rem;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  overflow-wrap: anywhere;
+  color: var(--text-primary);
+}
+/* 「QQ：」标签弱化、数字加粗，形成「标签 + 值」的层次 */
+.claim-qq-label {
+  font-weight: 400;
+  color: var(--text-tertiary);
+}
+.claim-qq-value {
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.claim-qq-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
 .claim-avatar-actions { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
 .claim-avatar-reset {
   padding: 0;
