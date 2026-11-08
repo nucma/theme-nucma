@@ -111,6 +111,9 @@ import { renderBadgeShare } from './modules/badge-share.js';
     var saveTimer = 0;
     var lastFocus = null;
     var pendingScroll = null;
+    /* 弹窗打开时锁背景滚动：给 body 记 scrollY 并置 fixed，避免 overflow:hidden
+       破坏内页 sticky 吸顶页头（页头会被顶出视口，表现为 header 消失）。 */
+    var bodyScrollY = 0;
 
     /* 分享图预览层：点「保存工作证」先出图，不直接下载 */
     var preview = document.getElementById('badgePreview');
@@ -216,7 +219,13 @@ import { renderBadgeShare } from './modules/badge-share.js';
       if (typeof window.__badgeRest === 'function') window.__badgeRest();
       overlay.removeAttribute('inert');
       overlay.classList.add('is-open');
+      /* 先记下当前滚动量，再加 member-badge-open（该 class 会让 body 变 fixed、scrollY 归零），
+         否则后读 scrollY 恒为 0，header 冻结位置就错了。 */
+      bodyScrollY = window.scrollY || document.documentElement.scrollTop || 0;
       document.documentElement.classList.add('member-badge-open');
+      /* 冻结背景滚动位置：body 置 fixed 时用 top 偏移抵消当前滚动量，
+         让 header 与内容停在原视觉位置，不随 sticky 失效而「消失」。 */
+      document.body.style.top = -bodyScrollY + 'px';
       /* preventScroll：弹层是 fixed 的，但浏览器为了「把焦点元素纳入视口」照样会滚底层页面，
          半透明遮罩下就表现为一进页面就下滑。
          silentFocus：深链落地时页面还没有任何键鼠交互，程序化 focus 一律按 :focus-visible
@@ -243,6 +252,14 @@ import { renderBadgeShare } from './modules/badge-share.js';
       overlay.classList.remove('is-previewing');   /* 关弹层时别把操作条留在透明态 */
       overlay.setAttribute('inert', '');
       document.documentElement.classList.remove('member-badge-open');
+      /* 还原背景滚动：先清掉 body 的 fixed 与 top，等重排完成后再回到原滚动位置
+         （body 从 fixed 变回 relative 需要一帧，否则 scrollTo 落在 fixed 状态上不生效）。 */
+      document.body.style.top = '';
+      requestAnimationFrame(function() {
+        /* behavior:'instant'：全局 html{scroll-behavior:smooth} 会让 scrollTo 变成平滑滚动，
+           关闭弹窗时背景会「自动滑动」回原位，观感像 bug。这里要瞬时归位。 */
+        window.scrollTo({ top: bodyScrollY, left: 0, behavior: 'instant' });
+      });
       /* 关闭后高亮跟着那张卡，不再让卡右上角的眼睛带环；未补全的 div 卡片靠 tabindex="-1" 才接得住焦点。
          高亮写在 .is-badge-return 上而不是等 :focus-visible：主题原有的卡片高亮挂在 :focus-visible，
          鼠标点「返回成员列表」时程序化 focus 不算键盘交互、判不出环，只有键盘路径会亮，
@@ -542,12 +559,16 @@ import { renderBadgeShare } from './modules/badge-share.js';
     var searchEmpty = document.getElementById('memberSearchEmpty');
     var sentinel = document.querySelector('[data-member-feed-sentinel]');
     var sentinelStatus = document.querySelector('[data-member-feed-status]');
+    // 拼音资源加载失败的三态提示与重试入口（页头搜索框下方，默认隐藏）
+    var pinyinHint = document.querySelector('[data-member-pinyin-hint]');
+    var pinyinRetryBtn = document.querySelector('[data-member-pinyin-retry]');
     // 页头标题右侧的成员总数徽标，与友链页、分组小标题后的计数同款
     var totalBadge = document.getElementById('memberTotalCount');
     var totalCards = cards.length;
 
     var textCache = new WeakMap();
     var pinyin = null;
+    var pinyinFailed = false;
     var searchTimer = null;
     var searchRevision = 0;
     var tokens = [];
@@ -704,12 +725,34 @@ import { renderBadgeShare } from './modules/badge-share.js';
           var resolved = await loadPinyin();
           if (revision !== searchRevision) return;
           pinyin = resolved;
+          pinyinFailed = false;
           textCache = new WeakMap();
-        } catch (_) {}
+        } catch (_) {
+          if (revision !== searchRevision) return;
+          pinyinFailed = true;
+        }
+      } else if (!tokens.length || !/[a-z]/i.test(raw)) {
+        // 关键词不含字母时不判成败，避免残留上一次的失败提示
+        if (revision !== searchRevision) return;
+        pinyinFailed = false;
       }
       if (revision !== searchRevision) return;
+      updatePinyinHint();
       revealed = REVEAL_BATCH;
       recompute();
+    }
+
+    function updatePinyinHint() {
+      if (!pinyinHint) return;
+      pinyinHint.hidden = !(pinyinFailed && !pinyin && tokens.length > 0);
+    }
+
+    if (pinyinRetryBtn) {
+      pinyinRetryBtn.addEventListener('click', function() {
+        // loadPinyin 失败时不缓存 rejected Promise，这里直接触发一次新搜索即可重试
+        window.clearTimeout(searchTimer);
+        updateKeyword();
+      });
     }
 
     function resetFilters() {
@@ -717,6 +760,7 @@ import { renderBadgeShare } from './modules/badge-share.js';
 
       tokens = [];
       revealed = REVEAL_BATCH;
+      updatePinyinHint();
       recompute();
     }
 
@@ -1270,6 +1314,21 @@ import { renderBadgeShare } from './modules/badge-share.js';
     initMemberBadge({ network: network, filters: filters, badgeId: badgeId });
     initMemberQrPopups();
     initClaimModal();
+    initSearchPlaceholder();
+  }
+
+  // 搜索框占位文字按端切换：桌面端用完整提示，手机端用精简提示。
+  function initSearchPlaceholder() {
+    var input = document.getElementById('memberSearchInput');
+    if (!input) return;
+    var full = input.getAttribute('data-ph-full') || '';
+    var short = input.getAttribute('data-ph-short') || '';
+    if (!full || !short) return;
+    var mq = window.matchMedia('(max-width: 640px)');
+    var apply = function() { input.placeholder = mq.matches ? short : full; };
+    apply();
+    if (mq.addEventListener) mq.addEventListener('change', apply);
+    else if (mq.addListener) mq.addListener(apply);
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

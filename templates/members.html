@@ -38,13 +38,18 @@
             <circle cx="11" cy="11" r="8"></circle>
             <path d="M21 21l-4.3-4.3"></path>
           </svg>
-          <input type="search" id="memberSearchInput" name="memberSearch" placeholder="搜索名称、学校、QQ 或拼音，空格分隔多关键词" th:placeholder="#{members.searchPlaceholder}"
+          <input type="search" id="memberSearchInput" name="memberSearch"
+                 placeholder="搜索名称、学校、QQ 或拼音，空格分隔多关键词"
+                 data-ph-full="搜索名称、学校、QQ 或拼音，空格分隔多关键词"
+                 data-ph-short="搜索名称 / 学校 / QQ"
+                 th:placeholder="#{members.searchPlaceholderFull}"
+                 th:attr="data-ph-full=#{members.searchPlaceholderFull},data-ph-short=#{members.searchPlaceholder}"
                  autocomplete="off" spellcheck="false" />
         </label>
 
         <button th:if="${pluginFinder.available('PluginMembers')}"
                 type="button"
-                class="btn btn-primary apply-btn"
+                class="btn btn-primary apply-btn apply-btn--desktop"
                 data-widget-open="MemberApplyWidget">
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
             <path d="M12 5v14M5 12h14"></path>
@@ -52,6 +57,12 @@
           <span th:text="#{members.apply}">申请加入</span>
         </button>
       </div>
+
+      <!-- 拼音资源加载失败的三态提示：默认隐藏，仅当输入含字母关键词且 pinyin-pro 加载失败时出现，可点击重试 -->
+      <p class="member-pinyin-hint" data-member-pinyin-hint role="status" hidden>
+        <span th:text="#{members.pinyinFailed}">拼音搜索暂不可用（资源加载失败），可改用中文名称或学校搜索</span>
+        <button type="button" class="member-pinyin-retry" data-member-pinyin-retry th:text="#{members.pinyinRetry}">重试加载</button>
+      </p>
     </div>
   </div>
 
