@@ -12,10 +12,11 @@
     true        —— 不再使用，保留以兼容旧调用。历史行为：首页不加载 members.js 时只出指向
                    成员页的入口卡。首页自 0.0.18 起切到完整交互（与成员页同逻辑）。
 -->
+<!-- 学校简名：spec.schoolAlias 需 plugin-members 0.0.15+（MemberSpec 才有该字段，旧插件下 SpEL 未知属性会整页截断）；为空回落全名 -->
 <div class="member-card-slot" th:fragment="memberCard(member, group, compact)"
      th:with="memberAvatar=${member.spec.avatar != null and !#strings.isEmpty(member.spec.avatar) ? member.spec.avatar : (member.spec.qq != null and !#strings.isEmpty(member.spec.qq) ? 'https://q1.qlogo.cn/g?b=qq&amp;nk=' + member.spec.qq + '&amp;s=640' : '')},
               memberJoinedAt=${member.spec.joinedAt != null and !#strings.isEmpty(member.spec.joinedAt) ? member.spec.joinedAt : member.metadata.creationTimestamp},
-              schoolLabel=${member.spec.school}">
+              schoolLabel=${member.spec.schoolAlias != null and !#strings.isEmpty(member.spec.schoolAlias) ? member.spec.schoolAlias : member.spec.school}">
 
   <!-- 已补全 QQ 加好友链接：列表页整张卡片可点击跳 QQ，首页点进成员页 -->
   <a th:if="${member.spec.qqFriendLink != null and !#strings.isEmpty(member.spec.qqFriendLink)}"
