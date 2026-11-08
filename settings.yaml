@@ -1098,7 +1098,7 @@ spec:
               value: latest
             - label: 手动指定
               value: manual
-          help: 同分类不足时自动回落到全站最新
+          help: 按分类或全站取最新文章，不足展示数量时按实际条数展示
         - $formkit: postSelect
           name: rec_manual_posts
           label: 手动指定文章

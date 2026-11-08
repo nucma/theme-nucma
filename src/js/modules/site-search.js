@@ -13,6 +13,8 @@ import { t } from './i18n.js';
 
 var ENDPOINT = '/apis/api.halo.run/v1alpha1/indices/-/search';
 var HIGHLIGHT_API = '/apis/api.plugin.halo.run/v1alpha1/plugins/PluginPostSignature/highlights';
+/* 划线节选回填的最大字符数，与原生节选截断（132）同一口径 */
+var HL_EXCERPT_MAX = 132;
 var HISTORY_KEY = 'nucma.search.history';
 var HISTORY_MAX = 8;
 var LIMIT = 20;
@@ -150,6 +152,8 @@ export function initSiteSearch() {
   var lastOpener = null;
   var groups = [];      // 当次结果按组分好，chips 只切视图不重查
   var filter = '';
+  /* 会话级划线缓存：postName -> Promise(划线列表)，弹层关闭不清理（跨搜索复用） */
+  var hlCache = {};
   var lastKeyword = '';
 
   function show(el, on) { el.hidden = !on; }
@@ -326,6 +330,9 @@ export function initSiteSearch() {
      取 count 最高的一条替换掉原来的 description/正文截断节选。插件缺失或
      无划线时保持原样，不打断既有展示。 */
   function hydrateHighlights() {
+    /* 竞态令牌：主查询 render 时若关键词已变（seq 前进），旧关键词的划线
+       回调直接丢弃，避免慢响应把旧结果的节选串进新结果行。 */
+    var token = seq;
     var posts = [];
     items.forEach(function (hit, i) {
       if (!hit || hit.local) return;
@@ -335,19 +342,31 @@ export function initSiteSearch() {
     });
     if (!posts.length) return;
     posts.forEach(function (entry) {
-      var url = HIGHLIGHT_API + '?postName=' + encodeURIComponent(entry.hit.metadataName);
-      window.fetch(url, { headers: { 'Accept': 'application/json' } })
-        .then(function (resp) { if (!resp.ok) throw new Error('bad'); return resp.json(); })
-        .then(function (data) {
-          var list = Array.isArray(data) ? data : [];
-          if (!list.length) return;
-          var best = list.reduce(function (a, b) {
-            return ((a && a.count) || 0) >= ((b && b.count) || 0) ? a : b;
+      var postName = entry.hit.metadataName;
+      /* 会话级去重：同一 postName 的划线在本次弹层生命周期内只请求一次 */
+      if (!hlCache[postName]) {
+        var url = HIGHLIGHT_API + '?postName=' + encodeURIComponent(postName);
+        hlCache[postName] = window.fetch(url, { headers: { 'Accept': 'application/json' } })
+          .then(function (resp) { if (!resp.ok) throw new Error('bad'); return resp.json(); })
+          .then(function (data) { return Array.isArray(data) ? data : []; })
+          .catch(function (err) {
+            /* 失败不缓存：下次搜索重试，本次只保留原节选 */
+            delete hlCache[postName];
+            throw err;
           });
-          if (!best || !best.text) return;
-          applyHighlightExcerpt(entry.index, best.text);
-        })
-        .catch(function () { /* 查不到划线就保留原节选 */ });
+      }
+      hlCache[postName].then(function (list) {
+        if (token !== seq) return;
+        if (!list.length) return;
+        var best = list.reduce(function (a, b) {
+          return ((a && a.count) || 0) >= ((b && b.count) || 0) ? a : b;
+        });
+        if (!best || !best.text) return;
+        var text = best.text;
+        /* 与原生节选同一截断口径，长划线不撑乱行高 */
+        if (text.length > HL_EXCERPT_MAX) text = text.slice(0, HL_EXCERPT_MAX) + '…';
+        applyHighlightExcerpt(entry.index, text);
+      }).catch(function () { /* 查不到划线就保留原节选 */ });
     });
   }
 

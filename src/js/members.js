@@ -422,11 +422,14 @@ import { renderBadgeShare } from './modules/badge-share.js';
       });
     }
 
-    /* 本地验证钩子：直接拿到当前成员的分享图 Blob，不触发下载 */
-    window.__badgeShare = function() {
-      if (!currentCard) return Promise.reject(new Error('no member'));
-      return renderBadgeShare(badgeShareData(currentCard));
-    };
+    /* 本地验证钩子（仅开发构建保留，生产构建被 esbuild define 树除）：
+       直接拿到当前成员的分享图 Blob，不触发下载 */
+    if (__DEV__) {
+      window.__badgeShare = function() {
+        if (!currentCard) return Promise.reject(new Error('no member'));
+        return renderBadgeShare(badgeShareData(currentCard));
+      };
+    }
 
     /* 精准命中：按下点在卡片 / 吊带 / 卡扣上才交给物理引擎，
        其余位置的「点击」关闭弹层；拖拽（位移超过 8px）不算点击。 */

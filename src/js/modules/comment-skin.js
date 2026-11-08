@@ -84,6 +84,9 @@ function hideToolbar(root) {
     // the thin divider bars only made sense between the format group and the
     // emoji button; with most buttons gone they are orphans — drop them all so
     // the toolbar reads cleanly as: bold · italic · emoji
+    // 注意：选择器是子串匹配第三方插件（halo-comment-widget）的 DOM 形状，
+    // 锁定可用版本 = halo-comment-widget 2.x；插件升级若改了分隔线类名，
+    // 这里会静默失效（分隔线重新出现），届时按新版 DOM 调整即可。
     const dividers = root.querySelectorAll('li div[class*="w-1px"]');
     dividers.forEach((d) => {
       const li = d.closest('li');

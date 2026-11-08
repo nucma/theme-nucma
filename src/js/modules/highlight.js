@@ -343,7 +343,12 @@ export function initHighlight() {
   function setCount(count) {
     if (!countLabel) return;
     if (count > 0) {
-      countLabel.innerHTML = '<b>' + count + '</b> ' + t('hl.countUnit');
+      /* 计数来自远端 JSON，用 textContent 安全写入（数字节点 + 单位文本节点） */
+      countLabel.textContent = '';
+      var num = document.createElement('b');
+      num.textContent = String(Number(count) || 0);
+      countLabel.appendChild(num);
+      countLabel.appendChild(document.createTextNode(' ' + t('hl.countUnit')));
       countLabel.hidden = false;
     } else {
       countLabel.hidden = true;

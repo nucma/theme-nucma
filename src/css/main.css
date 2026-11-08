@@ -1578,7 +1578,7 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
 .member-group-title { display: flex; align-items: center; gap: var(--space-sm); font-size: 1rem; font-weight: 600; color: var(--text-primary); margin: 0 0 var(--space-md); }
 .member-group-count { font-size: 0.6875rem; padding: 1px 6px; border-radius: 999px; background: var(--bg-secondary); color: var(--text-tertiary); font-weight: 500; }
 /* members / links 卡片样式统一为 links 风格 */
-.member-grid, .link-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: var(--space-md); min-width: 0; width: 100%; }
+.member-grid, .link-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: var(--space-md); min-width: 0; width: 100%; }
 .member-card, .link-card {
   display: flex; flex-direction: row; align-items: center; gap: var(--space-md);
   padding: var(--space-md); background: var(--bg-secondary);
@@ -1749,7 +1749,7 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
 }
 .directory-filter-item {
   display: inline-flex;
-  min-height: 2rem;
+  min-height: 2.25rem;
   align-items: center;
   justify-content: center;
   padding: 0.35rem 0.85rem;
@@ -1784,6 +1784,8 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
   color: var(--color-primary-content);
   box-shadow: 0 5px 14px rgba(var(--primary-rgb,209,62,67),0.18);
   transform: translateY(-1px);
+  /* 选中态除颜色外加粗：色盲用户不依赖红底色也能分辨当前项 */
+  font-weight: 700;
 }
 .link-filter-item.is-active:hover, .member-filter-item.is-active:hover {
   border-color: var(--primary-dark);
@@ -6442,7 +6444,8 @@ h1, h2, h3, h4, h5, h6,
   .footer-col:last-child { width: 100%; flex: none; }
   .footer-bottom { flex-direction: column; text-align: center; justify-content: center; }
   .link-filters, .member-filters { gap: 0.4rem; padding: 0.4rem; }
-  .link-filter-item, .member-filter-item { padding: 0.35rem 0.7rem; font-size: 0.78rem; }
+  /* 移动端 chips 触控目标补足 44px（视觉高度不变，靠热区撑够） */
+  .link-filter-item, .member-filter-item { padding: 0.35rem 0.7rem; font-size: 0.78rem; min-height: 2.75rem; }
   .page-title { font-size: clamp(1.4rem, 5vw, 1.75rem); }
   .mobile-nav-link { font-size: 0.95rem; }
   .about-latest-list { grid-template-columns: 1fr; }
