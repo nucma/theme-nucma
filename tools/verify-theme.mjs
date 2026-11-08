@@ -787,6 +787,8 @@ const qqLinkScript = read('src/js/modules/qq-link.js');
 const linksScript = read('src/js/links.js');
 const linksTemplate = read('templates/links.html');
 const membersTemplate = read('templates/members.html');
+// 成员页弹层（认领弹窗 / 工牌场景）抽到 modules/member-overlays.html，成员页与首页共用
+const memberOverlaysTemplate = read('templates/modules/member-overlays.html');
 // 成员卡与友链卡已抽到 modules/cards.html，三处页面共用；卡片内的字段标记要在这里查
 const cardsTemplate = read('templates/modules/cards.html');
 const postTemplate = read('templates/post.html');
@@ -799,11 +801,11 @@ for (const [feature, source, markers] of [
   ['文章图片可访问性', layout + mainScript, ['initImageAccessibility', "setAttribute('alt'"]],
   ['文章图片查看器', layout + mainScript, ['id="articleImageViewer"', 'initArticleImageViewer']],
   ['友链拼音搜索', linksTemplate + linksScript, ['data-link-search', 'id="linkSearchEmpty"', 'initLinkSearch', "import('pinyin-pro')", "pattern: 'first'", 'assets/js/links.js']],
-  ['成员本地搜索', membersTemplate + membersScript, ['id="memberSearchInput"', "import('pinyin-pro')", 'initMemberFilters', 'recompute', 'assets/js/members.js']],
+  ['成员本地搜索', membersTemplate + memberOverlaysTemplate + membersScript, ['id="memberSearchInput"', "import('pinyin-pro')", 'initMemberFilters', 'recompute', 'assets/js/members.js']],
   ['成员本地二维码', membersTemplate + cardsTemplate + membersScript, ['data-member-qr', 'data-qr-text', "import('qrcode')", 'initMemberQrPopups', "removeProperty('width')", "removeProperty('height')", "setAttribute('aria-hidden'", 'pointerleave', 'focusout']],
   ['弹窗滚动条稳定', mainCss, ['scrollbar-gutter: stable']],
-  ['认领弹窗表单节奏', membersTemplate + mainCss, ['claim-modal-form', 'claim-modal-field', 'claim-modal-label', 'claim-modal-input', 'claim-modal-actions', 'id="claimCodeHint"']],
-  ['认领资料编辑与只读 QQ 头像', membersTemplate + claimTemplate + membersScript + claimScript + mainCss,
+  ['认领弹窗表单节奏', membersTemplate + memberOverlaysTemplate + mainCss, ['claim-modal-form', 'claim-modal-field', 'claim-modal-label', 'claim-modal-input', 'claim-modal-actions', 'id="claimCodeHint"']],
+  ['认领资料编辑与只读 QQ 头像', membersTemplate + memberOverlaysTemplate + claimTemplate + membersScript + claimScript + mainCss,
     ['claim-profile', 'data-claim-avatar-preview', 'data-avatar-hint', 'defaultQqAvatar',
      'setAvatarPreview', 'claim-mini-btn', 'id="claimName"', 'id="claimDisplayName"',
      'id="claimSchool"']],
