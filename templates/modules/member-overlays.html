@@ -41,9 +41,11 @@
               </span>
             </div>
             <div class="claim-avatar-side">
+              <span class="claim-qq-display"><span class="claim-qq-label" th:text="#{members.claimQqLabel}">QQ：</span><span class="claim-qq-value" data-claim-qq-display></span></span>
               <p class="claim-modal-hint" data-avatar-hint th:text="#{members.claimAvatarHint}">头像统一使用你的 QQ 头像，不支持自定义上传</p>
             </div>
           </div>
+          <input type="text" id="claimQq" class="claim-qq-hidden" aria-hidden="true" tabindex="-1" />
           <div class="claim-modal-field">
             <label class="claim-modal-label" for="claimName" th:text="#{members.claimName}">账号名称</label>
             <input type="text" id="claimName" class="input input-bordered claim-modal-input"
@@ -54,11 +56,6 @@
             <input type="text" id="claimSchool" class="input input-bordered claim-modal-input"
                    placeholder="例如：清华大学" th:placeholder="#{members.claimSchoolPlaceholder}" autocomplete="off" maxlength="100" />
             <p class="claim-modal-hint" th:text="#{members.claimSchoolHint}">学校用于统计成员分布里的地区，修改后刷新页面生效</p>
-          </div>
-          <div class="claim-modal-field">
-            <label class="claim-modal-label" for="claimQq" th:text="#{members.claimQq}">QQ 号</label>
-            <input type="text" id="claimQq" class="input input-bordered claim-modal-input"
-                   placeholder="输入你的 QQ 号" th:placeholder="#{members.claimQqPlaceholder}" autocomplete="off" readonly />
           </div>
           <div class="claim-modal-field">
             <label class="claim-modal-label" for="claimLink" th:text="#{members.claimLink}">QQ 加好友链接</label>

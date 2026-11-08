@@ -578,7 +578,11 @@ import { renderBadgeShare } from './modules/badge-share.js';
     function cardText(card) {
       if (!textCache.has(card)) {
         var name = card.querySelector('.member-name')?.textContent?.trim() || '';
-        var school = card.querySelector('.member-school')?.textContent?.trim() || '';
+        // 卡片上 .member-school 显示的是简名（有简名时）或全称；data-school 恒为全称。
+        // 两者合并进索引，保证按全称或简名都能搜到成员。
+        var schoolShown = card.querySelector('.member-school')?.textContent?.trim() || '';
+        var schoolFull = (card.getAttribute('data-school') || '').trim();
+        var school = (schoolShown + ' ' + schoolFull).trim();
         var group = (card.getAttribute('data-group') || '').trim();
         var qq = (card.getAttribute('data-qq') || '').trim();
         var cache = {
@@ -931,6 +935,7 @@ import { renderBadgeShare } from './modules/badge-share.js';
     var submitText = modal.querySelector('[data-claim-submit-text]');
     var submitLoading = modal.querySelector('[data-claim-submit-loading]');
     var qqInput = modal.querySelector('#claimQq');
+    var qqDisplay = modal.querySelector('[data-claim-qq-display]');
     var nameInput = modal.querySelector('#claimName');
     var schoolInput = modal.querySelector('#claimSchool');
     var linkInput = modal.querySelector('#claimLink');
@@ -1028,6 +1033,7 @@ import { renderBadgeShare } from './modules/badge-share.js';
       defaultAvatarUrl = defaultQqAvatar(claimQq);
 
       qqInput.value = claimQq;
+      if (qqDisplay) qqDisplay.textContent = claimQq;
       nameInput.value = btn ? btn.getAttribute('data-claim-name') || '' : '';
       schoolInput.value = btn ? btn.getAttribute('data-claim-school') || '' : '';
       // 头像只读：统一展示 QQ 头像，忽略成员资料里可能残留的自定义头像
@@ -1046,7 +1052,7 @@ import { renderBadgeShare } from './modules/badge-share.js';
       errorBox.hidden = true;
       retryBtn.hidden = true;
       qqInput.value = '';
-      qqInput.setAttribute('readonly', '');
+      if (qqDisplay) qqDisplay.textContent = '';
       nameInput.value = '';
       schoolInput.value = '';
       linkInput.value = '';
@@ -1114,7 +1120,7 @@ import { renderBadgeShare } from './modules/badge-share.js';
     async function sendCode() {
       var qq = qqInput.value.trim();
       if (!qq) {
-        qqInput.focus();
+        linkInput.focus();
         return;
       }
 
@@ -1157,7 +1163,7 @@ import { renderBadgeShare } from './modules/badge-share.js';
       var code = codeInput.value.trim();
       var captchaCode = captchaInput ? captchaInput.value.trim() : '';
 
-      if (!qq) { qqInput.focus(); return; }
+      if (!qq) { linkInput.focus(); return; }
       if (!name) { nameInput.focus(); return; }
       if (!link) {
         linkInput.focus();
