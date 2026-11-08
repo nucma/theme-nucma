@@ -20,7 +20,7 @@
   /* 与站点 .section-container 同栏：版心 + 内边距都取自全局版心基线（见 main.css 的 --content-*），
      首屏正文与下方区块的文字落在同一条边线上 */
   --nh-gx: max(
-    calc((100% - var(--content-max, 1200px)) / 2 + var(--content-gutter, clamp(1rem, 3vw, 24px))),
+    calc((100% - var(--content-max, 1320px)) / 2 + var(--content-gutter, clamp(1rem, 3vw, 24px))),
     var(--content-gutter, clamp(1rem, 3vw, 24px))
   );
   /* 页头贴的是「页脚版心 / 内容红竖条」那条线：页脚 = .container 的 frame 内距 + .footer-inner 的 1152 居中，
