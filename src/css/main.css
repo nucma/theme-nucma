@@ -251,7 +251,7 @@ button { font-family: inherit; line-height: 1.4; }
    若两者相等，滚动时页头文字与正文标题贴在同一条线上，反而看不出内外关系。
    要调宽度只改这四个变量，别再往单个选择器里写死数字。 */
 :root {
-  --content-max: 1320px;
+  --content-max: 1200px;
   --content-gutter: clamp(1rem, 3vw, var(--space-lg));
   --frame-max: 1440px;
   /* 下限与 --content-gutter 相同（1rem / 3vw），窄屏两栏才会重合，

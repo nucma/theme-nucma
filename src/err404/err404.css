@@ -9,7 +9,7 @@
   overflow-x:clip;
 }
 .err404-wrap{
-  width:100%;max-width:var(--content-max,1320px);margin:0 auto;padding:1.2rem 2.5rem 2.6rem;
+  width:100%;max-width:var(--content-max,1200px);margin:0 auto;padding:1.2rem 2.5rem 2.6rem;
   display:grid;grid-template-columns:minmax(440px,1.04fr) minmax(360px,1fr);
   align-items:start;gap:2rem;
 }
