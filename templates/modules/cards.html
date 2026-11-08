@@ -14,7 +14,8 @@
 -->
 <div class="member-card-slot" th:fragment="memberCard(member, group, compact)"
      th:with="memberAvatar=${member.spec.avatar != null and !#strings.isEmpty(member.spec.avatar) ? member.spec.avatar : (member.spec.qq != null and !#strings.isEmpty(member.spec.qq) ? 'https://q1.qlogo.cn/g?b=qq&amp;nk=' + member.spec.qq + '&amp;s=640' : '')},
-              memberJoinedAt=${member.spec.joinedAt != null and !#strings.isEmpty(member.spec.joinedAt) ? member.spec.joinedAt : member.metadata.creationTimestamp}">
+              memberJoinedAt=${member.spec.joinedAt != null and !#strings.isEmpty(member.spec.joinedAt) ? member.spec.joinedAt : member.metadata.creationTimestamp},
+              schoolLabel=${member.spec.schoolAlias != null and !#strings.isEmpty(member.spec.schoolAlias) ? member.spec.schoolAlias : member.spec.school}">
 
   <!-- 已补全 QQ 加好友链接：列表页整张卡片可点击跳 QQ，首页点进成员页 -->
   <a th:if="${member.spec.qqFriendLink != null and !#strings.isEmpty(member.spec.qqFriendLink)}"
@@ -37,16 +38,14 @@
       </svg>
     </div>
     <div class="member-info">
-      <div class="member-name-row">
-        <h3 class="member-name" th:text="${member.spec.displayName}">名称</h3>
-        <span class="member-status-badge member-status-badge--verified" th:text="#{members.verified}">已认证</span>
-      </div>
+      <h3 class="member-name" th:text="${member.spec.displayName}">名称</h3>
       <span data-member-description hidden th:text="${member.spec.description ?: ''}"></span>
       <div class="member-school"
-           th:if="${member.spec.school != null and !#strings.isEmpty(member.spec.school)}"
-           th:text="${member.spec.school}">学校</div>
+           th:if="${schoolLabel != null and !#strings.isEmpty(schoolLabel)}"
+           th:text="${schoolLabel}">学校</div>
       <div class="member-school member-school-empty"
-           th:unless="${member.spec.school != null and !#strings.isEmpty(member.spec.school)}" th:text="#{members.noBio}">暂无简介</div>
+           th:unless="${schoolLabel != null and !#strings.isEmpty(schoolLabel)}" th:text="#{members.noBio}">暂无简介</div>
+      <span class="member-status-badge member-status-badge--verified" th:text="#{members.verified}">已认证</span>
     </div>
     <!-- 桌面端聚焦时在浏览器本地生成 QQ 链接二维码（首页无脚本，不输出） -->
     <div class="member-qr-popup" data-member-qr-popup aria-hidden="true" th:if="${compact != true}">
@@ -75,16 +74,14 @@
       </svg>
     </div>
     <div class="member-info" th:classappend="${member.spec.qq != null and !#strings.isEmpty(member.spec.qq)} ? ' member-info-with-claim' : ''">
-      <div class="member-name-row">
-        <h3 class="member-name" th:text="${member.spec.displayName}">名称</h3>
-        <span class="member-status-badge member-status-badge--pending" th:text="#{members.pending}">待补全</span>
-      </div>
+      <h3 class="member-name" th:text="${member.spec.displayName}">名称</h3>
       <span data-member-description hidden th:text="${member.spec.description ?: ''}"></span>
       <div class="member-school"
-           th:if="${member.spec.school != null and !#strings.isEmpty(member.spec.school)}"
-           th:text="${member.spec.school}">学校</div>
+           th:if="${schoolLabel != null and !#strings.isEmpty(schoolLabel)}"
+           th:text="${schoolLabel}">学校</div>
       <div class="member-school member-school-empty"
-           th:unless="${member.spec.school != null and !#strings.isEmpty(member.spec.school)}" th:text="#{members.noBio}">暂无简介</div>
+           th:unless="${schoolLabel != null and !#strings.isEmpty(schoolLabel)}" th:text="#{members.noBio}">暂无简介</div>
+      <span class="member-status-badge member-status-badge--pending" th:text="#{members.pending}">待补全</span>
       <button th:if="${member.spec.qq != null and !#strings.isEmpty(member.spec.qq) and compact != true}"
               type="button" class="member-claim-btn" data-claim-modal-open
               th:attr="data-claim-qq=${member.spec.qq},

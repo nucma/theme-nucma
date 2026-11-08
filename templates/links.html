@@ -16,7 +16,7 @@
   <th:block th:replace="~{modules/seo :: linksPage(groups=${groups}, links=${links})}"></th:block>
 </th:block>
 
-<th:block th:fragment="content">
+<th:block th:fragment="content" th:with="cardColumns=${theme.config.appearance?.card_columns != null and !#strings.isEmpty(theme.config.appearance.card_columns) ? theme.config.appearance.card_columns : '0'}">
 
   <!--
     官方 PluginLinks 不注入 linkApplicationEnabled；申请接口
@@ -178,7 +178,7 @@
             <span class="badge badge-primary badge-soft badge-sm link-group-count" th:text="${#lists.size(g.links)}">0</span>
           </h2>
 
-          <div class="link-grid">
+          <div class="link-grid" th:style="${cardColumns != null and cardColumns != '0' and !#strings.isEmpty(cardColumns)} ? '--card-cols: ' + ${cardColumns} : null">
             <th:block th:each="link : ${g.links}">
               <th:block th:replace="~{modules/cards :: linkCard(link=${link})}"></th:block>
             </th:block>
@@ -192,7 +192,8 @@
     <div th:unless="${group == null or #strings.isEmpty(group)}"
          id="linkSearchResults"
          class="link-grid"
-         th:if="${links != null and !#lists.isEmpty(links)}">
+         th:if="${links != null and !#lists.isEmpty(links)}"
+         th:style="${cardColumns != null and cardColumns != '0' and !#strings.isEmpty(cardColumns)} ? '--card-cols: ' + ${cardColumns} : null">
       <th:block th:each="link : ${links}">
         <th:block th:replace="~{modules/cards :: linkCard(link=${link})}"></th:block>
       </th:block>
