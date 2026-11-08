@@ -5391,8 +5391,24 @@ html.member-badge-open body {
 }
 .prose h3 { font-size: 17.5px; margin: 2.2em 0 0.7em; }
 .prose h4 { font-size: 16.5px; margin: 1.8em 0 0.6em; font-weight: 600; font-family: inherit; }
-/* 段落：不首行缩进，靠段距分段 */
+/* 段落：正文顶层段落首行缩进两字符（中文习惯），靠段距 + 缩进共同分段。
+   特殊格式一律豁免（0 缩进）：列表项、表格单元格、引用块、图注/图片段落、
+   代码块、居中段（编辑器内联 style）与信件模板（见 .template-post-letter 规则）。
+   豁免靠「子元素块容器设 0 + 缩进只写在 .prose > p」双保险：嵌套在 blockquote/
+   td/figure 里的 p 匹配不到 > p，且继承容器的 0。 */
 .prose p { margin: 0 0 1.6em; text-indent: 0; }
+.prose > p { text-indent: 2em; }
+.prose > p[style*="center"] { text-indent: 0; }
+/* 整段为媒体（图片/视频嵌入）的段落不缩进，否则媒体被推右 2em */
+.prose > p:has(> img:first-child),
+.prose > p:has(> iframe:first-child),
+.prose > p:has(> video:first-child),
+.prose > p:has(> audio:first-child) { text-indent: 0; }
+.prose blockquote p,
+.prose figure p,
+.prose figcaption p,
+.prose td, .prose th,
+.prose pre, .prose li { text-indent: 0; }
 /* 首段不再放大：导语已经在标题下方，正文里再来一个大字会抢层级 */
 .prose > p:first-of-type { font-size: 17px; line-height: 1.95; color: var(--text-primary); }
 .prose.prose--letter > p { text-indent: 0; }
@@ -8072,6 +8088,29 @@ h1, h2, h3, h4, h5, h6,
 .hl-toolbar[data-below="true"]::after {
   top: -4px;
   bottom: auto;
+}
+/* 触摸端：工具条停靠视口底部。系统的「拷贝 / 查询」菜单总贴在选区旁边，
+   浮动小气泡必然被它压住，改成底部条后两者永不会重叠。 */
+.hl-toolbar[data-dock="true"] {
+  top: auto;
+  right: auto;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  width: calc(100% - 24px);
+  max-width: 420px;
+  transform: translateX(-50%);
+  justify-content: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 14px;
+}
+.hl-toolbar[data-dock="true"]::after { display: none; }
+.hl-toolbar[data-dock="true"] .hl-toolbar__count { flex: none; padding: 0 6px; }
+.hl-toolbar[data-dock="true"] .hl-toolbar__btn {
+  flex: 1 1 auto;
+  padding: 12px 10px;
+  font-size: 14px;
+  text-align: center;
 }
 .hl-toolbar__btn {
   appearance: none;
