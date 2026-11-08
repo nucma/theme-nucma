@@ -585,7 +585,11 @@ export function createMemberNetwork(options) {
     zoomTarget = 1;
     revealAt = prefersReducedMotion() ? 0 : now();
     buildFocusList();
-    loadAffinity();
+    /* N21：网格视图不请求 AI。数据进来时若还在网格视图，挂起等 setMode 进网络再拉，
+       避免用户从不打开关系网也让 AI 分析白白跑一趟（后端每次都是真实模型调用）。 */
+    if (active) {
+      loadAffinity();
+    }
   }
 
   // ======================= 关系数据 =======================
@@ -787,12 +791,24 @@ export function createMemberNetwork(options) {
   }
 
   function fetchJson(url) {
-    return fetch(url, { headers: { 'Accept': 'application/json' } })
+    /* N15：15s 强制中止。AI 分析最坏情况后端挂 30s，前端不能陪它等——
+       超时返回 null 走「AI 不可用」降级，且失败不缓存、下次进入可重试。 */
+    var controller = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = controller
+      ? window.setTimeout(function() { controller.abort(); }, 15000)
+      : null;
+    return fetch(url, {
+      headers: { 'Accept': 'application/json' },
+      signal: controller ? controller.signal : undefined
+    })
       .then(function(resp) {
         return resp.ok ? resp.json() : null;
       })
       .catch(function() {
         return null;
+      })
+      .finally(function() {
+        if (timer) window.clearTimeout(timer);
       });
   }
 
@@ -2217,6 +2233,12 @@ export function createMemberNetwork(options) {
     if (network) {
       canvas.setAttribute('aria-label', describeNetwork());
       resize();
+      /* N21：补拉挂起的 AI 关系。数据先到、用户后切网格→网络时在这里触发；
+         aiLoaded 幂等，重复进入不会重复请求。nodes 为空说明数据还没来，
+         setCards 里 active 已是 true 会正常走 loadAffinity。 */
+      if (nodes.length) {
+        loadAffinity();
+      }
       replayEnter(section, 'is-entering');
       if (!prefersReducedMotion()) {
         revealAt = now();
