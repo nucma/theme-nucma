@@ -234,7 +234,7 @@ button { font-family: inherit; line-height: 1.4; }
   position: fixed;
   top: max(0.75rem, env(safe-area-inset-top));
   left: max(0.75rem, env(safe-area-inset-left));
-  z-index: 1000;
+  z-index: var(--z-modal);
   padding: 0.55rem 0.85rem;
   border-radius: var(--radius-sm);
   background: var(--primary);
@@ -261,6 +261,14 @@ button { font-family: inherit; line-height: 1.4; }
      这里只是脚本测量前的兜底值：页头高度随首屏版式变化（52 / 60 / 72 / 76px），
      main.js 的 initHeaderScroll 会把实测高度写回这个变量。 */
   --header-h: 64px;
+  /* 浮层层级令牌：新浮层先来这里领号，别再往单个选择器里写死数字。
+     关键约束：阅读进度条必须低于弹窗（否则图片查看器打开时进度条压在遮罩上）。 */
+  --z-menu: 200;      /* 移动端抽屉、浮动提示条 */
+  --z-progress: 900;  /* 阅读进度条 */
+  --z-modal: 1000;    /* 弹窗遮罩、skip-link */
+  --z-badge: 1200;    /* 工牌浮层、代码块工具栏 */
+  --z-preview: 1300;  /* 工牌预览 */
+  --z-toast: 9999;    /* 全局通知 */
 }
 
 .container { max-width: var(--content-max); margin-left: auto !important; margin-right: auto !important; padding: 0 var(--content-gutter); width: auto; display: block; box-sizing: border-box; }
@@ -427,7 +435,7 @@ button { font-family: inherit; line-height: 1.4; }
 .mobile-menu {
   position: fixed;
   inset: 0;
-  z-index: 200;
+  z-index: var(--z-menu);
   visibility: hidden;
   pointer-events: none;
   transition: visibility 0s linear 380ms;
@@ -878,7 +886,7 @@ button { font-family: inherit; line-height: 1.4; }
 [data-theme="dark"] .hero-card { background: var(--bg-secondary); border-color: rgba(var(--primary-rgb), .2); box-shadow: 0 20px 44px -30px rgba(0, 0, 0, .9); }
 [data-theme="dark"] .hero-magazine .hero-panel { background: none; }
 
-@media (max-width: 1023px) {
+@media (max-width: 900px) {
   .hero-panel { grid-template-columns: 1fr; gap: 26px; border-radius: 24px; padding: 30px 22px 26px; }
   .hero-cards { margin-top: 0; flex-direction: row; flex-wrap: wrap; }
   .hero-card { flex: 1 1 240px; }
@@ -1284,11 +1292,11 @@ button { font-family: inherit; line-height: 1.4; }
   .article-grid--c4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .category-cols--c4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 1023px) {
+@media (max-width: 900px) {
   .article-grid--c3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .category-cols--c3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-@media (max-width: 767px) {
+@media (max-width: 640px) {
   .article-grid--c2, .article-grid--c3, .article-grid--c4 { grid-template-columns: 1fr; }
   .article-grid--c1 > .article-card { width: 100%; }
   .category-cols--c2, .category-cols--c3, .category-cols--c4 { grid-template-columns: 1fr; }
@@ -2002,7 +2010,7 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
   max-height: none;
   overflow: visible;
 }
-@media (max-width: 1100px) {
+@media (max-width: 1199px) {
   .post-layout { grid-template-columns: minmax(0, 1fr); gap: 40px; max-width: 720px; }
   .post-sidebar { position: static; max-height: none; overflow: visible; }
   /* 单列时目录收进顶部抽屉，侧栏只留信息与最近文章，两列并排收拢高度 */
@@ -2121,6 +2129,11 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
 
 /* QQ 二维码悬停显示 */
 .member-qr-popup {
+  /* 静止时 display:none：弹窗 absolute 挂在卡片右侧（left: 100%+12px），
+     只用 visibility:hidden 依旧占布局，右列卡片的弹窗会把视口撑出横向滚动。
+     显示/隐藏由 :hover/:focus 切 display，翻转逻辑（is-flipped/is-inside）
+     在 pointerenter 时照常量宽。 */
+  display: none;
   position: absolute;
   top: 50%; left: calc(100% + 12px);
   transform: translate(6px, -50%) scale(0.96);
@@ -2140,6 +2153,7 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
 .member-card:hover .member-qr-popup,
 .member-card:focus .member-qr-popup,
 .member-card:focus-visible .member-qr-popup {
+  display: block;
   opacity: 1;
   visibility: visible;
   transform: translate(0, -50%) scale(1);
@@ -2208,7 +2222,10 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
 }
 .member-qr-popup.is-inside::after { display: none; }
 
-@media (max-width: 767px) {
+/* 二维码悬浮是 hover 桌面行为：≤900（平板及以下）一律不渲染，
+   与 members.js 的 desktopMedia（min-width: 901px）同档位；
+   弹窗 absolute 挂在卡片右侧，不隐藏会把视口撑出横向滚动。 */
+@media (max-width: 900px) {
   .member-qr-popup { display: none !important; }
 }
 
@@ -2252,7 +2269,7 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
   outline: 2px solid var(--primary);
   outline-offset: 1px;
 }
-@media (hover: none), (max-width: 767px) {
+@media (hover: none), (max-width: 640px) {
   .member-preview-trigger { opacity: 1; }
 }
 .no-js .member-preview-trigger { display: none; }
@@ -2669,7 +2686,7 @@ html.is-network-immersive body {
   font: inherit;
   cursor: pointer;
 }
-@media (max-width: 767px) {
+@media (max-width: 640px) {
   .member-view-btn { padding: 0 8px; }
   .member-view-btn-text { display: none; }
   .member-network canvas { height: clamp(380px, 56vh, 480px); min-height: 380px; }
@@ -3130,7 +3147,7 @@ html.member-badge-open body { overflow: hidden; }
 .member-badge {
   position: fixed;
   inset: 0;
-  z-index: 1200;
+  z-index: var(--z-badge);
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
@@ -3305,7 +3322,7 @@ html.member-badge-open body { overflow: hidden; }
 .badge-preview {
   position: fixed;
   inset: 0;
-  z-index: 1300;
+  z-index: var(--z-preview);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3492,7 +3509,7 @@ html.member-badge-open body { overflow: hidden; }
   .badge-preview-state { animation: none; }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 640px) {
   .member-badge .err404-wrap { padding-top: max(0px, calc(50vh - 339px)); }
   .member-badge-bar {
     bottom: max(12px, env(safe-area-inset-bottom));
@@ -3566,7 +3583,7 @@ html.member-badge-open body { overflow: hidden; }
   position: fixed;
   top: 0;
   left: 0;
-  z-index: 1001;
+  z-index: var(--z-progress);
   width: 100%;
   height: 3px;
   pointer-events: none;
@@ -3673,7 +3690,7 @@ html.member-badge-open body { overflow: hidden; }
 .mobile-toc { overflow-y: auto; padding: var(--space-md); overscroll-behavior: contain; }
 .mobile-toc a { padding-top: 0.65rem; padding-bottom: 0.65rem; font-size: 0.88rem; }
 
-@media (max-width: 1024px) {
+@media (max-width: 900px) {
   .page-article .site-main { padding-bottom: calc(var(--space-3xl) + 4.5rem); }
   @media (max-width: 640px) {
     .page-article .site-main { padding-bottom: 1.5rem; }
@@ -3699,7 +3716,7 @@ html.member-badge-open body { overflow: hidden; }
   .article-mobile-actions .article-mobile-action span { white-space: nowrap; }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 640px) {
   .article-mobile-actions { right: 0.5rem; max-width: calc(100vw - 1rem); }
   .article-mobile-action { min-width: 38px; padding-inline: 0.45rem; font-size: 0.72rem; }
   .article-mobile-action svg { width: 17px; height: 17px; }
@@ -3961,7 +3978,7 @@ html.member-badge-open body { overflow: hidden; }
 }
 .post-share-chip:active { background: rgba(var(--primary-rgb), 0.2); }
 
-@media (max-width: 767px) {
+@media (max-width: 640px) {
   /* 手机上眉标行会换行，胶囊稍微收一点，别把日期挤掉 */
   .post-share-chip { height: 21px; padding: 0 9px 0 7px; }
 }
@@ -4453,7 +4470,7 @@ html.member-badge-open body { overflow: hidden; }
 [data-rec-style="r7"] .rec-wrap-r7 .rec-cover.photo .rec-mark { color: rgba(255, 255, 255, .82); opacity: 1; }
 [data-rec-style="r7"] .rec-wrap-r7 .rec-cover.photo .rec-ti { color: #fff; }
 
-@media (max-width: 767px) {
+@media (max-width: 640px) {
   .rec-item { gap: 14px; padding: 15px 0; }
   .rec-item:first-of-type { padding-top: 0; }
   .post-recs-title { font-size: 11px; letter-spacing: .14em; margin-bottom: 12px; }
@@ -4586,7 +4603,7 @@ html.member-badge-open body { overflow: hidden; }
   position: fixed;
   left: 50%;
   bottom: 2rem;
-  z-index: 200;
+  z-index: var(--z-menu);
   max-width: min(90vw, 26rem);
   margin: 0;
   padding: 0.6rem 1rem;
@@ -4732,7 +4749,7 @@ html.member-badge-open body { overflow: hidden; }
   background: rgba(0,0,0,0.5);
   backdrop-filter: blur(3px);
   -webkit-backdrop-filter: blur(3px);
-  z-index: 1000;
+  z-index: var(--z-modal);
   display: none; align-items: center; justify-content: center;
   padding: var(--space-md);
   opacity: 0; transition: opacity var(--transition-normal);
@@ -4967,7 +4984,7 @@ html.member-badge-open body { overflow: hidden; }
   background: linear-gradient(90deg, rgba(221, 51, 51, .26) 0%, rgba(49, 90, 125, .22) 100%);
 }
 
-@media (max-width: 767px) {
+@media (max-width: 640px) {
   /* 手机排版：零件一个不动，只把宽度还给标题。
      实测标题列 148px / 16px 字号 = 9.3 字一行，长标题冲到 5 行、整页 2682px。
      缩略图 92→80、日期柱 58→54、行内边距 8→6、间隙 14→12 → 标题列 172px；
@@ -5161,7 +5178,7 @@ html.member-badge-open body { overflow: hidden; }
 /* 手机端底部留白收敛：全站 64px 在窄屏与页脚上边距叠加成大片空白，压到 24px */
 @media (max-width: 640px) { .site-main { padding-bottom: 1.5rem; } }
 /* 文章页末尾只留一档呼吸，不必按全站版心留白；窄屏仍避让底部工具条 */
-@media (min-width: 768px) { .page-article .site-main { padding-bottom: 72px; } }
+@media (min-width: 641px) { .page-article .site-main { padding-bottom: 72px; } }
 .footer-inner {
   display: flex;
   flex-wrap: nowrap;
@@ -5459,7 +5476,7 @@ html.member-badge-open body { overflow: hidden; }
   .post-credit { padding: 22px 0 0; font-size: 12.5px; grid-template-columns: 1fr; }
   .post-credit-row { grid-template-columns: 54px minmax(0, 1fr); gap: 12px; }
 }
-@media (max-width: 480px) {
+@media (max-width: 640px) {
   .prose .prose-gallery { grid-template-columns: 1fr; gap: 10px; }
   .prose .prose-gallery > figure > img { aspect-ratio: auto; }
   .prose figure:has(> img + img) { grid-template-columns: 1fr; }
@@ -6402,14 +6419,14 @@ h1, h2, h3, h4, h5, h6,
 [data-visual-style="portal"] .site-footer { border-top-color: var(--border-color); }
 
 /* ===== 响应式 ===== */
-@media (max-width: 1024px) {
+@media (max-width: 900px) {
   .post-layout { grid-template-columns: 1fr; }
   .post-sidebar { position: static; }
   .toc-card { display: none; }
   .mobile-toc-toggle { display: inline-flex; }
 }
 
-@media (max-width: 960px) {
+@media (max-width: 900px) {
   [data-visual-style="portal"] .category-col { padding: var(--space-lg); }
 }
 
@@ -6666,7 +6683,7 @@ h1, h2, h3, h4, h5, h6,
   line-height: 1.5;
   color: var(--text-tertiary);
 }
-.claim-hint.is-error { color: #ef4444; }
+.claim-hint.is-error { color: var(--color-error); }
 .claim-submit-error {
   margin: 0 0 var(--space-sm);
   padding: 0.5rem 0.7rem;
@@ -7738,13 +7755,13 @@ h1, h2, h3, h4, h5, h6,
   }
 }
 
-@media (max-width: 1023px) {
+@media (max-width: 900px) {
   .article-grid--c3,.category-cols--c3 {
     grid-template-columns:repeat(2,minmax(0,1fr));
   }
 }
 
-@media (max-width: 767px) {
+@media (max-width: 640px) {
   .article-grid--c2,.article-grid--c3,.article-grid--c4 {
     grid-template-columns:1fr;
   }
@@ -7947,7 +7964,7 @@ h1, h2, h3, h4, h5, h6,
 .hl-toolbar {
   display: none;
   position: fixed;
-  z-index: 1200;
+  z-index: var(--z-badge);
   align-items: center;
   gap: 2px;
   padding: 4px;
@@ -8124,7 +8141,7 @@ h1, h2, h3, h4, h5, h6,
   align-items: start;
 }
 .prose p:has(> img + img) img { width: 100%; height: 100%; object-fit: cover; margin: 0; }
-@media (max-width: 480px) {
+@media (max-width: 640px) {
   .prose .prose-gallery { grid-template-columns: 1fr; gap: 10px; }
   .prose .prose-gallery > figure > img { aspect-ratio: auto; }
   .prose figure:has(> img + img) { grid-template-columns: 1fr; }
@@ -8210,7 +8227,7 @@ h1, h2, h3, h4, h5, h6,
 .ns {
   position: fixed;
   inset: 0;
-  z-index: 9999;
+  z-index: var(--z-toast);
   display: block;
 }
 .ns[hidden] { display: none; }
@@ -8640,7 +8657,7 @@ html.ns-open { overflow: hidden; }
 }
 .ns__extra, .ns__authors { display: none; }
 
-@media (max-width: 719px) {
+@media (max-width: 640px) {
   .ns__panel { top: 52px; max-height: calc(100vh - 88px); width: calc(100vw - 20px); }
   .ns__bar { height: 50px; padding: 0 12px; }
   .ns__input { font-size: 15px; }

@@ -623,23 +623,41 @@ import { renderBadgeShare } from './modules/badge-share.js';
       }
     }
 
+    // 分组索引只建一次：recompute 每次按键都会跑，querySelectorAll 放在里面就是 O(n·组数)
+    var groupIndex = groups.map(function(group) {
+      return {
+        group: group,
+        cards: Array.from(group.querySelectorAll('.member-card')),
+        count: group.querySelector('.member-group-count')
+      };
+    });
+
     function recompute() {
+      // 先算后写：命中集合先全部算定，再一次性应用到 DOM，避免边写 display 边触发布局
       matchedCards = cards.filter(cardMatchesFilters);
       var matchedSet = new Set(matchedCards);
       var shownSet = new Set(matchedCards.slice(0, revealed));
 
-      cards.forEach(function(card) {
+      var slotStates = cards.map(function(card) {
         var slot = card.closest('.member-card-slot') || card;
-        slot.style.display = shownSet.has(card) ? '' : 'none';
+        return [slot, shownSet.has(card)];
+      });
+      var groupStates = groupIndex.map(function(entry) {
+        var matched = 0;
+        var shown = false;
+        entry.cards.forEach(function(card) {
+          if (matchedSet.has(card)) matched++;
+          if (shownSet.has(card)) shown = true;
+        });
+        return [entry, matched, shown];
       });
 
-      groups.forEach(function(group) {
-        var groupCards = Array.from(group.querySelectorAll('.member-card'));
-        var matched = groupCards.filter(function(card) { return matchedSet.has(card); }).length;
-        var shown = groupCards.some(function(card) { return shownSet.has(card); });
-        group.style.display = shown ? '' : 'none';
-        var count = group.querySelector('.member-group-count');
-        if (count) count.textContent = String(matched);
+      slotStates.forEach(function(state) {
+        state[0].style.display = state[1] ? '' : 'none';
+      });
+      groupStates.forEach(function(state) {
+        state[0].group.style.display = state[2] ? '' : 'none';
+        if (state[0].count) state[0].count.textContent = String(state[1]);
       });
 
       if (searchEmpty) searchEmpty.hidden = matchedCards.length > 0;
@@ -749,7 +767,7 @@ import { renderBadgeShare } from './modules/badge-share.js';
   function initMemberQrPopups() {
     var canvases = Array.from(document.querySelectorAll('[data-member-qr]'));
     if (!canvases.length) return;
-    var desktopMedia = window.matchMedia('(min-width: 768px) and (hover: hover)');
+    var desktopMedia = window.matchMedia('(min-width: 901px) and (hover: hover)');
 
     // 成员卡数量可能上百：退让位置统一走一个 resize 监听 + rAF 合帧，
     // 避免每张卡各挂一个监听、每次 resize 触发上百次 getBoundingClientRect。
@@ -1007,6 +1025,31 @@ import { renderBadgeShare } from './modules/badge-share.js';
       }
     }
 
+    // 提交失败后的「重试」：只清验证码与错误状态，保留已填的姓名/学校/链接，
+    // 不能走 resetForm() 把用户填了一半的表单一并清掉。
+    function retryForm() {
+      step1.hidden = false;
+      step2.hidden = true;
+      successBox.hidden = true;
+      errorBox.hidden = true;
+      retryBtn.hidden = true;
+      codeInput.value = '';
+      if (captchaInput) captchaInput.value = '';
+      captchaChallengeId = '';
+      codeHint.classList.remove('text-error');
+      if (countdownTimer) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+      }
+      submitBtn.disabled = false;
+      submitText.hidden = false;
+      submitLoading.hidden = true;
+      sendCodeBtn.disabled = false;
+      sendCodeText.hidden = false;
+      sendCodeLoading.hidden = true;
+      if (verifyMode === 'captcha') loadCaptcha();
+    }
+
     function startCountdown(seconds) {
       sendCodeBtn.disabled = true;
       var remaining = seconds;
@@ -1076,7 +1119,7 @@ import { renderBadgeShare } from './modules/badge-share.js';
         linkInput.focus();
         if (qrStatus) {
           qrStatus.textContent = t('members.linkInvalid');
-          qrStatus.style.color = '#ef4444';
+          qrStatus.style.color = 'var(--color-error)';
         }
         return;
       }
@@ -1154,7 +1197,7 @@ import { renderBadgeShare } from './modules/badge-share.js';
     sendCodeBtn.addEventListener('click', sendCode);
     submitBtn.addEventListener('click', submitClaim);
     retryBtn.addEventListener('click', function() {
-      resetForm();
+      retryForm();
     });
 
     // 二维码上传：识别成功后直接填入链接输入框
@@ -1177,17 +1220,17 @@ import { renderBadgeShare } from './modules/badge-share.js';
           if (normalized) {
             linkInput.value = normalized;
             qrStatus.textContent = t('members.qrSuccess');
-            qrStatus.style.color = '#10b981';
+            qrStatus.style.color = 'var(--color-success)';
           } else if (decoded) {
             qrStatus.textContent = t('members.qrNotQq');
-            qrStatus.style.color = '#ef4444';
+            qrStatus.style.color = 'var(--color-error)';
           } else {
             qrStatus.textContent = t('members.qrNoCode');
-            qrStatus.style.color = '#ef4444';
+            qrStatus.style.color = 'var(--color-error)';
           }
         } catch (error) {
           qrStatus.textContent = t('members.qrRetry');
-          qrStatus.style.color = '#ef4444';
+          qrStatus.style.color = 'var(--color-error)';
         } finally {
           qrInput.value = '';
           setTimeout(function() { qrStatus.textContent = ''; }, 4000);
@@ -1196,8 +1239,11 @@ import { renderBadgeShare } from './modules/badge-share.js';
     }
 
     modal.addEventListener('keydown', function(e) {
-      if (e.key === 'Enter' && !step1.hidden && document.activeElement !== submitBtn
-          && document.activeElement !== sendCodeBtn) {
+      // 焦点在按钮（关闭/发送验证码等）或 textarea 上时 Enter 交给原语义，
+      // 不能全局抢成提交表单。
+      var tag = document.activeElement ? document.activeElement.tagName : '';
+      if (tag === 'BUTTON' || tag === 'TEXTAREA' || tag === 'A') return;
+      if (e.key === 'Enter' && !step1.hidden) {
         e.preventDefault();
         submitClaim();
       }

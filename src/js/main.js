@@ -52,7 +52,9 @@ import { initLinkLogoFallback } from './modules/link-logo-fallback.js';
     var closeButton = menu.querySelector('[data-mobile-menu-close]');
     var overlay = menu.querySelector('.mobile-menu-overlay');
     var links = menu.querySelectorAll('a');
-    var desktop = window.matchMedia('(min-width: 769px)');
+    // 与 CSS 的移动端断点（max-width: 900px）保持同一档位：CSS 在 ≤900 显示汉堡，
+    // JS 就以 ≥901 为桌面；769/900 混用的旧写法会在 769-900 区间出现抽屉悬空。
+    var desktop = window.matchMedia('(min-width: 901px)');
     var lastFocused = null;
 
     function openMenu() {
@@ -658,13 +660,14 @@ import { initLinkLogoFallback } from './modules/link-logo-fallback.js';
         requestSlide(idx);
         start();
       });
-      // 悬停指示线一段时间后跳转
+      // 悬停指示线一段时间后跳转。只切图不 start()：
+      // 悬停期间轮播本就该停着（banner mouseenter 已 stop），
+      // 在这里重新启动会让「悬停暂停」名存实亡。
       ind.addEventListener('mouseenter', function() {
         hoverTimer = setTimeout(function() {
           var idx = parseInt(ind.getAttribute('data-index') || '0', 10);
           if (idx === current || isNaN(idx)) return;
           requestSlide(idx);
-          start();
         }, 300);
       });
       ind.addEventListener('mouseleave', function() {
@@ -1208,7 +1211,9 @@ import { initLinkLogoFallback } from './modules/link-logo-fallback.js';
     }
 
     var closeTimer = null;
-    var mobileMedia = window.matchMedia('(max-width: 1024px)');
+    // 文章双栏布局在 ≤1199 收起侧栏（见 main.css 的 1199 档），
+    // TOC 抽屉与侧栏的显隐必须共用同一档位。
+    var mobileMedia = window.matchMedia('(max-width: 1199px)');
     function finishDrawerClose(restoreFocus) {
       if (!drawer) return;
       if (drawer.open && typeof drawer.close === 'function') drawer.close();

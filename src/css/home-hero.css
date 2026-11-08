@@ -194,10 +194,10 @@
 .nh42-ph { position: relative; height: clamp(380px, 60vh, 520px); }
 /* PC 首屏三块封面放大一档：高度 +13%、右栏多分约 4% 宽（面积 +19%）。
    只在 ≥1024px 生效，平板/手机维持原尺寸。 */
-@media (min-width: 1024px) {
+@media (min-width: 901px) {
   .nh42-ph { height: clamp(420px, 68vh, 588px); }
 }
-@media (min-width: 1181px) {
+@media (min-width: 1200px) {
   .nh42 { grid-template-columns: minmax(0, .88fr) minmax(0, 1.12fr); }
 }
 .nh42-t {
@@ -657,7 +657,7 @@
 .nhmin-side a.on { color: var(--nh-red); }
 .nhmin-side a.on u { color: rgba(209, 62, 67, .55); }
 /* 右侧菜单已经承担导航，桌面端把叠在上面的页头撤掉；移动端右侧菜单隐藏，页头留着当导航 */
-@media (min-width: 720px) {
+@media (min-width: 641px) {
   .nh--nohd .nh-hd { display: none; }
   .nh--nohd .nhmin { padding-top: 0; }
 }
@@ -1055,13 +1055,13 @@
 @keyframes nhAur3 { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(3vw, -4vh, 0) scale(1.1); } }
 
 /* ---------- 响应式 ---------- */
-@media (max-width: 1180px) {
+@media (max-width: 1199px) {
   .nh42 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr); gap: 34px; }
   .nh--p42r .nh-nav a { padding: 8px 11px; }
   .nh--wall .nh-nav a { padding: 0 10px; }
   .nh--cards .nh-nav a { padding: 0 8px; }
 }
-@media (max-width: 1023px) {
+@media (max-width: 900px) {
   .nh-nav { display: none !important; }
   .nh-hm { display: flex; }
   .nh--p42r .nh-cta,
@@ -1082,7 +1082,7 @@
   .nh42-ph { max-height: 460px; }
   .nhmin-side { display: none; }
 }
-@media (max-width: 719px) {
+@media (max-width: 640px) {
   .nh { min-height: 0; }
   .nh--cover { min-height: calc(100svh - var(--header-h, 70px)); }
   .nh-title { letter-spacing: 0; }
@@ -1497,7 +1497,7 @@
   border-left: 0;
 }
 
-@media (max-width: 719px) {
+@media (max-width: 640px) {
   .nh-hd-shell--page .nh-hd { padding: 0 var(--nh-gx); }
   .nh--cover.nh-hd-shell--page .nh-hd { width: 94%; padding: 0 4px 0 12px; }
 }
@@ -1551,6 +1551,6 @@
 .nh--cards.nh-hd-shell--page .nh-nav { height: auto; }
 
 /* 窄屏只留品牌 / CTA / 汉堡，工具栏交给抽屉，避免页头拥挤 */
-@media (max-width: 1023px) {
+@media (max-width: 900px) {
   .nh-tools { display: none; }
 }
