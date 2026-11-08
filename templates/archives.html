@@ -63,9 +63,10 @@
     </div>
 
     <nav class="join pagination" th:if="${posts != null and (posts.hasPrevious() or posts.hasNext())}">
-      <a th:if="${posts.hasPrevious()}" th:href="@{/archives(page=${posts.page - 1})}" class="btn btn-outline btn-sm join-item page-btn" th:text="#{common.previousPage}">上一页</a>
+      <!-- 分页走 Halo 生成的 prevUrl/nextUrl（跟随站点 permalink 规则），不再硬编码 /archives -->
+      <a th:if="${posts.hasPrevious()}" th:href="${posts.prevUrl}" class="btn btn-outline btn-sm join-item page-btn" th:text="#{common.previousPage}">上一页</a>
       <span class="pagination-info" th:if="${posts.totalPages > 1}" th:text="|${posts.page} / ${posts.totalPages}|">1 / 1</span>
-      <a th:if="${posts.hasNext()}" th:href="@{/archives(page=${posts.page + 1})}" class="btn btn-outline btn-sm join-item page-btn" th:text="#{common.nextPage}">下一页</a>
+      <a th:if="${posts.hasNext()}" th:href="${posts.nextUrl}" class="btn btn-outline btn-sm join-item page-btn" th:text="#{common.nextPage}">下一页</a>
     </nav>
   </th:block>
 </th:block>
