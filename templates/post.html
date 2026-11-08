@@ -83,9 +83,8 @@
                          recCount=${theme.config.sidebar?.rec_count ?: 4},
                          recManual=${theme.config.sidebar?.rec_manual_posts},
                          recCat=${post.categories != null and !post.categories.isEmpty() ? post.categories[0] : null},
-                         curName=${post.metadata.name},
                          recPool=${recSource == 'manual' ? null : (recCat != null ? postFinder.list({page: 1, size: recCount + 2, categoryName: recCat.metadata.name}) : postFinder.list({page: 1, size: recCount + 2}))?.items},
-                         recs=${recSource == 'manual' ? (recManual != null ? recManual.?[!#strings.isEmpty(#this) and postFinder.getByName(#this) != null] : null) : (recPool != null ? recPool.?[metadata != null and metadata.name != curName] : null)}">
+                         recs=${recSource == 'manual' ? (recManual != null ? recManual.?[!#strings.isEmpty(#this) and postFinder.getByName(#this) != null] : null) : (recPool != null ? recPool.?[metadata != null and metadata.name != #root.post.metadata.name] : null)}">
         <section class="post-recs" th:attr="data-rec-style=${recStyle}"
                  th:if="${theme.config.sidebar?.show_recs != false and recs != null and !#lists.isEmpty(recs)}"
                  th:aria-label="#{post.recsLabel}">
