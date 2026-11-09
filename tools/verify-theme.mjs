@@ -93,7 +93,7 @@ if (new Set(groupNames).size !== groupNames.length) {
 //   → 内容页（文章、关于、成员与独立页面）→ 系统页面（404、登录注册）→ SEO。
 // 一条线从上到下走完「先看长相，再看首页，再看每类页面，最后才碰代码」。
 // 改动顺序要同步改这里，避免两份真相。
-const expectedGroups = ['appearance', 'home_hero', 'home_sections', 'navigation', 'footer', 'sidebar', 'about', 'pages', 'system_pages', 'seo'];
+const expectedGroups = ['appearance', 'home_hero', 'home_sections', 'navigation', 'footer', 'sidebar', 'submit', 'about', 'pages', 'system_pages', 'seo'];
 if (JSON.stringify(groupNames) !== JSON.stringify(expectedGroups)) {
   fail(`设置分组顺序异常：${groupNames.join(', ')}`);
 }
@@ -1166,7 +1166,7 @@ if (built) {
       if (!builtQrEncoder.includes(marker)) fail(`二维码编码器构建产物缺少标记：${marker}`);
     }
   }
-  const knownEntries = ['main.js', 'members.js', 'links.js', 'claim.js', 'qr-encoder.js'];
+  const knownEntries = ['main.js', 'members.js', 'links.js', 'claim.js', 'submit.js', 'qr-encoder.js'];
   const strayScripts = readdirSync(join(root, 'templates/assets/js'), { withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith('.js') && !knownEntries.includes(entry.name))
     .map((entry) => entry.name);

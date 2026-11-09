@@ -45,6 +45,7 @@ export default defineConfig({
         const membersSrc = resolve(rootDir, 'src/js/members.js')
         const linksSrc = resolve(rootDir, 'src/js/links.js')
         const claimSrc = resolve(rootDir, 'src/js/claim.js')
+        const submitSrc = resolve(rootDir, 'src/js/submit.js')
         const outDir = resolve(rootDir, 'templates/assets/js')
         if (!existsSync(jsSrc)) return
         mkdirSync(outDir, { recursive: true })
@@ -58,7 +59,7 @@ export default defineConfig({
           legalComments: 'none',
           logLevel: 'info',
         })
-        const pageEntries = [membersSrc, linksSrc, claimSrc].filter(existsSync)
+        const pageEntries = [membersSrc, linksSrc, claimSrc, submitSrc].filter(existsSync)
         if (pageEntries.length) {
           await esbuild({
             entryPoints: pageEntries,
@@ -164,7 +165,7 @@ export default defineConfig({
         }
         writeFileSync(
           resolve(rootDir, 'templates/assets/build-info.json'),
-          `${JSON.stringify({ theme: packageJson.name, version: packageJson.version, assets: ['css/main.css', 'js/main.js', 'js/members.js', 'js/links.js', 'js/claim.js', 'err404/err404.css', 'err404/err404.js', 'js/qr-encoder.js', 'auth/auth.css', 'footer/style12.css', 'footer/style12.js', 'footer/style33.css', 'footer/style33.js'] }, null, 2)}\n`,
+          `${JSON.stringify({ theme: packageJson.name, version: packageJson.version, assets: ['css/main.css', 'js/main.js', 'js/members.js', 'js/links.js', 'js/claim.js', 'js/submit.js', 'err404/err404.css', 'err404/err404.js', 'js/qr-encoder.js', 'auth/auth.css', 'footer/style12.css', 'footer/style12.js', 'footer/style33.css', 'footer/style33.js'] }, null, 2)}\n`,
           'utf8',
         )
         console.log('\nJS bundle completed!')

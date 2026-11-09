@@ -13,7 +13,14 @@ import { join } from 'node:path';
 
 export const DICT_PATH = 'templates/modules/i18n-dict.html';
 const SOURCE_DIRS = ['src/js'];
-const KEY_PATTERN = /\b(?:t|__nucmaT)\(\s*'([A-Za-z0-9_.]+)'/g;
+// 匹配 t('key') / __nucmaT('key') 里的字符串字面量。
+// 注意：不能只匹配 `t(\s*'...`，否则三元 `t(ok ? 'a' : 'b')` 这类写法会被漏掉，
+// 导致 key 未进字典、前端 t() 原样返回 key（历史踩坑：submit.email.copied）。
+// 这里退而求其次：把「t( 之后、) 之前」整段抓出来，再从中提取所有 'xxx' 字面量。
+const KEY_PATTERN_CALL = /\b(?:t|__nucmaT)\(\s*([\s\S]*?)\)/g;
+// i18n key 均为「段.段」形式（如 submit.email.copy），带点号；像 'unknown' 这类
+// 纯单词字面量（常作 fallback 值）不是 key，故要求至少含一个点号。
+const STR_LITERAL = /'([A-Za-z0-9_]+\.[A-Za-z0-9_.]+)'/g;
 
 function walk(dir) {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -28,7 +35,10 @@ export function collectKeys(root = process.cwd()) {
   for (const dir of SOURCE_DIRS) {
     for (const file of walk(join(root, dir))) {
       const source = readFileSync(file, 'utf8');
-      for (const match of source.matchAll(KEY_PATTERN)) keys.add(match[1]);
+      // 先抓 t(...) 整段调用，再从中提取字符串字面量，覆盖三元等复杂写法。
+      for (const call of source.matchAll(KEY_PATTERN_CALL)) {
+        for (const m of call[1].matchAll(STR_LITERAL)) keys.add(m[1]);
+      }
     }
   }
   return [...keys].sort();
