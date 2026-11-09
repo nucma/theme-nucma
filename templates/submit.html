@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html xmlns:th="https://www.thymeleaf.org"
+      th:replace="~{modules/layout :: html(title=|#{submit.title} - ${site.title}|, content=~{::content}, headExtra=~{modules/layout :: noHead}, description=|#{submit.description}|, canonical='/submit', image=${site.logo}, pageType='website', robots='noindex')}">
+<th:block th:fragment="content">
+
+  <!-- 全屏背景层：铺满整个视口（不受 container 限制），含星点点缀 -->
+  <div class="submit-page-bg" aria-hidden="true"></div>
+
+  <!-- Hero 区：小引导语 + 大标题 + 副标题（参照投稿页排版语言） -->
+  <section class="submit-hero">
+    <div class="submit-hero__inner">
+      <p class="submit-kicker" th:text="${theme.config.submit?.submit_kicker != null and !#strings.isEmpty(theme.config.submit.submit_kicker) ? theme.config.submit.submit_kicker : #messages.msg('submit.kicker')}">互动宣教 · 多元交流</p>
+      <h1 class="submit-hero__title" th:text="#{submit.title}">投稿文章</h1>
+      <p class="submit-hero__sub" th:text="${theme.config.submit?.submit_description != null and !#strings.isEmpty(theme.config.submit.submit_description) ? theme.config.submit.submit_description : #messages.msg('submit.description')}">欢迎向全国高校自媒体联盟投稿，期待你的校园故事与青年声音</p>
+    </div>
+  </section>
+
+  <div class="submit-stage">
+
+    <!-- 01 邮箱投稿：推荐，置顶展示 -->
+    <section class="submit-card submit-card--email">
+      <div class="submit-card__step">
+        <span class="submit-card__no">01</span>
+        <div class="submit-card__steptext">
+          <h2 class="submit-card__title" th:text="#{submit.email.title}">邮箱投稿</h2>
+          <span class="submit-badge" th:text="#{submit.email.recommended}">推荐</span>
+        </div>
+      </div>
+      <p class="submit-card__hint" th:text="${theme.config.submit?.submit_email_hint != null and !#strings.isEmpty(theme.config.submit.submit_email_hint) ? theme.config.submit.submit_email_hint : #messages.msg('submit.email.hint')}">
+        把稿件整理成文档（Word / Markdown / 纯文本均可），附上署名与联系方式，发送到以下邮箱，我们会在 3 个工作日内回复。
+      </p>
+      <div class="submit-email-box">
+        <svg class="submit-email-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <rect x="3" y="5" width="18" height="14" rx="2"></rect>
+          <path d="m3 7 9 6 9-6"></path>
+        </svg>
+        <span class="submit-email-label" th:text="#{submit.email.addressLabel}">投稿邮箱</span>
+        <code class="submit-email-value" th:text="${submitEmail ?: 'support@nucma.cn'}">support@nucma.cn</code>
+      </div>
+      <p class="submit-email-tip" th:text="${theme.config.submit?.submit_email_tip != null and !#strings.isEmpty(theme.config.submit.submit_email_tip) ? theme.config.submit.submit_email_tip : #messages.msg('submit.email.tip')}">
+        建议附上文章配图与个人简介，图文并茂更容易被采用。
+      </p>
+      <div class="submit-email-actions">
+        <button type="button" class="submit-copy-btn" data-copy-email
+                th:data-email="${submitEmail ?: 'support@nucma.cn'}">
+          <span data-copy-text th:text="#{submit.email.copy}">复制邮箱</span>
+        </button>
+        <a class="submit-mailto" data-mailto-link
+           th:href="|mailto:${submitEmail ?: 'support@nucma.cn'}|">
+          <span th:text="#{submit.email.send}">跳转邮箱</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- 02 网站投稿：在线表单 -->
+    <section class="submit-card submit-card--web">
+      <div class="submit-card__step">
+        <span class="submit-card__no">02</span>
+        <div class="submit-card__steptext">
+          <h2 class="submit-card__title" th:text="#{submit.web.title}">网站投稿</h2>
+        </div>
+      </div>
+      <p class="submit-card__hint" th:text="${theme.config.submit?.submit_web_hint != null and !#strings.isEmpty(theme.config.submit.submit_web_hint) ? theme.config.submit.submit_web_hint : #messages.msg('submit.web.hint')}">
+        直接在下方填写稿件信息，提交后我们会尽快与你联系。
+      </p>
+
+      <div id="submitSuccess" class="submit-success" hidden>
+        <div class="submit-success__icon">
+          <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+        </div>
+        <p class="submit-success__title" th:text="${theme.config.submit?.submit_web_success_title != null and !#strings.isEmpty(theme.config.submit.submit_web_success_title) ? theme.config.submit.submit_web_success_title : #messages.msg('submit.web.success')}">投稿成功</p>
+        <p class="submit-success__hint" th:text="${theme.config.submit?.submit_web_success_hint != null and !#strings.isEmpty(theme.config.submit.submit_web_success_hint) ? theme.config.submit.submit_web_success_hint : #messages.msg('submit.web.successHint')}">你的稿件已提交，我们会尽快与你联系，感谢投稿！</p>
+        <p class="submit-success__note" th:text="${theme.config.submit?.submit_web_success_note != null and !#strings.isEmpty(theme.config.submit.submit_web_success_note) ? theme.config.submit.submit_web_success_note : #messages.msg('submit.web.successNote')}">我们会在 3 个工作日内回复你，请留意填写的联系方式。</p>
+        <div class="submit-success__actions">
+          <button type="button" class="submit-copy-btn" data-again th:text="#{submit.web.again}">再投一篇</button>
+          <a class="submit-mailto" th:href="@{/}" th:text="#{submit.web.backHome}">返回首页</a>
+        </div>
+      </div>
+
+      <form id="submitForm" class="submit-form" novalidate>
+        <div class="submit-field">
+          <label for="submitTitle" class="submit-field__label">
+            <span th:text="#{submit.web.formTitle}">稿件标题</span><i aria-hidden="true">*</i>
+          </label>
+          <input type="text" id="submitTitle" name="title" class="submit-field__input"
+                 th:placeholder="#{submit.web.formTitlePlaceholder}" maxlength="120" autocomplete="off" />
+        </div>
+        <div class="submit-field submit-field--row">
+          <div class="submit-field">
+            <label for="submitAuthor" class="submit-field__label">
+              <span th:text="#{submit.web.formAuthor}">署名</span><i aria-hidden="true">*</i>
+            </label>
+            <input type="text" id="submitAuthor" name="author" class="submit-field__input"
+                   th:placeholder="#{submit.web.formAuthorPlaceholder}" maxlength="80" autocomplete="off" />
+          </div>
+          <div class="submit-field">
+            <label for="submitContact" class="submit-field__label">
+              <span th:text="#{submit.web.formEmail}">联系邮箱</span><i aria-hidden="true">*</i>
+            </label>
+            <input type="email" id="submitContact" name="contact" class="submit-field__input"
+                   th:placeholder="#{submit.web.formEmailPlaceholder}" maxlength="200" autocomplete="email" />
+          </div>
+        </div>
+        <div class="submit-field">
+          <label for="submitContent" class="submit-field__label">
+            <span th:text="#{submit.web.formContent}">稿件正文</span><i aria-hidden="true">*</i>
+          </label>
+          <textarea id="submitContent" name="content" class="submit-field__input submit-field__textarea"
+                    th:placeholder="#{submit.web.formContentPlaceholder}" rows="9" maxlength="20000"></textarea>
+        </div>
+
+        <div class="submit-form__actions">
+          <p class="submit-form__error" data-submit-error hidden></p>
+          <button type="submit" class="submit-submit" data-submit-button>
+            <span data-submit-text th:text="#{submit.web.submit}">提交投稿</span>
+            <span class="submit-loading" data-submit-loading hidden>
+              <span class="loading loading-spinner loading-sm"></span>
+              <span th:text="#{submit.web.submitting}">提交中…</span>
+            </span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+  </div>
+
+  <script type="module"
+          th:src="@{/assets/js/submit.js(v=${theme.spec.version})}"></script>
+
+</th:block>
+</html>

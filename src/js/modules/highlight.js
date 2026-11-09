@@ -29,6 +29,16 @@ function clamp(value, min, max) {
   return Math.max(min, Math.min(max, value));
 }
 
+/* 触摸端（手机/平板）：系统自带的「拷贝 / 查询」菜单必然贴在选区旁边，
+   浮动气泡一定被它压住，所以工具条改成停靠视口底部，由 CSS 定位。 */
+function prefersDock() {
+  try {
+    return window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+  } catch (error) {
+    return 'ontouchstart' in window;
+  }
+}
+
 /* 刚取消掉的记录名。Halo 删扩展走异步 GC，删完还要十来秒才从列表里消失，
    不挡一下会出现「点了取消、刷新后划线又回来」的假象。 */
 function loadGone() {
@@ -87,7 +97,6 @@ export function initHighlight() {
   var marks = [];        // 渲染用的合并列表（含 count / own）
   var localMarks = loadMarks();  // 本机划过记录
   var state = null;
-  var pinnedAt = 0;
   var selectionTimer = null;
   var pendingShare = null;
   var pendingQuote = '';
@@ -334,7 +343,6 @@ export function initHighlight() {
   function hideToolbar() {
     toolbar.removeAttribute('data-open');
     state = null;
-    pinnedAt = 0;
     setCount(0);
   }
 
@@ -361,6 +369,18 @@ export function initHighlight() {
     // 先定计数文案再量尺寸：计数会让工具条变宽，量晚了气泡会偏
     setCount(next.count || 0);
     toolbar.setAttribute('data-open', 'true');
+    markButton.hidden = !!next.markId;
+    unmarkButton.hidden = !next.markId;
+    /* 触摸端不跟选区走：位置交给 CSS 的底部停靠，这样与系统选区菜单绝不重叠，
+       也顺便避开「气泡贴边被系统菜单盖住」和「按钮太小点不中」两个问题。 */
+    if (prefersDock()) {
+      toolbar.setAttribute('data-dock', 'true');
+      toolbar.removeAttribute('data-below');
+      toolbar.style.left = '';
+      toolbar.style.top = '';
+      return;
+    }
+    toolbar.removeAttribute('data-dock');
     var barWidth = toolbar.offsetWidth;
     var barHeight = toolbar.offsetHeight;
     var center = rect.left + rect.width / 2;
@@ -384,8 +404,6 @@ export function initHighlight() {
     toolbar.style.top = Math.round(clamp(top, 8, window.innerHeight - barHeight - 8)) + 'px';
     toolbar.setAttribute('data-below', below ? 'true' : 'false');
     toolbar.style.setProperty('--hl-arrow-x', Math.round(clamp(center - left, 16, barWidth - 16)) + 'px');
-    markButton.hidden = !!next.markId;
-    unmarkButton.hidden = !next.markId;
   }
 
   function markAt(start, end) {
@@ -399,7 +417,9 @@ export function initHighlight() {
   function handleSelection() {
     var selection = window.getSelection();
     if (!selection || selection.rangeCount === 0 || selection.isCollapsed) {
-      if (pinnedAt && Date.now() - pinnedAt < 900) return;
+      /* 工具条已经开着就别收：手机上点按按钮会先把选区清掉，
+         这时收起来会让紧接着的点击落到空处，表现就是「点了划线没反应」。 */
+      if (state) return;
       hideToolbar();
       return;
     }
@@ -427,7 +447,6 @@ export function initHighlight() {
     var existing = markAt(start, end);
     var rect = range.getBoundingClientRect();
     if (!rect || (!rect.width && !rect.height)) return;
-    pinnedAt = 0;
     showToolbar(rect, {
       start: start,
       end: end,
@@ -462,6 +481,19 @@ export function initHighlight() {
     hideToolbar();
     var selection = window.getSelection();
     if (selection) selection.removeAllRanges();
+    /* 先把这条画上去，不等后端往返：弱网下 POST + 刷新列表要好几秒，
+       中间页面毫无变化，读者会以为没划上，再划一次反而变成取消。 */
+    marks = marks.concat([{
+      id: localId,
+      name: null,
+      start: start,
+      end: end,
+      text: text,
+      count: 1,
+      own: true,
+      localId: localId
+    }]).sort(function (a, b) { return a.start - b.start; });
+    paintAll();
     // 提交到后端（相同文本合并、同一浏览器去重），记下返回的记录名，
     // 下次再点这句话就能认出「是我划的」，给的是取消而不是再加一。
     submitRemote(start, end, text).then(function (saved) {
@@ -504,9 +536,8 @@ export function initHighlight() {
 
   /* 工具条自身按下时不要抢走选区。
      只在 mousedown 上 preventDefault：touchstart 上拦截会把后续 click 一起吃掉，
-     手机端点按钮就没反应了。触摸端靠 pinnedAt 的宽限时间撑住工具条。 */
+     手机端点按钮就没反应了。触摸端靠「工具条开着就不因选区清空而收起」撑着。 */
   toolbar.addEventListener('mousedown', function (event) { event.preventDefault(); });
-  toolbar.addEventListener('pointerdown', function () { pinnedAt = Date.now(); });
 
   toolbar.addEventListener('click', function (event) {
     var button = event.target.closest('[data-hl-action]');
@@ -524,17 +555,12 @@ export function initHighlight() {
   /* 点已经划过的文字：直接给这一段的分享入口；
      只有「自己划的」才给取消划线，他人划线只给分享；
      有计数时工具条左侧显示「N 人划线」。 */
-  content.addEventListener('mousedown', function (event) {
-    var mark = event.target.closest('.hl-mark');
-    if (!mark) return;
-    event.preventDefault();
+  function openMarkToolbar(mark) {
     var id = mark.getAttribute('data-hl-id');
     var record = markById(id);
     if (!record) return;
     var own = !!record.own;
-    var rect = mark.getBoundingClientRect();
-    pinnedAt = Date.now();
-    showToolbar(rect, {
+    showToolbar(mark.getBoundingClientRect(), {
       start: record.start,
       end: record.end,
       text: record.text || content.textContent.slice(record.start, record.end),
@@ -543,11 +569,28 @@ export function initHighlight() {
       range: null,
       anchorEl: mark
     });
+  }
+
+  var markOpenedAt = 0;
+  content.addEventListener('mousedown', function (event) {
+    var mark = event.target.closest('.hl-mark');
+    if (!mark) return;
+    event.preventDefault();
+    markOpenedAt = Date.now();
+    openMarkToolbar(mark);
+  });
+  /* 触摸端不保证合成 mousedown（iOS 长按会直接进选择模式），补一条 click 兜底 */
+  content.addEventListener('click', function (event) {
+    if (Date.now() - markOpenedAt < 700) return;
+    var mark = event.target.closest('.hl-mark');
+    if (!mark) return;
+    openMarkToolbar(mark);
   });
 
   document.addEventListener('selectionchange', function () {
     window.clearTimeout(selectionTimer);
-    selectionTimer = window.setTimeout(handleSelection, 150);
+    /* 触摸端多等一会儿：系统的选区菜单先出来，我们再落位，避免两个气泡打架 */
+    selectionTimer = window.setTimeout(handleSelection, prefersDock() ? 240 : 150);
   });
 
   document.addEventListener('mousedown', function (event) {

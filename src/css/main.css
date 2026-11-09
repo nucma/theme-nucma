@@ -5391,8 +5391,24 @@ html.member-badge-open body {
 }
 .prose h3 { font-size: 17.5px; margin: 2.2em 0 0.7em; }
 .prose h4 { font-size: 16.5px; margin: 1.8em 0 0.6em; font-weight: 600; font-family: inherit; }
-/* 段落：不首行缩进，靠段距分段 */
+/* 段落：正文顶层段落首行缩进两字符（中文习惯），靠段距 + 缩进共同分段。
+   特殊格式一律豁免（0 缩进）：列表项、表格单元格、引用块、图注/图片段落、
+   代码块、居中段（编辑器内联 style）与信件模板（见 .template-post-letter 规则）。
+   豁免靠「子元素块容器设 0 + 缩进只写在 .prose > p」双保险：嵌套在 blockquote/
+   td/figure 里的 p 匹配不到 > p，且继承容器的 0。 */
 .prose p { margin: 0 0 1.6em; text-indent: 0; }
+.prose > p { text-indent: 2em; }
+.prose > p[style*="center"] { text-indent: 0; }
+/* 整段为媒体（图片/视频嵌入）的段落不缩进，否则媒体被推右 2em */
+.prose > p:has(> img:first-child),
+.prose > p:has(> iframe:first-child),
+.prose > p:has(> video:first-child),
+.prose > p:has(> audio:first-child) { text-indent: 0; }
+.prose blockquote p,
+.prose figure p,
+.prose figcaption p,
+.prose td, .prose th,
+.prose pre, .prose li { text-indent: 0; }
 /* 首段不再放大：导语已经在标题下方，正文里再来一个大字会抢层级 */
 .prose > p:first-of-type { font-size: 17px; line-height: 1.95; color: var(--text-primary); }
 .prose.prose--letter > p { text-indent: 0; }
@@ -8073,6 +8089,29 @@ h1, h2, h3, h4, h5, h6,
   top: -4px;
   bottom: auto;
 }
+/* 触摸端：工具条停靠视口底部。系统的「拷贝 / 查询」菜单总贴在选区旁边，
+   浮动小气泡必然被它压住，改成底部条后两者永不会重叠。 */
+.hl-toolbar[data-dock="true"] {
+  top: auto;
+  right: auto;
+  left: 50%;
+  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  width: calc(100% - 24px);
+  max-width: 420px;
+  transform: translateX(-50%);
+  justify-content: center;
+  gap: 4px;
+  padding: 6px;
+  border-radius: 14px;
+}
+.hl-toolbar[data-dock="true"]::after { display: none; }
+.hl-toolbar[data-dock="true"] .hl-toolbar__count { flex: none; padding: 0 6px; }
+.hl-toolbar[data-dock="true"] .hl-toolbar__btn {
+  flex: 1 1 auto;
+  padding: 12px 10px;
+  font-size: 14px;
+  text-align: center;
+}
 .hl-toolbar__btn {
   appearance: none;
   border: 0;
@@ -8768,4 +8807,428 @@ html.ns-open { overflow: hidden; }
   .ns__badge { font-size: 9px; padding: 1px 5px; }
   .ns__foot { height: 34px; padding: 0 14px; font-size: 11px; }
   .ns__keys { gap: 9px; }
+}
+
+/* ===== 投稿页（/submit） =====
+   排版语言参照投稿类参考页：居中 Hero（引导语+大标题+副标题）+ 白色毛玻璃胶囊卡片
+   + 编号分组 + 胶囊输入框 + 全宽渐变提交按钮；配色换成 NUCMA 朱红系。 */
+/* 全屏背景层：铺满整个视口，柔和朱红系极光渐变 + 柔和光斑点缀。
+   径向渐变透明终点统一拉大到 72%，避免多个渐变叠加出可见色阶断点。
+   光斑用较大尺寸 radial-gradient 直接画在背景上，肉眼可见又不抢内容。 */
+.submit-page-bg {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(circle 90px at 12% 18%, rgba(232,104,109,0.14) 0%, transparent 100%),
+    radial-gradient(circle 70px at 88% 12%, rgba(209,62,67,0.12) 0%, transparent 100%),
+    radial-gradient(circle 110px at 78% 78%, rgba(232,104,109,0.12) 0%, transparent 100%),
+    radial-gradient(circle 60px at 18% 82%, rgba(209,62,67,0.10) 0%, transparent 100%),
+    radial-gradient(circle 50px at 48% 34%, rgba(232,104,109,0.09) 0%, transparent 100%),
+    radial-gradient(ellipse 120% 80% at 5% 10%, rgba(232,104,109,0.18) 0%, transparent 72%),
+    radial-gradient(ellipse 100% 70% at 95% 15%, rgba(209,62,67,0.15) 0%, transparent 72%),
+    radial-gradient(ellipse 130% 60% at 50% 45%, rgba(232,104,109,0.11) 0%, transparent 72%),
+    radial-gradient(ellipse 80% 55% at 82% 82%, rgba(209,62,67,0.09) 0%, transparent 72%),
+    radial-gradient(ellipse 90% 45% at 8% 92%, rgba(232,104,109,0.08) 0%, transparent 72%),
+    linear-gradient(135deg, #fff6f5, #fff1ef, #fff8f4, #fff1ef, #fff6f5);
+}
+/* 夜间模式：背景层换深色底 + 降暗光斑，与主题深色变量一致 */
+[data-theme="dark"] .submit-page-bg {
+  background:
+    radial-gradient(circle 90px at 12% 18%, rgba(232,104,109,0.10) 0%, transparent 100%),
+    radial-gradient(circle 70px at 88% 12%, rgba(209,62,67,0.09) 0%, transparent 100%),
+    radial-gradient(circle 110px at 78% 78%, rgba(232,104,109,0.09) 0%, transparent 100%),
+    radial-gradient(circle 60px at 18% 82%, rgba(209,62,67,0.08) 0%, transparent 100%),
+    radial-gradient(circle 50px at 48% 34%, rgba(232,104,109,0.07) 0%, transparent 100%),
+    radial-gradient(ellipse 120% 80% at 5% 10%, rgba(232,104,109,0.14) 0%, transparent 72%),
+    radial-gradient(ellipse 100% 70% at 95% 15%, rgba(209,62,67,0.12) 0%, transparent 72%),
+    radial-gradient(ellipse 130% 60% at 50% 45%, rgba(232,104,109,0.09) 0%, transparent 72%),
+    radial-gradient(ellipse 80% 55% at 82% 82%, rgba(209,62,67,0.07) 0%, transparent 72%),
+    radial-gradient(ellipse 90% 45% at 8% 92%, rgba(232,104,109,0.06) 0%, transparent 72%),
+    linear-gradient(135deg, #171013, #1a1114, #181012, #1a1114, #171013);
+}
+.submit-hero {
+  position: relative;
+  padding: clamp(3rem, 7vw, 5rem) clamp(1rem, 4vw, 2rem) clamp(2rem, 4vw, 3rem);
+  text-align: center;
+  background: transparent;
+}
+.submit-hero__inner {
+  position: relative;
+  z-index: 2;
+  max-width: 820px;
+  margin: 0 auto;
+}
+.submit-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 0 1rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  color: var(--primary-dark);
+  text-transform: uppercase;
+}
+.submit-kicker::before,
+.submit-kicker::after {
+  content: '';
+  width: 28px;
+  height: 1px;
+  background: var(--primary-light);
+  opacity: 0.6;
+}
+.submit-hero__title {
+  margin: 0 0 0.7rem;
+  padding-top: 0.35em;
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 6vw, 3.6rem);
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.35;
+  color: transparent;
+  -webkit-text-stroke: 0.1px var(--primary);
+  paint-order: stroke fill;
+}
+.submit-hero__sub {
+  margin: 0;
+  font-size: clamp(0.95rem, 2.4vw, 1.1rem);
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+/* Hero 内不再放 absolute 装饰（会随滚动走、溢出压卡片），
+   光斑与圆环全部并入固定背景层 .submit-page-bg。 */
+
+.submit-stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  max-width: 820px;
+  margin: 0 auto;
+  padding: 0 clamp(1rem, 4vw, 2rem) var(--space-xl);
+}
+.submit-card {
+  padding: clamp(1.4rem, 4vw, 2rem);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-primary);
+  box-shadow: 0 10px 34px rgba(209,62,67,0.09), 0 2px 8px rgba(0,0,0,0.04);
+}
+.submit-card--email {
+  border-color: rgba(var(--primary-rgb,209,62,67), 0.28);
+  background: var(--bg-primary);
+  box-shadow: 0 10px 34px rgba(209,62,67,0.12), 0 2px 8px rgba(0,0,0,0.04);
+}
+.submit-card__step {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.submit-card__no {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-sm);
+  background: var(--primary);
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.submit-card__steptext {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+.submit-card__title {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.submit-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.6;
+}
+.submit-card__hint {
+  margin: 0 0 1.2rem;
+  font-size: 0.9rem;
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+.submit-email-box {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.7rem 0.9rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-secondary);
+}
+.submit-email-icon {
+  flex: 0 0 auto;
+  color: var(--primary);
+}
+.submit-email-label {
+  font-size: 0.78rem;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+.submit-email-value {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: transparent;
+  border: none;
+  word-break: break-all;
+}
+.submit-email-tip {
+  margin: 0.6rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: var(--text-tertiary);
+}
+.submit-email-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  margin-top: 0.9rem;
+  flex-wrap: wrap;
+}
+.submit-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.5rem;
+  width: 8.5rem;
+  padding: 0 1rem;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: opacity 0.15s ease, transform 0.15s ease;
+}
+.submit-copy-btn:hover { opacity: 0.9; }
+.submit-copy-btn:active { transform: scale(0.97); }
+.submit-mailto {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2.5rem;
+  width: 8.5rem;
+  padding: 0 1rem;
+  box-sizing: border-box;
+  border: 1px solid var(--primary);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--primary);
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.submit-mailto:hover { background: rgba(var(--primary-rgb,209,62,67), 0.08); }
+
+/* 在线表单 */
+.submit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+}
+.submit-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.submit-field--row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+.submit-field__label {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.submit-field__label i {
+  font-style: normal;
+  color: var(--primary);
+}
+.submit-field__input {
+  width: 100%;
+  padding: 0.7rem 1.1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 0.95rem;
+  line-height: 1.6;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.submit-field__input::placeholder { color: var(--text-tertiary); }
+.submit-field__input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(var(--primary-rgb,209,62,67), 0.14);
+}
+.submit-field__textarea {
+  border-radius: var(--radius-lg);
+  min-height: 180px;
+  resize: vertical;
+}
+.submit-form__actions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin-top: 0.3rem;
+}
+.submit-form__error {
+  margin: 0;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid rgba(239,68,68,0.35);
+  border-radius: var(--radius-sm);
+  background: rgba(239,68,68,0.08);
+  color: #b91c1c;
+  font-size: 0.82rem;
+  line-height: 1.5;
+}
+[data-theme="dark"] .submit-form__error {
+  color: #fca5a5;
+}
+.submit-submit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.85rem 1.6rem;
+  border: none;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(209,62,67,0.24);
+  transition: opacity 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+}
+.submit-submit:hover { opacity: 0.94; box-shadow: 0 10px 24px rgba(209,62,67,0.3); }
+.submit-submit:active { transform: scale(0.99); }
+.submit-submit:disabled { opacity: 0.6; cursor: not-allowed; }
+.submit-loading {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+/* 提交成功态 */
+.submit-success {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 1.5rem 1rem;
+  text-align: center;
+}
+.submit-success__icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 3.2rem;
+  height: 3.2rem;
+  border-radius: 50%;
+  background: rgba(var(--primary-rgb,209,62,67), 0.1);
+  color: var(--primary);
+  animation: submit-pop 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.submit-success__icon svg { width: 1.6rem; height: 1.6rem; }
+.submit-success__title {
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.submit-success__hint {
+  margin: 0 0 0.5rem;
+  font-size: 0.88rem;
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
+.submit-success__note {
+  margin: 0 0 0.5rem;
+  padding: 0.55rem 0.9rem;
+  border-radius: var(--radius-sm);
+  background: rgba(var(--primary-rgb,209,62,67), 0.06);
+  font-size: 0.8rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+.submit-success__actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  margin-top: 0.4rem;
+}
+@keyframes submit-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@media (max-width: 767px) {
+  .submit-field--row {
+    grid-template-columns: 1fr;
+  }
+  .submit-email-box {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+  .submit-email-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .submit-email-actions .submit-copy-btn,
+  .submit-email-actions .submit-mailto {
+    width: 100%;
+  }
+  .submit-success__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .submit-success__actions .submit-copy-btn,
+  .submit-success__actions .submit-mailto {
+    width: 100%;
+  }
 }

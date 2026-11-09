@@ -53,7 +53,7 @@
   <nav class="nh-nav" th:aria-label="#{home.heroNavAria}">
     <th:block th:if="${useMenu}">
       <a th:each="item : ${navMenu.menuItems}"
-         th:if="${!#strings.isEmpty(item.status?.href ?: item.spec?.href)}"
+         th:if="${!#strings.isEmpty(item.status?.href ?: item.spec?.href) and !#strings.equals(#strings.trim(item.status?.href ?: item.spec?.href), '/submit')}"
          th:href="@{${item.status?.href ?: item.spec?.href}}"
          th:text="${item.status?.displayName ?: item.spec?.displayName}"
          th:target="${item.spec?.target?.value}"></a>
@@ -67,8 +67,11 @@
       </th:block>
     </th:block>
   </nav>
-  <a class="nh-cta" th:if="${ctaText != null and !#strings.isEmpty(ctaText)}"
-     th:href="@{${ctaUrl}}" th:text="${ctaText}">加入联盟</a>
+  <div class="nh-cta-group">
+    <a class="nh-cta nh-cta--submit" th:href="@{/submit}" th:text="#{submit.title}">投稿文章</a>
+    <a class="nh-cta" th:if="${ctaText != null and !#strings.isEmpty(ctaText)}"
+       th:href="@{${ctaUrl}}" th:text="${ctaText}">加入联盟</a>
+  </div>
   <!-- 工具区：搜索 / 明暗切换 / 登录。首页与内页共用同一套，保证页头完全一致。 -->
   <div class="nh-tools">
     <th:block th:if="${theme.config.navigation?.search_enabled != false}">
