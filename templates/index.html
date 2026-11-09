@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html xmlns:th="https://www.thymeleaf.org"
       th:replace="~{modules/layout :: html(title=${site.title}, content=~{::content}, headExtra=~{modules/layout :: noHead}, description=${site.seo?.description ?: site.subtitle}, canonical=${site.url}, image=${site.logo}, pageType='website', robots=null)}">
-<th:block th:fragment="content" th:with="dateFmt=${theme.config.appearance?.date_format == null or #strings.isEmpty(theme.config.appearance?.date_format) ? #messages.msg('format.date') : #strings.replace(#strings.replace(theme.config.appearance.date_format, 'YYYY', 'yyyy'), 'DD', 'dd')}, cardColumns=${theme.config.appearance?.card_columns != null and !#strings.isEmpty(theme.config.appearance.card_columns) ? theme.config.appearance.card_columns : '0'}">
+<th:block th:fragment="content" th:with="dateFmt=${theme.config.appearance?.date_format == null or #strings.isEmpty(theme.config.appearance?.date_format) ? #messages.msg('format.date') : #strings.replace(#strings.replace(theme.config.appearance.date_format, 'YYYY', 'yyyy'), 'DD', 'dd')}, cardColumns=${pluginFinder.available('PluginMembers', '>=0.0.16') ? #strings.toString(memberFinder.cardColumns()) : '0'}">
   <!-- 新版首屏：11 套版式，内容全部来自后台「首屏 Hero」设置组 -->
   <th:block th:if="${theme.config.home_hero?.layout != 'none' and !#strings.startsWith(#strings.defaultString(theme.config.home_hero?.layout, 'p42r'), 'legacy-')}">
     <th:block th:replace="~{modules/home-hero :: hero}"></th:block>

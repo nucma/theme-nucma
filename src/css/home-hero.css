@@ -117,50 +117,49 @@
 .nh-hm.is-active i:nth-child(3) { transform: translateY(-5.5px) rotate(-45deg); }
 
 /* ---------- 1 · 图文并置 ---------- */
-.nh--p42r .nh-hd { height: 64px; top: 16px; padding: 0 var(--nh-hx); gap: 22px; }
+/* 页头采用 48「极简大字」语言：纯白无框、小灰字菜单、当前项红字 + 底部红下划线、
+   纯文字 CTA（带 ↗），与首屏图文并置内容区脱耦。 */
+.nh--p42r .nh-hd { height: 70px; top: 0; padding: 0 var(--nh-hx); gap: var(--nh-p42r-gap); }
 .nh--p42r .nh-mark {
-  width: 26px; height: 26px;
+  width: 8px; height: 8px;
   background: var(--nh-red);
-  color: #fff;
-  font-family: var(--nh-kk);
-  font-size: 13px;
-  box-shadow: 0 9px 16px -11px rgba(190, 30, 40, .85);
+  color: transparent;
+  font-size: 0;
 }
-.nh--p42r .nh-brand b { font-size: 17px; letter-spacing: .03em; color: #232320; }
+.nh--p42r .nh-brand { gap: 11px; }
+.nh--p42r .nh-brand b { font-size: 17px; letter-spacing: .05em; color: #141416; }
 .nh--p42r .nh-brand u { display: none; }
-.nh--p42r .nh-nav { margin-left: auto; gap: 6px; }
+/* 48 原版布局：品牌靠左，菜单 + CTA + 工具区一起靠右（margin-left:auto 作用在菜单上），
+   空洞只落在品牌—菜单之间。菜单项、菜单↔CTA、CTA 之间统一用同一个间距变量，
+   避免出现 36/24/18 三种间距（用户会看成「间隔不均匀」）。 */
+.nh--p42r .nh-nav { margin-left: auto; gap: var(--nh-p42r-gap); }
 .nh--p42r .nh-nav a {
   position: relative;
-  padding: 9px 15px;
-  font-size: 12.5px;
-  letter-spacing: .04em;
-  color: rgba(35, 35, 32, .62);
-  background: #fff;
-  box-shadow: inset 0 0 0 1px #e4dfd2;
-  transition: color .24s, box-shadow .24s;
+  font-size: 11.5px;
+  letter-spacing: .18em;
+  color: rgba(20, 20, 22, .48);
+  transition: color .22s;
 }
-.nh--p42r .nh-nav a:hover { color: #232320; box-shadow: inset 0 0 0 1px rgba(221, 51, 51, .38); }
-.nh--p42r .nh-nav a.on {
-  color: var(--nh-red-deep);
-  box-shadow: inset 0 0 0 1px rgba(209, 62, 67, .30), 0 14px 24px -18px rgba(190, 30, 40, .6);
-}
-.nh--p42r .nh-nav a.on::before {
+.nh--p42r .nh-nav a:hover { color: #141416; }
+.nh--p42r .nh-nav a.on { color: #141416; }
+.nh--p42r .nh-nav a.on::after {
   content: "";
-  position: absolute; left: 0; right: 0; top: 0; height: 2px;
-  background: linear-gradient(90deg, var(--nh-red), rgba(221, 51, 51, .16));
+  position: absolute; left: 0; right: 0; bottom: -7px; height: 1.5px;
+  background: var(--nh-red);
 }
+.nh--p42r .nh-cta-group { gap: var(--nh-p42r-gap); }
+/* 工具区默认 margin-left:8px 会把 CTA→图标的间距顶到 gap+8，
+   p42r 里清零，让它与前面保持同一间距。 */
+.nh--p42r .nh-tools { margin-left: 0; }
 .nh--p42r .nh-cta {
-  margin-left: 12px;
-  padding: 9px 16px;
-  font-size: 12.5px;
-  letter-spacing: .04em;
-  color: var(--nh-red-deep);
-  box-shadow: inset 0 0 0 1px rgba(209, 62, 67, .42);
-  transition: .24s;
+  font-size: 11.5px;
+  letter-spacing: .14em;
+  color: #141416;
 }
-.nh--p42r .nh-cta::after { content: "→"; margin-left: 6px; font-size: 11px; }
-.nh--p42r .nh-cta:hover { background: var(--nh-red); color: #fff; box-shadow: inset 0 0 0 1px var(--nh-red); }
+.nh--p42r .nh-cta::after { content: "↗"; margin-left: 5px; font-size: 10px; }
 
+/* 页头各项统一间距：菜单项之间 / 菜单↔CTA / CTA 之间都用它，做到「同等间距」。 */
+.nh--p42r { --nh-p42r-gap: clamp(18px, 2.6vw, 36px); }
 .nh--p42r { background: linear-gradient(180deg, #f4f2ec 0%, #f4f2ec 88%, var(--nh-site-paper) 100%); }
 /* 图文并置版式内容高度不定，别用 .nh 的 min-height:100svh 锁死首屏高度，
    否则内容不满一屏时底部空一大片、与下方板块衔接断裂（只作用于 p42r/p42）。 */
@@ -1076,14 +1075,12 @@
 /* ---------- 响应式 ---------- */
 @media (max-width: 1199px) {
   .nh42 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr); gap: 34px; }
-  .nh--p42r .nh-nav a { padding: 8px 11px; }
   .nh--wall .nh-nav a { padding: 0 10px; }
   .nh--cards .nh-nav a { padding: 0 8px; }
 }
 @media (max-width: 900px) {
   .nh-nav { display: none !important; }
   .nh-hm { display: flex; }
-  .nh--p42r .nh-cta,
   .nh--wall .nh-cta,
   .nh--minimal .nh-cta,
   .nh--aurora .nh-cta,
@@ -1110,13 +1107,13 @@
   .nh-title { letter-spacing: 0; }
   .nh-btn { height: 44px; padding: 0 20px; font-size: 12.5px; }
 
-  .nh--p42r .nh-hd { top: 12px; padding: 0 var(--nh-hx); gap: 8px; }
+  .nh--p42r .nh-hd { top: 0; padding: 0 var(--nh-hx); gap: 8px; }
   /* 站名允许收缩：小屏放不下时省略号截断，而不是把右侧按钮挤出视口 */
   .nh--p42r .nh-brand { min-width: 0; flex: 1 1 auto; gap: 8px; overflow: hidden; }
   .nh--p42r .nh-brand b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .nh--p42r .nh-mark { width: 22px; height: 22px; font-size: 11px; flex: 0 0 auto; }
+  .nh--p42r .nh-mark { width: 8px; height: 8px; font-size: 0; flex: 0 0 auto; }
   /* 手机端页头右侧：CTA + 明暗 + 汉堡并排，间距收紧、CTA 压缩 */
-  .nh--p42r .nh-cta { flex: 0 0 auto; margin-left: 0; padding: 8px 10px; font-size: 11px; letter-spacing: 0; }
+  .nh--p42r .nh-cta { flex: 0 0 auto; margin-left: 0; font-size: 11px; letter-spacing: 0; }
   .nh--p42r .nh-cta::after { display: none; }
   .nh--p42r .nh-tools { gap: 4px; margin-left: 4px; }
   /* 手机端首屏收紧：原来 84px 顶距 + 29.6px 大标题把封面整块挤出首屏，
@@ -1287,12 +1284,13 @@
 [data-theme="dark"] .nh--cards .nh-brand b,
 [data-theme="dark"] .nh--minimal .nh-brand b { color: #f0f0f0; }
 [data-theme="dark"] .nh-nav a { color: rgba(240, 240, 240, .68); }
-[data-theme="dark"] .nh--p42r .nh-nav a { background: #1c1c1c; color: rgba(255, 255, 255, .64); box-shadow: inset 0 0 0 1px #2c2c2c; }
-[data-theme="dark"] .nh--p42r .nh-nav a:hover { color: #fff; box-shadow: inset 0 0 0 1px rgba(232, 104, 109, .4); }
-[data-theme="dark"] .nh--p42r .nh-nav a.on { color: #f09090; box-shadow: inset 0 0 0 1px rgba(232, 104, 109, .35); }
+[data-theme="dark"] .nh--p42r .nh-brand b { color: #f0f0f0; }
+[data-theme="dark"] .nh--p42r .nh-nav a { color: rgba(255, 255, 255, .48); }
+[data-theme="dark"] .nh--p42r .nh-nav a:hover,
+[data-theme="dark"] .nh--p42r .nh-nav a.on { color: #fff; }
+[data-theme="dark"] .nh--p42r .nh-nav a.on::after { background: #e8696d; }
 [data-theme="dark"] .nh--p42r .nh-cta,
-[data-theme="dark"] .nh--minimal .nh-cta { color: #f09090; }
-[data-theme="dark"] .nh--p42r .nh-cta { box-shadow: inset 0 0 0 1px rgba(232, 104, 109, .45); }
+[data-theme="dark"] .nh--minimal .nh-cta { color: #f0f0f0; }
 [data-theme="dark"] .nh--wall .nh-cta { color: #f0f0f0; border-color: rgba(255, 255, 255, .28); }
 [data-theme="dark"] .nh--wall .nh-hd { border-bottom-color: rgba(255, 255, 255, .14); }
 [data-theme="dark"] .nh--wall .nh-brand u { color: rgba(255, 255, 255, .4); border-left-color: rgba(255, 255, 255, .16); }

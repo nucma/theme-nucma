@@ -300,18 +300,36 @@
   letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
 .bk-panel{
+  position:relative;
   flex:1 1 auto;min-height:0;margin-top:18px;
   display:flex;flex-direction:column;
+  overflow:hidden;
 }
 .bk-intro{
+  position:relative;flex:1 1 auto;min-height:0;
   margin:0;font-size:.86rem;line-height:1.98;color:rgba(48,36,34,.82);letter-spacing:.02em;
+  overflow:hidden;
+  /* 简介过长时在 .bk-meta 分隔线前渐隐，而不是硬截断 */
+  -webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 30px),transparent 100%);
+  mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 30px),transparent 100%);
 }
 /* 插件成员没有简介（插件不存 intro）时收起这一块，别留一个只有 ABOUT 的空标题 */
 .bk-intro.is-empty{display:none}
+/* NUCMA 水印缩小，贴着「ABOUT」标题右侧同一行，不再独占中段一大块 */
 .bk-ghost{
-  margin:auto 0;text-align:center;font-family:var(--font-display);
-  font-size:42px;line-height:1;letter-spacing:.1em;color:transparent;
-  -webkit-text-stroke:1px rgba(120,64,56,.13);
+  position:absolute;top:0;right:0;z-index:0;pointer-events:none;
+  font-family:var(--font-display);font-size:.8rem;line-height:1.6;
+  letter-spacing:.14em;color:transparent;
+  -webkit-text-stroke:.7px rgba(120,64,56,.30);
+  /* 快看体 ascent 超 line-box，顶部字形会顶出容器被 overflow:hidden 裁掉；
+     这里用 padding-top 把字形整体下移，让顶部笔画完整露出 */
+  padding-top:.24em;
+}
+/* 无简介时 ABOUT 收起，NUCMA 落到面板中央仍作大底纹 */
+.bk-intro.is-empty ~ .bk-ghost{
+  top:50%;right:50%;transform:translate(50%,-50%);padding-top:0;
+  font-size:3.4rem;line-height:1;letter-spacing:.1em;
+  -webkit-text-stroke:.8px rgba(120,64,56,.10);
 }
 .bk-intro::before{
   content:"ABOUT";display:block;margin:0 0 8px;
