@@ -1562,3 +1562,20 @@ body[data-template="index"] .nh-hd-shell--page .nh-hd {
   .nh-mobile-theme .theme-toggle-icons > svg { width: 18px; height: 18px; }
 
 }
+
+/* 页头按钮组合（投稿文章 + 加入联盟）：两按钮间距与导航菜单项一致（6px），
+   覆盖各版式 .nh--XX .nh-cta 自带的 margin-left，避免与 group 的 gap 叠加。 */
+.nh-cta-group { display: inline-flex; align-items: center; gap: 6px; }
+.nh-cta-group .nh-cta,
+.nh--p42r .nh-cta-group .nh-cta,
+.nh--wall .nh-cta-group .nh-cta,
+.nh--cover .nh-cta-group .nh-cta,
+.nh--cards .nh-cta-group .nh-cta,
+.nh--minimal .nh-cta-group .nh-cta,
+.nh--aurora .nh-cta-group .nh-cta,
+.nh--p41 .nh-cta-group .nh-cta,
+.nh--p46 .nh-cta-group .nh-cta,
+.nh--p82 .nh-cta-group .nh-cta,
+.nh--p83 .nh-cta-group .nh-cta {
+  margin-left: 0;
+}

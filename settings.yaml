@@ -1255,6 +1255,54 @@ spec:
               value: ''
               validation: required
               help: 仅用于后台识别排序项，不改变前台侧栏标题
+    - group: submit
+      label: 投稿页
+      formSchema:
+        - $formkit: text
+          name: submit_kicker
+          label: 顶部引导语
+          value: 互动宣教 · 多元交流
+          help: 大标题上方的一行小字；留空则用主题内置默认文案。
+        - $formkit: textarea
+          name: submit_description
+          label: 顶部副标题
+          value: 欢迎向全国高校自媒体联盟投稿，期待你的校园故事与青年声音
+          rows: 2
+          help: 大标题下方的一行说明；留空则用主题内置默认文案。
+        - $formkit: textarea
+          name: submit_email_hint
+          label: 邮箱投稿说明
+          value: 把稿件整理成文档（Word / Markdown / 纯文本均可），附上署名与联系方式，发送到以下邮箱，我们会在 3 个工作日内回复。
+          rows: 3
+          help: 邮箱投稿卡片顶部的说明文字；留空则用主题内置默认文案。
+        - $formkit: textarea
+          name: submit_email_tip
+          label: 邮箱下方提示
+          value: 建议附上文章配图与个人简介，图文并茂更容易被采用。
+          rows: 2
+          help: 邮箱下方的一行提示；留空则用主题内置默认文案。
+        - $formkit: textarea
+          name: submit_web_hint
+          label: 网站投稿说明
+          value: 直接在下方填写稿件信息，提交后我们会尽快与你联系。
+          rows: 2
+          help: 网站投稿卡片顶部的说明文字；留空则用主题内置默认文案。
+        - $formkit: text
+          name: submit_web_success_title
+          label: 投稿成功标题
+          value: 投稿成功
+          help: 提交成功后的标题；留空则用主题内置默认文案。
+        - $formkit: textarea
+          name: submit_web_success_hint
+          label: 投稿成功提示
+          value: 你的稿件已提交，我们会尽快与你联系，感谢投稿！
+          rows: 2
+          help: 提交成功后的说明文字；留空则用主题内置默认文案。
+        - $formkit: text
+          name: submit_web_success_note
+          label: 投稿成功回执说明
+          value: 我们会在 3 个工作日内回复你，请留意填写的联系方式。
+          help: 成功提示下方的补充说明（如处理时效）；留空则不显示。
     - group: about
       label: 关于页
       formSchema:
