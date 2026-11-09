@@ -12,11 +12,15 @@
     true        —— 不再使用，保留以兼容旧调用。历史行为：首页不加载 members.js 时只出指向
                    成员页的入口卡。首页自 0.0.18 起切到完整交互（与成员页同逻辑）。
 -->
-<!-- 学校简名：spec.schoolAlias 需 plugin-members 0.0.15+（MemberSpec 才有该字段，旧插件下 SpEL 未知属性会整页截断）；为空回落全名 -->
+<!-- 学校显示：后台「前台展示」的 schoolDisplayMode 四选一（school 全名 / alias 简名 / name_school 名称+全称 / name_alias 名称+简称，默认 name_school）。
+     schoolLabel 决定学校文本（alias/name_alias 且填了 schoolAlias 时用简名，否则全名）；
+     showName 决定是否显示成员名（name_school/name_alias 时显示）。schoolAlias 需 plugin-members 0.0.15+。 -->
 <div class="member-card-slot" th:fragment="memberCard(member, group, compact)"
      th:with="memberAvatar=${member.spec.avatar != null and !#strings.isEmpty(member.spec.avatar) ? member.spec.avatar : (member.spec.qq != null and !#strings.isEmpty(member.spec.qq) ? 'https://q1.qlogo.cn/g?b=qq&amp;nk=' + member.spec.qq + '&amp;s=640' : '')},
               memberJoinedAt=${member.spec.joinedAt != null and !#strings.isEmpty(member.spec.joinedAt) ? member.spec.joinedAt : member.metadata.creationTimestamp},
-              schoolLabel=${member.spec.schoolAlias != null and !#strings.isEmpty(member.spec.schoolAlias) ? member.spec.schoolAlias : member.spec.school}">
+              schoolDisplayMode=${pluginFinder.available('PluginMembers', '>=0.0.16') ? #strings.defaultString(memberFinder.schoolDisplayMode(), 'name_school') : 'name_school'},
+              schoolLabel=${(schoolDisplayMode == 'alias' or schoolDisplayMode == 'name_alias') and member.spec.schoolAlias != null and !#strings.isEmpty(member.spec.schoolAlias) ? member.spec.schoolAlias : member.spec.school},
+              showName=${schoolDisplayMode == 'name_school' or schoolDisplayMode == 'name_alias'}">
 
   <!-- 已补全 QQ 加好友链接：列表页整张卡片可点击跳 QQ，首页点进成员页 -->
   <a th:if="${member.spec.qqFriendLink != null and !#strings.isEmpty(member.spec.qqFriendLink)}"
@@ -39,8 +43,10 @@
       </svg>
     </div>
     <div class="member-info">
-      <h3 class="member-name" th:text="${member.spec.displayName}">名称</h3>
-      <span data-member-description hidden th:text="${member.spec.description ?: ''}"></span>
+      <h3 class="member-name" th:classappend="${!showName} ? 'member-name-hidden' : ''" th:text="${member.spec.displayName}">名称</h3>
+      <!-- 工作证背面「成员档案」简介：优先显示备注（remark，0.0.16+ 仅背面用），否则回落旧简介 description -->
+      <span data-member-description hidden
+            th:text="${pluginFinder.available('PluginMembers', '>=0.0.16') and member.spec.remark != null and !#strings.isEmpty(member.spec.remark) ? member.spec.remark : member.spec.description}"></span>
       <div class="member-school"
            th:if="${schoolLabel != null and !#strings.isEmpty(schoolLabel)}"
            th:text="${schoolLabel}">学校</div>
@@ -75,14 +81,18 @@
       </svg>
     </div>
     <div class="member-info" th:classappend="${member.spec.qq != null and !#strings.isEmpty(member.spec.qq)} ? ' member-info-with-claim' : ''">
-      <h3 class="member-name" th:text="${member.spec.displayName}">名称</h3>
-      <span data-member-description hidden th:text="${member.spec.description ?: ''}"></span>
+      <h3 class="member-name" th:classappend="${!showName} ? 'member-name-hidden' : ''" th:text="${member.spec.displayName}">名称</h3>
+      <!-- 工作证背面「成员档案」简介：优先显示备注（remark，0.0.16+ 仅背面用），否则回落旧简介 description -->
+      <span data-member-description hidden
+            th:text="${pluginFinder.available('PluginMembers', '>=0.0.16') and member.spec.remark != null and !#strings.isEmpty(member.spec.remark) ? member.spec.remark : member.spec.description}"></span>
       <div class="member-school"
            th:if="${schoolLabel != null and !#strings.isEmpty(schoolLabel)}"
            th:text="${schoolLabel}">学校</div>
       <div class="member-school member-school-empty"
            th:unless="${schoolLabel != null and !#strings.isEmpty(schoolLabel)}" th:text="#{members.noBio}">暂无简介</div>
-      <span class="member-status-badge member-status-badge--pending" th:text="#{members.pending}">待补全</span>
+      <!-- 「待补全」徽章：右下角已被补全链接按钮占用时不再显示，避免同角重复 -->
+      <span class="member-status-badge member-status-badge--pending"
+            th:if="${member.spec.qq == null or #strings.isEmpty(member.spec.qq)}" th:text="#{members.pending}">待补全</span>
       <button th:if="${member.spec.qq != null and !#strings.isEmpty(member.spec.qq) and compact != true}"
               type="button" class="member-claim-btn" data-claim-modal-open
               th:attr="data-claim-qq=${member.spec.qq},

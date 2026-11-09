@@ -437,18 +437,35 @@ export function initSiteSearch() {
     writeHistory(history);
   }
 
+  /* 开合动效：面板从页头方向下落 + 淡入（CSS transition 在 main.css 的 .ns__panel）。
+     关闭不能立刻 hidden，否则倒放没机会播，所以留一个和 transform 时长一致的收尾定时器。 */
+  var NS_EXIT_MS = 300;
+  var exitTimer = 0;
+
   function open(opener) {
     lastOpener = opener || null;
+    window.clearTimeout(exitTimer);
+    exitTimer = 0;
     root.hidden = false;
     document.documentElement.classList.add('ns-open');
+    /* 先把「收起态」落一帧再切 is-open，否则同一帧里改两次 class 过渡不会触发。 */
+    void root.offsetWidth;
+    root.classList.add('is-open');
     // 重开时保留上一次的关键词并直接回到那份结果，只有空输入才显示提示/最近搜索。
     if (input.value.trim()) onInput(); else setIdle();
     window.setTimeout(function () { input.focus(); }, 30);
   }
 
   function close() {
-    root.hidden = true;
-    document.documentElement.classList.remove('ns-open');
+    if (root.hidden || exitTimer) return;
+    root.classList.remove('is-open');
+    window.clearTimeout(exitTimer);
+    exitTimer = window.setTimeout(function () {
+      exitTimer = 0;
+      root.hidden = true;
+      /* 滚动锁放在淡出结束再解，避免收合途中滚动条回来把面板位置顶一下。 */
+      document.documentElement.classList.remove('ns-open');
+    }, NS_EXIT_MS);
     if (lastOpener) lastOpener.focus();
   }
 
@@ -499,7 +516,9 @@ export function initSiteSearch() {
   });
 
   document.addEventListener('keydown', function (event) {
-    if (!root.hidden) {
+    /* 用 is-open 而不是 hidden 判在场：淡出收尾的 300ms 里 hidden 还是 false，
+       拿 hidden 判会把这段窗口的 Ctrl/⌘+K 一起挡掉。 */
+    if (root.classList.contains('is-open')) {
       if (event.key === 'Escape') { event.preventDefault(); close(); }
       return;
     }
