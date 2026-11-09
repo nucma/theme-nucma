@@ -16,7 +16,7 @@
   <th:block th:replace="~{modules/seo :: linksPage(groups=${groups}, links=${links})}"></th:block>
 </th:block>
 
-<th:block th:fragment="content" th:with="cardColumns=${theme.config.appearance?.card_columns != null and !#strings.isEmpty(theme.config.appearance.card_columns) ? theme.config.appearance.card_columns : '0'}">
+<th:block th:fragment="content" th:with="cardColumns=${pluginFinder.available('PluginMembers', '>=0.0.16') ? #strings.toString(memberFinder.cardColumns()) : '0'}">
 
   <!--
     官方 PluginLinks 不注入 linkApplicationEnabled；申请接口

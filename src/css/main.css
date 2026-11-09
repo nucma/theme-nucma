@@ -1645,8 +1645,10 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
 .member-avatar { overflow: visible; }
 .member-avatar img { clip-path: inset(0 round var(--radius-sm)); }
 .member-info, .link-body { flex: 1 1 auto; min-width: 0; max-width: 100%; overflow: hidden; }
-/* 成员卡：成员名仅作数据源（工牌/搜索/签名用），视觉上不展示，改由学校名作主标识 */
-.member-name {
+/* 成员卡：默认显示成员名（「名称 + 学校」模式）；「只显示学校」模式（school/alias）时
+   模板会给 .member-name 追加 member-name-hidden 隐藏它，此时学校名升为主标识。
+   成员名即使隐藏仍留在 DOM，供工牌/搜索/签名读取 textContent。 */
+.member-name-hidden {
   display: none;
 }
 .member-name, .link-name {
@@ -1670,7 +1672,11 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  margin-top: 0.3rem;
+  /* 认证徽章固定到卡片右下角，不占文档流，不再单独占一行 */
+  position: absolute;
+  right: 0.75rem;
+  bottom: 0.7rem;
+  margin-top: 0;
   padding: 2px 6px;
   font-size: 0.625rem;
   font-weight: 600;
@@ -1706,13 +1712,27 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
-/* 成员卡：学校名上移到主标识位（原本成员名的字号），黑色醒目 */
+/* 认证徽章固定在卡片右下角，学校行右侧留出空间避免长学校名被遮挡 */
 .member-card .member-school {
+  padding-right: 3.8rem;
+}
+/* 名称隐藏（school/alias）模式：学校行是主标识，同样要避开右下角徽章 */
+.member-card .member-info:has(.member-name-hidden) .member-school {
   font-size: 0.95rem;
   font-weight: 600;
   color: var(--text-primary);
   line-height: 1.35;
   margin-bottom: 0;
+}
+/* 名称隐藏（school/alias）模式：卡片只剩学校一行文字，徽章若还绝对定位在右下角会压住学校名，
+   改为正常文档流排在下方作第二行，与「名称+学校」两行模式区分开 */
+.member-card .member-info:has(.member-name-hidden) .member-status-badge {
+  position: static;
+  align-self: flex-start;
+  margin-top: 0.32rem;
+}
+.member-card .member-info:has(.member-name-hidden) .member-school {
+  padding-right: 0;
 }
 .member-school-empty { color: var(--text-tertiary); opacity: 0.6; }
 
@@ -8321,22 +8341,41 @@ html.ns-open { overflow: hidden; }
   inset: 0;
   background: rgba(15, 23, 42, .58);
   cursor: default;
+  opacity: 0;
+  transition: opacity 200ms ease;
 }
+.ns.is-open .ns__veil { opacity: 1; }
 
 .ns__panel {
   position: absolute;
   top: 72px;
   left: 50%;
-  transform: translateX(-50%);
+  /* 初始态：从页头方向下落 10px + 略微缩小，配合 is-open 回到原位。
+     用 transition（不是 animation）是为了中途反悔能顺着倒放。 */
+  transform: translateX(-50%) translateY(-10px) scale(.985);
+  transform-origin: 50% 0;
+  opacity: 0;
+  transition:
+    opacity 200ms ease,
+    transform 300ms cubic-bezier(.22, 1, .36, 1);
   width: min(820px, calc(100vw - 32px));
   max-height: min(78vh, 720px);
   display: flex;
   flex-direction: column;
   background: var(--bg-primary);
   border: 1px solid var(--border-color);
-  border-radius: 4px;
   box-shadow: 0 24px 64px rgba(15, 23, 42, .30);
+  /* 与 /submit 投稿卡同一档圆角（--radius-lg = 14px），别再用 4px 那一档。 */
+  border-radius: var(--radius-lg);
   overflow: hidden;
+}
+.ns.is-open .ns__panel {
+  transform: translateX(-50%) translateY(0) scale(1);
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ns__veil, .ns__panel { transition: none; }
+  .ns__panel, .ns.is-open .ns__panel { transform: translateX(-50%); }
 }
 .ns__panel.is-loading::after {
   content: "";

@@ -477,7 +477,7 @@ for (const [selector, css] of [
     fail(`${selector} 必须走画框宽度（var(--frame-max)），不得退回版心`);
   }
 }
-for (const marker of ['--nh-hx:', '.nh--p42r .nh-hd { height: 64px; top: 16px; padding: 0 var(--nh-hx)']) {
+for (const marker of ['--nh-hx:', '.nh--p42r .nh-hd { height: 70px; top: 0; padding: 0 var(--nh-hx)']) {
   if (!heroCss.includes(marker)) fail(`首屏页头必须贴在画框线上，缺少：${marker}`);
 }
 // 8 号版式的品牌与导航都是绝对定位，工具区必须在流里右对齐，否则会掉到行首压在品牌下面
