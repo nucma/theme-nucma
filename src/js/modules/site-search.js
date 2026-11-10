@@ -483,11 +483,19 @@ export function initSiteSearch() {
     var hit = items[sel];
     if (!hit) return;
     remember(input.value.trim());
-    if (hit.local && hit.kind === 'link' && /^[a-z][a-z0-9+.-]*:\/\//i.test(hit.permalink)) {
-      window.open(hit.permalink, '_blank', 'noopener');
+    // 统一防线：只放行 http(s) 链接。友链外链走新窗口，其余站内相对路径走当前页；
+    // javascript:/data: 等伪协议一律拒绝（数据侧已审核，这里是纵深防御）。
+    if (/^https?:\/\//i.test(hit.permalink)) {
+      if (hit.local && hit.kind === 'link') {
+        window.open(hit.permalink, '_blank', 'noopener');
+        return;
+      }
+      window.location.href = hit.permalink;
       return;
     }
-    window.location.href = hit.permalink;
+    if (/^\//.test(hit.permalink)) {
+      window.location.href = hit.permalink;
+    }
   }
 
   root.addEventListener('click', function (event) {

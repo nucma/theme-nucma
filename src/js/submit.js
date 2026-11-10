@@ -61,11 +61,26 @@ import { t } from './modules/i18n.js';
   var authorInput = formEl.querySelector('#submitAuthor');
   var contactInput = formEl.querySelector('#submitContact');
   var contentInput = formEl.querySelector('#submitContent');
+  var typeSelect = formEl.querySelector('[data-submit-type]');
+  var urlField = formEl.querySelector('[data-submit-url-field]');
+  var urlInput = formEl.querySelector('#submitUrl');
   var submitErrorEl = formEl.querySelector('[data-submit-error]');
   var submitButton = formEl.querySelector('[data-submit-button]');
   var submitText = formEl.querySelector('[data-submit-text]');
   var submitLoading = formEl.querySelector('[data-submit-loading]');
   var againBtn = document.querySelector('[data-again]');
+
+  // 链接推荐 / 资源推荐需要填 URL：随类型切换显隐。
+  var URL_REQUIRED_TYPES = ['link', 'resource'];
+  function syncUrlField() {
+    if (!typeSelect || !urlField) return;
+    var needUrl = URL_REQUIRED_TYPES.indexOf(typeSelect.value) !== -1;
+    urlField.hidden = !needUrl;
+  }
+  if (typeSelect) {
+    typeSelect.addEventListener('change', syncUrlField);
+    syncUrlField();
+  }
 
   function showError(message) {
     if (!submitErrorEl) return;
@@ -131,6 +146,19 @@ import { t } from './modules/i18n.js';
       return;
     }
 
+    var type = typeSelect ? typeSelect.value : 'article';
+    var url = urlInput ? urlInput.value.trim() : '';
+    if (URL_REQUIRED_TYPES.indexOf(type) !== -1 && !url) {
+      showError(t('submit.web.urlRequired'));
+      if (urlInput) urlInput.focus();
+      return;
+    }
+    if (url && !/^https?:\/\//i.test(url)) {
+      showError(t('submit.web.urlInvalid'));
+      if (urlInput) urlInput.focus();
+      return;
+    }
+
     submitButton.disabled = true;
     submitText.hidden = true;
     submitLoading.hidden = false;
@@ -147,7 +175,9 @@ import { t } from './modules/i18n.js';
           title: title,
           content: content,
           author: author,
-          contact: contact
+          contact: contact,
+          type: type,
+          url: url || undefined
         })
       });
       if (!response.ok) {
