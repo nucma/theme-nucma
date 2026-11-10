@@ -81,6 +81,25 @@
 
       <form id="submitForm" class="submit-form" novalidate>
         <div class="submit-field">
+          <label for="submitType" class="submit-field__label">
+            <span th:text="#{submit.web.formType}">投稿类型</span>
+          </label>
+          <select id="submitType" name="type" class="submit-field__input submit-field__select"
+                  data-submit-type>
+            <option value="article" th:text="#{submit.web.typeArticle}">文章</option>
+            <option value="idea" th:text="#{submit.web.typeIdea}">想法 / 选题</option>
+            <option value="link" th:text="#{submit.web.typeLink}">链接推荐</option>
+            <option value="resource" th:text="#{submit.web.typeResource}">资源推荐</option>
+          </select>
+        </div>
+        <div class="submit-field" data-submit-url-field hidden>
+          <label for="submitUrl" class="submit-field__label">
+            <span th:text="#{submit.web.formUrl}">推荐链接</span><i aria-hidden="true">*</i>
+          </label>
+          <input type="url" id="submitUrl" name="url" class="submit-field__input"
+                 th:placeholder="#{submit.web.formUrlPlaceholder}" maxlength="500" autocomplete="off" />
+        </div>
+        <div class="submit-field">
           <label for="submitTitle" class="submit-field__label">
             <span th:text="#{submit.web.formTitle}">稿件标题</span><i aria-hidden="true">*</i>
           </label>

@@ -469,8 +469,7 @@ button { font-family: inherit; line-height: 1.4; }
   background: rgba(255, 255, 255, 0.58);
   -webkit-backdrop-filter: blur(24px) saturate(190%);
   backdrop-filter: blur(24px) saturate(190%);
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  box-shadow: 0 24px 48px -16px rgba(0,0,0,0.30), inset 0 1px 0 rgba(255,255,255,0.7);
+  box-shadow: 0 24px 48px -16px rgba(0,0,0,0.30);
   border-radius: 16px;
   opacity: 0;
   transform: scale(0.3);
@@ -560,8 +559,7 @@ button { font-family: inherit; line-height: 1.4; }
 /* 深色模式玻璃：深底半透明 + 模糊，关闭按钮换深色玻璃底 */
 [data-theme="dark"] .mobile-menu-content {
   background: rgba(24, 24, 28, 0.55);
-  border-color: rgba(255, 255, 255, 0.12);
-  box-shadow: 0 24px 48px -16px rgba(0,0,0,0.55), inset 0 1px 0 rgba(255,255,255,0.10);
+  box-shadow: 0 24px 48px -16px rgba(0,0,0,0.55);
 }
 [data-theme="dark"] .mobile-nav-section + .mobile-nav-section {
   border-top-color: rgba(255, 255, 255, 0.08);
