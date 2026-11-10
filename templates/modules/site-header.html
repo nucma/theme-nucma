@@ -4,9 +4,10 @@
 <!--
   全站页头 · 单一真源
   ------------------------------------------------------------------
-  造型来自当前首屏方案（theme.config.home_hero.layout）：
-  每套首屏的页头样式写在 home-hero.css 的 `.nh--pXX .nh-hd` 作用域里，
-  这里只负责把同一段标记套进对应作用域，所以换首屏 = 全站页头一起换。
+  造型来自「页头样式」（theme.config.navigation.header_style），默认 auto 跟随首屏方案
+  （theme.config.home_hero.layout）。每套页头样式写在 home-hero.css 的
+  `.nh--hd-pXX .nh-hd` 作用域里，这里只负责把同一段标记套进对应作用域。
+  页头与首屏版式解耦：换首屏不会连带换页头，换页头也不影响首屏内容。
 
   mode:
     home  —— 首屏内使用，absolute 叠在首屏之上（沿用原行为）
@@ -18,7 +19,9 @@
   <div th:if="${mode == 'page'}"
        class="nh nh-hd-shell nh-hd-shell--page"
        style="min-height:0"
-       th:classappend="${(layout == 'p42' ? 'nh--p42r' : 'nh--' + layout) + ' nav-align-' + #strings.defaultString(theme.config.navigation?.nav_align, 'right')}">
+       th:with="headerStyle=${#strings.defaultString(theme.config.navigation?.header_style, 'auto')},
+                hdStyle=${headerStyle != 'auto' ? headerStyle : (layout == 'p42' or layout == 'p42r' ? 'plain' : layout)}"
+       th:classappend="${(layout == 'p42' ? 'nh--p42r' : 'nh--' + layout) + ' nh--hd-' + hdStyle + ' nav-align-' + #strings.defaultString(theme.config.navigation?.nav_align, 'right')}">
     <th:block th:replace="~{modules/site-header :: navBar(mode=${mode})}"></th:block>
   </div>
   <!-- th:replace 的优先级(100)高于 th:unless(300)，条件必须放在外层，否则会两条分支都渲染 -->
@@ -52,18 +55,18 @@
   </a>
   <nav class="nh-nav" th:aria-label="#{home.heroNavAria}">
     <th:block th:if="${useMenu}">
-      <a th:each="item : ${navMenu.menuItems}"
+      <!-- 11 · 红线穿过 需要线下的 01–05 序号，所以菜单项统一带一个 <i>；
+           其余造型在 CSS 里 display:none，不用 th:if 分叉（12 套共用一套骨架） -->
+      <a th:each="item, st : ${navMenu.menuItems}"
          th:if="${!#strings.isEmpty(item.status?.href ?: item.spec?.href) and !#strings.equals(#strings.trim(item.status?.href ?: item.spec?.href), '/submit')}"
          th:href="@{${item.status?.href ?: item.spec?.href}}"
-         th:text="${item.status?.displayName ?: item.spec?.displayName}"
-         th:target="${item.spec?.target?.value}"></a>
+         th:target="${item.spec?.target?.value}"><span th:text="${item.status?.displayName ?: item.spec?.displayName}">菜单</span><i th:text="${st.count < 10 ? '0' + st.count : '' + st.count}">01</i></a>
     </th:block>
     <th:block th:unless="${useMenu}">
       <th:block th:if="${hasNavItems}">
-        <a th:each="item : ${navItems}"
+        <a th:each="item, st : ${navItems}"
            th:if="${item.text != null and !#strings.isEmpty(item.text) and item.url != null and !#strings.isEmpty(item.url)}"
-           th:href="@{${item.url}}"
-           th:text="${item.text}"></a>
+           th:href="@{${item.url}}"><span th:text="${item.text}">链接</span><i th:text="${st.count < 10 ? '0' + st.count : '' + st.count}">01</i></a>
       </th:block>
     </th:block>
   </nav>

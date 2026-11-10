@@ -20,10 +20,12 @@
 -->
 <section th:fragment="hero"
          class="nh"
-         th:classappend="${(heroLayout == 'p42' ? ' nh--p42r' : ' nh--' + heroLayout) + (heroLayout == 'minimal' and (useMenu or hasNavItems) ? ' nh--nohd' : '')}"
+         th:classappend="${(heroLayout == 'p42' ? ' nh--p42r' : ' nh--' + heroLayout) + ' nh--hd-' + hdStyle + (heroLayout == 'minimal' and hdStyle == 'minimal' and (useMenu or hasNavItems) ? ' nh--nohd' : '')}"
          th:with="hero=${theme.config.home_hero},
                   heroLayout=${#strings.defaultString(hero?.layout, 'p42r')},
                   nav=${theme.config.navigation},
+                  headerStyle=${#strings.defaultString(nav?.header_style, 'auto')},
+                  hdStyle=${headerStyle != 'auto' ? headerStyle : (heroLayout == 'p42' or heroLayout == 'p42r' ? 'plain' : heroLayout)},
                   logoMode=${#strings.defaultString(nav?.logo_mode, 'mark')},
                   logoImage=${nav?.logo_image},
                   brandName=${#strings.isEmpty(nav?.brand_name) ? site.title : nav.brand_name},

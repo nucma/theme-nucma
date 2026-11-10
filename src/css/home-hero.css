@@ -3,6 +3,8 @@
    层叠卡片 / 环形轨道 / 极简大字 / 红线穿过）
    全部样式只作用于 .nh，内容与数字来自后台「首页首屏」设置组；
    版式靠 .nh--<layout> 这一层类名切换，新增版式时补一份 .nh--<layout> 规则即可。
+   页头造型与版式解耦：页头系规则一律写在 .nh--hd-<style> 作用域下（见 site-header.html），
+   首屏容器规则仍用 .nh--<layout>。两边可以任意组合，不要交叉引用。
    ========================================================================== */
 
 .nh {
@@ -14,6 +16,9 @@
   --nh-ink-3: #6f6f74;
   --nh-line: #e7e4dc;
   --nh-paper: #fbfaf7;
+  /* 压在 --nh-ink 实底上的字色：--nh-ink 深色会翻白，这个变量必须跟着翻，
+     否则「深墨方章 / 当前项药丸」在深色下是白底白字（p42 造型） */
+  --nh-on-ink: #fbfaf7;
   --nh-site-paper: var(--site-paper, #f8f6f1);
   --nh-sans: var(--font-sans, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif);
   --nh-kk: var(--font-display, "KuaiKanShiJieTi"), "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
@@ -61,6 +66,8 @@
 .nh-mark { display: grid; place-items: center; flex: 0 0 auto; }
 .nh-nav { display: flex; align-items: center; }
 .nh-nav a { text-decoration: none; color: inherit; cursor: pointer; }
+/* 11 · 红线穿过 的线下序号：模板统一给每条菜单输出 <i>，只有该造型显示 */
+.nh-nav a i { display: none; font-style: normal; }
 .nh-cta { text-decoration: none; white-space: nowrap; }
 
 /* 明暗切换与移动端菜单同属「临时控件」，统一收进右端工具区：
@@ -116,50 +123,579 @@
 .nh-hm.is-active i:nth-child(2) { opacity: 0; transform: scaleX(0); }
 .nh-hm.is-active i:nth-child(3) { transform: translateY(-5.5px) rotate(-45deg); }
 
-/* ---------- 1 · 图文并置 ---------- */
-/* 页头采用 48「极简大字」语言：纯白无框、小灰字菜单、当前项红字 + 底部红下划线、
-   纯文字 CTA（带 ↗），与首屏图文并置内容区脱耦。 */
-.nh--p42r .nh-hd { height: 70px; top: 0; padding: 0 var(--nh-hx); gap: var(--nh-p42r-gap); }
-.nh--p42r .nh-mark {
+/* ==========================================================================
+   页头造型（12 套，按后台下拉顺序 1 → 12）
+   --------------------------------------------------------------------------
+   页头造型与首屏版式（.nh--<layout>）解耦：这里的每条规则只作用于 .nh--hd-<style>，
+   由 site-header.html 写到页头外壳上，二者可任意组合。
+   1–11 对齐 `.local-halo/header-css-raw.css` 的样张（hb01 / hb03 / hb09 / hb41 /
+   hb46 / hb42 / hb42r / hb47 / hb82 / hb48 / hb83），12 是主题自有的极简造型。
+   配色尽量走 --nh-* 变量与 color-mix()，深浅两态自动跟随；确需固定铜色/暖色的地方
+   在文末「深色模式」补一条覆盖。
+   ========================================================================== */
+
+/* ---------- 1 · 品牌墙 ---------- */
+/* 样张 01：铅字刊头 —— 8px 红方、站名左侧一条 11px 分隔竖线、菜单项之间 14px 竖线、
+   当前项底部 15×1.5px 红线，盒口一条 13% 黑底线。 */
+.nh--hd-wall .nh-hd {
+  height: 78px;
+  padding: 0 var(--nh-hx);
+  gap: 24px;
+  border-bottom: 1px solid rgba(27, 27, 32, .13);
+}
+.nh--hd-wall .nh-mark { width: 8px; height: 8px; background: var(--nh-red); color: transparent; font-size: 0; }
+.nh--hd-wall .nh-brand b { font-size: 19px; letter-spacing: .04em; color: #1b1b20; }
+.nh--hd-wall .nh-brand u {
+  font-size: 9px; letter-spacing: .2em; color: rgba(27, 27, 32, .42);
+  padding-left: 11px; border-left: 1px solid rgba(27, 27, 32, .18);
+  transform: translateY(1px);
+}
+.nh--hd-wall .nh-nav { margin-left: auto; height: 100%; }
+.nh--hd-wall .nh-nav a {
+  position: relative;
+  display: flex; align-items: center; height: 100%;
+  padding: 0 clamp(12px, 1.4vw, 19px);
+  font-size: 12.5px; letter-spacing: .13em;
+  color: rgba(27, 27, 32, .56);
+  transition: color .22s;
+}
+.nh--hd-wall .nh-nav a + a::before {
+  content: "";
+  position: absolute; left: 0; top: 50%; transform: translateY(-50%);
+  width: 1px; height: 14px;
+  background: rgba(27, 27, 32, .13);
+}
+.nh--hd-wall .nh-nav a:hover,
+.nh--hd-wall .nh-nav a.on { color: #1b1b20; }
+.nh--hd-wall .nh-nav a.on::after {
+  content: "";
+  position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%);
+  width: 15px; height: 1.5px; background: var(--nh-red);
+}
+.nh--hd-wall .nh-cta {
+  margin-left: 18px;
+  padding: 10px 19px;
+  font-size: 12px;
+  letter-spacing: .1em;
+  color: #1b1b20;
+  border: 1px solid rgba(27, 27, 32, .26);
+  transition: .24s;
+}
+.nh--hd-wall .nh-cta:hover { background: #1b1b20; color: #fff; border-color: #1b1b20; }
+
+/* ---------- 2 · 校墙封面 ---------- */
+/* 样张 03：弥彩液态玻璃 —— 居中 920px 胶囊，上亮下暗的白描边 + 五层高光 + 斜向扫光。
+   ::before 用了 z-index:-1，必须配 isolation:isolate，否则高光会掉到页面背后。 */
+.nh--hd-cover .nh-hd {
+  left: 50%; right: auto;
+  transform: translateX(-50%);
+  width: min(920px, 92%);
+  height: 52px;
+  top: 16px;
+  gap: 14px;
+  padding: 0 6px 0 16px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .07));
+  border: 1px solid rgba(255, 255, 255, .58);
+  color: #221a1c;
+  box-shadow: 0 26px 56px -28px rgba(60, 26, 40, .55), 0 4px 14px -8px rgba(60, 26, 40, .22), inset 0 1px 0 rgba(255, 255, 255, .9);
+  -webkit-backdrop-filter: blur(36px) saturate(235%);
+  backdrop-filter: blur(36px) saturate(235%);
+  isolation: isolate;
+  animation-name: nhInC;
+}
+.nh--hd-cover .nh-hd::before {
+  content: "";
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, .55) 0%, rgba(255, 255, 255, .14) 30%, rgba(255, 255, 255, 0) 52%),
+    radial-gradient(90% 130% at 12% -30%, rgba(255, 255, 255, .98), rgba(255, 255, 255, 0) 60%),
+    radial-gradient(46% 150% at 0% 50%, rgba(255, 255, 255, .55), rgba(255, 255, 255, 0) 62%),
+    radial-gradient(46% 150% at 100% 50%, rgba(255, 255, 255, .48), rgba(255, 255, 255, 0) 62%),
+    linear-gradient(100deg, rgba(255, 255, 255, 0) 38%, rgba(255, 255, 255, .34) 48%, rgba(255, 255, 255, 0) 58%);
+  background-size: auto, auto, auto, auto, 170% 100%;
+}
+/* 描边只用白色高光（样张已去掉虹彩跑马灯边） */
+.nh--hd-cover .nh-hd::after {
+  content: "";
+  position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  padding: 1px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .95), rgba(255, 255, 255, .4) 46%, rgba(255, 255, 255, .16) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  mask-composite: exclude;
+}
+.nh--hd-cover .nh-mark {
+  width: 24px; height: 24px; border-radius: 50%;
+  background: linear-gradient(140deg, #ef5a63, #c22b3a);
+  color: #fff;
+  font-family: var(--nh-kk);
+  font-size: 13px;
+  box-shadow: 0 5px 12px -5px rgba(190, 30, 40, .8), inset 0 1px 0 rgba(255, 255, 255, .42);
+}
+.nh--hd-cover .nh-brand b { font-size: 16.5px; letter-spacing: .03em; }
+.nh--hd-cover .nh-brand u { font-size: 9.5px; letter-spacing: .17em; color: rgba(34, 26, 28, .62); transform: translateY(1px); }
+.nh--hd-cover .nh-nav { margin-left: auto; gap: 2px; }
+.nh--hd-cover .nh-nav a { padding: 6px 12px; border-radius: 999px; font-size: 13px; color: rgba(34, 26, 28, .62); transition: .24s; }
+.nh--hd-cover .nh-nav a:hover { color: #2a1418; }
+.nh--hd-cover .nh-nav a.on {
+  color: #2a1418;
+  background: rgba(255, 255, 255, .42);
+  box-shadow: 0 4px 12px -6px rgba(60, 26, 40, .4), inset 0 1px 0 rgba(255, 255, 255, .95);
+}
+/* 玻璃页头里的切换按钮跟着胶囊走：白底半透明，别用默认的细描边 */
+.nh--hd-cover .nh-toggle {
+  color: #2a1418;
+  background: rgba(255, 255, 255, .5);
+  border-color: rgba(255, 255, 255, .72);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9);
+}
+.nh--hd-cover .nh-toggle:hover { background: rgba(255, 255, 255, .78); border-color: rgba(255, 255, 255, .9); }
+.nh--hd-cover .nh-cta {
+  padding: 8px 15px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  color: #2a1418;
+  background: rgba(255, 255, 255, .46);
+  box-shadow: 0 8px 20px -12px rgba(60, 26, 40, .5), inset 0 1px 0 rgba(255, 255, 255, .95);
+}
+
+/* ---------- 3 · 光斑 ---------- */
+/* 样张 09：浮光药丸 —— 860px 居中胶囊、54px 高，背后两团暖/粉光斑缓慢游走，
+   9px 红点带 4px 光环与外发光，当前项是暖色径向渐变胶囊 + 橙色外发光。
+   样张此处 CTA 是 36px 圆形搜索钮；主题页头骨架 12 套共用一套 DOM，
+   因此保留文字 CTA（做成白胶囊近似圆钮），不为此改 DOM。 */
+.nh--hd-aurora .nh-hd {
+  left: 50%; right: auto;
+  transform: translateX(-50%);
+  width: min(860px, 92%);
+  height: 54px;
+  top: 16px;
+  gap: 14px;
+  padding: 0 7px 0 20px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--nh-site-paper) 52%, transparent);
+  box-shadow: 0 18px 40px -26px rgba(120, 60, 60, .45), 0 0 0 1px rgba(255, 255, 255, .72) inset, 0 1px 10px -6px rgba(120, 60, 60, .2);
+  -webkit-backdrop-filter: blur(10px) saturate(165%);
+  backdrop-filter: blur(10px) saturate(165%);
+  isolation: isolate;
+}
+.nh--hd-aurora .nh-hd::before {
+  content: "";
+  position: absolute; inset: -10px; border-radius: 999px; z-index: -1;
+  background:
+    radial-gradient(48% 130% at 22% 50%, rgba(255, 168, 112, .74), rgba(255, 168, 112, 0) 72%),
+    radial-gradient(42% 120% at 80% 50%, rgba(255, 148, 203, .58), rgba(255, 148, 203, 0) 72%);
+  filter: blur(16px);
+  animation: nhDrift 9.5s ease-in-out infinite alternate;
+}
+.nh--hd-aurora .nh-mark {
+  width: 9px; height: 9px; border-radius: 99px;
+  background: var(--nh-red);
+  color: transparent; font-size: 0;
+  box-shadow: 0 0 0 4px rgba(221, 51, 51, .12), 0 0 14px rgba(221, 51, 51, .6);
+}
+.nh--hd-aurora .nh-brand { gap: 9px; }
+.nh--hd-aurora .nh-brand b { font-size: 17px; letter-spacing: .03em; color: var(--nh-ink); }
+.nh--hd-aurora .nh-brand u { font-size: 9px; letter-spacing: .18em; color: color-mix(in srgb, var(--nh-ink) 48%, transparent); transform: translateY(1px); }
+.nh--hd-aurora .nh-nav { margin-left: auto; gap: 3px; }
+.nh--hd-aurora .nh-nav a {
+  padding: 8px 13px; border-radius: 999px;
+  font-size: 12.5px;
+  color: color-mix(in srgb, var(--nh-ink) 60%, transparent);
+  transition: .26s;
+}
+.nh--hd-aurora .nh-nav a:hover { color: var(--nh-ink); }
+.nh--hd-aurora .nh-nav a.on {
+  color: var(--nh-red-deep);
+  background: radial-gradient(circle at 50% 45%, rgba(255, 236, 226, .95), rgba(255, 214, 196, .5));
+  box-shadow: 0 0 18px rgba(255, 150, 110, .66), inset 0 1px 0 rgba(255, 255, 255, .95);
+}
+.nh--hd-aurora .nh-cta {
+  margin-left: 10px;
+  padding: 8px 15px;
+  border-radius: 99px;
+  font-size: 12.5px; letter-spacing: .04em;
+  color: var(--nh-ink);
+  background: color-mix(in srgb, var(--nh-site-paper) 85%, transparent);
+  box-shadow: 0 6px 16px -8px rgba(120, 60, 60, .5), inset 0 0 0 1px rgba(255, 255, 255, .9);
+}
+
+/* ---------- 4 · 柔光渐层 ---------- */
+/* 样张 41：无框渐隐 —— 80px 高、无底线，一条从左起向右渐隐的铜色基线；
+   1×20px 竖向铜色渐变徽记；当前项铜色渐隐下划线；CTA 深红 + →。
+   品牌英文缩写只留字距，不加分隔竖线（样张没有）。 */
+.nh--hd-p41 .nh-hd { height: 80px; padding: 0 var(--nh-hx); gap: 26px; }
+.nh--hd-p41 .nh-hd::after {
+  content: "";
+  position: absolute; left: var(--nh-hx); right: 0; bottom: 0; height: 1px;
+  background: linear-gradient(90deg, rgba(64, 46, 28, .3) 0%, rgba(64, 46, 28, .21) 28%,
+    rgba(64, 46, 28, .13) 52%, rgba(64, 46, 28, .05) 70%, rgba(64, 46, 28, 0) 82%);
+}
+.nh--hd-p41 .nh-brand { gap: 12px; }
+.nh--hd-p41 .nh-mark { width: 1px; height: 20px; background: linear-gradient(180deg, #d68a54, rgba(214, 138, 84, .1)); color: transparent; font-size: 0; }
+.nh--hd-p41 .nh-brand b { font-size: 18px; letter-spacing: .04em; color: var(--nh-ink); }
+.nh--hd-p41 .nh-brand u { font-size: 9px; letter-spacing: .2em; color: color-mix(in srgb, var(--nh-ink) 42%, transparent); transform: translateY(1px); }
+.nh--hd-p41 .nh-nav { margin-left: auto; gap: clamp(18px, 2.4vw, 34px); }
+.nh--hd-p41 .nh-nav a {
+  position: relative;
+  font-size: 13px; letter-spacing: .05em;
+  color: color-mix(in srgb, var(--nh-ink) 55%, transparent);
+  transition: color .22s;
+}
+.nh--hd-p41 .nh-nav a:hover { color: var(--nh-ink); }
+.nh--hd-p41 .nh-nav a.on { color: var(--nh-ink); }
+.nh--hd-p41 .nh-nav a.on::after {
+  content: "";
+  position: absolute; left: 0; right: 0; bottom: -7px; height: 1.5px;
+  background: linear-gradient(90deg, rgba(214, 138, 84, .9), rgba(214, 138, 84, .12));
+}
+.nh--hd-p41 .nh-cta { margin-left: clamp(18px, 2.4vw, 34px); font-size: 12.5px; letter-spacing: .04em; color: #a8232b; }
+.nh--hd-p41 .nh-cta::after { content: "→"; margin-left: 6px; font-size: 11px; }
+
+/* ---------- 5 · 双色分栏 ---------- */
+/* 样张 46：60px 单行、左右分栏线；右栏宽度与首屏杏色面板同宽，靠 border-left 分色。
+   主题把「加入联盟」CTA 当作右栏（order:1），工具区排在它左边，与首屏面板对齐。 */
+.nh--hd-p46 .nh-hd { height: 60px; padding: 0; gap: 0; }
+.nh--hd-p46 .nh-brand { padding-left: var(--nh-hx); gap: 9px; }
+.nh--hd-p46 .nh-mark { width: 9px; height: 9px; border-radius: 99px; background: var(--nh-red); color: transparent; font-size: 0; box-shadow: 0 0 0 4px rgba(221, 51, 51, .1); }
+.nh--hd-p46 .nh-brand b { font-size: 16.5px; letter-spacing: .04em; color: #2a211c; }
+.nh--hd-p46 .nh-brand u { font-size: 9px; letter-spacing: .18em; color: rgba(42, 33, 28, .45); transform: translateY(1px); }
+.nh--hd-p46 .nh-nav { margin-left: auto; gap: clamp(14px, 2vw, 26px); padding-right: clamp(20px, 2.4vw, 40px); }
+.nh--hd-p46 .nh-nav a {
+  position: relative;
+  font-size: 12.5px; letter-spacing: .05em;
+  color: rgba(42, 33, 28, .58);
+  padding-bottom: 6px;
+  transition: color .22s;
+}
+.nh--hd-p46 .nh-nav a:hover { color: #2a211c; }
+.nh--hd-p46 .nh-nav a.on { color: #8a4a22; }
+.nh--hd-p46 .nh-nav a.on::after {
+  content: "";
+  position: absolute; left: 0; right: 0; bottom: 0; height: 1.5px;
+  background: linear-gradient(90deg, #d68a54, rgba(214, 138, 84, .15));
+}
+.nh--hd-p46 .nh-cta {
+  flex: 0 0 clamp(280px, 33vw, 450px);
+  display: flex; align-items: center; justify-content: flex-end;
+  margin-left: 0;
+  padding-right: var(--nh-hx);
+  border-left: 1px solid rgba(150, 90, 60, .22);
+  font-size: 12.5px; letter-spacing: .04em;
+  color: #8a4a22;
+  /* 右侧那一条杏色竖面永远是页头最右端，工具区排在它左边 */
+  order: 1;
+}
+.nh--hd-p46 .nh-cta::after { content: "→"; margin-left: 6px; font-size: 11px; }
+.nh--hd-p46 .nh-tools { order: 0; margin-left: 0; margin-right: 14px; }
+
+/* ---------- 6 · 图文并置 · 深墨方章 ---------- */
+/* 样张 42 原版：品牌是深墨实心方块，菜单是浅底描边胶囊，当前项翻成深墨实心。
+   与 7（42R 副本：白卡 + 顶部红条 + 红字）共用同一套并置卡块几何，只换配色。
+   配色一律走主题变量，深浅两态自动跟随，不再单独写一份 dark 覆盖。 */
+.nh--hd-p42 .nh-hd { height: 64px; top: 0; padding: 0 var(--nh-hx); gap: 22px; }
+.nh--hd-p42 .nh-brand { gap: 10px; }
+.nh--hd-p42 .nh-mark { width: 26px; height: 26px; background: var(--nh-ink); color: var(--nh-on-ink); font-family: var(--nh-kk); font-size: 13px; line-height: 1; }
+.nh--hd-p42 .nh-brand b { font-size: 17px; letter-spacing: .03em; color: var(--nh-ink); }
+.nh--hd-p42 .nh-brand u { display: none; }
+.nh--hd-p42 .nh-nav { margin-left: auto; gap: 6px; }
+.nh--hd-p42 .nh-nav a {
+  padding: 9px 15px;
+  font-size: 12.5px; letter-spacing: .04em;
+  color: color-mix(in srgb, var(--nh-ink) 66%, transparent);
+  background: color-mix(in srgb, var(--nh-site-paper) 66%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nh-ink) 10%, transparent);
+  transition: .24s;
+}
+.nh--hd-p42 .nh-nav a:hover { color: var(--nh-ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nh-ink) 24%, transparent); }
+.nh--hd-p42 .nh-nav a.on { background: var(--nh-ink); color: var(--nh-on-ink); box-shadow: 0 12px 22px -14px rgba(35, 35, 32, .75); }
+.nh--hd-p42 .nh-cta {
+  margin-left: 12px;
+  padding: 9px 16px;
+  font-size: 12.5px; letter-spacing: .04em;
+  color: var(--nh-ink);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nh-ink) 30%, transparent);
+  transition: .24s;
+}
+.nh--hd-p42 .nh-cta:hover { background: var(--nh-ink); color: var(--nh-on-ink); }
+
+/* ---------- 7 · 图文并置 · 红章白卡 ---------- */
+/* 样张 42R：与 6 同一套并置卡块几何，把深墨换成主题红 —— 红方章 + 白卡菜单，
+   当前项是「白卡 + 顶部 2px 红条 + 红字」，红只落在边缘与字上，不糊成一整块黑底。 */
+.nh--hd-p42r .nh-hd { height: 64px; top: 0; padding: 0 var(--nh-hx); gap: 22px; }
+.nh--hd-p42r .nh-brand { gap: 10px; }
+.nh--hd-p42r .nh-mark { width: 26px; height: 26px; background: var(--nh-red); color: #fff; font-family: var(--nh-kk); font-size: 13px; line-height: 1; box-shadow: 0 9px 16px -11px rgba(190, 30, 40, .85); }
+.nh--hd-p42r .nh-brand b { font-size: 17px; letter-spacing: .03em; color: var(--nh-ink); }
+.nh--hd-p42r .nh-brand u { display: none; }
+.nh--hd-p42r .nh-nav { margin-left: auto; gap: 6px; }
+.nh--hd-p42r .nh-nav a {
+  position: relative;
+  padding: 9px 15px;
+  font-size: 12.5px; letter-spacing: .04em;
+  color: color-mix(in srgb, var(--nh-ink) 62%, transparent);
+  background: color-mix(in srgb, var(--nh-site-paper) 92%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nh-ink) 14%, transparent);
+  transition: .24s;
+}
+.nh--hd-p42r .nh-nav a:hover { color: var(--nh-ink); box-shadow: inset 0 0 0 1px rgba(221, 51, 51, .38); }
+.nh--hd-p42r .nh-nav a.on {
+  color: var(--nh-red-deep);
+  background: color-mix(in srgb, var(--nh-site-paper) 96%, transparent);
+  box-shadow: inset 0 0 0 1px rgba(221, 51, 51, .3), 0 14px 24px -18px rgba(190, 30, 40, .6);
+}
+.nh--hd-p42r .nh-nav a.on::before {
+  content: "";
+  position: absolute; left: 0; right: 0; top: 0; height: 2px;
+  background: linear-gradient(90deg, var(--nh-red), rgba(221, 51, 51, .16));
+}
+.nh--hd-p42r .nh-cta {
+  margin-left: 12px;
+  padding: 9px 16px;
+  font-size: 12.5px; letter-spacing: .04em;
+  color: var(--nh-red-deep);
+  box-shadow: inset 0 0 0 1px rgba(221, 51, 51, .42);
+  transition: .24s;
+}
+.nh--hd-p42r .nh-cta::after { content: "→"; margin-left: 6px; font-size: 11px; }
+.nh--hd-p42r .nh-cta:hover { background: var(--nh-red); color: #fff; box-shadow: inset 0 0 0 1px var(--nh-red); }
+.nh--hd-p42r .nh-cta:hover::after { color: #fff; }
+
+/* ---------- 8 · 层叠卡片 ---------- */
+/* 样张 47：盒口横线 —— 76px 高，底线由页头自己画，左下 66px 一段红线；
+   品牌绝对定位在左侧，菜单绝对居中，当前项是「从盒口立起的索引卡」（只收上两角）。 */
+
+/* 品牌与导航都是绝对定位，工具区（明暗切换 / 汉堡）若不回到流里会掉到行首、压在品牌下面。
+   把 CTA 拉回文档流 + 整行右对齐，页头右端顺序就是「CTA → 工具区」 */
+.nh--hd-cards .nh-hd { height: 76px; padding: 0 var(--nh-hx); gap: 0; justify-content: flex-end; }
+.nh--hd-cards .nh-hd::after {
+  content: "";
+  position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
+  background: linear-gradient(90deg, rgba(40, 36, 32, .3), rgba(40, 36, 32, .16) 55%, rgba(40, 36, 32, .28));
+}
+.nh--hd-cards .nh-hd::before {
+  content: "";
+  position: absolute; left: 0; bottom: 0; width: 66px; height: 1px;
+  background: var(--nh-red);
+  z-index: 2;
+}
+.nh--hd-cards .nh-brand { position: absolute; left: var(--nh-hx); top: 50%; transform: translateY(-50%); gap: 9px; }
+.nh--hd-cards .nh-mark {
+  width: 20px; height: 20px; border-radius: 2px;
+  background: #2a2723; color: #fff;
+  font-family: var(--nh-kk); font-size: 11px; line-height: 1;
+}
+.nh--hd-cards .nh-brand b { font-size: 15px; letter-spacing: .03em; color: #211e1a; }
+.nh--hd-cards .nh-brand u {
+  font-size: 8.5px; letter-spacing: .18em; color: rgba(33, 30, 26, .42);
+  padding-left: 9px; border-left: 1px solid rgba(33, 30, 26, .15);
+}
+.nh--hd-cards .nh-nav {
+  position: absolute; left: 50%; top: 50%; transform: translateX(-50%) translateY(-50%);
+  height: 56px;
+}
+.nh--hd-cards .nh-nav a {
+  position: relative;
+  display: flex; align-items: center; height: 100%;
+  padding: 0 clamp(9px, 1.1vw, 15px);
+  font-size: 12.5px; letter-spacing: .04em;
+  color: rgba(33, 30, 26, .58);
+  transition: color .22s;
+}
+.nh--hd-cards .nh-nav a:hover { color: #211e1a; }
+.nh--hd-cards .nh-nav a.on { color: var(--nh-red-deep); }
+.nh--hd-cards .nh-nav a.on::after {
+  content: "";
+  position: absolute; left: 0; right: 0; bottom: 14px; height: 2px;
+  background: var(--nh-red);
+}
+.nh--hd-cards .nh-cta {
+  position: static; transform: none;
+  padding: 8px 14px;
+  font-size: 12px; letter-spacing: .08em;
+  color: #fff; background: var(--nh-red);
+  box-shadow: 0 12px 22px -16px rgba(190, 30, 40, .9), inset 0 1px 0 rgba(255, 255, 255, .24);
+  transition: background .24s;
+}
+.nh--hd-cards .nh-cta::after { content: "↗"; margin-left: 5px; font-size: 9px; }
+.nh--hd-cards .nh-cta:hover { background: var(--nh-red-deep); }
+/* ---------- 9 · 环形轨道 ---------- */
+/* 样张 82：测量轨道 —— 96px 高，一条贯穿全宽的细轨（top:72px）+ 轨下 40px/8px 双频刻度，
+   菜单项是落在轨上的 8px 空心环（当前项实心红 + 4px 光晕），品牌是 26px 空心双环 + 7px 红点。 */
+.nh--hd-p82 .nh-hd { height: 96px; padding: 0 var(--nh-hx); gap: 24px; }
+.nh--hd-p82 .nh-hd::before {
+  content: "";
+  position: absolute; left: 0; right: 0; top: 72px; height: 1px;
+  background: linear-gradient(90deg, rgba(28, 27, 30, 0) 0%, rgba(28, 27, 30, .34) 10%,
+    rgba(28, 27, 30, .34) 90%, rgba(28, 27, 30, 0) 100%);
+}
+/* 轨下沿的刻度：短刻每 8px 一格，长刻每 40px 一根 —— 尺子的读法 */
+.nh--hd-p82 .nh-hd::after {
+  content: "";
+  position: absolute; left: 10%; right: 10%; top: 73px; height: 5px;
+  background-image:
+    repeating-linear-gradient(90deg, rgba(28, 27, 30, .26) 0 1px, transparent 1px 40px),
+    repeating-linear-gradient(90deg, rgba(28, 27, 30, .14) 0 1px, transparent 1px 8px);
+  background-size: 100% 5px, 100% 3px;
+  background-repeat: no-repeat, no-repeat;
+}
+.nh--hd-p82 .nh-brand { gap: 11px; }
+.nh--hd-p82 .nh-mark {
+  width: 26px; height: 26px; border-radius: 99px;
+  box-shadow: inset 0 0 0 1px rgba(28, 27, 30, .26);
+  color: transparent; font-size: 0;
+}
+.nh--hd-p82 .nh-mark::before { content: ""; width: 7px; height: 7px; border-radius: 99px; background: var(--nh-red); }
+.nh--hd-p82 .nh-brand b { font-size: 16.5px; letter-spacing: .04em; color: var(--nh-ink); }
+.nh--hd-p82 .nh-brand u { font-size: 9px; letter-spacing: .18em; color: color-mix(in srgb, var(--nh-ink) 44%, transparent); transform: translateY(1px); }
+.nh--hd-p82 .nh-nav { margin-left: auto; gap: clamp(26px, 3.6vw, 50px); align-items: flex-start; }
+.nh--hd-p82 .nh-nav a {
+  position: relative;
+  line-height: 1.3;
+  font-size: 12.5px; letter-spacing: .04em;
+  color: color-mix(in srgb, var(--nh-ink) 56%, transparent);
+  transition: color .22s;
+}
+.nh--hd-p82 .nh-nav a:hover { color: var(--nh-ink); }
+.nh--hd-p82 .nh-nav a.on { color: var(--nh-red-deep); }
+/* 站点：空心环压在轨道上，环心落点 ≈ y72 */
+.nh--hd-p82 .nh-nav a::after {
+  content: "";
+  position: absolute; left: 50%; margin-left: -4px; top: 100%; margin-top: 12px;
+  width: 8px; height: 8px; border-radius: 99px;
+  background: var(--nh-site-paper);
+  box-shadow: inset 0 0 0 1.2px rgba(28, 27, 30, .42);
+  transition: .28s;
+}
+.nh--hd-p82 .nh-nav a.on::after { background: var(--nh-red); box-shadow: 0 0 0 4px rgba(221, 51, 51, .13); }
+/* 菜单是「落在轨上的站点」，最后一站离 CTA 太近会粘在一起 → 单独再让 22px */
+.nh--hd-p82 .nh-cta { display: inline-flex; align-items: center; margin-left: 22px; font-size: 12.5px; letter-spacing: .04em; color: var(--nh-red-deep); }
+.nh--hd-p82 .nh-cta::after { content: ""; display: inline-block; width: 16px; height: 1px; background: rgba(221, 51, 51, .55); margin-left: 8px; }
+
+/* ---------- 10 · 极简大字 ---------- */
+/* 样张 48：零容器 —— 70px 高、无框无底线；8px 红方；小号大写字距菜单；
+   当前项红字 + 底部 1.5px 红线；纯文字 CTA 带 ↗。 */
+.nh--hd-minimal .nh-hd { height: 70px; padding: 0 var(--nh-hx); gap: 24px; }
+.nh--hd-minimal .nh-brand { gap: 11px; }
+.nh--hd-minimal .nh-mark { width: 8px; height: 8px; background: var(--nh-red); align-self: center; color: transparent; font-size: 0; margin: 0; }
+.nh--hd-minimal .nh-brand b { font-size: 17px; letter-spacing: .05em; color: #141416; }
+.nh--hd-minimal .nh-brand u { display: none; }
+.nh--hd-minimal .nh-nav { margin-left: auto; gap: clamp(18px, 2.6vw, 36px); }
+.nh--hd-minimal .nh-nav a {
+  position: relative;
+  font-size: 11.5px; letter-spacing: .18em;
+  color: rgba(20, 20, 22, .48);
+  transition: color .22s;
+}
+.nh--hd-minimal .nh-nav a:hover,
+.nh--hd-minimal .nh-nav a.on { color: #141416; }
+.nh--hd-minimal .nh-nav a.on::after {
+  content: "";
+  position: absolute; left: 0; right: 0; bottom: -7px; height: 1.5px;
+  background: var(--nh-red);
+}
+.nh--hd-minimal .nh-cta { margin-left: clamp(14px, 2vw, 28px); font-size: 11.5px; letter-spacing: .14em; color: #141416; }
+.nh--hd-minimal .nh-cta::after { content: "↗"; margin-left: 5px; font-size: 10px; }
+
+/* ---------- 11 · 红线穿过 ---------- */
+/* 样张 83：红线时间轴 —— 96px 高，一条两端渐隐的红线（top:66px）；7px 红点徽记；
+   菜单是 7px 空心节点，当前项实心红 + 光晕；线下挂 01–05 序号（超过 5 项不显示序号）；
+   CTA 左侧 20px 内距 + 1px 红线分隔。 */
+.nh--hd-p83 .nh-hd { height: 96px; padding: 0 var(--nh-hx); gap: 24px; }
+.nh--hd-p83 .nh-hd::before {
+  content: "";
+  position: absolute; left: 0; right: 0; top: 66px; height: 1.5px;
+  background: linear-gradient(90deg, rgba(221, 51, 51, 0) 0%, var(--nh-red) 9%,
+    var(--nh-red) 91%, rgba(221, 51, 51, 0) 100%);
+}
+.nh--hd-p83 .nh-brand { gap: 10px; }
+.nh--hd-p83 .nh-mark { width: 7px; height: 7px; border-radius: 99px; background: var(--nh-red); color: transparent; font-size: 0; }
+.nh--hd-p83 .nh-brand b { font-size: 16.5px; letter-spacing: .04em; color: var(--nh-ink); }
+.nh--hd-p83 .nh-brand u { font-size: 9px; letter-spacing: .18em; color: color-mix(in srgb, var(--nh-ink) 44%, transparent); transform: translateY(1px); }
+.nh--hd-p83 .nh-nav { margin-left: auto; gap: clamp(28px, 4vw, 54px); align-items: flex-start; }
+.nh--hd-p83 .nh-nav a {
+  position: relative;
+  line-height: 1.3;
+  font-size: 12.5px; letter-spacing: .04em;
+  color: color-mix(in srgb, var(--nh-ink) 58%, transparent);
+  transition: color .22s;
+}
+.nh--hd-p83 .nh-nav a:hover { color: var(--nh-ink); }
+.nh--hd-p83 .nh-nav a.on { color: var(--nh-red-deep); }
+.nh--hd-p83 .nh-nav a::after {
+  content: "";
+  position: absolute; left: 50%; margin-left: -3.5px; top: 100%; margin-top: 6px;
+  width: 7px; height: 7px; border-radius: 99px;
+  background: var(--nh-site-paper);
+  box-shadow: inset 0 0 0 1.2px rgba(221, 51, 51, .6);
+  transition: .26s;
+}
+.nh--hd-p83 .nh-nav a.on::after { background: var(--nh-red); box-shadow: 0 0 0 4px rgba(221, 51, 51, .13); }
+/* 线下的序号：01–05，当前项转红。模板给每条菜单输出 <i>，只有本造型显示 */
+.nh--hd-p83 .nh-nav a i {
+  display: block;
+  position: absolute; left: 50%; transform: translateX(-50%); top: 100%; margin-top: 19px;
+  font-style: normal; font-size: 9px; letter-spacing: .16em;
+  color: color-mix(in srgb, var(--nh-ink) 24%, transparent);
+  transition: color .26s;
+}
+.nh--hd-p83 .nh-nav a.on i { color: rgba(221, 51, 51, .8); }
+/* 样张只编到 05：第 6 项起不显示序号，窄屏（≤900）整排隐藏 */
+.nh--hd-p83 .nh-nav a:nth-child(n + 6) i { display: none; }
+.nh--hd-p83 .nh-cta { font-size: 12px; letter-spacing: .06em; color: var(--nh-red-deep); padding-left: 20px; border-left: 1px solid rgba(221, 51, 51, .28); }
+
+/* ---------- 12 · 极简无框（主题自有） ---------- */
+/* 这是主题自有的「极简大字语言」页头：纯白无框、小灰字菜单、当前项红字 + 底部红下划线、
+   纯文字 CTA（带 ↗）。第 7 套（样张 42R：白卡 + 顶部红条 + 红字）是另一套造型，
+   两者不要混用；后台「跟随首屏」在 p42 / p42r 两种首屏下都映射到这一套。 */
+.nh--hd-plain .nh-hd { height: 70px; top: 0; padding: 0 var(--nh-hx); gap: var(--nh-plain-gap); }
+.nh--hd-plain .nh-mark {
   width: 8px; height: 8px;
   background: var(--nh-red);
   color: transparent;
   font-size: 0;
 }
-.nh--p42r .nh-brand { gap: 11px; }
-.nh--p42r .nh-brand b { font-size: 17px; letter-spacing: .05em; color: #141416; }
-.nh--p42r .nh-brand u { display: none; }
-/* 48 原版布局：品牌靠左，菜单 + CTA + 工具区一起靠右（margin-left:auto 作用在菜单上），
+.nh--hd-plain .nh-brand { gap: 11px; }
+.nh--hd-plain .nh-brand b { font-size: 17px; letter-spacing: .05em; color: #141416; }
+.nh--hd-plain .nh-brand u { display: none; }
+/* 品牌靠左，菜单 + CTA + 工具区一起靠右（margin-left:auto 作用在菜单上），
    空洞只落在品牌—菜单之间。菜单项、菜单↔CTA、CTA 之间统一用同一个间距变量，
    避免出现 36/24/18 三种间距（用户会看成「间隔不均匀」）。 */
-.nh--p42r .nh-nav { margin-left: auto; gap: var(--nh-p42r-gap); }
-.nh--p42r .nh-nav a {
+.nh--hd-plain .nh-nav { margin-left: auto; gap: var(--nh-plain-gap); }
+.nh--hd-plain .nh-nav a {
   position: relative;
   font-size: 11.5px;
   letter-spacing: .18em;
   color: rgba(20, 20, 22, .48);
   transition: color .22s;
 }
-.nh--p42r .nh-nav a:hover { color: #141416; }
-.nh--p42r .nh-nav a.on { color: #141416; }
-.nh--p42r .nh-nav a.on::after {
+.nh--hd-plain .nh-nav a:hover { color: #141416; }
+.nh--hd-plain .nh-nav a.on { color: #141416; }
+.nh--hd-plain .nh-nav a.on::after {
   content: "";
   position: absolute; left: 0; right: 0; bottom: -7px; height: 1.5px;
   background: var(--nh-red);
 }
-.nh--p42r .nh-cta-group { gap: var(--nh-p42r-gap); }
+.nh--hd-plain .nh-cta-group { gap: var(--nh-plain-gap); }
 /* 工具区默认 margin-left:8px 会把 CTA→图标的间距顶到 gap+8，
-   p42r 里清零，让它与前面保持同一间距。 */
-.nh--p42r .nh-tools { margin-left: 0; }
-.nh--p42r .nh-cta {
+   plain 里清零，让它与前面保持同一间距。 */
+.nh--hd-plain .nh-tools { margin-left: 0; }
+.nh--hd-plain .nh-cta {
   font-size: 11.5px;
   letter-spacing: .14em;
   color: #141416;
 }
-.nh--p42r .nh-cta::after { content: "↗"; margin-left: 5px; font-size: 10px; }
+.nh--hd-plain .nh-cta::after { content: "↗"; margin-left: 5px; font-size: 10px; }
 
-/* 页头各项统一间距：菜单项之间 / 菜单↔CTA / CTA 之间都用它，做到「同等间距」。 */
-.nh--p42r { --nh-p42r-gap: clamp(18px, 2.6vw, 36px); }
+/* 页头各项统一间距：菜单项之间 / 菜单↔CTA / CTA 之间都用它，做到「同等间距」。
+   变量挂在首屏容器 .nh--p42r 上，页头与版式不同源时由 .nh--hd-plain 自己提供。 */
+.nh--p42r, .nh--hd-plain { --nh-plain-gap: clamp(18px, 2.6vw, 36px); }
+/* ==========================================================================
+   首屏内容（按版式，作用域仍是 .nh--<layout>）
+   --------------------------------------------------------------------------
+   与上面的页头造型互不相干：这里只管首屏正文的排布，换页头不影响这些规则。
+   ========================================================================== */
 .nh--p42r { background: linear-gradient(180deg, #f4f2ec 0%, #f4f2ec 88%, var(--nh-site-paper) 100%); }
 /* 图文并置版式内容高度不定，别用 .nh 的 min-height:100svh 锁死首屏高度，
    否则内容不满一屏时底部空一大片、与下方板块衔接断裂（只作用于 p42r/p42）。 */
@@ -276,52 +812,7 @@
   backdrop-filter: blur(6px);
 }
 
-/* ---------- 2 · 品牌墙 ---------- */
-.nh--wall .nh-hd {
-  height: 78px;
-  padding: 0 var(--nh-hx);
-  gap: 24px;
-  border-bottom: 1px solid rgba(27, 27, 32, .13);
-}
-.nh--wall .nh-mark { width: 8px; height: 8px; background: var(--nh-red); color: transparent; font-size: 0; }
-.nh--wall .nh-brand b { font-size: 19px; letter-spacing: .04em; color: #1b1b20; }
-.nh--wall .nh-brand u {
-  font-size: 9px; letter-spacing: .2em; color: rgba(27, 27, 32, .42);
-  padding-left: 11px; border-left: 1px solid rgba(27, 27, 32, .18);
-}
-.nh--wall .nh-nav { margin-left: auto; height: 100%; }
-.nh--wall .nh-nav a {
-  position: relative;
-  display: flex; align-items: center; height: 100%;
-  padding: 0 clamp(12px, 1.4vw, 19px);
-  font-size: 12.5px; letter-spacing: .13em;
-  color: rgba(27, 27, 32, .56);
-  transition: color .22s;
-}
-.nh--wall .nh-nav a + a::before {
-  content: "";
-  position: absolute; left: 0; top: 50%; transform: translateY(-50%);
-  width: 1px; height: 14px;
-  background: rgba(27, 27, 32, .13);
-}
-.nh--wall .nh-nav a:hover,
-.nh--wall .nh-nav a.on { color: #1b1b20; }
-.nh--wall .nh-nav a.on::after {
-  content: "";
-  position: absolute; left: 50%; bottom: 22px; transform: translateX(-50%);
-  width: 15px; height: 1.5px; background: var(--nh-red);
-}
-.nh--wall .nh-cta {
-  margin-left: 18px;
-  padding: 10px 19px;
-  font-size: 12px;
-  letter-spacing: .1em;
-  color: #1b1b20;
-  border: 1px solid rgba(27, 27, 32, .26);
-  transition: .24s;
-}
-.nh--wall .nh-cta:hover { background: #1b1b20; color: #fff; border-color: #1b1b20; }
-
+/* ---------- 首屏 2 · 品牌墙 ---------- */
 .nh--wall { background: linear-gradient(180deg, var(--nh-paper) 0%, var(--nh-paper) 90%, var(--nh-site-paper) 100%); }
 .nhwall {
   position: relative;
@@ -404,59 +895,7 @@
 .nhchip:nth-child(4n + 3) .nhchip-av { background: #7e8f6a; }
 .nhchip:nth-child(4n + 4) .nhchip-av { background: #6e7d8c; }
 
-/* ---------- 3 · 校墙封面 ---------- */
-.nh--cover .nh-hd {
-  left: 50%; right: auto;
-  transform: translateX(-50%);
-  width: min(920px, 92%);
-  height: 52px;
-  top: 16px;
-  gap: 14px;
-  padding: 0 6px 0 16px;
-  border-radius: 999px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .22), rgba(255, 255, 255, .07));
-  border: 1px solid rgba(255, 255, 255, .58);
-  color: #221a1c;
-  box-shadow: 0 26px 56px -28px rgba(60, 26, 40, .55), 0 4px 14px -8px rgba(60, 26, 40, .22), inset 0 1px 0 rgba(255, 255, 255, .9);
-  -webkit-backdrop-filter: blur(36px) saturate(235%);
-  backdrop-filter: blur(36px) saturate(235%);
-  animation-name: nhInC;
-}
-.nh--cover .nh-mark {
-  width: 24px; height: 24px; border-radius: 50%;
-  background: linear-gradient(140deg, #ef5a63, #c22b3a);
-  color: #fff;
-  font-family: var(--nh-kk);
-  font-size: 13px;
-  box-shadow: 0 5px 12px -5px rgba(190, 30, 40, .8), inset 0 1px 0 rgba(255, 255, 255, .42);
-}
-.nh--cover .nh-brand b { font-size: 16.5px; letter-spacing: .03em; }
-.nh--cover .nh-brand u { font-size: 9.5px; letter-spacing: .17em; color: rgba(34, 26, 28, .62); }
-.nh--cover .nh-nav { margin-left: auto; gap: 2px; }
-.nh--cover .nh-nav a { padding: 6px 12px; border-radius: 999px; font-size: 13px; color: rgba(34, 26, 28, .62); transition: .24s; }
-.nh--cover .nh-nav a:hover { color: #2a1418; }
-.nh--cover .nh-nav a.on {
-  color: #1d1416;
-  background: rgba(255, 255, 255, .78);
-  box-shadow: 0 4px 12px -6px rgba(60, 26, 40, .45), inset 0 1px 0 rgba(255, 255, 255, .95);
-}
-/* 玻璃页头里的切换按钮跟着胶囊走：白底半透明，别用默认的细描边 */
-.nh--cover .nh-toggle {
-  color: #2a1418;
-  background: rgba(255, 255, 255, .5);
-  border-color: rgba(255, 255, 255, .72);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .9);
-}
-.nh--cover .nh-toggle:hover { background: rgba(255, 255, 255, .78); border-color: rgba(255, 255, 255, .9); }
-.nh--cover .nh-cta {
-  padding: 8px 15px;
-  border-radius: 999px;
-  font-size: 12.5px;
-  color: #2a1418;
-  background: rgba(255, 255, 255, .46);
-  box-shadow: 0 8px 20px -12px rgba(60, 26, 40, .5), inset 0 1px 0 rgba(255, 255, 255, .95);
-}
-
+/* ---------- 首屏 3 · 校墙封面 ---------- */
 .nh--cover { background: #f2ece6; min-height: calc(100svh - var(--header-h, 70px)); }
 .nhcover {
   position: absolute; inset: 0; z-index: 1;
@@ -507,61 +946,7 @@
 .nhcover-cell b i { font-style: normal; font-family: var(--nh-sans); font-size: 10px; margin-left: 2px; color: #8a6a6c; }
 .nhcover-cell > span { display: block; margin-top: 6px; font-size: 11.5px; letter-spacing: .14em; color: #8a6a6c; }
 
-/* ---------- 8 · 层叠卡片 ---------- */
-/* 品牌与导航都是绝对定位，工具区（明暗切换 / 汉堡）若不回到流里会掉到行首、压在品牌下面。
-   把 CTA 拉回文档流 + 整行右对齐，页头右端顺序就是「CTA → 工具区」 */
-.nh--cards .nh-hd { height: 76px; padding: 0 var(--nh-hx); gap: 0; justify-content: flex-end; }
-.nh--cards .nh-hd::after {
-  content: "";
-  position: absolute; left: 0; right: 0; bottom: 0; height: 1px;
-  background: linear-gradient(90deg, rgba(40, 36, 32, .3), rgba(40, 36, 32, .16) 55%, rgba(40, 36, 32, .28));
-}
-.nh--cards .nh-hd::before {
-  content: "";
-  position: absolute; left: 0; bottom: 0; width: 66px; height: 1px;
-  background: var(--nh-red);
-  z-index: 2;
-}
-.nh--cards .nh-brand { position: absolute; left: var(--nh-hx); top: 50%; transform: translateY(-50%); gap: 9px; }
-.nh--cards .nh-mark {
-  width: 20px; height: 20px; border-radius: 2px;
-  background: #2a2723; color: #fff;
-  font-family: var(--nh-kk); font-size: 11px; line-height: 1;
-}
-.nh--cards .nh-brand b { font-size: 15px; letter-spacing: .03em; color: #211e1a; }
-.nh--cards .nh-brand u {
-  font-size: 8.5px; letter-spacing: .18em; color: rgba(33, 30, 26, .42);
-  padding-left: 9px; border-left: 1px solid rgba(33, 30, 26, .15);
-}
-.nh--cards .nh-nav {
-  position: absolute; left: 50%; top: 50%; transform: translateX(-50%) translateY(-50%);
-  height: 56px;
-}
-.nh--cards .nh-nav a {
-  position: relative;
-  display: flex; align-items: center; height: 100%;
-  padding: 0 clamp(9px, 1.1vw, 15px);
-  font-size: 12.5px; letter-spacing: .04em;
-  color: rgba(33, 30, 26, .58);
-  transition: color .22s;
-}
-.nh--cards .nh-nav a:hover { color: #211e1a; }
-.nh--cards .nh-nav a.on { color: var(--nh-red-deep); }
-.nh--cards .nh-nav a.on::after {
-  content: "";
-  position: absolute; left: 0; right: 0; bottom: 14px; height: 2px;
-  background: var(--nh-red);
-}
-.nh--cards .nh-cta {
-  position: static; transform: none;
-  padding: 8px 14px;
-  font-size: 12px; letter-spacing: .08em;
-  color: #fff; background: var(--nh-red);
-  box-shadow: 0 12px 22px -16px rgba(190, 30, 40, .9), inset 0 1px 0 rgba(255, 255, 255, .24);
-  transition: background .24s;
-}
-.nh--cards .nh-cta::after { content: "↗"; margin-left: 5px; font-size: 9px; }
-.nh--cards .nh-cta:hover { background: var(--nh-red-deep); }
+/* ---------- 首屏 8 · 层叠卡片 ---------- */
 
 .nh--cards { background: linear-gradient(180deg, #f7f6f3 0%, #f2f1ee 62%, #eeece7 92%, var(--nh-site-paper) 100%); }
 .nhcards { display: flex; flex-direction: column; min-height: calc(100svh - var(--header-h, 70px)); padding-top: 76px; }
@@ -625,29 +1010,6 @@
 .nhcard-prog s { flex: 1; height: 26px; border-radius: 3px; background: #f2efe9; display: block; }
 .nhcard-prog s.hi { background: linear-gradient(180deg, #ef6b63, var(--nh-red)); }
 
-/* ---------- 10 · 极简大字 ---------- */
-.nh--minimal .nh-hd { height: 70px; padding: 0 var(--nh-hx); gap: 24px; }
-.nh--minimal .nh-brand { gap: 11px; }
-.nh--minimal .nh-mark { width: 8px; height: 8px; background: var(--nh-red); align-self: center; color: transparent; font-size: 0; }
-.nh--minimal .nh-brand b { font-size: 17px; letter-spacing: .05em; color: #141416; }
-.nh--minimal .nh-brand u { display: none; }
-.nh--minimal .nh-nav { margin-left: auto; gap: clamp(18px, 2.6vw, 36px); }
-.nh--minimal .nh-nav a {
-  position: relative;
-  font-size: 11.5px; letter-spacing: .18em;
-  color: rgba(20, 20, 22, .48);
-  transition: color .22s;
-}
-.nh--minimal .nh-nav a:hover,
-.nh--minimal .nh-nav a.on { color: #141416; }
-.nh--minimal .nh-nav a.on::after {
-  content: "";
-  position: absolute; left: 0; right: 0; bottom: -7px; height: 1.5px;
-  background: var(--nh-red);
-}
-.nh--minimal .nh-cta { margin-left: clamp(14px, 2vw, 28px); font-size: 11.5px; letter-spacing: .14em; color: #141416; }
-.nh--minimal .nh-cta::after { content: "↗"; margin-left: 5px; font-size: 10px; }
-
 .nh--minimal { background: linear-gradient(180deg, #fff 0%, #fff 90%, var(--nh-site-paper) 100%); }
 .nhmin { display: flex; flex-direction: column; min-height: calc(100svh - var(--header-h, 70px)); padding-top: 70px; }
 .nhmin-body {
@@ -672,9 +1034,12 @@
 .nhmin-side a u { text-decoration: none; font-size: 10px; letter-spacing: .1em; color: #c3beb3; }
 .nhmin-side a.on { color: var(--nh-red); }
 .nhmin-side a.on u { color: rgba(209, 62, 67, .55); }
-/* 右侧菜单已经承担导航，桌面端把叠在上面的页头撤掉；移动端右侧菜单隐藏，页头留着当导航 */
+/* 右侧菜单已经承担导航，桌面端把叠在上面的页头撤掉；移动端右侧菜单隐藏，页头留着当导航。
+   .nh--nohd 只落在首屏 section 上，而页头实际渲染在 layout 的 siteHeader（section 之外），
+   所以必须用 :has() 从 body 往下压，否则这条规则命中不到任何 .nh-hd（旧写法是死规则）。 */
 @media (min-width: 641px) {
-  .nh--nohd .nh-hd { display: none; }
+  body:has(.nh--nohd) .nh-hd { display: none; }
+  /* 这条本来就在 section 内，选择器有效，保留 */
   .nh--nohd .nhmin { padding-top: 0; }
 }
 .nhmin-tg { align-self: flex-end; margin-top: 6px; }
@@ -685,76 +1050,7 @@
   border-top: 1px solid #e7e4dc;
 }
 
-/* ---------- 新增版式共用页头（4 / 5 / 6 / 9 / 11） ---------- */
-.nh--aurora .nh-hd,
-.nh--p41 .nh-hd,
-.nh--p46 .nh-hd,
-.nh--p82 .nh-hd,
-.nh--p83 .nh-hd { height: 72px; padding: 0 var(--nh-hx); gap: 24px; }
-.nh--aurora .nh-mark,
-.nh--p41 .nh-mark,
-.nh--p46 .nh-mark,
-.nh--p82 .nh-mark,
-.nh--p83 .nh-mark { width: 8px; height: 8px; background: var(--nh-red); color: transparent; font-size: 0; }
-.nh--aurora .nh-brand b,
-.nh--p41 .nh-brand b,
-.nh--p46 .nh-brand b,
-.nh--p82 .nh-brand b,
-.nh--p83 .nh-brand b { font-size: 17px; letter-spacing: .05em; color: #141416; }
-.nh--aurora .nh-brand u,
-.nh--p41 .nh-brand u,
-.nh--p46 .nh-brand u,
-.nh--p82 .nh-brand u,
-.nh--p83 .nh-brand u {
-  font-size: 9px; letter-spacing: .2em; color: rgba(20, 20, 22, .42);
-  padding-left: 10px; border-left: 1px solid rgba(20, 20, 22, .16);
-}
-.nh--aurora .nh-nav,
-.nh--p41 .nh-nav,
-.nh--p46 .nh-nav,
-.nh--p82 .nh-nav,
-.nh--p83 .nh-nav { margin-left: auto; gap: clamp(16px, 2.4vw, 34px); }
-.nh--aurora .nh-nav a,
-.nh--p41 .nh-nav a,
-.nh--p46 .nh-nav a,
-.nh--p82 .nh-nav a,
-.nh--p83 .nh-nav a {
-  position: relative;
-  font-size: 11.5px; letter-spacing: .14em;
-  color: rgba(20, 20, 22, .52);
-  transition: color .22s;
-}
-.nh--aurora .nh-nav a:hover,
-.nh--p41 .nh-nav a:hover,
-.nh--p46 .nh-nav a:hover,
-.nh--p82 .nh-nav a:hover,
-.nh--p83 .nh-nav a:hover,
-.nh--aurora .nh-nav a.on,
-.nh--p41 .nh-nav a.on,
-.nh--p46 .nh-nav a.on,
-.nh--p82 .nh-nav a.on,
-.nh--p83 .nh-nav a.on { color: #141416; }
-.nh--aurora .nh-nav a.on::after,
-.nh--p41 .nh-nav a.on::after,
-.nh--p46 .nh-nav a.on::after,
-.nh--p82 .nh-nav a.on::after,
-.nh--p83 .nh-nav a.on::after {
-  content: "";
-  position: absolute; left: 0; right: 0; bottom: -7px; height: 1.5px;
-  background: var(--nh-red);
-}
-.nh--aurora .nh-cta,
-.nh--p41 .nh-cta,
-.nh--p46 .nh-cta,
-.nh--p82 .nh-cta,
-.nh--p83 .nh-cta { margin-left: clamp(12px, 1.6vw, 24px); font-size: 11.5px; letter-spacing: .12em; color: var(--nh-red-deep); }
-.nh--aurora .nh-cta::after,
-.nh--p41 .nh-cta::after,
-.nh--p46 .nh-cta::after,
-.nh--p82 .nh-cta::after,
-.nh--p83 .nh-cta::after { content: "↗"; margin-left: 5px; font-size: 10px; }
-
-/* ---------- 4 · 光斑 ---------- */
+/* ---------- 首屏 4 · 光斑 ---------- */
 .nh--aurora { background: #fdf6f1; }
 .nhaur {
   position: relative;
@@ -821,7 +1117,7 @@
 .nhaur-st i { font-style: normal; }
 .nhaur-st b { font-weight: 600; color: #2a2730; }
 
-/* ---------- 5 · 柔光渐层 ---------- */
+/* ---------- 首屏 5 · 柔光渐层 ---------- */
 .nh--p41 { background: linear-gradient(180deg, #fbfaf8 0%, #fbfaf8 88%, var(--nh-site-paper) 100%); }
 .nhmesh {
   position: relative;
@@ -874,7 +1170,7 @@
 }
 .nhmesh-orb i { font-style: normal; font-family: var(--nh-kk); font-size: 17px; color: var(--nh-red); line-height: 1; }
 
-/* ---------- 6 · 双色分栏 ---------- */
+/* ---------- 首屏 6 · 双色分栏 ---------- */
 .nh--p46 { background: linear-gradient(180deg, #faf8f3 0%, #faf8f3 88%, var(--nh-site-paper) 100%); }
 .nhsplit {
   position: relative;
@@ -920,19 +1216,6 @@
   padding: 0 var(--nh-gx) 4vh;
 }
 .nhsplit .nh-eb { margin-bottom: 22px; }
-.nh--p46 .nh-hd { gap: 0; padding: 0; }
-.nh--p46 .nh-brand { padding-left: var(--nh-hx); }
-.nh--p46 .nh-nav { padding-right: clamp(20px, 2.4vw, 40px); }
-.nh--p46 .nh-cta {
-  flex: 0 0 clamp(280px, 33vw, 450px);
-  display: flex; align-items: center; justify-content: flex-end;
-  margin-left: 0;
-  padding-right: var(--nh-hx);
-  border-left: 1px solid rgba(150, 90, 60, .22);
-  /* 右侧那一条杏色竖面永远是页头最右端，工具区排在它左边 */
-  order: 1;
-}
-.nh--p46 .nh-tools { order: 0; margin-left: 0; margin-right: 14px; }
 .nhsplit-title { font-size: clamp(38px, 4.3vw, 60px); line-height: 1.17; }
 .nhsplit-p { margin: 24px 0 0; max-width: 400px; font-size: 13px; line-height: 1.95; color: #6c6860; }
 .nhsplit-btns { margin-top: 32px; }
@@ -943,7 +1226,7 @@
 .nhsplit-st b i { font-style: normal; font-family: var(--nh-sans); font-size: 10px; color: #a8a39a; margin-left: 3px; }
 .nhsplit-st span { display: block; margin-top: 7px; font-size: 10px; letter-spacing: .14em; color: #a8a39a; }
 
-/* ---------- 9 · 环形轨道 ---------- */
+/* ---------- 首屏 9 · 环形轨道 ---------- */
 .nh--p82 { background: linear-gradient(180deg, #fbf9f4 0%, #fbf9f4 88%, var(--nh-site-paper) 100%); }
 .nhorb { display: flex; flex-direction: column; min-height: calc(100svh - var(--header-h, 70px)); padding-top: 72px; overflow: hidden; }
 .nhorb-stage { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px; }
@@ -978,7 +1261,7 @@
 .nhorb-foot .nh-stat { text-align: center; }
 .nhorb-foot .nh-stat b { font-size: clamp(22px, 2.6vw, 30px); }
 
-/* ---------- 11 · 红线穿过 ---------- */
+/* ---------- 首屏 11 · 红线穿过 ---------- */
 .nh--p83 { background: linear-gradient(180deg, #faf8f3 0%, #faf8f3 88%, var(--nh-site-paper) 100%); }
 .nhline {
   position: relative;
@@ -1071,28 +1354,79 @@
 @keyframes nhAur1 { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(5vw, 3vh, 0) scale(1.16); } }
 @keyframes nhAur2 { from { transform: translate3d(0, 0, 0) scale(1.06); } to { transform: translate3d(-4vw, 5vh, 0) scale(.94); } }
 @keyframes nhAur3 { from { transform: translate3d(0, 0, 0) scale(1); } to { transform: translate3d(3vw, -4vh, 0) scale(1.1); } }
+/* 页头 3 · 光斑：药丸背后两团光斑左右游走（样张 drift09） */
+@keyframes nhDrift { from { transform: translateX(-14px) scale(.97); } to { transform: translateX(16px) scale(1.03); } }
 
 /* ---------- 响应式 ---------- */
 @media (max-width: 1199px) {
   .nh42 { grid-template-columns: minmax(0, 1fr) minmax(0, 1.02fr); gap: 34px; }
-  .nh--wall .nh-nav a { padding: 0 10px; }
-  .nh--cards .nh-nav a { padding: 0 8px; }
+  .nh--hd-wall .nh-nav a { padding: 0 10px; }
+  .nh--hd-cards .nh-nav a { padding: 0 8px; }
+  /* 样张 1180 断点：胶囊菜单收窄、轨道/时间轴站距收紧 */
+  .nh--hd-p42 .nh-nav a,
+  .nh--hd-p42r .nh-nav a { padding: 8px 11px; font-size: 12px; }
+  .nh--hd-p82 .nh-nav { gap: clamp(18px, 3vw, 34px); }
+  .nh--hd-p83 .nh-nav { gap: clamp(18px, 3vw, 34px); }
 }
-@media (max-width: 900px) {
+/* 导航形态与装饰退化按样张的 1023：901–1023（iPad 横屏 / 窗口分屏）塞不下
+   5 个菜单 + 2 个 CTA + 4 个工具图标，样张在这一档就收成汉堡 */
+@media (max-width: 1023px) {
   .nh-nav { display: none !important; }
   .nh-hm { display: flex; }
-  .nh--wall .nh-cta,
-  .nh--minimal .nh-cta,
-  .nh--aurora .nh-cta,
-  .nh--p41 .nh-cta,
-  .nh--p46 .nh-cta,
-  .nh--p82 .nh-cta,
-  .nh--p83 .nh-cta { margin-left: auto; }
-  .nh--cards .nh-cta { display: none; }
-  .nh--cards .nh-hm { position: absolute; right: var(--nh-hx); top: 50%; transform: translateY(-50%); }
+  .nh--hd-wall .nh-cta,
+  .nh--hd-minimal .nh-cta,
+  .nh--hd-aurora .nh-cta,
+  .nh--hd-p41 .nh-cta,
+  .nh--hd-p46 .nh-cta,
+  .nh--hd-p82 .nh-cta,
+  .nh--hd-p83 .nh-cta { margin-left: auto; }
+  .nh--hd-cards .nh-cta { display: none; }
+  .nh--hd-cards .nh-hm { position: absolute; right: var(--nh-hx); top: 50%; transform: translateY(-50%); }
   /* CTA 已隐藏，右端只剩汉堡（绝对定位）；工具区让出汉堡宽度，切换按钮才不会压在它身上 */
-  .nh--cards .nh-tools { margin-right: 42px; }
-  .nh--cover .nh-cta { margin-left: auto; }
+  .nh--hd-cards .nh-tools { margin-right: 42px; }
+  .nh--hd-cover .nh-cta { margin-left: auto; }
+  .nh--hd-p42 .nh-cta-group { margin-left: auto; }
+  .nh--hd-p42r .nh-cta-group { margin-left: auto; }
+  /* 样张 1023 退化：悬浮胶囊压成全宽贴边条、装饰线全部收掉，
+     避免窄屏出现横贯全屏的轨道/红线。
+     aurora / cover 的居中定位、圆角、宽度、外壳 padding 都写在文件靠后的「外壳」段
+     （同特异性、位置更后），普通声明在这里会被它们盖回去 → 按样张 1023 的写法上 !important。 */
+  .nh--hd-aurora.nh-hd-shell--page,
+  .nh--hd-cover.nh-hd-shell--page { padding: 0 !important; }
+  .nh--hd-aurora .nh-hd,
+  .nh--hd-cover .nh-hd {
+    left: 0 !important; right: 0 !important; top: 0 !important;
+    width: auto !important; margin: 0 !important;
+    border-radius: 0 !important; transform: none !important;
+    animation: none !important;
+  }
+  .nh--hd-aurora .nh-hd {
+    border: 0 !important;
+    border-bottom: 1px solid var(--border-color, #e7e4dc) !important;
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+  }
+  .nh--hd-aurora .nh-hd::before { display: none; }
+  .nh--hd-cover .nh-hd {
+    border: 0 !important;
+    border-bottom: 1px solid var(--border-color, #e7e4dc) !important;
+    background: var(--bg-primary, #fff);
+    -webkit-backdrop-filter: none; backdrop-filter: none;
+    box-shadow: none;
+  }
+  .nh--hd-cover .nh-hd::before,
+  .nh--hd-cover .nh-hd::after { display: none; }
+  .nh--hd-p82 .nh-hd::before,
+  .nh--hd-p82 .nh-hd::after,
+  .nh--hd-p83 .nh-hd::before { display: none; }
+  .nh--hd-p83 .nh-nav a i { display: none; }
+  /* 样张 1023 的统一口径：所有造型在这档压到 64px，
+     96px 的轨道造型收掉装饰线后否则会剩一条空带 */
+  .nh-hd { height: 64px !important; }
+  /* 样张 1023：双色分栏在这一档拆掉右栏，CTA 回到普通行内按钮 */
+  .nh--hd-p46 .nh-cta { flex: 0 0 auto; border-left: 0; }
+}
+/* 900 = 首屏版式自己的断点（两列 → 单列），与页头造型无关，不跟着 1023 上移 */
+@media (max-width: 900px) {
   .nh42 { grid-template-columns: minmax(0, 1fr); gap: 26px; align-items: start; padding-bottom: 5vh; }
   .nh42-l { max-width: none; }
   .nh42-ph { max-height: 460px; }
@@ -1107,15 +1441,24 @@
   .nh-title { letter-spacing: 0; }
   .nh-btn { height: 44px; padding: 0 20px; font-size: 12.5px; }
 
-  .nh--p42r .nh-hd { top: 0; padding: 0 var(--nh-hx); gap: 8px; }
+  .nh--hd-plain .nh-hd { top: 0; padding: 0 var(--nh-hx); gap: 8px; }
   /* 站名允许收缩：小屏放不下时省略号截断，而不是把右侧按钮挤出视口 */
-  .nh--p42r .nh-brand { min-width: 0; flex: 1 1 auto; gap: 8px; overflow: hidden; }
-  .nh--p42r .nh-brand b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .nh--p42r .nh-mark { width: 8px; height: 8px; font-size: 0; flex: 0 0 auto; }
+  .nh--hd-plain .nh-brand { min-width: 0; flex: 1 1 auto; gap: 8px; overflow: hidden; }
+  .nh--hd-plain .nh-brand b { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nh--hd-plain .nh-mark { width: 8px; height: 8px; font-size: 0; flex: 0 0 auto; }
   /* 手机端页头右侧：CTA + 明暗 + 汉堡并排，间距收紧、CTA 压缩 */
-  .nh--p42r .nh-cta { flex: 0 0 auto; margin-left: 0; font-size: 11px; letter-spacing: 0; }
-  .nh--p42r .nh-cta::after { display: none; }
-  .nh--p42r .nh-tools { gap: 4px; margin-left: 4px; }
+  .nh--hd-plain .nh-cta { flex: 0 0 auto; margin-left: 0; font-size: 11px; letter-spacing: 0; }
+  .nh--hd-plain .nh-cta::after { display: none; }
+  .nh--hd-plain .nh-tools { gap: 4px; margin-left: 4px; }
+  .nh--hd-p42 .nh-hd { gap: 8px; padding: 0 var(--nh-hx); }
+  .nh--hd-p42 .nh-mark { width: 22px; height: 22px; font-size: 12px; }
+  .nh--hd-p42 .nh-brand b { font-size: 15px; }
+  .nh--hd-p42 .nh-cta { margin-left: 0; padding: 7px 12px; font-size: 11px; }
+  .nh--hd-p42r .nh-hd { gap: 8px; padding: 0 var(--nh-hx); }
+  .nh--hd-p42r .nh-mark { width: 22px; height: 22px; font-size: 12px; }
+  .nh--hd-p42r .nh-brand b { font-size: 15px; }
+  .nh--hd-p42r .nh-cta { margin-left: 0; padding: 7px 12px; font-size: 11px; }
+  .nh--hd-p42r .nh-cta::after { display: none; }
   /* 手机端首屏收紧：原来 84px 顶距 + 29.6px 大标题把封面整块挤出首屏，
      这里统一降一档，让「标题—按钮—统计—封面」在一屏内读完。 */
   .nh42 { min-height: 0; padding: 70px var(--nh-gx) 30px; gap: 18px; }
@@ -1143,10 +1486,10 @@
   /* 统计区上方分隔线：实线改浅，配一条居中的渐变短横线更精致 */
   .nh42-l .nh42-stats { border-top: 1px solid #ece8df; }
 
-  .nh--wall .nh-hd { height: 64px; padding: 0 var(--nh-hx); gap: 8px; }
-  .nh--wall .nh-brand b { font-size: 14px; }
-  .nh--wall .nh-brand u { display: none; }
-  .nh--wall .nh-cta { padding: 8px 12px; font-size: 12px; }
+  .nh--hd-wall .nh-hd { height: 64px; padding: 0 var(--nh-hx); gap: 8px; }
+  .nh--hd-wall .nh-brand b { font-size: 14px; }
+  .nh--hd-wall .nh-brand u { display: none; }
+  .nh--hd-wall .nh-cta { padding: 8px 12px; font-size: 12px; }
   .nhwall { min-height: 0; padding-top: 64px; }
   .nhwall-main { padding: 30px var(--nh-gx) 16px; }
   .nhwall-title { font-size: clamp(26px, 7.4vw, 36px); }
@@ -1159,11 +1502,11 @@
   .nhchip { padding: 7px 13px 7px 7px; }
   .nhchip-av { width: 28px; height: 28px; }
 
-  .nh--cover .nh-hd { top: 10px; width: 94%; height: 48px; padding: 0 4px 0 12px; gap: 8px; }
-  .nh--cover .nh-brand b { font-size: 12.5px; }
-  .nh--cover .nh-brand u { display: none; }
-  .nh--cover .nh-cta { display: none; }
-  .nh--cover .nh-hm { margin-left: auto; }
+  .nh--hd-cover .nh-hd { top: 10px; width: 94%; height: 48px; padding: 0 4px 0 12px; gap: 8px; }
+  .nh--hd-cover .nh-brand b { font-size: 12.5px; }
+  .nh--hd-cover .nh-brand u { display: none; }
+  .nh--hd-cover .nh-cta { display: none; }
+  .nh--hd-cover .nh-hm { margin-left: auto; }
   .nhcover { padding: 90px var(--nh-gx) 150px; }
   .nhcover-title { font-size: clamp(28px, 8vw, 40px); }
   .nhcover-sub { letter-spacing: .2em; }
@@ -1174,10 +1517,10 @@
   .nhcover-cell b { font-size: 19px; }
   .nhcover-cell > span { font-size: 10px; letter-spacing: .08em; }
 
-  .nh--cards .nh-hd { height: 60px; padding: 0 var(--nh-hx); }
-  .nh--cards .nh-brand { left: var(--nh-hx); }
-  .nh--cards .nh-brand b { font-size: 13.5px; }
-  .nh--cards .nh-brand u { display: none; }
+  .nh--hd-cards .nh-hd { height: 60px; padding: 0 var(--nh-hx); }
+  .nh--hd-cards .nh-brand { left: var(--nh-hx); }
+  .nh--hd-cards .nh-brand b { font-size: 13.5px; }
+  .nh--hd-cards .nh-brand u { display: none; }
   .nhcards { min-height: 0; padding-top: 60px; }
   .nhcards-h { padding: 28px var(--nh-gx) 0; }
   .nhcards-title { font-size: clamp(26px, 7.4vw, 36px); }
@@ -1188,8 +1531,8 @@
   .nhcard-3 { transform: translate(-50%, -50%) rotate(9deg) translate(44px, 10px) scale(.94); }
   .nhcard-2 { transform: translate(-50%, -50%) translateY(-6px) scale(.98); }
 
-  .nh--minimal .nh-hd { height: 60px; padding: 0 var(--nh-hx); gap: 12px; }
-  .nh--minimal .nh-brand b { font-size: 14px; }
+  .nh--hd-minimal .nh-hd { height: 60px; padding: 0 var(--nh-hx); gap: 12px; }
+  .nh--hd-minimal .nh-brand b { font-size: 14px; }
   .nhmin { min-height: 0; padding-top: 60px; }
   .nhmin-body { padding: 34px var(--nh-gx) 30px; }
   .nhmin-title { font-size: clamp(28px, 8.2vw, 36px); line-height: 1.2; }
@@ -1197,21 +1540,27 @@
   .nhmin-sub p { font-size: 12.5px; }
   .nhmin-foot { flex-direction: column; align-items: flex-start; gap: 6px; padding: 14px var(--nh-gx) 18px; }
 
-  .nh--aurora .nh-hd,
-  .nh--p41 .nh-hd,
-  .nh--p46 .nh-hd,
-  .nh--p82 .nh-hd,
-  .nh--p83 .nh-hd { height: 60px; padding: 0 var(--nh-hx); gap: 12px; }
-  .nh--aurora .nh-brand b,
-  .nh--p41 .nh-brand b,
-  .nh--p46 .nh-brand b,
-  .nh--p82 .nh-brand b,
-  .nh--p83 .nh-brand b { font-size: 14px; }
-  .nh--aurora .nh-brand u,
-  .nh--p41 .nh-brand u,
-  .nh--p46 .nh-brand u,
-  .nh--p82 .nh-brand u,
-  .nh--p83 .nh-brand u { display: none; }
+  .nh--hd-aurora .nh-hd,
+  .nh--hd-p41 .nh-hd,
+  .nh--hd-p46 .nh-hd,
+  .nh--hd-p82 .nh-hd,
+  .nh--hd-p83 .nh-hd { height: 60px; padding: 0 var(--nh-hx); gap: 12px; }
+  .nh--hd-aurora .nh-brand b,
+  .nh--hd-p41 .nh-brand b,
+  .nh--hd-p46 .nh-brand b,
+  .nh--hd-p82 .nh-brand b,
+  .nh--hd-p83 .nh-brand b { font-size: 14px; }
+  .nh--hd-aurora .nh-brand u,
+  .nh--hd-p41 .nh-brand u,
+  .nh--hd-p46 .nh-brand u,
+  .nh--hd-p82 .nh-brand u,
+  .nh--hd-p83 .nh-brand u { display: none; }
+  /* 9 · 环形轨道：26px 圆徽窄屏会压成竖椭圆 → 退化成 9px 红点（样张 640 断点） */
+  .nh--hd-p82 .nh-mark { width: 9px; height: 9px; border-radius: 99px; background: var(--nh-red); box-shadow: none; }
+  .nh--hd-p82 .nh-mark::before { display: none; }
+  /* 1 / 10 · 8px 红方窄屏收成 7px（样张 640 断点） */
+  .nh--hd-wall .nh-mark,
+  .nh--hd-minimal .nh-mark { width: 7px; height: 7px; }
 
   .nhaur { min-height: 0; padding: 88px 16px 40px; }
   .nhaur-title { font-size: clamp(28px, 8vw, 38px); }
@@ -1230,10 +1579,10 @@
   .nhmesh-line b { line-height: 1.9; }
   .nhmesh-orb { display: none; }
 
-  .nh--p46 .nh-hd { gap: 12px; padding: 0 var(--nh-hx); }
-  .nh--p46 .nh-brand { padding-left: 0; }
-  .nh--p46 .nh-nav { padding-right: 0; }
-  .nh--p46 .nh-cta { flex: 0 0 auto; padding-right: 0; border-left: 0; margin-left: auto; }
+  .nh--hd-p46 .nh-hd { gap: 12px; padding: 0 var(--nh-hx); }
+  .nh--hd-p46 .nh-brand { padding-left: 0; }
+  .nh--hd-p46 .nh-nav { padding-right: 0; }
+  .nh--hd-p46 .nh-cta { flex: 0 0 auto; padding-right: 0; border-left: 0; margin-left: auto; }
 
   .nhsplit { display: flex; flex-direction: column; align-items: stretch; min-height: 0; padding: 80px 0 0; overflow: visible; }
   .nhsplit-h { order: 1; width: auto; padding: 0 var(--nh-gx); }
@@ -1273,36 +1622,46 @@
 }
 
 /* ---------- 深色模式 ---------- */
-[data-theme="dark"] .nh { --nh-site-paper: #0e0e0f; --nh-ink: #f1f1f1; --nh-ink-2: #b4b4b8; --nh-ink-3: #85858a; color: #f1f1f1; }
+/* --nh-ink 在这里翻白，压在它上面的字色必须一起翻深，否则实底块变白底白字 */
+[data-theme="dark"] .nh { --nh-site-paper: #0e0e0f; --nh-ink: #f1f1f1; --nh-on-ink: #141416; --nh-ink-2: #b4b4b8; --nh-ink-3: #85858a; color: #f1f1f1; }
 [data-theme="dark"] .nh--p42r { background: #121212; }
 [data-theme="dark"] .nh--wall { background: #101010; }
 [data-theme="dark"] .nh--cover { background: #101010; }
 [data-theme="dark"] .nh--cards { background: linear-gradient(180deg, #161616 0%, #111 62%, #0d0d0d 100%); }
 [data-theme="dark"] .nh--minimal { background: #0e0e0e; }
-[data-theme="dark"] .nh-brand b,
-[data-theme="dark"] .nh--wall .nh-brand b,
-[data-theme="dark"] .nh--cards .nh-brand b,
-[data-theme="dark"] .nh--minimal .nh-brand b { color: #f0f0f0; }
+[data-theme="dark"] .nh-brand b { color: #f0f0f0; }
+[data-theme="dark"] .nh--hd-wall .nh-brand b,
+[data-theme="dark"] .nh--hd-cards .nh-brand b,
+[data-theme="dark"] .nh--hd-minimal .nh-brand b { color: #f0f0f0; }
 [data-theme="dark"] .nh-nav a { color: rgba(240, 240, 240, .68); }
-[data-theme="dark"] .nh--p42r .nh-brand b { color: #f0f0f0; }
-[data-theme="dark"] .nh--p42r .nh-nav a { color: rgba(255, 255, 255, .48); }
-[data-theme="dark"] .nh--p42r .nh-nav a:hover,
-[data-theme="dark"] .nh--p42r .nh-nav a.on { color: #fff; }
-[data-theme="dark"] .nh--p42r .nh-nav a.on::after { background: #e8696d; }
-[data-theme="dark"] .nh--p42r .nh-cta,
-[data-theme="dark"] .nh--minimal .nh-cta { color: #f0f0f0; }
-[data-theme="dark"] .nh--wall .nh-cta { color: #f0f0f0; border-color: rgba(255, 255, 255, .28); }
-[data-theme="dark"] .nh--wall .nh-hd { border-bottom-color: rgba(255, 255, 255, .14); }
-[data-theme="dark"] .nh--wall .nh-brand u { color: rgba(255, 255, 255, .4); border-left-color: rgba(255, 255, 255, .16); }
-[data-theme="dark"] .nh--wall .nh-nav a { color: rgba(255, 255, 255, .56); }
-[data-theme="dark"] .nh--wall .nh-nav a:hover,
-[data-theme="dark"] .nh--wall .nh-nav a.on { color: #fff; }
-[data-theme="dark"] .nh--wall .nh-nav a + a::before { background: rgba(255, 255, 255, .14); }
-[data-theme="dark"] .nh--cards .nh-brand u { color: rgba(255, 255, 255, .4); border-left-color: rgba(255, 255, 255, .16); }
-[data-theme="dark"] .nh--cards .nh-hd::after { background: linear-gradient(90deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, .12) 55%, rgba(255, 255, 255, .24)); }
-[data-theme="dark"] .nh--minimal .nh-nav a { color: rgba(255, 255, 255, .48); }
-[data-theme="dark"] .nh--minimal .nh-nav a:hover,
-[data-theme="dark"] .nh--minimal .nh-nav a.on { color: #fff; }
+[data-theme="dark"] .nh--hd-plain .nh-brand b { color: #f0f0f0; }
+[data-theme="dark"] .nh--hd-plain .nh-nav a { color: rgba(255, 255, 255, .48); }
+[data-theme="dark"] .nh--hd-plain .nh-nav a:hover,
+[data-theme="dark"] .nh--hd-plain .nh-nav a.on { color: #fff; }
+[data-theme="dark"] .nh--hd-plain .nh-nav a.on::after { background: #e8696d; }
+[data-theme="dark"] .nh--hd-plain .nh-cta,
+[data-theme="dark"] .nh--hd-minimal .nh-cta { color: #f0f0f0; }
+[data-theme="dark"] .nh--hd-wall .nh-cta { color: #f0f0f0; border-color: rgba(255, 255, 255, .28); }
+[data-theme="dark"] .nh--hd-wall .nh-hd { border-bottom-color: rgba(255, 255, 255, .14); }
+[data-theme="dark"] .nh--hd-wall .nh-brand u { color: rgba(255, 255, 255, .4); border-left-color: rgba(255, 255, 255, .16); }
+[data-theme="dark"] .nh--hd-wall .nh-nav a { color: rgba(255, 255, 255, .56); }
+[data-theme="dark"] .nh--hd-wall .nh-nav a:hover,
+[data-theme="dark"] .nh--hd-wall .nh-nav a.on { color: #fff; }
+[data-theme="dark"] .nh--hd-wall .nh-nav a + a::before { background: rgba(255, 255, 255, .14); }
+/* 1 · 品牌墙：CTA hover 的墨色底 #1b1b20 与深色首屏 #101010 几乎同色，按钮轮廓会整个消失，
+   深色下改成反色实底（浅底深字），hover 才有「按下去」的反馈 */
+[data-theme="dark"] .nh--hd-wall .nh-cta:hover { background: #f0f0f0; color: #111; border-color: #f0f0f0; }
+[data-theme="dark"] .nh--hd-cards .nh-brand u { color: rgba(255, 255, 255, .4); border-left-color: rgba(255, 255, 255, .16); }
+[data-theme="dark"] .nh--hd-cards .nh-hd::after { background: linear-gradient(90deg, rgba(255, 255, 255, .26), rgba(255, 255, 255, .12) 55%, rgba(255, 255, 255, .24)); }
+/* 8 · 层叠卡片：浅色的 hover #211e1a / 当前项 #b3202a 特异性高于通用深色导航规则，
+   在 #161616 底上分别只有 1.05:1 与 3.3:1，必须单独提亮 */
+[data-theme="dark"] .nh--hd-cards .nh-nav a:hover { color: #fff; }
+[data-theme="dark"] .nh--hd-cards .nh-nav a.on { color: #e8696d; }
+/* 8 · 层叠卡片：深墨方章 #2a2723 落在 #161616 上几乎没有边界，补一层浅色内描边保住方块轮廓 */
+[data-theme="dark"] .nh--hd-cards .nh-mark { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28); }
+[data-theme="dark"] .nh--hd-minimal .nh-nav a { color: rgba(255, 255, 255, .48); }
+[data-theme="dark"] .nh--hd-minimal .nh-nav a:hover,
+[data-theme="dark"] .nh--hd-minimal .nh-nav a.on { color: #fff; }
 [data-theme="dark"] .nh42-p,
 [data-theme="dark"] .nhcards-p,
 [data-theme="dark"] .nhmin-sub p,
@@ -1334,36 +1693,94 @@
 [data-theme="dark"] .nh--p46 { background: #121212; }
 [data-theme="dark"] .nh--p82 { background: #101010; }
 [data-theme="dark"] .nh--p83 { background: #121212; }
-[data-theme="dark"] .nh--aurora .nh-brand b,
-[data-theme="dark"] .nh--p41 .nh-brand b,
-[data-theme="dark"] .nh--p46 .nh-brand b,
-[data-theme="dark"] .nh--p82 .nh-brand b,
-[data-theme="dark"] .nh--p83 .nh-brand b { color: #f0f0f0; }
-[data-theme="dark"] .nh--aurora .nh-brand u,
-[data-theme="dark"] .nh--p41 .nh-brand u,
-[data-theme="dark"] .nh--p46 .nh-brand u,
-[data-theme="dark"] .nh--p82 .nh-brand u,
-[data-theme="dark"] .nh--p83 .nh-brand u { color: rgba(255, 255, 255, .4); border-left-color: rgba(255, 255, 255, .16); }
-[data-theme="dark"] .nh--aurora .nh-nav a,
-[data-theme="dark"] .nh--p41 .nh-nav a,
-[data-theme="dark"] .nh--p46 .nh-nav a,
-[data-theme="dark"] .nh--p82 .nh-nav a,
-[data-theme="dark"] .nh--p83 .nh-nav a { color: rgba(255, 255, 255, .56); }
-[data-theme="dark"] .nh--aurora .nh-nav a:hover,
-[data-theme="dark"] .nh--p41 .nh-nav a:hover,
-[data-theme="dark"] .nh--p46 .nh-nav a:hover,
-[data-theme="dark"] .nh--p82 .nh-nav a:hover,
-[data-theme="dark"] .nh--p83 .nh-nav a:hover,
-[data-theme="dark"] .nh--aurora .nh-nav a.on,
-[data-theme="dark"] .nh--p41 .nh-nav a.on,
-[data-theme="dark"] .nh--p46 .nh-nav a.on,
-[data-theme="dark"] .nh--p82 .nh-nav a.on,
-[data-theme="dark"] .nh--p83 .nh-nav a.on { color: #fff; }
-[data-theme="dark"] .nh--aurora .nh-cta,
-[data-theme="dark"] .nh--p41 .nh-cta,
-[data-theme="dark"] .nh--p46 .nh-cta,
-[data-theme="dark"] .nh--p82 .nh-cta,
-[data-theme="dark"] .nh--p83 .nh-cta { color: #f09090; }
+[data-theme="dark"] .nh--hd-aurora .nh-brand b,
+[data-theme="dark"] .nh--hd-p41 .nh-brand b,
+[data-theme="dark"] .nh--hd-p46 .nh-brand b,
+[data-theme="dark"] .nh--hd-p82 .nh-brand b,
+[data-theme="dark"] .nh--hd-p83 .nh-brand b { color: #f0f0f0; }
+[data-theme="dark"] .nh--hd-aurora .nh-brand u,
+[data-theme="dark"] .nh--hd-p41 .nh-brand u,
+[data-theme="dark"] .nh--hd-p46 .nh-brand u,
+[data-theme="dark"] .nh--hd-p82 .nh-brand u,
+[data-theme="dark"] .nh--hd-p83 .nh-brand u { color: rgba(255, 255, 255, .4); }
+/* 5 · 双色分栏：深墨/杏褐字在深色底上要提亮 */
+[data-theme="dark"] .nh--hd-p46 .nh-nav a { color: rgba(255, 255, 255, .58); }
+[data-theme="dark"] .nh--hd-p46 .nh-nav a:hover { color: #fff; }
+[data-theme="dark"] .nh--hd-p46 .nh-nav a.on { color: #e8a06d; }
+[data-theme="dark"] .nh--hd-p46 .nh-cta { color: #e8a06d; border-left-color: rgba(255, 255, 255, .16); }
+/* 4 · 柔光渐层：铜色基线在深色底上提亮，否则整条看不见 */
+[data-theme="dark"] .nh--hd-p41 .nh-hd::after {
+  background: linear-gradient(90deg, rgba(232, 180, 140, .5) 0%, rgba(232, 180, 140, .34) 28%,
+    rgba(232, 180, 140, .2) 52%, rgba(232, 180, 140, .08) 70%, rgba(232, 180, 140, 0) 82%);
+}
+/* 9 · 环形轨道：轨、刻度、空心环都是深墨半透明，深色底翻成白 */
+[data-theme="dark"] .nh--hd-p82 .nh-hd::before {
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, .34) 10%,
+    rgba(255, 255, 255, .34) 90%, rgba(255, 255, 255, 0) 100%);
+}
+[data-theme="dark"] .nh--hd-p82 .nh-hd::after {
+  background-image:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .26) 0 1px, transparent 1px 40px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .14) 0 1px, transparent 1px 8px);
+}
+[data-theme="dark"] .nh--hd-p82 .nh-mark { box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .3); }
+[data-theme="dark"] .nh--hd-p82 .nh-nav a::after { box-shadow: inset 0 0 0 1.2px rgba(255, 255, 255, .5); }
+/* 2 · 校墙封面：白色高光在深色胶囊上减半，避免糊成一片白雾 */
+[data-theme="dark"] .nh--hd-cover .nh-hd::before { opacity: .26; }
+[data-theme="dark"] .nh--hd-cover .nh-hd::after { opacity: .4; }
+/* 红字系（4 / 7 / 9 / 11）：--nh-red-deep 在深色底上偏暗，统一提亮 */
+[data-theme="dark"] .nh--hd-p41 .nh-cta,
+[data-theme="dark"] .nh--hd-p42r .nh-cta,
+[data-theme="dark"] .nh--hd-p82 .nh-cta,
+[data-theme="dark"] .nh--hd-p83 .nh-cta { color: #e07070; }
+[data-theme="dark"] .nh--hd-p42r .nh-nav a.on,
+[data-theme="dark"] .nh--hd-p82 .nh-nav a.on,
+[data-theme="dark"] .nh--hd-p83 .nh-nav a.on { color: #e8696d; }
+/* 3 · 校墙封面（首屏）：暗红暖褐的夜景，不是纯黑 —— 纯黑是 wall 的调性。
+   只改 background-color / background-image，不用 background 简写：
+   home-hero.html:162 在「有上传封面图」时用内联 style 写 background-image，
+   内联优先级更高，所以这套渐变只在没传图时生效，不会把用户上传的图染暗（这是对的）。 */
+[data-theme="dark"] .nhcover-img {
+  background-color: #150d0f;
+  background-image:
+    radial-gradient(50% 42% at 22% 18%, rgba(255, 190, 160, .18), transparent 62%),
+    radial-gradient(44% 38% at 78% 24%, rgba(214, 138, 84, .24), transparent 68%),
+    radial-gradient(56% 52% at 64% 88%, rgba(190, 40, 50, .34), transparent 70%),
+    linear-gradient(160deg, #26151a 0%, #1c1013 38%, #150c0e 62%, #0d0708 100%);
+}
+/* 三层蒙版整体反相：顶部压暗、底部接站点纸色（深色下即 #0e0e0f）、
+   中部由「白光」换成一层暗角把标题托起来 —— 这层要够重（.46），
+   因为用户上传的封面图常常偏亮（截图里那张白底图），浅色模式靠白光压淡，
+   深色模式只能靠压暗，太淡的话白字标题会糊在亮图上 */
+[data-theme="dark"] .nhcover-veil {
+  background:
+    linear-gradient(to bottom, rgba(13, 9, 10, .92) 0%, rgba(13, 9, 10, .42) 16%, rgba(13, 9, 10, 0) 38%),
+    linear-gradient(to top, var(--nh-site-paper) 0%, rgba(21, 14, 15, .55) 14%, rgba(21, 14, 15, 0) 34%),
+    radial-gradient(76% 66% at 50% 50%, rgba(10, 7, 8, .46), rgba(10, 7, 8, 0) 74%);
+}
+/* 文字：冷白偏暖的 #f5eceb 压暗红底不刺眼；阴影「贴边 + 柔焦」两层，
+   贴边那层保证用户传了亮图时白字也有轮廓（只有柔焦时白底上会糊） */
+[data-theme="dark"] .nhcover-title { color: #f5eceb; text-shadow: 0 1px 2px rgba(0, 0, 0, .55), 0 2px 28px rgba(0, 0, 0, .6); }
+[data-theme="dark"] .nhcover-title em { color: #e8696d; }
+[data-theme="dark"] .nhcover-sub { color: rgba(255, 220, 215, .6); }
+/* 底部数据条：暖调深玻璃，跟页头胶囊同一套语言 */
+[data-theme="dark"] .nhcover-glass {
+  background: rgba(28, 20, 22, .58);
+  border-color: rgba(255, 255, 255, .14);
+  box-shadow: 0 22px 60px -26px rgba(0, 0, 0, .85);
+}
+[data-theme="dark"] .nhcover-cell + .nhcover-cell { border-left-color: rgba(255, 255, 255, .1); }
+[data-theme="dark"] .nhcover-cell b { color: #f0e6e4; }
+[data-theme="dark"] .nhcover-cell b i,
+[data-theme="dark"] .nhcover-cell > span { color: rgba(255, 220, 215, .5); }
+/* 次按钮 .ghost 是白底红字，底图一暗就成了暗面上的一块亮白 →
+   换成半透明描边按钮，跟 .nh-btn.line 的深色口径一致（只作用于 cover 首屏） */
+[data-theme="dark"] .nh--cover .nh-btn.ghost {
+  color: #f0e6e4;
+  background: rgba(255, 255, 255, .08);
+  border-color: rgba(255, 255, 255, .24);
+  box-shadow: none;
+}
 [data-theme="dark"] .nhaur-layer i { opacity: .34; }
 [data-theme="dark"] .nhaur-veil {
   background:
@@ -1392,16 +1809,27 @@
 [data-theme="dark"] .nhorb-labels s { background: #ddd; }
 [data-theme="dark"] .nhline-tag { color: #7f7f84; }
 [data-theme="dark"] .nhline-svg { opacity: .8; }
+/* 页头工具区（12 套共用骨架）：hover 是 --nh-red-deep + 5% 黑底，深色下暗红压暗底等于没有反馈 */
+[data-theme="dark"] .nh-tools .icon-btn:hover,
+[data-theme="dark"] .nh-mobile-theme:hover { color: #f0f0f0; background: rgba(255, 255, 255, .08); }
 [data-theme="dark"] .nh-toggle { border-color: rgba(255, 255, 255, .18); }
 [data-theme="dark"] .nh-toggle:hover { border-color: rgba(255, 255, 255, .38); background: rgba(255, 255, 255, .08); }
-[data-theme="dark"] .nh--cover .nh-toggle { color: #f6eef0; background: rgba(24, 18, 20, .46); border-color: rgba(255, 255, 255, .3); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18); }
-[data-theme="dark"] .nh--cover .nh-toggle:hover { background: rgba(24, 18, 20, .7); }
-[data-theme="dark"] .nh--cover .nh-hd { background: linear-gradient(180deg, rgba(28, 22, 24, .62), rgba(20, 16, 18, .42)); border-color: rgba(255, 255, 255, .18); color: #f2eef0; box-shadow: 0 26px 56px -28px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .16); }
-[data-theme="dark"] .nh--cover .nh-brand u { color: rgba(255, 255, 255, .5); }
-[data-theme="dark"] .nh--cover .nh-nav a { color: rgba(255, 255, 255, .62); }
-[data-theme="dark"] .nh--cover .nh-nav a:hover { color: #fff; }
-[data-theme="dark"] .nh--cover .nh-nav a.on { color: #fff; background: rgba(255, 255, 255, .16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22); }
-[data-theme="dark"] .nh--cover .nh-cta { color: #fff; background: rgba(255, 255, 255, .14); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2); }
+[data-theme="dark"] .nh--hd-cover .nh-toggle { color: #f6eef0; background: rgba(24, 18, 20, .46); border-color: rgba(255, 255, 255, .3); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18); }
+[data-theme="dark"] .nh--hd-cover .nh-toggle:hover { background: rgba(24, 18, 20, .7); }
+[data-theme="dark"] .nh--hd-cover .nh-hd { background: linear-gradient(180deg, rgba(28, 22, 24, .62), rgba(20, 16, 18, .42)); border-color: rgba(255, 255, 255, .18); color: #f2eef0; box-shadow: 0 26px 56px -28px rgba(0, 0, 0, .8), inset 0 1px 0 rgba(255, 255, 255, .16); }
+/* 外壳版（首页与内页都带 nh-hd-shell--page）在文件靠后重置了背景，
+   这里用多一个类的特异性把它盖回来，否则深色下是白玻璃配白字 */
+[data-theme="dark"] .nh--hd-cover.nh-hd-shell--page .nh-hd {
+  background: linear-gradient(180deg, rgba(28, 22, 24, .62), rgba(20, 16, 18, .42));
+  border-color: rgba(255, 255, 255, .18);
+  color: #f2eef0;
+  box-shadow: 0 14px 30px -24px rgba(0, 0, 0, .7), inset 0 1px 0 rgba(255, 255, 255, .16);
+}
+[data-theme="dark"] .nh--hd-cover .nh-brand u { color: rgba(255, 255, 255, .5); }
+[data-theme="dark"] .nh--hd-cover .nh-nav a { color: rgba(255, 255, 255, .62); }
+[data-theme="dark"] .nh--hd-cover .nh-nav a:hover { color: #fff; }
+[data-theme="dark"] .nh--hd-cover .nh-nav a.on { color: #fff; background: rgba(255, 255, 255, .16); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .22); }
+[data-theme="dark"] .nh--hd-cover .nh-cta { color: #fff; background: rgba(255, 255, 255, .14); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2); }
 
 /* ==========================================================================
    首屏 → 正文的交接
@@ -1470,33 +1898,52 @@ body[data-template="index"] .nh-hd-shell--page .nh-hd {
   box-shadow: 0 10px 24px -22px rgba(0, 0, 0, .55);
 }
 /* 3 · 校墙封面：保留居中胶囊造型，悬浮间距改由外壳 padding 提供 */
-.nh--cover.nh-hd-shell--page { padding: 12px 0 6px; }
-.nh--cover.nh-hd-shell--page .nh-hd {
+.nh--hd-cover.nh-hd-shell--page { padding: 12px 0 6px; }
+.nh--hd-cover.nh-hd-shell--page .nh-hd {
   width: min(920px, 92%);
   margin: 0 auto;
   border-radius: 999px;
   border: 1px solid rgba(20, 20, 22, .08);
-  background: rgba(255, 255, 255, .88);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-  backdrop-filter: blur(20px) saturate(180%);
-  box-shadow: 0 14px 30px -24px rgba(0, 0, 0, .5);
+  /* 不能用实底白：::before 的五层高光在 z-index:-1，被不透明底一盖就全没了 */
+  background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, .28));
+  -webkit-backdrop-filter: blur(22px) saturate(190%);
+  backdrop-filter: blur(22px) saturate(190%);
+  box-shadow: 0 14px 30px -24px rgba(0, 0, 0, .5), inset 0 1px 0 rgba(255, 255, 255, .9);
 }
 /* 2 · 品牌墙 / 8 · 层叠卡片：底线由页头自身绘制，外壳不重复 */
-.nh--wall.nh-hd-shell--page .nh-hd,
-.nh--cards.nh-hd-shell--page .nh-hd { border-bottom: 0; }
+.nh--hd-wall.nh-hd-shell--page .nh-hd,
+.nh--hd-cards.nh-hd-shell--page .nh-hd { border-bottom: 0; }
 /* 6 · 双色分栏：内页没有右侧色块，去掉分栏留白 */
-.nh--p46.nh-hd-shell--page .nh-hd { padding: 0 var(--nh-gx); gap: 24px; }
-.nh--p46.nh-hd-shell--page .nh-brand { padding-left: 0; }
-.nh--p46.nh-hd-shell--page .nh-nav { padding-right: 0; }
-.nh--p46.nh-hd-shell--page .nh-cta {
+.nh--hd-p46.nh-hd-shell--page .nh-hd { padding: 0 var(--nh-gx); gap: 24px; }
+.nh--hd-p46.nh-hd-shell--page .nh-brand { padding-left: 0; }
+.nh--hd-p46.nh-hd-shell--page .nh-nav { padding-right: 0; }
+.nh--hd-p46.nh-hd-shell--page .nh-cta {
   flex: 0 0 auto;
   padding-right: 0;
   border-left: 0;
 }
+/* 3 · 光斑：悬浮胶囊的间距也由外壳给，页头自身不再画下边框 */
+.nh--hd-aurora.nh-hd-shell--page { padding: 16px 0 6px; }
+.nh--hd-aurora.nh-hd-shell--page .nh-hd {
+  width: min(860px, 92%);
+  margin: 0 auto;
+  border: 0;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--nh-site-paper) 52%, transparent);
+  box-shadow: 0 18px 40px -26px rgba(120, 60, 60, .45), 0 0 0 1px rgba(255, 255, 255, .72) inset, 0 1px 10px -6px rgba(120, 60, 60, .2);
+  -webkit-backdrop-filter: blur(10px) saturate(165%);
+  backdrop-filter: blur(10px) saturate(165%);
+}
+/* 4 · 柔光渐层 / 9 · 环形轨道 / 11 · 红线穿过：造型自己画线（铜色基线 / 测量轨 / 红线），
+   外壳那条 1px 下边框必须让位，否则会出现两条平行线 */
+.nh--hd-p41.nh-hd-shell--page .nh-hd,
+.nh--hd-p82.nh-hd-shell--page .nh-hd,
+.nh--hd-p83.nh-hd-shell--page .nh-hd { border-bottom: 0; }
 
 @media (max-width: 640px) {
   .nh-hd-shell--page .nh-hd { padding: 0 var(--nh-gx); }
-  .nh--cover.nh-hd-shell--page .nh-hd { width: 94%; padding: 0 4px 0 12px; }
+  /* 2 · 校墙封面：≤900 已压成全宽条，这里不再收窄，只收内距 */
+  .nh--hd-cover.nh-hd-shell--page .nh-hd { width: auto; padding: 0 4px 0 12px; }
 }
 
 /* 工具区：搜索 / 明暗切换 / 登录（首页与内页共用，只渲染一套） */
@@ -1508,7 +1955,7 @@ body[data-template="index"] .nh-hd-shell--page .nh-hd {
   flex: 0 0 auto;
 }
 /* 8 · 层叠卡片：首页页头三件是绝对定位，工具区贴着 CTA 左侧排 */
-.nh--cards:not(.nh-hd-shell--page) .nh-tools {
+.nh--hd-cards:not(.nh-hd-shell--page) .nh-tools {
   position: absolute;
   right: calc(var(--nh-gx) + 94px);
   top: 50%;
@@ -1539,20 +1986,20 @@ body[data-template="index"] .nh-hd-shell--page .nh-hd {
 .nh.nav-align-right .nh-nav { margin-left: auto; margin-right: 0; }
 
 /* 8 · 层叠卡片：内页把绝对定位的三块改回流式，底边装饰线与 66px 红线保留 */
-.nh--cards.nh-hd-shell--page .nh-brand,
-.nh--cards.nh-hd-shell--page .nh-nav,
-.nh--cards.nh-hd-shell--page .nh-cta {
+.nh--hd-cards.nh-hd-shell--page .nh-brand,
+.nh--hd-cards.nh-hd-shell--page .nh-nav,
+.nh--hd-cards.nh-hd-shell--page .nh-cta {
   position: static;
   transform: none;
 }
-.nh--cards.nh-hd-shell--page .nh-nav { height: auto; }
+.nh--hd-cards.nh-hd-shell--page .nh-nav { height: auto; }
 
-/* 窄屏只留品牌 / CTA / 汉堡，工具栏交给抽屉，避免页头拥挤 */
+/* 窄屏只留品牌 / CTA / 汉堡，工具栏交给抽屉，避免页头拥挤（跟导航形态一起走 1023） */
 /* 手机端明暗切换：桌面端由 .nh-tools 里的 #themeToggle 负责，这里仅窄屏显示，与汉堡并排 */
 .nh-mobile-theme {
   display: none;
 }
-@media (max-width: 900px) {
+@media (max-width: 1023px) {
   .nh-tools { display: none; }
   .nh-mobile-theme { display: inline-flex; width: 34px; height: 34px; min-height: 0; padding: 0; color: inherit; background: transparent; box-shadow: none; border: 0; }
   .nh-mobile-theme:hover { color: var(--nh-red-deep); background: rgba(20, 20, 22, .05); }
@@ -1564,16 +2011,18 @@ body[data-template="index"] .nh-hd-shell--page .nh-hd {
 /* 页头按钮组合（投稿文章 + 加入联盟）：两按钮间距与导航菜单项一致（6px），
    覆盖各版式 .nh--XX .nh-cta 自带的 margin-left，避免与 group 的 gap 叠加。 */
 .nh-cta-group { display: inline-flex; align-items: center; gap: 6px; }
-.nh-cta-group .nh-cta,
-.nh--p42r .nh-cta-group .nh-cta,
-.nh--wall .nh-cta-group .nh-cta,
-.nh--cover .nh-cta-group .nh-cta,
-.nh--cards .nh-cta-group .nh-cta,
-.nh--minimal .nh-cta-group .nh-cta,
-.nh--aurora .nh-cta-group .nh-cta,
-.nh--p41 .nh-cta-group .nh-cta,
-.nh--p46 .nh-cta-group .nh-cta,
-.nh--p82 .nh-cta-group .nh-cta,
-.nh--p83 .nh-cta-group .nh-cta {
+.nh-cta-group .nh-cta { margin-left: 0; }
+.nh--hd-plain .nh-cta-group .nh-cta,
+.nh--hd-wall .nh-cta-group .nh-cta,
+.nh--hd-cover .nh-cta-group .nh-cta,
+.nh--hd-aurora .nh-cta-group .nh-cta,
+.nh--hd-p41 .nh-cta-group .nh-cta,
+.nh--hd-p46 .nh-cta-group .nh-cta,
+.nh--hd-p42 .nh-cta-group .nh-cta,
+.nh--hd-p42r .nh-cta-group .nh-cta,
+.nh--hd-cards .nh-cta-group .nh-cta,
+.nh--hd-p82 .nh-cta-group .nh-cta,
+.nh--hd-minimal .nh-cta-group .nh-cta,
+.nh--hd-p83 .nh-cta-group .nh-cta {
   margin-left: 0;
 }
