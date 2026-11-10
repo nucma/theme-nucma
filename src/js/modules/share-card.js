@@ -40,6 +40,13 @@ var SUB_SIZE = 13;         // 站名下面的字母标
 var META_SIZE = 25;
 var BOTTOM_PAD = 84;
 
+/* 整篇分享的封面图：固定 888×500（约 16:9）居中裁切，几张图放在一起高度一致；
+   没有封面就整块不占位（imgH/imgGap 全为 0），版面与加图前一样。 */
+var IMG_W = W - PAD * 2;
+var IMG_H = 500;
+var IMG_GAP_TOP = 52;      // 作者·日期 → 封面
+var IMG_RADIUS = 16;
+
 var SIZES = [46, 44, 42, 40, 38, 36, 34];
 /* 整篇分享的字比划线小一档：摘要一二百字，用 46 会排成一条长条 */
 var SIZES_WHOLE = [40, 38, 36, 34, 32, 30, 28];
@@ -254,7 +261,7 @@ function whenFontsReady() {
   ]);
 }
 
-function loadImage(url) {
+function loadImage(url, cors) {
   if (!url || typeof Image === 'undefined') return Promise.resolve(null);
   return new Promise(function (resolve) {
     var image = new Image();
@@ -264,11 +271,40 @@ function loadImage(url) {
       done = true;
       resolve(value);
     };
+    /* 封面是文章配图，同源时 crossOrigin 不起作用；万一换成外链且对方没开 CORS，
+       这里会走 onerror → 当「没有图片」处理，总比 toDataURL 抛 SecurityError 整张卡片失败好 */
+    if (cors) image.crossOrigin = 'anonymous';
     image.onload = function () { finish(image); };
     image.onerror = function () { finish(null); };
     image.src = url;
     window.setTimeout(function () { finish(null); }, 2200);
   });
+}
+
+/* 封面：等比放大到铺满目标框再居中裁切，圆角剪切 + 一圈极淡描边，
+   压在纸面上不会像贴了张毛边照片。 */
+function drawCover(ctx, image, x, y, w, h, radius) {
+  var iw = image.naturalWidth || image.width;
+  var ih = image.naturalHeight || image.height;
+  if (!iw || !ih) return;
+  var scale = Math.max(w / iw, h / ih);
+  var sw = Math.min(iw, w / scale);
+  var sh = Math.min(ih, h / scale);
+  var sx = (iw - sw) / 2;
+  var sy = (ih - sh) / 2;
+
+  ctx.save();
+  roundRect(ctx, x, y, w, h, radius);
+  ctx.clip();
+  ctx.drawImage(image, sx, sy, sw, sh, x, y, w, h);
+  ctx.restore();
+
+  ctx.save();
+  roundRect(ctx, x + 0.5, y + 0.5, w - 1, h - 1, radius);
+  ctx.strokeStyle = 'rgba(120,64,56,0.12)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.restore();
 }
 
 /* ---------- 上下文截取 ---------- */
@@ -358,7 +394,12 @@ function measure(ctx, parts, size) {
   var metaHeight = parts.meta ? Math.round(META_SIZE + 20) : 0;
   var tagHeight = parts.tag ? TAG_H + TAG_GAP : 0;
 
-  var quoteTop = HEAD_TOP + tagHeight + titleHeight + metaHeight + QUOTE_GAP;
+  /* 只有整篇分享带封面；没有封面时这三项都是 0，版面与加图前完全一致 */
+  var imgGapTop = parts.image ? IMG_GAP_TOP : 0;
+  var imgHeight = parts.image ? IMG_H : 0;
+
+  var imageTop = HEAD_TOP + tagHeight + titleHeight + metaHeight + imgGapTop;
+  var quoteTop = imageTop + imgHeight + QUOTE_GAP;
   var footTop = quoteTop + bodyHeight + FOOT_GAP;
   var total = footTop + QR_SIZE + BOTTOM_PAD;
 
@@ -370,6 +411,8 @@ function measure(ctx, parts, size) {
     titleHeight: titleHeight,
     tagHeight: tagHeight,
     metaHeight: metaHeight,
+    imageTop: imageTop,
+    imgHeight: imgHeight,
     quoteTop: quoteTop,
     bodyHeight: bodyHeight,
     footTop: footTop,
@@ -486,10 +529,19 @@ export function createShareCard(options) {
     url = location.origin + (url.charAt(0) === '/' ? '' : '/') + url;
   }
 
-  return Promise.all([whenFontsReady(), loadQrEncoder(opts.qrScript), loadImage(opts.logo)])
+  var coverUrl = String(opts.cover || '').trim();
+
+  return Promise.all([
+    whenFontsReady(),
+    loadQrEncoder(opts.qrScript),
+    loadImage(opts.logo),
+    /* 封面只在整篇分享里出现；划线分享不传 cover，这里也就是 null */
+    coverUrl ? loadImage(coverUrl, true) : Promise.resolve(null)
+  ])
     .then(function (results) {
       var encoder = results[1];
       var logo = results[2];
+      var cover = results[3];
 
       /* 整篇分享只排一段正文（摘要/首段），划线分享才有前后浅灰的上下文 */
       var wholeText = trimArticle(opts.body || '', 240);
@@ -498,6 +550,8 @@ export function createShareCard(options) {
         tag: String(opts.category || '').trim(),
         meta: [author, date].filter(Boolean).join('   ·   '),
         whole: !!wholeText,
+        /* 加载失败时 cover 为 null → 整块封面不占位，退回纯文字版面 */
+        image: !!cover,
         segments: wholeText
           ? [{ text: wholeText, color: INK }]
           : [
@@ -547,6 +601,11 @@ export function createShareCard(options) {
         ctx.font = '500 ' + META_SIZE + 'px ' + SANS;
         ctx.fillStyle = MUTED;
         drawSpaced(ctx, parts.meta, PAD + 1, headY + box.titleHeight + 34, 1.05);
+      }
+
+      /* 封面：整篇分享才有，夹在「作者·日期」和正文首段之间 */
+      if (cover) {
+        drawCover(ctx, cover, PAD, box.imageTop, IMG_W, box.imgHeight, IMG_RADIUS);
       }
 
       /* 引文：前文浅灰 → 选区深色 → 后文浅灰，连成一段 */

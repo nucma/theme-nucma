@@ -642,18 +642,26 @@ export function initHighlight() {
     }
   }
 
-  /* 整篇卡片的正文字：副标题（摘要）→ 正文首段 → 正文开头 */
+  /* 整篇卡片的正文字：只取正文第一段。
+     不用副标题（.post-deck）—— 它是摘要，常把后面的小标题串进来；
+     正文里找不到段落时才退回正文开头一段纯文本。 */
   function articleSummary() {
-    var deck = document.querySelector('.post-deck');
-    var text = deck ? String(deck.textContent || '').trim() : '';
-    if (text) return text;
     if (!content) return '';
-    var first = content.querySelector('p');
-    if (first) {
-      text = String(first.textContent || '').trim();
+    var paras = content.querySelectorAll('p');
+    for (var i = 0; i < paras.length; i++) {
+      var text = String(paras[i].textContent || '').trim();
       if (text) return text;
     }
     return String(content.textContent || '').trim();
+  }
+
+  /* 整篇卡片的封面：优先用模板给的 data-article-cover（后台没开「显示封面」也在），
+     拿不到再退回页面上那张封面图；都没有就返回空串，卡片自然不带图。 */
+  function articleCover() {
+    var direct = article.dataset.articleCover;
+    if (direct) return direct;
+    var image = document.querySelector('.post-cover img');
+    return image ? (image.currentSrc || image.src || '') : '';
   }
 
   /* whole=true 时生成「整篇」卡片：正文用摘要/首段，不再取选区前后文 */
@@ -706,6 +714,8 @@ export function initHighlight() {
       before: before,
       after: after,
       body: whole ? articleSummary() : '',
+      /* 封面只给整篇分享；划线分享保持原样（不带图） */
+      cover: whole ? articleCover() : '',
       title: data.articleTitle || '',
       category: data.articleCategory || '',
       date: data.articleDate || '',
