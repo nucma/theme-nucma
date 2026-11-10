@@ -19,6 +19,7 @@
                       data-article-url=${post?.status?.permalink},
                       data-article-category=${post?.categories != null and !post.categories.isEmpty() ? post.categories[0].spec?.displayName : ''},
                       data-article-author=${creditName},
+                      data-article-cover=${post?.spec?.cover ?: ''},
                       data-author-prefix=#{post.bylinePrefix},
                       data-article-date=${#temporals.format(post.spec?.publishTime, postDatePattern)}">
       <!-- 文章头部：栏目 · 日期 · 阅读 → 标题 → 副标题（标题块居中），署名单独一行左顶格 -->

@@ -302,16 +302,41 @@
 .bk-panel{
   position:relative;
   flex:1 1 auto;min-height:0;margin-top:18px;
+  /* 顶部这条内边距是给固定的「ABOUT」标签留的：简介区是滚动容器，
+     标签若跟着滚，文字会从标签底下穿过去 */
+  padding-top:17px;
   display:flex;flex-direction:column;
   overflow:hidden;
 }
 .bk-intro{
   position:relative;flex:1 1 auto;min-height:0;
-  margin:0;font-size:.86rem;line-height:1.98;color:rgba(48,36,34,.82);letter-spacing:.02em;
-  overflow:hidden;
-  /* 简介过长时在 .bk-meta 分隔线前渐隐，而不是硬截断 */
-  -webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 30px),transparent 100%);
-  mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 30px),transparent 100%);
+  /* 底部留 12px：简介末行永远压不到 .bk-meta 那条虚线上 */
+  margin:0 0 12px;
+  font-size:.86rem;line-height:1.98;color:rgba(48,36,34,.82);letter-spacing:.02em;
+  /* 简介可能很长（实测 212 字，移动端更挤）。旧写法 overflow:hidden + 渐隐
+     = 超出部分**永久消失**，用户无从得知全文；这里改成卡内可滚动：
+     滚动条隐藏以保持卡面干净，还有下文时由 JS 加 .is-more 叠底部渐隐提示。 */
+  overflow-y:auto;overflow-x:hidden;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:none;
+}
+.bk-intro::-webkit-scrollbar{width:0;height:0}
+.bk-intro.is-scrolling{cursor:grabbing}
+/* 两端渐隐：只在对应方向还有内容时出现。
+   底部那层提示「下面还有」，顶部那层避免滚动后有一行被上边缘切成半截、
+   顶着上方固定的「ABOUT」标签（直接 overflow 裁切就是那个效果）。 */
+.bk-intro.is-more{
+  -webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 26px),transparent 100%);
+  mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 26px),transparent 100%);
+}
+.bk-intro.is-above{
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 16px,#000 100%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 16px,#000 100%);
+}
+.bk-intro.is-above.is-more{
+  -webkit-mask-image:linear-gradient(180deg,transparent 0,#000 16px,#000 calc(100% - 26px),transparent 100%);
+  mask-image:linear-gradient(180deg,transparent 0,#000 16px,#000 calc(100% - 26px),transparent 100%);
 }
 /* 插件成员没有简介（插件不存 intro）时收起这一块，别留一个只有 ABOUT 的空标题 */
 .bk-intro.is-empty{display:none}
@@ -331,11 +356,14 @@
   font-size:3.4rem;line-height:1;letter-spacing:.1em;
   -webkit-text-stroke:.8px rgba(120,64,56,.10);
 }
-.bk-intro::before{
-  content:"ABOUT";display:block;margin:0 0 8px;
+/* 「ABOUT」标签钉在面板顶部：简介区现在是滚动容器，标签若留在里面会跟着滚走 */
+.bk-panel::before{
+  content:"ABOUT";position:absolute;left:0;top:0;z-index:1;
   font-family:var(--font-sans);font-size:.5rem;font-weight:800;letter-spacing:.26em;
   color:rgba(177,50,54,.88);
 }
+/* 无简介时整块收起，标签也一起消失 */
+.bk-panel:has(> .bk-intro.is-empty)::before{display:none}
 .bk-meta{
   margin-top:auto;display:grid;grid-template-columns:1fr 1fr;gap:12px 14px;
   padding-top:13px;border-top:1px dashed rgba(60,40,38,.16);
@@ -514,7 +542,8 @@
   .badge-back-avatar-wrap{width:50px;height:50px}
   .badge-back-name{font-size:1.06rem}
   .badge-back-school{font-size:.62rem}
-  .bk-intro{font-size:.76rem;line-height:1.85;margin-top:14px;padding-top:12px}
+  .bk-intro{font-size:.76rem;line-height:1.85}
+  .bk-panel{padding-top:16px}
   .bk-meta{gap:10px;padding-top:11px}
   .bk-meta b{font-size:.7rem}
   .bk-foot{padding:0 16px 11px}

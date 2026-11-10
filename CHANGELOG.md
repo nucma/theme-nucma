@@ -4,6 +4,68 @@
 
 ---
 
+## 0.1.2 · 2026-11-11
+
+### 功能（中）· 页头造型与首屏版式解绑，12 套页头可自由组合
+
+- **新增 `navigation.header_style`**：页头造型从「随首屏版式推导」改为独立设置，共 12 个选项 —— 样张十一套（品牌墙 / 校墙封面 / 光斑 / 柔光渐层 / 双色分栏 / 图文并置·深墨方章 / 图文并置·红章白卡 / 层叠卡片 / 环形轨道 / 极简大字 / 红线穿过）+ 主题自有的「极简无框」，另加「跟随首屏」默认值。**首屏 15 种版式 × 页头 12 种造型任意组合**，换首屏不再连带换页头。
+- **样式命名空间拆分**：页头系选择器从 `.nh--{layout}` 迁到 `.nh--hd-{style}`（152 条规则 / 249 个选择器），首屏容器仍用 `.nh--{layout}`，两套互不污染；混合选择器按「页头 / 首屏」拆条，只给页头那半改名。
+- **补齐四套从未实现过的造型**：`aurora`（860px 悬浮胶囊 + 双光斑漂移 + 发光点徽记 + 当前项暖光胶囊）、`p41`（80px + 铜色渐隐基线 + 1×20px 竖条徽记 + 渐变下划线）、`p82`（96px + 贯穿细轨 + 40/8px 双频刻度 + 26px 双环徽记 + 菜单落轨的空心环）、`p83`（96px + 红线 + 7px 节点 + 线下 01–05 序号）。此前这四套与 `p46` 共用一份「通用页头」，`p41` 与 `p82` 长得完全一样。
+- **新增 `p42`（样张 hb42 · 深墨方章）**，`p42r` 让位给样张 hb42r（26×26 红方章 + 卡片菜单 + 当前项顶部红条 + 白底红描边 CTA），原极简体造型改名 `plain` 原样保留。「跟随首屏」下 `p42` / `p42r` 都映射到 `plain`，**升级后默认外观与 0.1.1 完全一致**。
+- **cover 玻璃胶囊补全两层高光**：`::before` 五层（顶部渐隐 + 左右径向 + 斜向扫光）+ `::after` 渐变白描边，补 `isolation: isolate` 让 `z-index:-1` 的高光层不落到页面背后；当前项底片从 `.78` 实白改回样张的 `.42` + 顶部 inset 高光。
+- **p83 序号需模板配合**：`site-header.html` 两处菜单 `<a>` 加 `<i>` 序号（`th:each` 的 `iterStat` 输出两位），CSS 控制显隐而非 `th:if`，避免 12 套造型与菜单逻辑耦合。
+
+### 修复（中）· 深色模式与响应式
+
+- **`cards` 菜单 hover 在深色下消失**：`.nh--hd-cards .nh-nav a:hover { color:#211e1a }` 特异性高于深色段条目，深色下文字压 `#161616` 对比度约 1.05:1。补深色覆盖，当前项 `var(--nh-red-deep)` 同步提亮为 `#e8696d`，徽记补 1px 浅描边（深墨方章落深底原本没有边界）。
+- **`p42` 深色白底白字**：徽记 / 当前项 / CTA hover 用 `var(--nh-paper)`，而该变量**不随明暗翻转**，深色下成了白底白字（≈1.0:1）。新增 `--nh-on-ink`（浅色 `#fbfaf7` / 深色 `#141416`）专表「压在 `--nh-ink` 上的字色」，三处改用它 —— 不动 `--nh-paper` 是因为它还被首屏背景消费。
+- **`wall` CTA hover 在深色下轮廓丢失**：hover 底 `#1b1b20` 与页头底 `#101010` 几乎同色，补深色反转（浅底深字）。
+- **`p46` 分栏线在深色下不可见**：棕色 `rgba(150,90,60,.22)` 压 `#121212`，补 `rgba(255,255,255,.16)`。
+- **`cover` 首屏深色模式不变暗**：`.nh--cover { background:#101010 }` 一直在，但被 `.nhcover-img` 的四层硬编码暖色渐变整块盖住。补整套深色变体 —— 底图改暗红暖褐夜景（只写 `background-color` + `background-image`，不用简写也不加 `!important`，确保用户上传的封面图仍由内联样式优先、不被染暗）、三层蒙版反相、标题/副题/数据条玻璃/次按钮同步。实测白底图在深色下仍保持原色。
+- **`nh--nohd` 是死规则**：`nh--nohd` 落在首屏 section 上，而页头渲染在 `layout.html` 的 `siteHeader`（section 之外），`.nh--nohd .nh-hd` 从未命中 —— 「极简大字首屏在桌面端用右侧编号菜单替代页头」一直是坏的，页头与右侧菜单同时显示。改用 `body:has(.nh--nohd) .nh-hd`，并保留 `min-width:641px` 保护。
+- **断点错位**：样张 1023px 就收导航，主题到 900 才收，901–1023px（iPad 横屏 / 13 寸分屏）硬排 5 菜单 + 2 CTA + 4 工具图标。拆成 `max-width:1023px`（导航形态 + 装饰退化 + 页头收到 64px）与 `max-width:900px`（首屏网格自身，不跟着上移）两档。
+
+### 修复（中）· 成员吊牌背面与文章分享图
+
+- **背面简介不再硬裁**：`.bk-intro` 原来是 `overflow:hidden` + 30px 渐变遮罩，212 字简介在 PC 上末行压在「分组 / QQ」虚线上、移动端在「每年暑期」处直接消失，**被裁掉的文字永久不可达**。改为卡内滚动容器（隐藏滚动条、`overscroll-behavior:contain`），并在 `.bk-meta` 之间固定留 12px，末行再也不压线；「还有下文 / 已滚过一段」两个状态各叠一层渐隐（`.is-more` / `.is-above`），滚到底自动撤掉。实测 PC 与移动端均可滚 66px，末尾「48 小时内回复。」完整可读。
+- **「ABOUT」标签改为固定**：简介区变成滚动容器后，原本写在其 `::before` 上的 ABOUT 会跟着滚走。迁到 `.bk-panel::before` 绝对定位，面板补 `padding-top` 让位；无简介时用 `:has(> .bk-intro.is-empty)` 一并收起。
+- **卡内滚动不再抢拖拽**：卡片是 `touch-action:none`（拖拽用），浏览器不会接管内部手势。`startDrag` 命中可滚动的简介时改走滚动分支，`endDrag` 的 `moved<9` 翻面判定照旧 —— 手指滑动只滚简介（页面不滚、卡片不动），原地轻点仍然翻回正面。
+- **分享图把 CSS 当正文**：「整篇分享」的 `articleSummary()` 读的是未清洗的原文 `textContent`，正文开头那枚 `<style class="pjax">` 的 CSS 被整段画进海报（实测出现 `opacity:0; transform: translateY(-10px)`）。改为与取上下文同一套清洗：克隆后摘掉 `style/script/noscript/template` 再读首个 `<p>`。
+- **超长无空格标题溢出**：`wrapTitle()` 把整串英文数字当成不可拆的 token，一旦单 token 宽于行宽就整块顶出画布（实测标题右侧被裁）；页面侧 `.post-title` 也缺 `overflow-wrap`，标题撑出容器并出现横向滚动条。海报改为超宽 token 按字符硬切，页面标题补 `overflow-wrap: anywhere`。
+- **标题超过三行静默截断**：`.slice(0, 3)` 把余下内容直接丢掉，读者会以为标题本来就这么短。第三行补省略号。
+- **无正文时版面塌陷**：`bodyHeight = (lines-1)*lineHeight + size` 在 `lines` 为 0 时算出负数，把页脚整体上提压住标题。补 0 值分支；同时把「不足 `MIN_H` 的余量」分配从 35/65 调成 45/55，短文卡片不再上疏下挤。
+- **二维码生成失败留白块**：`drawQr()` 先铺白底再编码，编不出来就留一块白色方形，看起来像图没加载完。改为编码成功后再铺白底，失败时画虚线框 + 提示语。
+- **分享弹层触摸目标与对比度**：触摸端关闭按钮撑到 44px、操作按钮 `min-height:44px`；提示文案从 `--text-tertiary`（浅色下压在奶白面上实测 2.74:1）降到 `--text-secondary`。
+
+### 说明
+
+- 本批只有 `theme-nucma` 一个仓变动，`plugin-members` / `plugin-post-signature` / `plugin-link-submit-next` 不动。
+- `auto` 默认值保证 0.1.1 的站点外观零变化；12 套造型全部是新增选项。
+
+---
+
+## 0.1.1 · 2026-11-11
+
+### 功能（中）· SEO 可自定义
+
+- **新增 `seo` 设置组（8 项）**：`title_suffix`（标题后缀，文章/归档页追加，首页按设计不加）、`default_description`、`default_keywords`、`share_image`（og:image）、`twitter_card`（`summary` / `summary_large_image`）、`enable_canonical`、`noindex_home`、`noindex_archives`。全部为空时退回原行为，不改变既有站点输出。
+- **robots 由开关驱动**：`noindex_home` / `noindex_archives` 打开时分别给首页、归档页输出 `noindex, follow`；`verify-theme` 同步断言「robots 必须由这两个开关驱动」，防止有人硬编码。
+
+### 修复（小）· 与 Halo 核心的 meta 去重
+
+- **`description` / `keywords` 让位核心注入**：Halo 2.27 的 `IndexSeoProcessor`（仅首页）与 `ContentTemplateHeadProcessor`（文章/独立页）会注入同名 meta，而 `DuplicateMetaTagProcessor` 对重复项**保留最后一条**——主题再输出一遍会把核心值挤掉。现在主题与核心用**同源判据**决定是否输出：`coreSeoKeywords = _templateId=='index' && !isEmpty(site.seo.keywords)`，`coreSeoDescription = (index && site.seo.description 非空) || post || page || seoMetaDescription 非空`；命中时主题不输出，未命中时由主题的 `default_*` 补位。实测两种状态均只剩 1 条 meta，且值分别来自核心（站点 SEO 非空）与主题（站点 SEO 为空）。
+
+### 变更（小）· 设置项清理
+
+- **移除 `navigation.carousel_interval`**：页头链接轮播的残留设置项，代码侧已无消费方（设置项 125 → 124）。不含其它设置项删除，故按规则仍为 `PATCH` 级。
+- **成员卡哨兵重算收敛**：`src/js/members.js` 的 `recompute()` 改为写完统一读一次 rect 存 `sentinelInView`，避免同帧内多次强制布局。
+
+### 说明
+
+- 配套：plugin-members 0.0.17 / plugin-post-signature 0.0.7（本批同发，均向后兼容；旧插件下 SEO 与成员卡逻辑不受影响）。
+
+---
+
 ## 0.1.0 · 2026-11-09
 
 ### 功能（中）· 投稿类型与自定义 + 菜单去边框

@@ -707,6 +707,40 @@ spec:
       label: 页头与导航
       formSchema:
         - $formkit: select
+          name: header_style
+          id: header_style
+          key: header_style
+          label: 页头样式
+          value: auto
+          help: 页头造型，与首屏版式相互独立 —— 换首屏不会连带换页头，换页头也不影响首屏内容。默认「跟随首屏」保持旧外观。
+          options:
+            - label: 跟随首屏（默认）
+              value: auto
+            - label: 1 · 品牌墙（刊头 + 分隔竖线）
+              value: wall
+            - label: 2 · 校墙封面（居中玻璃胶囊）
+              value: cover
+            - label: 3 · 光斑（浮光胶囊）
+              value: aurora
+            - label: 4 · 柔光渐层（铜色基线）
+              value: p41
+            - label: 5 · 双色分栏（左右分栏线）
+              value: p46
+            - label: 6 · 图文并置 · 深墨方章
+              value: p42
+            - label: 7 · 图文并置 · 红章白卡
+              value: p42r
+            - label: 8 · 层叠卡片（盒口横线）
+              value: cards
+            - label: 9 · 环形轨道（轨道刻度）
+              value: p82
+            - label: 10 · 极简大字（零容器）
+              value: minimal
+            - label: 11 · 红线穿过（红线序号）
+              value: p83
+            - label: 12 · 极简无框（主题默认）
+              value: plain
+        - $formkit: select
           name: logo_mode
           id: logo_mode
           key: logo_mode
@@ -782,16 +816,6 @@ spec:
           name: theme_toggle_enabled
           label: 显示明暗切换按钮
           value: true
-        - $formkit: number
-          name: carousel_interval
-          label: 链接轮播间隔（页头，毫秒）
-          value: 3500
-          min: 1500
-          max: 10000
-          step: 500
-          help: 页头「自定义链接」超过 1 个时会自动上下滚动轮播，此处设置每个链接的停留时间，默认 3500ms。
-          key: nav-carousel_interval
-          if: "$get('custom_links').value != null && $get('custom_links').value.length > 1"
         - $formkit: array
           name: custom_links
           id: custom_links
@@ -1821,13 +1845,62 @@ spec:
     - group: seo
       label: SEO 与分享
       formSchema:
+        - $formkit: text
+          name: title_suffix
+          label: 站点标题后缀
+          value: ｜全国高校自媒体联盟
+          help: 拼接在「文章标题 / 栏目名」之后，用在浏览器标签页与搜索结果标题里。留空则不加后缀；首页直接用站点标题，不受此项影响。
+        - $formkit: textarea
+          name: default_description
+          label: 默认描述
+          value: ''
+          rows: 3
+          placeholder: 一句话说明这个站点是做什么的
+          help: 兜底描述。Halo 自己会给首页、文章、单页面、分类与标签页注入 meta description，那些页面以 Halo 的为准；本项只在 Halo 没有可注入内容时生效（如归档页、成员/友链等插件页面、自定义模板文章）。Open Graph、Twitter 卡片与结构化数据始终优先用本项。留空则改用 Halo「站点设置 → 基本设置」里的站点描述。
+        - $formkit: text
+          name: default_keywords
+          label: 默认关键词
+          value: ''
+          placeholder: 高校,自媒体,校园媒体
+          help: 兜底关键词。Halo 只在首页按「站点设置 → SEO → 站点关键词」注入 meta keywords，站点已填时首页以 Halo 的为准，本项用于站点没填时的首页兜底，以及其它页面；文章页还会自动追加本文标签与所属分类。英文逗号分隔。
+        - $formkit: text
+          name: share_image
+          label: 社交分享图 URL
+          value: ''
+          placeholder: https://example.com/share.png
+          help: 页面自身没有封面时，og:image 与 Twitter 卡片图回落到这张图；再没有则用 Halo 站点 Logo。建议 1200×630。
+        - $formkit: select
+          name: twitter_card
+          label: Twitter 卡片类型
+          value: summary_large_image
+          help: 选「大图卡片」但页面没有可用图片时，会自动降级成「摘要卡片」。
+          options:
+            - label: 大图卡片（summary_large_image）
+              value: summary_large_image
+            - label: 摘要卡片（summary）
+              value: summary
+        - $formkit: checkbox
+          name: enable_canonical
+          label: 输出 canonical 链接
+          value: true
+          help: 在 head 里输出 rel="canonical"，告诉搜索引擎哪个地址是正本。若已由插件统一提供，可在此关闭以免重复。
+        - $formkit: checkbox
+          name: noindex_home
+          label: 首页不出现在搜索结果
+          value: false
+          help: 开启后首页额外输出 robots="noindex, follow"。注意 Halo 的「站点设置 → 搜索引擎」里若已开启屏蔽，会再注入一条 noindex，两者语义一致。
+        - $formkit: checkbox
+          name: noindex_archives
+          label: 归档页不出现在搜索结果
+          value: false
+          help: 只影响 /archives 归档页，列表型页面（分类、标签）不受影响。
         - $formkit: checkbox
           name: enable_metadata
-          label: 输出 canonical 与社交分享标签
+          label: 输出社交分享标签
           value: true
-          help: 关闭后不再输出 canonical、Open Graph 与 Twitter Card；若已由插件提供这些标签，可在此关闭以免重复。
+          help: 开启后输出 Open Graph 与 Twitter Card；若已由插件提供这些标签，可在此关闭以免重复。
         - $formkit: checkbox
           name: enable_structured_data
           label: 输出页面结构化数据
           value: true
-          help: 关闭后不再输出 JSON-LD（schema.org）。站点 title、description、favicon 与 noindex 由 Halo 统一注入，不受此处影响。
+          help: 关闭后不再输出 JSON-LD（schema.org）。站点 title、favicon 由 Halo 统一注入，不受此处影响。

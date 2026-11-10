@@ -81,16 +81,31 @@
 
       <form id="submitForm" class="submit-form" novalidate>
         <div class="submit-field">
-          <label for="submitType" class="submit-field__label">
+          <label for="submitTypeTrigger" class="submit-field__label">
             <span th:text="#{submit.web.formType}">投稿类型</span>
           </label>
-          <select id="submitType" name="type" class="submit-field__input submit-field__select"
-                  data-submit-type>
-            <option value="article" th:text="#{submit.web.typeArticle}">文章</option>
-            <option value="idea" th:text="#{submit.web.typeIdea}">想法 / 选题</option>
-            <option value="link" th:text="#{submit.web.typeLink}">链接推荐</option>
-            <option value="resource" th:text="#{submit.web.typeResource}">资源推荐</option>
-          </select>
+          <!-- 原生 select 的弹出列表由系统画（直角、蓝底高亮），没法用 CSS 美化，
+               所以 select 只留作数据源藏起来，真正显示的是下面这套 trigger + listbox。 -->
+          <div class="submit-select" data-submit-select>
+            <select id="submitType" name="type" class="submit-select__native"
+                    data-submit-type aria-hidden="true" tabindex="-1">
+              <option value="article" th:text="#{submit.web.typeArticle}">文章</option>
+              <option value="idea" th:text="#{submit.web.typeIdea}">想法 / 选题</option>
+              <option value="link" th:text="#{submit.web.typeLink}">链接推荐</option>
+              <option value="resource" th:text="#{submit.web.typeResource}">资源推荐</option>
+            </select>
+            <button type="button" id="submitTypeTrigger"
+                    class="submit-field__input submit-select__trigger"
+                    data-submit-select-trigger aria-haspopup="listbox" aria-expanded="false">
+              <span class="submit-select__value" data-submit-select-value></span>
+              <span class="submit-select__caret" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"
+                     stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>
+              </span>
+            </button>
+            <ul class="submit-select__list" id="submitTypeList" role="listbox"
+                data-submit-select-list hidden></ul>
+          </div>
         </div>
         <div class="submit-field" data-submit-url-field hidden>
           <label for="submitUrl" class="submit-field__label">

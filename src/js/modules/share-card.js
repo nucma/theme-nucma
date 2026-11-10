@@ -40,6 +40,13 @@ var SUB_SIZE = 13;         // 站名下面的字母标
 var META_SIZE = 25;
 var BOTTOM_PAD = 84;
 
+/* 整篇分享的封面图：固定 888×500（约 16:9）居中裁切，几张图放在一起高度一致；
+   没有封面就整块不占位（imgH/imgGap 全为 0），版面与加图前一样。 */
+var IMG_W = W - PAD * 2;
+var IMG_H = 500;
+var IMG_GAP_TOP = 52;      // 作者·日期 → 封面
+var IMG_RADIUS = 16;
+
 var SIZES = [46, 44, 42, 40, 38, 36, 34];
 /* 整篇分享的字比划线小一档：摘要一二百字，用 46 会排成一条长条 */
 var SIZES_WHOLE = [40, 38, 36, 34, 32, 30, 28];
@@ -105,6 +112,22 @@ function wrapTitle(ctx, text, maxWidth) {
   var line = '';
   for (var i = 0; i < tokens.length; i++) {
     var token = tokens[i];
+    /* 单个 token 就比一整行还宽：中文标题里夹一长串无空格的英文/数字/链接很常见，
+       整块塞进去会顶出画布右边界（实测标题右侧被裁）。这种只能按字符硬切。 */
+    if (ctx.measureText(token).width > maxWidth) {
+      if (line) { lines.push(line); line = ''; }
+      var chars = Array.from(token);
+      var chunk = '';
+      for (var k = 0; k < chars.length; k++) {
+        if (chunk && ctx.measureText(chunk + chars[k]).width > maxWidth) {
+          lines.push(chunk);
+          chunk = '';
+        }
+        chunk += chars[k];
+      }
+      line = chunk;
+      continue;
+    }
     var next = line + token;
     if (!line || ctx.measureText(next).width <= maxWidth) {
       line = next;
@@ -202,10 +225,6 @@ function loadQrEncoder(url) {
 }
 
 function drawQr(ctx, encoder, text, x, y, size) {
-  ctx.save();
-  ctx.fillStyle = '#ffffff';
-  roundRect(ctx, x, y, size, size, 8);
-  ctx.fill();
   var qr = null;
   try {
     qr = encoder(0, 'M');
@@ -214,10 +233,12 @@ function drawQr(ctx, encoder, text, x, y, size) {
   } catch (error) {
     qr = null;
   }
-  if (!qr) {
-    ctx.restore();
-    return false;
-  }
+  /* 先确认能编出来再画白底：编不出来却留一块白方，看起来像图没加载完 */
+  if (!qr) return false;
+  ctx.save();
+  ctx.fillStyle = '#ffffff';
+  roundRect(ctx, x, y, size, size, 8);
+  ctx.fill();
   var count = qr.getModuleCount();
   var inset = 6;                       // 只留一点点白，白块本身当静区
   var cell = (size - inset * 2) / count;
@@ -234,6 +255,37 @@ function drawQr(ctx, encoder, text, x, y, size) {
   }
   ctx.restore();
   return true;
+}
+
+/* 二维码编不出来（离线 / 脚本被拦 / 链接过长）时的占位：
+   虚线框 + 提示语，读者不会误以为是图挂了。 */
+function drawQrFallback(ctx, hint, x, y, size) {
+  ctx.save();
+  ctx.setLineDash([5, 6]);
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = 'rgba(70,48,44,0.26)';
+  roundRect(ctx, x + 0.7, y + 0.7, size - 1.4, size - 1.4, 10);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  var text = String(hint || '').trim();
+  if (!text) { ctx.restore(); return; }
+  ctx.font = '400 17px ' + SANS;
+  ctx.fillStyle = 'rgba(70,48,44,0.44)';
+  ctx.textAlign = 'center';
+  var chars = Array.from(text);
+  var lines = [];
+  var line = '';
+  for (var i = 0; i < chars.length; i++) {
+    if (line && ctx.measureText(line + chars[i]).width > size - 26) { lines.push(line); line = ''; }
+    line += chars[i];
+  }
+  if (line) lines.push(line);
+  lines = lines.slice(0, 4);
+  var lh = 24;
+  var top = y + size / 2 - ((lines.length - 1) * lh) / 2;
+  for (var k = 0; k < lines.length; k++) ctx.fillText(lines[k], x + size / 2, top + k * lh);
+  ctx.textAlign = 'left';
+  ctx.restore();
 }
 
 /* ---------- 字体与图片 ---------- */
@@ -254,7 +306,7 @@ function whenFontsReady() {
   ]);
 }
 
-function loadImage(url) {
+function loadImage(url, cors) {
   if (!url || typeof Image === 'undefined') return Promise.resolve(null);
   return new Promise(function (resolve) {
     var image = new Image();
@@ -264,11 +316,40 @@ function loadImage(url) {
       done = true;
       resolve(value);
     };
+    /* 封面是文章配图，同源时 crossOrigin 不起作用；万一换成外链且对方没开 CORS，
+       这里会走 onerror → 当「没有图片」处理，总比 toDataURL 抛 SecurityError 整张卡片失败好 */
+    if (cors) image.crossOrigin = 'anonymous';
     image.onload = function () { finish(image); };
     image.onerror = function () { finish(null); };
     image.src = url;
     window.setTimeout(function () { finish(null); }, 2200);
   });
+}
+
+/* 封面：等比放大到铺满目标框再居中裁切，圆角剪切 + 一圈极淡描边，
+   压在纸面上不会像贴了张毛边照片。 */
+function drawCover(ctx, image, x, y, w, h, radius) {
+  var iw = image.naturalWidth || image.width;
+  var ih = image.naturalHeight || image.height;
+  if (!iw || !ih) return;
+  var scale = Math.max(w / iw, h / ih);
+  var sw = Math.min(iw, w / scale);
+  var sh = Math.min(ih, h / scale);
+  var sx = (iw - sw) / 2;
+  var sy = (ih - sh) / 2;
+
+  ctx.save();
+  roundRect(ctx, x, y, w, h, radius);
+  ctx.clip();
+  ctx.drawImage(image, sx, sy, sw, sh, x, y, w, h);
+  ctx.restore();
+
+  ctx.save();
+  roundRect(ctx, x + 0.5, y + 0.5, w - 1, h - 1, radius);
+  ctx.strokeStyle = 'rgba(120,64,56,0.12)';
+  ctx.lineWidth = 1;
+  ctx.stroke();
+  ctx.restore();
 }
 
 /* ---------- 上下文截取 ---------- */
@@ -346,19 +427,33 @@ function measure(ctx, parts, size) {
     body.lines.pop();
   }
 
-  /* 末行行盒下沿有一截空的行距，算进版面会在引文和页脚之间顶出一条空带 */
-  var bodyHeight = (body.lines.length - 1) * body.lineHeight + size;
+  /* 末行行盒下沿有一截空的行距，算进版面会在引文和页脚之间顶出一条空带。
+     没有正文（segments 全空）时这里必须是 0 —— 旧写法 (0-1)*lh+size 会算成负数，
+     把整块版面往上收，页脚压住标题。 */
+  var bodyHeight = body.lines.length
+    ? (body.lines.length - 1) * body.lineHeight + size
+    : 0;
 
   var titleLines = [];
   if (parts.title) {
     ctx.font = '400 ' + TITLE_SIZE + 'px ' + DISPLAY;
-    titleLines = wrapTitle(ctx, parts.title, RIGHT - PAD).slice(0, 3);
+    var allTitleLines = wrapTitle(ctx, parts.title, RIGHT - PAD);
+    titleLines = allTitleLines.slice(0, 3);
+    /* 超过三行必须明确省略：静默砍掉会让人以为标题本来就这么短 */
+    if (allTitleLines.length > 3) {
+      titleLines[2] = ellipsis(ctx, titleLines[2] + (allTitleLines[3] || ''), RIGHT - PAD);
+    }
   }
   var titleHeight = titleLines.length * Math.round(TITLE_SIZE * TITLE_LEADING);
   var metaHeight = parts.meta ? Math.round(META_SIZE + 20) : 0;
   var tagHeight = parts.tag ? TAG_H + TAG_GAP : 0;
 
-  var quoteTop = HEAD_TOP + tagHeight + titleHeight + metaHeight + QUOTE_GAP;
+  /* 只有整篇分享带封面；没有封面时这三项都是 0，版面与加图前完全一致 */
+  var imgGapTop = parts.image ? IMG_GAP_TOP : 0;
+  var imgHeight = parts.image ? IMG_H : 0;
+
+  var imageTop = HEAD_TOP + tagHeight + titleHeight + metaHeight + imgGapTop;
+  var quoteTop = imageTop + imgHeight + QUOTE_GAP;
   var footTop = quoteTop + bodyHeight + FOOT_GAP;
   var total = footTop + QR_SIZE + BOTTOM_PAD;
 
@@ -370,6 +465,8 @@ function measure(ctx, parts, size) {
     titleHeight: titleHeight,
     tagHeight: tagHeight,
     metaHeight: metaHeight,
+    imageTop: imageTop,
+    imgHeight: imgHeight,
     quoteTop: quoteTop,
     bodyHeight: bodyHeight,
     footTop: footTop,
@@ -387,7 +484,10 @@ function planLayout(ctx, parts) {
 
   if (best.total < MIN_H) {
     var extra = MIN_H - best.total;
-    var up = Math.round(extra * 0.35);
+    /* 短文（尤其「整篇」分享只有十来个字时）的余量怎么分，决定这张卡好不好看：
+       顶部吃 45%、页脚前吃 55%，也就是正文块大致落在上下两段留白的中间偏上。
+       旧写法 35/65 会把空档全堆到页脚上方，读起来是「上面一句话、下面一大片」。 */
+    var up = Math.round(extra * 0.45);
     best.quoteTop += up;
     best.footTop += up + (extra - up);
     best.total = MIN_H;
@@ -486,10 +586,19 @@ export function createShareCard(options) {
     url = location.origin + (url.charAt(0) === '/' ? '' : '/') + url;
   }
 
-  return Promise.all([whenFontsReady(), loadQrEncoder(opts.qrScript), loadImage(opts.logo)])
+  var coverUrl = String(opts.cover || '').trim();
+
+  return Promise.all([
+    whenFontsReady(),
+    loadQrEncoder(opts.qrScript),
+    loadImage(opts.logo),
+    /* 封面只在整篇分享里出现；划线分享不传 cover，这里也就是 null */
+    coverUrl ? loadImage(coverUrl, true) : Promise.resolve(null)
+  ])
     .then(function (results) {
       var encoder = results[1];
       var logo = results[2];
+      var cover = results[3];
 
       /* 整篇分享只排一段正文（摘要/首段），划线分享才有前后浅灰的上下文 */
       var wholeText = trimArticle(opts.body || '', 240);
@@ -498,6 +607,8 @@ export function createShareCard(options) {
         tag: String(opts.category || '').trim(),
         meta: [author, date].filter(Boolean).join('   ·   '),
         whole: !!wholeText,
+        /* 加载失败时 cover 为 null → 整块封面不占位，退回纯文字版面 */
+        image: !!cover,
         segments: wholeText
           ? [{ text: wholeText, color: INK }]
           : [
@@ -549,6 +660,11 @@ export function createShareCard(options) {
         drawSpaced(ctx, parts.meta, PAD + 1, headY + box.titleHeight + 34, 1.05);
       }
 
+      /* 封面：整篇分享才有，夹在「作者·日期」和正文首段之间 */
+      if (cover) {
+        drawCover(ctx, cover, PAD, box.imageTop, IMG_W, box.imgHeight, IMG_RADIUS);
+      }
+
       /* 引文：前文浅灰 → 选区深色 → 后文浅灰，连成一段 */
       ctx.font = '400 ' + box.size + 'px ' + BODY;
       ctx.textAlign = 'left';
@@ -565,7 +681,9 @@ export function createShareCard(options) {
       /* 底部：左 logo + 站名，右下二维码 */
       var qrTop = box.footTop;
       var qrLeft = RIGHT - QR_SIZE;
-      drawQr(ctx, encoder, url, qrLeft, qrTop, QR_SIZE);
+      if (!drawQr(ctx, encoder, url, qrLeft, qrTop, QR_SIZE)) {
+        drawQrFallback(ctx, opts.qrHint, qrLeft, qrTop, QR_SIZE);
+      }
 
       /* 底部：左 logo + 站名，右下二维码。文字块整体与二维码那一列居中对齐 */
       var markTop = qrTop + (QR_SIZE - MARK) / 2;
