@@ -4,6 +4,24 @@
 
 ---
 
+## 0.1.3 · 2026-11-11
+
+### 修复（大）· 专题页全部空白
+
+- **所有专题模板一打开就是白页**：9 个专题分类模板（`category-sanxiaxiang` / `macaron` / `heritage` / `volunteer` / `sports` / `festival` / `digital-future` / `ecology` / `revolution`）与 8 个专题文章模板（`post-campaign` / `news` / `feature` / `interview` / `field-report` / `data-story` / `photo-essay` / `reading`）在调用 fragment 时，把 `#messages.msg('…')` 直接写在**参数位**上。Thymeleaf 的 fragment 参数只接受字面量或 `${}` / `*{}` 表达式，裸写 `#messages.msg(…)` 会让整条 `~{…}` 无法解析：
+
+  ```
+  TemplateProcessingException: Could not parse as expression:
+  "~{fragments/category-special :: special('sanxiaxiang', #messages.msg(…), …)}"
+  (template: "category" - line 5, col 13)
+  ```
+
+  渲染走到模板第 5 行就中断，而此时响应头已提交（`ServerHttpResponse already committed (200 OK)`），所以客户端拿到的是 **HTTP 200 + 空 body 或半截 body** —— 浏览器一片空白，控制台不报错，服务端日志才有唯一线索。生产 `/c/sxx`、`/c/cqxql` 即此现象（`chunked` 响应被服务端中途掐断）。
+- **改法**：17 处调用点的参数统一包成 `${#messages.msg('…')}`，fragment 本体不动。实测修复后整页正常 —— 眉标「三下乡专题」、篇数、头条标题、`dateFmt` 日期、网格、分页全部渲染。
+- 同项目里 `#messages.msg(…)` 出现在**已包裹**位置（layout 的 `title=|${…} - ${site.title}|`、`description=|${…}|`、`ariaLabel=${#messages.msg(…)}`）都一直正常，本次只修参数位这一种写法。
+
+---
+
 ## 0.1.2 · 2026-11-11
 
 ### 功能（中）· 页头造型与首屏版式解绑，12 套页头可自由组合

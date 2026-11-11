@@ -2,6 +2,6 @@
 <html xmlns:th="https://www.thymeleaf.org"
       th:replace="~{modules/layout :: html(title=|${category?.spec?.displayName} - ${site.title}|, content=~{::content}, headExtra=~{modules/layout :: noHead}, description=${category?.spec?.description}, canonical=${category?.status?.permalink}, image=null, pageType='website', robots=null)}">
 <th:block th:fragment="content">
-  <th:block th:replace="~{fragments/category-special :: special('volunteer', #messages.msg('template.category.volunteer.title'), #messages.msg('template.category.volunteer.subtitle'))}"></th:block>
+  <th:block th:replace="~{fragments/category-special :: special('volunteer', ${#messages.msg('template.category.volunteer.title')}, ${#messages.msg('template.category.volunteer.subtitle')})}"></th:block>
 </th:block>
 </html>
