@@ -8974,6 +8974,23 @@ html.ns-open { overflow: hidden; }
   background: var(--bg-primary);
   box-shadow: 0 10px 34px rgba(209,62,67,0.12), 0 2px 8px rgba(0,0,0,0.04);
 }
+/* 两种投稿方式都关闭时的提示；默认带 hidden，样式不能把 hidden 顶掉 */
+.submit-closed {
+  padding: clamp(1.4rem, 4vw, 2rem);
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-primary);
+  text-align: center;
+}
+.submit-closed[hidden] {
+  display: none;
+}
+.submit-closed p {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: var(--text-secondary);
+}
 .submit-card__step {
   display: flex;
   align-items: center;

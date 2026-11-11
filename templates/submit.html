@@ -17,8 +17,14 @@
 
   <div class="submit-stage">
 
+    <!-- 两种方式都由「署名」插件的后台开关决定，两个都关时显示这句话。
+         文案走 i18n，JS 只负责显隐，不往这里写中文。 -->
+    <div class="submit-closed" data-submit-closed hidden>
+      <p th:text="#{submit.closed}">当前暂未开放投稿，可通过站内其他方式与我们联系</p>
+    </div>
+
     <!-- 01 邮箱投稿：推荐，置顶展示 -->
-    <section class="submit-card submit-card--email">
+    <section class="submit-card submit-card--email" data-submit-channel="email">
       <div class="submit-card__step">
         <span class="submit-card__no">01</span>
         <div class="submit-card__steptext">
@@ -53,7 +59,7 @@
     </section>
 
     <!-- 02 网站投稿：在线表单 -->
-    <section class="submit-card submit-card--web">
+    <section class="submit-card submit-card--web" data-submit-channel="web">
       <div class="submit-card__step">
         <span class="submit-card__no">02</span>
         <div class="submit-card__steptext">
