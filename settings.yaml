@@ -1720,6 +1720,73 @@ spec:
           placeholder: 投稿文章
           help: 鼠标悬停 / 读屏时显示的文字，留空使用默认文案。
 
+    - group: categories_page
+      label: 专题页
+      formSchema:
+        - $formkit: select
+          name: categories_layout
+          label: 版式
+          value: edge
+          help: 专题（分类）页的卡片样式。硬边系列是 2px 墨线直角；抽纸、内分割线、溢出编号、画线、视差揭图各有一套。切到「经典」回到原来的纯文字小卡。视差揭图的封面图取「内容 → 分类」里该专题的封面字段，没设封面就用与首页无封面文章卡同款的生成封面。
+          options:
+            - label: 硬边卡（墨线 + 悬停上浮投影）
+              value: edge
+            - label: 硬边卡·按压（按下回弹）
+              value: press
+            - label: 硬边卡·画线（悬停画出朱红横线）
+              value: underline
+            - label: 内分割线卡（名字与篇数分上下两格）
+              value: rule
+            - label: 抽纸卡（悬停抽走一层纸边）
+              value: sheet
+            - label: 溢出编号卡（编号跨在卡片上边缘）
+              value: numeral
+            - label: 视差揭图卡（悬停封面推上来）
+              value: reveal
+            - label: 经典（纯文字小卡）
+              value: classic
+        - $formkit: checkbox
+          name: categories_show_count
+          label: 显示文章篇数
+          value: true
+          help: 关掉后卡片只留分类名，编号与篇数一并隐藏（硬边与编号类版式的编号仍保留）。
+        - $formkit: text
+          name: categories_eyebrow
+          label: 页头标签
+          placeholder: 留空使用「专题」
+          help: 显示在标题上方的一行小字，留空用默认文案。
+        - $formkit: array
+          name: categories_covers
+          label: 专题封面
+          addLabel: 添加专题封面
+          emptyText: 还没配图，所有专题都用生成封面
+          help: 只有「视差揭图卡」会用到。专题一栏填分类名（如「三下乡宣传专题」）或 /c/ 后面的别名，配了图就用图当封面；不填就用与首页无封面文章卡同款的生成封面。分类自己设了封面也认，但以这里为准。
+          itemLabels:
+            - type: image
+              label: $value.image
+            - type: text
+              label: $value.target
+          value: []
+          children:
+            - $formkit: select
+              name: target
+              label: 专题
+              value: ''
+              validation: required
+              options:
+                - label: 三下乡宣传专题（/c/sxx）
+                  value: sxx
+                - label: 重庆校墙联（/c/cqxql）
+                  value: cqxql
+                - label: 默认分类（/c/mr）
+                  value: mr
+            - $formkit: attachment
+              name: image
+              label: 封面图
+              value: ''
+              accepts:
+                - image/*
+
     - group: system_pages
       label: 系统页面（404 / 登录注册）
       formSchema:

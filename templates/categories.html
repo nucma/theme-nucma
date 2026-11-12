@@ -2,19 +2,123 @@
 <html xmlns:th="https://www.thymeleaf.org"
       th:replace="~{modules/layout :: html(title=|${#messages.msg('common.categories')} - ${site.title}|, content=~{::content}, headExtra=~{modules/layout :: noHead}, description=|${#messages.msg('categories.description')}|, canonical=${site.routes.categoriesUri}, image=${site.logo}, pageType='website', robots=null)}">
 <th:block th:fragment="content">
-  <div class="page-header">
-    <h1 class="page-title" th:text="#{categories.heading}">专题</h1>
-  </div>
-  
-  <div class="category-grid" th:if="${categories != null and !categories.isEmpty()}">
-    <a th:each="cat : ${categories}" th:href="@{${cat.status?.permalink}}" class="card card-border category-card">
-      <h3 th:text="${cat.spec?.displayName}"></h3>
-      <p th:text="${#messages.msg('categories.postCountLabel', cat.status?.postCount ?: 0)}"></p>
-    </a>
-  </div>
-  
-  <div class="alert alert-soft alert-vertical empty-state" th:unless="${categories != null and !categories.isEmpty()}">
-    <p th:text="#{categories.emptyList}">暂无分类</p>
-  </div>
+  <th:block th:with="catLayout=${theme.config.categories_page.categories_layout ?: 'edge'},
+                     catShowCount=${theme.config.categories_page.categories_show_count},
+                     catEyebrow=${theme.config.categories_page.categories_eyebrow},
+                     catCovers=${theme.config.categories_page.categories_covers},
+                     catHasList=${categories != null and !categories.isEmpty()}">
+    <div class="cat-page">
+      <div class="page-header cat-head">
+        <div>
+          <span class="cat-kicker" th:if="${catEyebrow != null and !#strings.isEmpty(catEyebrow)}"
+                th:text="${catEyebrow}">专题</span>
+          <h1 class="page-title" th:text="#{categories.heading}">专题</h1>
+        </div>
+        <span class="cat-total" th:if="${catHasList}"
+              th:text="${#messages.msg('categories.totalLabel', #lists.size(categories))}">共 12 个专题</span>
+      </div>
+
+      <!-- 1 硬边卡：2px 墨线直角，悬停上浮 + 朱红实心投影 -->
+      <div class="cat-grid" th:if="${catHasList and catLayout == 'edge'}">
+        <a class="cat-edge" th:each="cat, it : ${categories}" th:href="@{${cat.status?.permalink}}" th:with="cnt=${cat.status?.postCount ?: 0}">
+          <span class="cat-card-no" th:text="${#numbers.formatInteger(it.index + 1, 2)}">01</span>
+          <h3 class="cat-card-nm" th:text="${cat.spec?.displayName}">分类名</h3>
+          <span class="cat-card-ct" th:if="${catShowCount != false}"
+                th:text="${#messages.msg('categories.postCountLabel', cnt)}">2 篇文章</span>
+        </a>
+      </div>
+
+      <!-- 2 按压卡：常驻墨色实心影，悬停抬起、按下回落 -->
+      <div class="cat-grid cat-grid--press" th:if="${catHasList and catLayout == 'press'}">
+        <a class="cat-press" th:each="cat, it : ${categories}" th:href="@{${cat.status?.permalink}}" th:with="cnt=${cat.status?.postCount ?: 0}">
+          <span class="cat-card-no" th:text="${#numbers.formatInteger(it.index + 1, 2)}">01</span>
+          <h3 class="cat-card-nm" th:text="${cat.spec?.displayName}">分类名</h3>
+          <span class="cat-card-ct" th:if="${catShowCount != false}"
+                th:text="${#messages.msg('categories.postCountLabel', cnt)}">2 篇文章</span>
+        </a>
+      </div>
+
+      <!-- 3 画线卡：标题下一小段墨线，悬停拉满并转朱红 -->
+      <div class="cat-grid" th:if="${catHasList and catLayout == 'underline'}">
+        <a class="cat-line" th:each="cat, it : ${categories}" th:href="@{${cat.status?.permalink}}" th:with="cnt=${cat.status?.postCount ?: 0}">
+          <h3 class="cat-line-nm" th:text="${cat.spec?.displayName}">分类名</h3>
+          <span class="cat-line-bar" aria-hidden="true"></span>
+          <span class="cat-card-ct" th:if="${catShowCount != false}"
+                th:text="${#messages.msg('categories.postCountLabel', cnt)}">2 篇文章</span>
+        </a>
+      </div>
+
+      <!-- 4 内分割线卡：名字与篇数被一条实线分成上下两格 -->
+      <div class="cat-grid" th:if="${catHasList and catLayout == 'rule'}">
+        <a class="cat-rule" th:each="cat, it : ${categories}" th:href="@{${cat.status?.permalink}}" th:with="cnt=${cat.status?.postCount ?: 0}">
+          <div class="cat-rule-hd">
+            <h3 class="cat-card-nm" th:text="${cat.spec?.displayName}">分类名</h3>
+            <span class="cat-card-no" th:text="${#numbers.formatInteger(it.index + 1, 2)}">01</span>
+          </div>
+          <div class="cat-rule-ft">
+            <span th:if="${catShowCount != false}"
+                  th:text="${#messages.msg('categories.postCountLabel', cnt)}">2 篇文章</span>
+            <i th:text="#{categories.viewCategory}">查看</i>
+          </div>
+        </a>
+      </div>
+
+      <!-- 5 抽纸卡：底下压着两层纸，悬停时上面那张抽走 -->
+      <div class="cat-grid cat-grid--sheet" th:if="${catHasList and catLayout == 'sheet'}">
+        <a class="cat-sheet" th:each="cat, it : ${categories}" th:href="@{${cat.status?.permalink}}" th:with="cnt=${cat.status?.postCount ?: 0}">
+          <span class="cat-card-no" th:text="${#numbers.formatInteger(it.index + 1, 2)}">01</span>
+          <h3 class="cat-card-nm" th:text="${cat.spec?.displayName}">分类名</h3>
+          <span class="cat-card-ct" th:if="${catShowCount != false}"
+                th:text="${#messages.msg('categories.postCountLabel', cnt)}">2 篇文章</span>
+        </a>
+      </div>
+
+      <!-- 6 溢出编号卡：编号跨在卡片上边缘，滚进视口时从 00 滚上来 -->
+      <div class="cat-grid cat-grid--numeral" th:if="${catHasList and catLayout == 'numeral'}">
+        <a class="cat-numeral" th:each="cat, it : ${categories}" th:href="@{${cat.status?.permalink}}" th:with="cnt=${cat.status?.postCount ?: 0}">
+          <span class="cat-numeral-no" th:attr="data-cat-numeral=${it.index + 1}"
+                th:text="${#numbers.formatInteger(it.index + 1, 2)}">01</span>
+          <h3 class="cat-card-nm" th:text="${cat.spec?.displayName}">分类名</h3>
+          <span class="cat-card-ct" th:if="${catShowCount != false}"
+                th:text="${#messages.msg('categories.postCountLabel', cnt)}">2 篇文章</span>
+        </a>
+      </div>
+
+      <!-- 7 视差揭图卡：米色底 + 封面，悬停时封面推上来。
+           封面优先级：「专题封面」里配的图 → 分类自己的封面字段 → 生成封面（同首页无封面文章卡）。 -->
+      <div class="cat-grid" th:if="${catHasList and catLayout == 'reveal'}">
+        <a class="cat-reveal" th:each="cat, it : ${categories}" th:href="@{${cat.status?.permalink}}"
+           th:with="cnt=${cat.status?.postCount ?: 0},
+                    rvHit=${catCovers == null ? null : catCovers.?[target == #root.cat.spec?.slug or target == #root.cat.spec?.displayName]},
+                    rvImg=${rvHit == null or rvHit.isEmpty() ? '' : (rvHit[0].image ?: '')},
+                    rvCover=${not #strings.isEmpty(rvImg) ? rvImg : (cat.spec?.cover ?: '')}"
+           th:classappend="${not #strings.isEmpty(rvCover)} ? 'cat-reveal--photo'">
+          <span class="cat-reveal-no" th:text="${#numbers.formatInteger(it.index + 1, 2)}">01</span>
+          <h3 class="cat-reveal-nm" th:text="${cat.spec?.displayName}">分类名</h3>
+          <span class="cat-reveal-ct" th:if="${catShowCount != false}"
+                th:text="${#messages.msg('categories.postCountLabel', cnt)}">2 篇文章</span>
+          <span class="cat-reveal-veil" aria-hidden="true">
+            <img class="cat-reveal-img" th:if="${not #strings.isEmpty(rvCover)}" th:src="${rvCover}"
+                 alt="" width="400" height="230" loading="lazy" decoding="async"
+                 sizes="(max-width: 767px) 92vw, (max-width: 1023px) 46vw, 380px" />
+            <i th:unless="${not #strings.isEmpty(rvCover)}">NUCMA</i>
+          </span>
+        </a>
+      </div>
+
+      <!-- 8 经典小卡 -->
+      <div class="cat-grid" th:if="${catHasList and catLayout == 'classic'}">
+        <a th:each="cat : ${categories}" th:href="@{${cat.status?.permalink}}" class="cat-classic"
+           th:with="cnt=${cat.status?.postCount ?: 0}">
+          <h3 th:text="${cat.spec?.displayName}">分类名</h3>
+          <p th:if="${catShowCount != false}" th:text="${#messages.msg('categories.postCountLabel', cnt)}">2 篇文章</p>
+        </a>
+      </div>
+
+      <div class="alert alert-soft alert-vertical empty-state" th:unless="${catHasList}">
+        <p th:text="#{categories.emptyList}">暂无分类</p>
+      </div>
+    </div>
+  </th:block>
 </th:block>
 </html>
