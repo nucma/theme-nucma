@@ -5677,11 +5677,205 @@ html.member-badge-open body {
 .special-category--macaron .special-category__lead { border-color: rgba(55,133,189,0.25); }
 .special-category--macaron .special-category__item { border-color: rgba(55,133,189,0.2); }
 
-.special-category--sanxiaxiang { --special-accent: #c43b32; --special-deep: #84261f; --special-soft: rgba(63,125,74,0.09); }
-.special-category--sanxiaxiang .special-category__header { border-top-color: #3f7d4a; border-bottom: 3px solid var(--special-accent); }
-.special-category--sanxiaxiang .special-category__signals span { border-left-color: #3f7d4a; }
-.special-category--sanxiaxiang .special-category__lead-copy { border-top: 6px solid #3f7d4a; }
-.special-category--sanxiaxiang .special-category__label { background: #3f7d4a; }
+/* ===== 三下乡专题（S28 全幅主视觉 / S31 窄条题头 + 三列卡片） ===== */
+/* 容器会给首个子元素塞 padding-top（0,4,0），标题块要的是外间距，这里用同权重靠后覆盖，避免图直接贴住页头 */
+.container > .sxx-hero:first-child:not(.banner):not(.header-inner) { padding-top: 0; }
+.sxx-hero {
+  position: relative;
+  height: 440px;
+  margin: var(--space-2xl) 0 0;
+  overflow: hidden;
+  border-radius: var(--radius-sm);
+  background: radial-gradient(120% 120% at 15% 0%, #2a2320 0%, #191512 55%, #12100e 100%);
+  color: #fff;
+}
+.sxx-hero__bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; }
+.sxx-hero__shade { position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(24,21,20,0.30) 0%, rgba(24,21,20,0.86) 100%); }
+.sxx-hero__inner {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  min-width: 0;
+  padding: var(--space-2xl);
+}
+.sxx-hero__eyebrow { color: rgba(255,255,255,0.78); font-size: 0.72rem; font-weight: 700; letter-spacing: 0.12em; }
+.sxx-hero__title {
+  margin: 18px 0 0;
+  color: #fff;
+  font-family: var(--font-display);
+  font-size: clamp(2.2rem, 4.4vw, 3.25rem);
+  font-weight: 400;
+  line-height: 1.16;
+  letter-spacing: 0;
+}
+.sxx-hero__desc { max-width: 720px; margin: 0.7rem 0 0; color: rgba(255,255,255,0.82); font-size: 0.95rem; line-height: 1.7; }
+.sxx-hero__signals { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: var(--space-md); }
+.sxx-hero__signals span {
+  padding: 0.3rem 0.62rem;
+  border-left: 2px solid rgba(255,255,255,0.5);
+  background: rgba(255,255,255,0.12);
+  color: #fff;
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+.sxx-hero__count {
+  position: absolute;
+  z-index: 2;
+  right: var(--space-2xl);
+  bottom: var(--space-2xl);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  color: rgba(255,255,255,0.72);
+}
+.sxx-hero__count strong { color: #fff; font-family: var(--font-display); font-size: 2.6rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.sxx-hero__count span { margin-top: 0.3rem; font-size: 0.74rem; }
+/* 关掉遮罩时给文字补一层极轻投影，避免压在亮部糊成一片 */
+.sxx-hero:not(.sxx-hero--plain):not(:has(.sxx-hero__shade)) .sxx-hero__eyebrow,
+.sxx-hero:not(.sxx-hero--plain):not(:has(.sxx-hero__shade)) .sxx-hero__title,
+.sxx-hero:not(.sxx-hero--plain):not(:has(.sxx-hero__shade)) .sxx-hero__desc,
+.sxx-hero:not(.sxx-hero--plain):not(:has(.sxx-hero__shade)) .sxx-hero__count { text-shadow: 0 1px 3px rgba(0,0,0,0.6), 0 2px 18px rgba(0,0,0,0.5); }
+.sxx-hero:not(.sxx-hero--plain):not(:has(.sxx-hero__shade)) .sxx-hero__signals span {
+  border-left-color: rgba(255,255,255,0.72);
+  background: rgba(24,21,20,0.55);
+  text-shadow: none;
+}
+/* 没有遮罩时把本来就偏淡的小字提到更实，否则压不住亮背景 */
+.sxx-hero:not(.sxx-hero--plain):not(:has(.sxx-hero__shade)) .sxx-hero__eyebrow { color: rgba(255,255,255,0.94); }
+.sxx-hero:not(.sxx-hero--plain):not(:has(.sxx-hero__shade)) .sxx-hero__count { color: rgba(255,255,255,0.9); }
+.sxx-hero:not(.sxx-hero--plain):not(:has(.sxx-hero__shade)) .sxx-hero__desc { color: rgba(255,255,255,0.95); }
+
+/* 窄条题头：150px，文字块水平垂直都居中 */
+.sxx-hero--band { display: flex; height: 150px; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+.sxx-hero--band .sxx-hero__inner { position: static; width: 100%; align-items: center; justify-content: center; padding: 0 var(--space-xl); text-align: center; }
+.sxx-hero--band .sxx-hero__title { margin-top: 10px; font-size: clamp(1.55rem, 2.6vw, 2.05rem); line-height: 1.2; }
+.sxx-hero--band .sxx-hero__desc,
+.sxx-hero--band .sxx-hero__signals { display: none; }
+.sxx-hero--band .sxx-hero__count { position: static; flex-direction: row; align-items: baseline; gap: 0.35rem; margin-top: 0.45rem; }
+.sxx-hero--band .sxx-hero__count strong { font-family: inherit; font-size: 0.95rem; font-weight: 700; }
+.sxx-hero--band .sxx-hero__count span { margin-top: 0; }
+
+/* 纯文字题头：不用背景图 */
+.sxx-hero--plain {
+  height: auto;
+  padding: 0 0 var(--space-lg);
+  border-bottom: 2px solid var(--primary);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-primary);
+}
+.sxx-hero--plain .sxx-hero__inner { position: static; padding: 0; }
+.sxx-hero--plain .sxx-hero__eyebrow { color: var(--primary); }
+.sxx-hero--plain .sxx-hero__title { color: var(--text-primary); }
+.sxx-hero--plain .sxx-hero__desc { color: var(--text-secondary); }
+.sxx-hero--plain .sxx-hero__signals span { border-left-color: var(--primary); background: rgba(var(--primary-rgb,209,62,67),0.08); color: var(--text-secondary); }
+.sxx-hero--plain .sxx-hero__count { right: 0; bottom: var(--space-lg); flex-direction: row; align-items: baseline; gap: 0.35rem; }
+.sxx-hero--plain .sxx-hero__count strong { color: var(--primary); font-family: inherit; font-size: 1.1rem; font-weight: 700; }
+.sxx-hero--plain .sxx-hero__count span { margin-top: 0; color: var(--text-tertiary); }
+
+/* 列表：三列卡片（结构与 S31 原稿一致：序号 → 标题 → 分隔线 → 作者 / 日期） */
+.sxx-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-lg); margin-top: var(--space-2xl); }
+.sxx-card {
+  min-width: 0;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  background: var(--bg-primary);
+  transition: border-color var(--transition-normal), transform var(--transition-normal), box-shadow var(--transition-normal);
+}
+.sxx-card:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: var(--shadow-md); }
+.sxx-card > a { display: flex; height: 100%; flex-direction: column; color: inherit; text-decoration: none; }
+.sxx-card__media { flex: 0 0 auto; aspect-ratio: 16 / 9; overflow: hidden; background: var(--bg-secondary); }
+.sxx-card__media img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform var(--transition-normal); }
+.sxx-card:hover .sxx-card__media img { transform: scale(1.035); }
+.sxx-card__body { display: flex; flex: 1; flex-direction: column; padding: var(--space-lg); }
+.sxx-card__no { color: #c1a48b; font-family: var(--font-display); font-size: 1.6rem; font-weight: 400; line-height: 1; }
+.sxx-card h2 {
+  display: -webkit-box;
+  overflow: hidden;
+  min-height: 3em;
+  margin: 0.7rem 0 0;
+  color: var(--text-primary);
+  /* 全局给 h1–h6 挂了快看体，文章标题必须回正文无衬线，否则和列表正文不是一套字 */
+  font-family: inherit;
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.5;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.sxx-card__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-top: auto;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--border-color);
+  color: var(--text-tertiary);
+  font-size: 0.72rem;
+  font-variant-numeric: tabular-nums;
+}
+.sxx-card__meta b { color: var(--primary); font-size: 0.72rem; font-weight: 700; }
+.sxx-card__meta time { margin-left: auto; }
+.sxx-card--photo .sxx-card__body { padding: var(--space-md) var(--space-md) calc(var(--space-md) + 2px); }
+.sxx-card--photo .sxx-card__no { font-size: 1.3rem; }
+.sxx-card--photo h2 { margin-top: 0.55rem; font-size: 0.95rem; }
+[data-theme="dark"] .sxx-card__no { color: #b3926f; }
+
+/* 右下角投稿悬浮按钮：与成员页「申请加入」同位置同语汇 */
+.sxx-submit-fab {
+  position: fixed;
+  right: 2rem;
+  bottom: 6rem;
+  z-index: 999;
+  display: inline-flex;
+  width: 3rem;
+  height: 3rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--primary) 90%, transparent);
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  color: #fff;
+  text-decoration: none;
+  transition: background-color 150ms ease, transform 150ms ease;
+}
+.sxx-submit-fab:hover { background: var(--primary); color: #fff; transform: translateY(-1px); }
+.sxx-submit-fab:focus-visible { outline: 2px solid var(--primary-light, #e8686d); outline-offset: 3px; }
+@media (max-width: 640px) {
+  .sxx-submit-fab { right: 1rem; bottom: 5rem; }
+}
+
+/* 窄屏限高只对「全幅 / 窄条」两种带图形态生效；--plain 必须 height:auto，
+   而 .sxx-hero 在媒体查询里是同权重后置，所以这两个形态要在各自断点里再声明一次高度。
+   写成 .sxx-hero:not(.sxx-hero--plain) 会把权重抬到 (0,2,0)，反而压掉后面的 --band。 */
+@media (max-width: 1023px) {
+  .sxx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sxx-hero { height: 380px; }
+  .sxx-hero--band { height: 150px; }
+  .sxx-hero--plain { height: auto; }
+  .sxx-hero__inner { padding: var(--space-xl); }
+  .sxx-hero__count { right: var(--space-xl); bottom: var(--space-xl); }
+  /* 窄屏描述会折成多行并铺满宽度，篇数若仍绝对定位会压在末行文字上（实测 390 下必重叠）→ 改回文档流右侧对齐 */
+  .sxx-hero--plain .sxx-hero__count { position: static; width: 100%; justify-content: flex-end; margin-top: var(--space-sm); }
+}
+@media (max-width: 767px) {
+  .sxx-grid { grid-template-columns: 1fr; gap: var(--space-md); }
+  .sxx-hero { height: 300px; border-radius: var(--radius-md); }
+  .sxx-hero__inner { padding: var(--space-lg); }
+  .sxx-hero__title { margin-top: 14px; font-size: 1.85rem; }
+  .sxx-hero__desc { font-size: 0.86rem; }
+  .sxx-hero__count { top: var(--space-lg); bottom: auto; right: var(--space-lg); }
+  .sxx-hero__count strong { font-size: 1.9rem; }
+  .sxx-hero__signals { display: none; }
+  .sxx-hero--band { height: 132px; }
+  .sxx-hero--plain { height: auto; border-radius: 0; }
+  .sxx-hero--plain .sxx-hero__count { top: auto; right: 0; bottom: var(--space-lg); }
+}
 
 .special-category__header { position: relative; overflow: hidden; }
 .special-category__heading,

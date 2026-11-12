@@ -1652,6 +1652,74 @@ spec:
           label: 友链页评论区
           value: false
           help: 开启后友链页底部显示评论区
+    - group: special_sanxiaxiang
+      label: 三下乡专题
+      formSchema:
+        - $formkit: select
+          name: sxx_title_style
+          label: 标题块样式
+          value: kv
+          options:
+            - label: 全幅主视觉（440px 背景图）
+              value: kv
+            - label: 窄条题头（150px 背景条）
+              value: band
+            - label: 不用背景图（纯文字题头）
+              value: plain
+          help: 只影响「三下乡」分类页的顶部标题块。全幅更适合做专题门面，窄条更省首屏空间。
+        - $formkit: attachment
+          name: sxx_title_cover
+          label: 自定义题头背景图
+          placeholder: 选择一张图片
+          accepts:
+            - image/*
+          help: 留空则使用该分类的封面图；分类也没有封面时，全幅样式显示深色底、窄条样式隐藏背景只留文字。
+        - $formkit: checkbox
+          name: sxx_title_overlay
+          label: 标题块黑色遮罩
+          value: true
+          help: 打开后在背景图上叠一层黑色渐变，保证白色标题可读；纯文字题头下不生效。
+        - $formkit: checkbox
+          name: sxx_title_show_text
+          label: 标题块展示文字
+          value: true
+          help: 关闭后只保留背景图，不显示专题名、描述与篇数（封面式专题页常用）。
+        - $formkit: text
+          name: sxx_title_eyebrow
+          label: 标题块小标签
+          placeholder: 三下乡专题
+          help: 标题上方那行小字，留空使用默认文案。
+        - $formkit: text
+          name: sxx_title_text
+          label: 标题块大标题
+          placeholder: 留空使用该分类的名称
+          help: 需要和分类名不一致时（例如写成「2026 年暑期社会实践」）在这里填。
+        - $formkit: textarea
+          name: sxx_title_desc
+          label: 标题块描述
+          placeholder: 留空使用该分类的描述；分类也没有描述时用默认副标题
+          rows: 2
+        - $formkit: text
+          name: sxx_title_signals
+          label: 标题块标签（逗号分隔）
+          placeholder: 青春实践,服务基层,成果纪实
+          help: 最多三个，中英文逗号或顿号都行；留空则显示默认的三个。
+        - $formkit: checkbox
+          name: sxx_card_cover
+          label: 列表卡片显示封面图
+          value: true
+          help: 关闭后列表变成纯文字卡片（序号 + 标题 + 作者日期），适合各小队普遍缺配图的情况。
+        - $formkit: checkbox
+          name: sxx_submit_fab
+          label: 右下角投稿悬浮按钮
+          value: true
+          help: 打开后页面右下角出现一个圆形按钮，点击直达投稿页。
+        - $formkit: text
+          name: sxx_submit_fab_text
+          label: 悬浮按钮提示文字
+          placeholder: 投稿文章
+          help: 鼠标悬停 / 读屏时显示的文字，留空使用默认文案。
+
     - group: system_pages
       label: 系统页面（404 / 登录注册）
       formSchema:
