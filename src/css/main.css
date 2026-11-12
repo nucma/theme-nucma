@@ -5819,8 +5819,17 @@ html.member-badge-open body {
   font-size: 0.72rem;
   font-variant-numeric: tabular-nums;
 }
-.sxx-card__meta b { color: var(--primary); font-size: 0.72rem; font-weight: 700; }
-.sxx-card__meta time { margin-left: auto; }
+/* 作者名来自投稿署名（学校/团队全名，可能很长）：允许收缩并省略，日期永远靠右不被挤走 */
+.sxx-card__meta b {
+  color: var(--primary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sxx-card__meta time { margin-left: auto; flex: 0 0 auto; white-space: nowrap; }
 .sxx-card--photo .sxx-card__body { padding: var(--space-md) var(--space-md) calc(var(--space-md) + 2px); }
 .sxx-card--photo .sxx-card__no { font-size: 1.3rem; }
 .sxx-card--photo h2 { margin-top: 0.55rem; font-size: 0.95rem; }
@@ -9652,4 +9661,285 @@ html.ns-open { overflow: hidden; }
   .submit-success__actions .submit-mailto {
     width: 100%;
   }
+}
+
+/* ===== 专题页（categories）=====
+ * 后台「专题页 → 版式」在 7 套卡片间切换（硬边 / 按压 / 画线 / 内分割线 /
+ * 抽纸 / 溢出编号 / 视差揭图），另留一套经典小卡。
+ * 公共色值收在 .cat-page 上，深色模式只覆盖这一层，各版式只写差异。
+ * 断点沿用全站口径：1023 降两列、767 降单列。
+ */
+.cat-page {
+  --cp-surface: #fff;
+  --cp-paper: #f7f5f1;
+  --cp-line: #e6e1d8;
+  --cp-ink: #231f1e;
+  --cp-shadow: #231f1e;
+  --cp-tan: #c1a48b;
+  --cp-veil-a: #efe3d5;
+  --cp-veil-b: #dcc9b8;
+}
+[data-theme="dark"] .cat-page {
+  --cp-surface: #181818;
+  --cp-paper: #1c1c1c;
+  --cp-line: #2e2e2e;
+  --cp-ink: #e9e5df;
+  --cp-shadow: #3d3d3d;
+  --cp-tan: #8e7f6c;
+  --cp-veil-a: #2a2320;
+  --cp-veil-b: #1d1917;
+}
+.cat-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.cat-kicker {
+  display: block; margin-bottom: 0.5rem;
+  font-size: 0.68rem; letter-spacing: 0.22em; text-transform: uppercase; color: var(--cp-tan);
+}
+.cat-total {
+  font-size: 0.74rem; letter-spacing: 0.02em; color: var(--text-tertiary); white-space: nowrap;
+  padding-bottom: 0.35rem; font-variant-numeric: tabular-nums;
+}
+.cat-grid { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cat-grid--press { gap: 20px; }
+.cat-grid--sheet { gap: 22px; }
+.cat-grid--numeral { gap: 28px 22px; }
+
+.cat-card-no {
+  font-size: 0.66rem; letter-spacing: 0.1em; color: var(--cp-tan);
+  font-variant-numeric: tabular-nums;
+}
+.cat-card-nm {
+  font-family: var(--font-display); font-size: 1.16rem; line-height: 1.16;
+  margin: 0; letter-spacing: 0.03em; transition: color var(--transition-fast, 0.2s);
+}
+.cat-card-ct {
+  margin-top: auto; padding-top: 0.7rem;
+  font-size: 0.68rem; color: var(--text-tertiary); font-variant-numeric: tabular-nums;
+}
+
+/* ---- 1. 硬边卡：2px 墨线直角，悬停上浮并甩出一块实心投影 ---- */
+.cat-edge {
+  display: flex; flex-direction: column; min-height: 126px; padding: 19px 20px 17px;
+  background: var(--cp-surface); border: 2px solid var(--cp-ink);
+  text-decoration: none; color: inherit;
+  transition: border-color 0.2s, box-shadow 0.2s, transform 0.2s;
+}
+.cat-edge:hover { border-color: var(--primary); box-shadow: 5px 5px 0 0 var(--primary); transform: translate(-2px, -2px); }
+.cat-edge .cat-card-nm { margin-top: 9px; }
+.cat-edge:hover .cat-card-nm { color: var(--primary); }
+
+/* ---- 2. 按压卡：常驻一块墨色实心影，悬停抬起、按下回落 ---- */
+.cat-press {
+  display: flex; flex-direction: column; min-height: 126px; padding: 19px 20px 17px;
+  background: var(--cp-surface); border: 2px solid var(--cp-ink); box-shadow: 6px 6px 0 0 var(--cp-shadow);
+  text-decoration: none; color: inherit;
+  transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.18s, border-color 0.18s;
+}
+.cat-press:hover { transform: translate(-4px, -4px); box-shadow: 10px 10px 0 0 var(--primary); border-color: var(--primary); }
+.cat-press:active { transform: translate(2px, 2px); box-shadow: 2px 2px 0 0 var(--primary); transition-duration: 0.08s; }
+.cat-press .cat-card-no { opacity: 0.42; transition: opacity 0.18s; }
+.cat-press:hover .cat-card-no { opacity: 0.85; }
+.cat-press .cat-card-nm { margin-top: 9px; }
+.cat-press:hover .cat-card-nm { color: var(--primary); }
+
+/* ---- 3. 画线卡：标题下留一小段墨线，悬停拉满并转朱红 ---- */
+.cat-line {
+  display: flex; flex-direction: column; min-height: 124px; padding: 20px 20px 17px;
+  background: var(--cp-surface); border: 2px solid var(--cp-ink);
+  text-decoration: none; color: inherit;
+  transition: border-color 0.2s, box-shadow 0.24s;
+}
+.cat-line:hover { border-color: var(--primary); box-shadow: 6px 6px 0 0 rgba(var(--primary-rgb, 209, 62, 67), 0.12); }
+.cat-line-nm { font-family: var(--font-display); font-size: 1.22rem; line-height: 1.16; margin: 0; letter-spacing: 0.03em; transition: color 0.2s, letter-spacing 0.3s; }
+.cat-line:hover .cat-line-nm { color: var(--primary); letter-spacing: 0.01em; }
+.cat-line-bar {
+  display: block; height: 2px; margin-top: 11px; background: var(--cp-ink); opacity: 0.26;
+  transform: scaleX(0.12); transform-origin: left;
+  transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.3, 1), background-color 0.3s, opacity 0.3s;
+}
+.cat-line:hover .cat-line-bar { transform: scaleX(1); background: var(--primary); opacity: 1; }
+
+/* ---- 4. 内分割线卡：名字与篇数被一条实线分成上下两格 ---- */
+.cat-rule {
+  display: flex; flex-direction: column; min-height: 128px; padding: 0 20px;
+  background: var(--cp-surface); border: 1px solid var(--cp-line);
+  text-decoration: none; color: inherit; transition: border-color 0.2s;
+}
+.cat-rule:hover { border-color: var(--primary); }
+.cat-rule-hd {
+  display: flex; align-items: baseline; gap: 10px;
+  padding: 20px 0 15px; border-bottom: 1px solid var(--cp-line);
+}
+.cat-rule-hd .cat-card-nm { font-size: 1.15rem; line-height: 1.18; }
+.cat-rule-hd .cat-card-no { margin-left: auto; white-space: nowrap; }
+.cat-rule:hover .cat-card-nm { color: var(--primary); }
+.cat-rule-ft {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: auto; padding: 13px 0 15px;
+  font-size: 0.68rem; color: var(--text-tertiary); font-variant-numeric: tabular-nums;
+}
+.cat-rule-ft i { font-style: normal; transition: color 0.2s; }
+.cat-rule:hover .cat-rule-ft i { color: var(--primary); }
+
+/* ---- 5. 抽纸卡：底下压着两层纸，悬停时上面那张抽走 ---- */
+.cat-sheet {
+  display: flex; flex-direction: column; min-height: 122px; padding: 19px 20px 17px;
+  background: var(--cp-surface); border: 1px solid var(--cp-line);
+  box-shadow: 5px 5px 0 -1px var(--bg-primary), 5px 5px 0 0 var(--cp-line);
+  text-decoration: none; color: inherit;
+  transition: transform 0.3s cubic-bezier(0.2, 0.7, 0.3, 1), box-shadow 0.3s, border-color 0.3s;
+}
+.cat-sheet:hover {
+  transform: translate(-3px, -4px); border-color: var(--primary);
+  box-shadow: 13px 13px 0 -1px var(--bg-primary), 13px 13px 0 0 var(--primary);
+}
+.cat-sheet .cat-card-nm { margin-top: 9px; }
+.cat-sheet:hover .cat-card-nm { color: var(--primary); }
+
+/* ---- 6. 溢出编号卡：编号跨在卡片上边缘，压出一道缺口 ---- */
+.cat-numeral {
+  position: relative; display: flex; flex-direction: column; min-height: 128px;
+  margin-top: 14px; padding: 24px 22px 18px;
+  background: var(--cp-surface); border: 1px solid var(--cp-line);
+  text-decoration: none; color: inherit;
+  transition: border-color 0.22s, box-shadow 0.22s;
+}
+.cat-numeral:hover {
+  border-color: var(--primary);
+  box-shadow: 0 12px 24px -20px rgba(15, 23, 42, 0.6);
+}
+.cat-numeral-no {
+  position: absolute; left: 18px; top: -16px;
+  font-family: var(--font-display); font-size: 42px; line-height: 1;
+  letter-spacing: 0.02em; color: var(--primary); background: var(--bg-primary); padding: 0 6px;
+  font-variant-numeric: tabular-nums;
+  transition: transform 0.3s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+.cat-numeral:hover .cat-numeral-no { transform: translateY(-5px); }
+.cat-numeral .cat-card-nm { margin-top: 12px; }
+.cat-numeral:hover .cat-card-nm { color: var(--primary); }
+
+/* ---- 7. 视差揭图卡：米色底 + 封面，悬停时封面推上来 ----
+ * 封面两档：分类自己设了封面图 → 铺图（.cat-reveal--photo）；
+ * 没设 → 生成封面，与首页「文章无封面」卡同款：浅色六档渐变 + 对角细纹 + 径向光斑 + 镂空站名。
+ */
+.cat-reveal {
+  position: relative; display: flex; flex-direction: column; justify-content: flex-end;
+  min-height: 196px; padding: 18px 20px 17px; overflow: hidden;
+  background: var(--cp-paper); text-decoration: none; color: inherit;
+}
+.cat-reveal:nth-child(6n + 1) { --rb: #f4c09c; }
+.cat-reveal:nth-child(6n + 2) { --rb: #bfd0a8; }
+.cat-reveal:nth-child(6n + 3) { --rb: #b9c4d2; }
+.cat-reveal:nth-child(6n + 4) { --rb: #d8cbb4; }
+.cat-reveal:nth-child(6n + 5) { --rb: #dcb9b4; }
+.cat-reveal:nth-child(6n + 6) { --rb: #c3bccf; }
+.cat-reveal-no {
+  position: absolute; left: 20px; top: 17px; z-index: 2;
+  font-size: 0.66rem; letter-spacing: 0.16em; color: var(--cp-tan);
+  font-variant-numeric: tabular-nums; transition: color 0.3s;
+}
+.cat-reveal-nm {
+  position: relative; z-index: 2;
+  font-family: var(--font-display); font-size: 1.16rem; line-height: 1.16;
+  margin: 0; letter-spacing: 0.03em;
+  transition: color 0.3s, transform 0.42s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.cat-reveal-ct {
+  position: relative; z-index: 2; margin-top: 9px;
+  font-size: 0.68rem; color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums; transition: color 0.3s;
+}
+/* 只有铺真图时才需要压暗底 */
+.cat-reveal::after {
+  content: ''; position: absolute; inset: 0; z-index: 1; opacity: 0;
+  transition: opacity 0.42s; pointer-events: none;
+  background: linear-gradient(to top, rgba(15, 12, 10, 0.74) 0%, rgba(15, 12, 10, 0.14) 58%, rgba(15, 12, 10, 0) 100%);
+}
+.cat-reveal-veil {
+  position: absolute; inset: 0; z-index: 0;
+  display: flex; align-items: center; justify-content: center;
+  background-image: linear-gradient(156deg,
+    color-mix(in srgb, var(--rb, #d8cbb4) 24%, #fff) 0%,
+    var(--rb, #d8cbb4) 52%,
+    color-mix(in srgb, var(--rb, #d8cbb4) 72%, #2b1518) 100%);
+  background-size: cover; background-position: center;
+  transform: translateY(104%);
+  transition: transform 0.54s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+/* 光斑 + 对角细纹，与首页无封面卡同一套 */
+.cat-reveal-veil::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(44% 40% at 76% 18%, rgba(255, 244, 226, 0.55), transparent 64%),
+    repeating-linear-gradient(46deg, rgba(255, 255, 255, 0.07) 0 1px, transparent 1px 4px);
+}
+/* 底部白渐变：与首页无封面卡同款，让标题压在浅底上，和水印分开 */
+.cat-reveal-veil::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 46%; pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 253, 250, 0) 0%, rgba(255, 253, 250, 0.9) 100%);
+}
+.cat-reveal-veil i {
+  position: relative; z-index: 1; display: block; font-style: normal;
+  font-family: var(--font-display); font-size: clamp(1.75rem, 2.9vw, 2.5rem);
+  line-height: 1; letter-spacing: 0.12em; text-indent: 0.12em; text-align: center;
+  color: transparent; -webkit-text-stroke: 1.3px rgba(74, 69, 61, 0.16);
+  transition: transform 0.42s cubic-bezier(0.2, 0.7, 0.3, 1), -webkit-text-stroke-color 0.3s;
+}
+/* 有真图：铺图，不要细纹与站名水印 */
+.cat-reveal--photo .cat-reveal-veil::before { display: none; }
+.cat-reveal-img {
+  position: absolute; inset: 0; display: block;
+  width: 100%; height: 100%; object-fit: cover; object-position: center;
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+.cat-reveal:hover .cat-reveal-img { transform: scale(1.04); }
+
+.cat-reveal:hover .cat-reveal-veil { transform: translateY(0); }
+.cat-reveal:hover .cat-reveal-nm { color: #2f2b26; transform: translateY(-3px); }
+.cat-reveal:hover .cat-reveal-ct { color: #6b6459; }
+.cat-reveal:hover .cat-reveal-no { color: rgba(47, 43, 38, 0.62); }
+.cat-reveal:hover .cat-reveal-veil i { transform: scale(1.06); -webkit-text-stroke-color: rgba(74, 69, 61, 0.4); }
+/* 图底：文字转白并压暗 */
+.cat-reveal--photo:hover::after { opacity: 1; }
+.cat-reveal--photo:hover .cat-reveal-nm { color: #fff; }
+.cat-reveal--photo:hover .cat-reveal-ct { color: rgba(255, 255, 255, 0.82); }
+.cat-reveal--photo:hover .cat-reveal-no { color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55); }
+
+/* 触屏 / 小屏没有悬停，揭不开 → 封面常显 */
+@media (hover: none), (max-width: 767px) {
+  .cat-reveal-veil { transform: translateY(0); }
+  .cat-reveal-nm { color: #2f2b26; }
+  .cat-reveal-ct { color: #6b6459; }
+  .cat-reveal-no { color: rgba(47, 43, 38, 0.62); }
+  .cat-reveal--photo::after { opacity: 1; }
+  .cat-reveal--photo .cat-reveal-nm { color: #fff; }
+  .cat-reveal--photo .cat-reveal-ct { color: rgba(255, 255, 255, 0.82); }
+  .cat-reveal--photo .cat-reveal-no { color: #fff; text-shadow: 0 1px 8px rgba(0, 0, 0, 0.55); }
+}
+
+/* ---- 8. 经典小卡（原来的纯文字卡）---- */
+.cat-classic {
+  display: flex; flex-direction: column; gap: 0.35rem;
+  padding: 1.05rem 1.15rem; background: var(--bg-primary);
+  border: 1px solid var(--border-color); border-radius: var(--radius-sm);
+  text-decoration: none; color: inherit; transition: border-color 0.2s, box-shadow 0.2s;
+}
+.cat-classic:hover { border-color: var(--primary); box-shadow: var(--shadow-low); }
+.cat-classic h3 { margin: 0; font-size: 1rem; font-weight: 700; color: var(--text-primary); }
+.cat-classic p { margin: 0; font-size: 0.72rem; color: var(--text-tertiary); }
+
+@media (max-width: 1023px) {
+  .cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 767px) {
+  .cat-grid { grid-template-columns: 1fr; }
+  .cat-head { align-items: flex-start; }
+  .cat-edge:hover, .cat-press:hover, .cat-sheet:hover { transform: none; }
+}
+
+/* 减少动效：所有悬停位移与揭图都退化为纯颜色变化 */
+@media (prefers-reduced-motion: reduce) {
+  .cat-edge, .cat-press, .cat-sheet, .cat-reveal-veil, .cat-line-bar, .cat-numeral-no,
+  .cat-reveal-nm, .cat-reveal::after { transition-duration: 0.01ms !important; }
+  .cat-edge:hover, .cat-press:hover, .cat-sheet:hover, .cat-reveal:hover .cat-reveal-nm { transform: none; }
+  .cat-press:active { transform: none; }
 }
