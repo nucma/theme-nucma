@@ -208,6 +208,9 @@ import { renderBadgeShare } from './modules/badge-share.js';
       if (introEl) {
         introEl.textContent = description;
         introEl.classList.toggle('is-empty', !description);
+        /* 换人后简介长度不同：滚回顶部并重判「还有下文」的渐隐 */
+        introEl.scrollTop = 0;
+        if (typeof window.__badgeSyncIntro === 'function') window.__badgeSyncIntro();
       }
       var statusBadge = memberCard.querySelector('.member-status-badge');
       var statusEl = document.getElementById('badgeStatus');
@@ -574,6 +577,9 @@ import { renderBadgeShare } from './modules/badge-share.js';
     var tokens = [];
     var revealed = REVEAL_BATCH;
     var matchedCards = [];
+    // sentinel 是否还在视口下方 200px 内。只在 recompute 写完 DOM 后统一读一次 rect，
+    // 供 scheduleReveal 逐帧判断，避免「写 display → 读 rect」交替触发布局抖动。
+    var sentinelInView = false;
 
     function cardText(card) {
       if (!textCache.has(card)) {
@@ -697,17 +703,17 @@ import { renderBadgeShare } from './modules/badge-share.js';
         totalBadge.hidden = false;
       }
       updateSentinel();
+      // 所有 display / 计数写入已结束，这里统一读一次 rect：读写不再交错，一次强制布局就能拿到最终位置
+      sentinelInView = !!(sentinel && !sentinel.hidden
+        && sentinel.getBoundingClientRect().top < window.innerHeight + 200);
       if (onFilterChange) onFilterChange(matchedCards);
     }
 
     function scheduleReveal() {
       revealed += REVEAL_BATCH;
+      // recompute 内部已经把 DOM 写完并读过一次 rect，这里直接按结果排队，不再在 rAF 里读布局
       recompute();
-      requestAnimationFrame(function() {
-        if (sentinel && !sentinel.hidden && sentinel.getBoundingClientRect().top < window.innerHeight + 200) {
-          scheduleReveal();
-        }
-      });
+      if (sentinelInView) requestAnimationFrame(scheduleReveal);
     }
 
     if (sentinel && 'IntersectionObserver' in window) {

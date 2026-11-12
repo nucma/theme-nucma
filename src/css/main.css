@@ -4051,6 +4051,9 @@ html.member-badge-open body {
   margin: 0;
   padding-left: 0;
   text-wrap: balance;
+  /* 中文标题里夹一长串无空格的英文/数字/链接时，默认不在字符间断行 →
+     整行溢出容器，页面出现横向滚动条。允许任意位置断行，最坏是断在单词中。 */
+  overflow-wrap: anywhere;
 }
 .post-title::before { display: none; }
 /* 副标题：标题群的第二行 —— 同族加粗、只比主标题降一档，紧贴主标题，
@@ -8233,7 +8236,9 @@ h1, h2, h3, h4, h5, h6,
   text-align: center;
   font-size: 12px;
   letter-spacing: 0.04em;
-  color: var(--text-tertiary);
+  /* 原来用 --text-tertiary（浅色下 ≈#9a9a9a），压在奶白面板上实测 2.74:1，
+     老人/暗光下基本看不见。降一档到 secondary。 */
+  color: var(--text-secondary);
 }
 .share-card-dialog__actions {
   display: flex;
@@ -8241,6 +8246,12 @@ h1, h2, h3, h4, h5, h6,
   gap: 10px;
 }
 .share-card-dialog__actions .btn { letter-spacing: 0.06em; }
+/* 触摸端把可点区域撑到 44px：图标按钮本体只有 38px、按钮容器更小，
+   拇指点「关闭 / 下载」经常点空 */
+@media (hover: none) and (pointer: coarse) {
+  .share-card-dialog__head .viewer-icon-btn { width: 44px; height: 44px; }
+  .share-card-dialog__actions .btn { min-height: 44px; }
+}
 @media (max-width: 640px) {
   .share-card-dialog__panel { width: 94vw; gap: 8px; padding: 12px; }
   .share-card-dialog__stage img { max-height: calc(94vh - 210px); }
@@ -8962,6 +8973,23 @@ html.ns-open { overflow: hidden; }
   border-color: rgba(var(--primary-rgb,209,62,67), 0.28);
   background: var(--bg-primary);
   box-shadow: 0 10px 34px rgba(209,62,67,0.12), 0 2px 8px rgba(0,0,0,0.04);
+}
+/* 两种投稿方式都关闭时的提示；默认带 hidden，样式不能把 hidden 顶掉 */
+.submit-closed {
+  padding: clamp(1.4rem, 4vw, 2rem);
+  border: 1px dashed var(--border-color);
+  border-radius: var(--radius-lg);
+  background: var(--bg-primary);
+  text-align: center;
+}
+.submit-closed[hidden] {
+  display: none;
+}
+.submit-closed p {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: var(--text-secondary);
 }
 .submit-card__step {
   display: flex;

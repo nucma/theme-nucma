@@ -429,15 +429,22 @@ for (const [file, content] of [['templates/modules/layout.html', layout], ['temp
   if (/<link[^>]*rel="icon"/.test(content)) {
     fail(`${file} 不得输出 favicon，DefaultFaviconHeadProcessor 已注入`);
   }
-  if (/<meta[^>]*name="robots"[^>]*seoRobots/.test(content)) {
-    fail(`${file} 不应自行推导 robots，Halo 会按「屏蔽搜索引擎」注入 noindex`);
+  // robots 只有两条合法来源：调用方显式传参（错误页），或后台「首页 / 归档 noindex」开关。
+  // 不允许按页面类型自行推导——Halo 的「屏蔽搜索引擎」已经会注入 noindex。
+  if (/<meta[^>]*name="robots"[^>]*seoRobots/.test(content) && !content.includes('theme.config.seo?.noindex_')) {
+    fail(`${file} 的 robots 只能由「SEO 与分享 → 首页 / 归档 noindex」开关显式驱动，不得按页面类型推导`);
   }
 }
 if (/<meta[^>]*name="description"/.test(pageLayout)) {
   fail('templates/layout.html 不得输出 description，由调用方 head 片段决定');
 }
-if (/<meta[^>]*name="description"/.test(layout) && !layout.includes('seoMetaDescription')) {
-  fail('description 必须用 seoMetaDescription 判断是否由 Halo 注入，否则会重复');
+if (/<meta[^>]*name="description"/.test(layout) && !(layout.includes('coreSeoDescription') && layout.includes('seoMetaDescription'))) {
+  fail('description 必须用 coreSeoDescription / seoMetaDescription 让位给 Halo 注入，否则会重复');
+}
+// keywords：Halo 的 IndexSeoProcessor 只在首页按站点关键词注入，文章页由 modules/seo.html 独占，
+// 布局里的 keywords 必须同时受这两条判据约束，避免与核心或文章片段重复
+if (/<meta[^>]*name="keywords"/.test(layout) && !(layout.includes('coreSeoKeywords') && layout.includes('seoKeywordsOwner'))) {
+  fail('keywords 必须用 coreSeoKeywords / seoKeywordsOwner 让位，避免与 Halo 或文章片段重复');
 }
 // SEO 开关：canonical/OG/Twitter 与结构化数据必须可关闭（可能由插件提供）
 for (const marker of ['enable_metadata', 'enable_structured_data']) {
@@ -447,6 +454,22 @@ for (const marker of ['enable_metadata', 'enable_structured_data']) {
 }
 if (!layout.includes('theme.config.seo?.enable_metadata') || !layout.includes('theme.config.seo?.enable_structured_data')) {
   fail('SEO 标签必须受 theme.config.seo 开关保护');
+}
+// SEO 可自定义项：每个 key 都必须真的被模板消费，否则后台会出现「改了没反应」的空设置
+const seoForm = groups.find((form) => form.group === 'seo');
+const seoFields = new Map((seoForm?.formSchema || []).map((node) => [node.name, node]));
+for (const [name, where] of [
+  ['title_suffix', '站点标题后缀'],
+  ['default_description', '默认描述'],
+  ['default_keywords', '默认关键词'],
+  ['share_image', '社交分享图'],
+  ['twitter_card', 'Twitter 卡片类型'],
+  ['enable_canonical', 'canonical 开关'],
+  ['noindex_home', '首页 noindex 开关'],
+  ['noindex_archives', '归档 noindex 开关'],
+]) {
+  if (!seoFields.has(name)) fail(`SEO 设置缺少${where}：${name}`);
+  if (!layout.includes(`theme.config.seo?.${name}`)) fail(`SEO 设置 ${name} 没有任何模板消费`);
 }
 // 版本敏感能力必须带版本范围，避免低版本插件下露出失效入口
 if (!allTemplates.includes("pluginFinder.available('PluginLinks', '>=2.5.0')")) {
@@ -477,16 +500,16 @@ for (const [selector, css] of [
     fail(`${selector} 必须走画框宽度（var(--frame-max)），不得退回版心`);
   }
 }
-for (const marker of ['--nh-hx:', '.nh--p42r .nh-hd { height: 70px; top: 0; padding: 0 var(--nh-hx)']) {
+for (const marker of ['--nh-hx:', '.nh--hd-plain .nh-hd { height: 70px; top: 0; padding: 0 var(--nh-hx)']) {
   if (!heroCss.includes(marker)) fail(`首屏页头必须贴在画框线上，缺少：${marker}`);
 }
 // 8 号版式的品牌与导航都是绝对定位，工具区必须在流里右对齐，否则会掉到行首压在品牌下面
-const cardsHeadRule = heroCss.match(/\.nh--cards \.nh-hd \{[^}]*\}/s)?.[0] || '';
+const cardsHeadRule = heroCss.match(/\.nh--hd-cards \.nh-hd \{[^}]*\}/s)?.[0] || '';
 if (!cardsHeadRule.includes('justify-content: flex-end')) {
   fail('8 号版式页头必须 justify-content: flex-end（否则明暗切换按钮压在品牌下面）');
 }
-if (!heroCss.includes('.nh--cards .nh-tools { margin-right: 42px; }')) {
-  fail('8 号版式窄屏必须给工具区让出汉堡宽度（.nh--cards .nh-tools { margin-right: 42px; }）');
+if (!heroCss.includes('.nh--hd-cards .nh-tools { margin-right: 42px; }')) {
+  fail('8 号版式窄屏必须给工具区让出汉堡宽度（.nh--hd-cards .nh-tools { margin-right: 42px; }）');
 }
 if (allTemplates.includes('data-priority') || read('src/js/main.js').includes('initPrioritySort')) {
   fail('主题不得继续依赖已移除的成员 priority 排序字段');

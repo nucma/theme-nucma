@@ -647,12 +647,18 @@ export function initHighlight() {
      正文里找不到段落时才退回正文开头一段纯文本。 */
   function articleSummary() {
     if (!content) return '';
-    var paras = content.querySelectorAll('p');
+    /* 正文开头常被编辑器塞进 <style class="pjax">：直接取 textContent 会把整段 CSS
+       当成正文画进分享图（实测出现 "opacity:0; transform: translateY(-10px)"）。
+       与下面取上下文用同一套清洗：先克隆、摘掉不可见节点、再读文本。 */
+    var readable = content.cloneNode(true);
+    var junk = readable.querySelectorAll('style,script,noscript,template');
+    for (var k = 0; k < junk.length; k++) junk[k].remove();
+    var paras = readable.querySelectorAll('p');
     for (var i = 0; i < paras.length; i++) {
       var text = String(paras[i].textContent || '').trim();
       if (text) return text;
     }
-    return String(content.textContent || '').trim();
+    return String(readable.textContent || '').trim();
   }
 
   /* 整篇卡片的封面：优先用模板给的 data-article-cover（后台没开「显示封面」也在），
@@ -663,6 +669,7 @@ export function initHighlight() {
     var image = document.querySelector('.post-cover img');
     return image ? (image.currentSrc || image.src || '') : '';
   }
+
 
   /* whole=true 时生成「整篇」卡片：正文用摘要/首段，不再取选区前后文 */
   function openShareCard(text, whole) {
@@ -763,7 +770,6 @@ export function initHighlight() {
     dialog.addEventListener('cancel', function () { closeDialog(); });
     var closeButton = dialog.querySelector('[data-share-card-close]');
     if (closeButton) closeButton.addEventListener('click', closeDialog);
-
     if (downloadButton) {
       downloadButton.addEventListener('click', function () {
         if (!pendingShare) return;
@@ -776,7 +782,6 @@ export function initHighlight() {
         announceShare(dialog.dataset.tipSaved);
       });
     }
-
     if (nativeButton) {
       nativeButton.addEventListener('click', function () {
         if (!pendingShare || !pendingShare.blob) return;

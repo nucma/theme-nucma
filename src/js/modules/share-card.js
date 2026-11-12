@@ -112,6 +112,22 @@ function wrapTitle(ctx, text, maxWidth) {
   var line = '';
   for (var i = 0; i < tokens.length; i++) {
     var token = tokens[i];
+    /* 单个 token 就比一整行还宽：中文标题里夹一长串无空格的英文/数字/链接很常见，
+       整块塞进去会顶出画布右边界（实测标题右侧被裁）。这种只能按字符硬切。 */
+    if (ctx.measureText(token).width > maxWidth) {
+      if (line) { lines.push(line); line = ''; }
+      var chars = Array.from(token);
+      var chunk = '';
+      for (var k = 0; k < chars.length; k++) {
+        if (chunk && ctx.measureText(chunk + chars[k]).width > maxWidth) {
+          lines.push(chunk);
+          chunk = '';
+        }
+        chunk += chars[k];
+      }
+      line = chunk;
+      continue;
+    }
     var next = line + token;
     if (!line || ctx.measureText(next).width <= maxWidth) {
       line = next;
@@ -209,10 +225,6 @@ function loadQrEncoder(url) {
 }
 
 function drawQr(ctx, encoder, text, x, y, size) {
-  ctx.save();
-  ctx.fillStyle = '#ffffff';
-  roundRect(ctx, x, y, size, size, 8);
-  ctx.fill();
   var qr = null;
   try {
     qr = encoder(0, 'M');
@@ -221,10 +233,12 @@ function drawQr(ctx, encoder, text, x, y, size) {
   } catch (error) {
     qr = null;
   }
-  if (!qr) {
-    ctx.restore();
-    return false;
-  }
+  /* 先确认能编出来再画白底：编不出来却留一块白方，看起来像图没加载完 */
+  if (!qr) return false;
+  ctx.save();
+  ctx.fillStyle = '#ffffff';
+  roundRect(ctx, x, y, size, size, 8);
+  ctx.fill();
   var count = qr.getModuleCount();
   var inset = 6;                       // 只留一点点白，白块本身当静区
   var cell = (size - inset * 2) / count;
@@ -241,6 +255,37 @@ function drawQr(ctx, encoder, text, x, y, size) {
   }
   ctx.restore();
   return true;
+}
+
+/* 二维码编不出来（离线 / 脚本被拦 / 链接过长）时的占位：
+   虚线框 + 提示语，读者不会误以为是图挂了。 */
+function drawQrFallback(ctx, hint, x, y, size) {
+  ctx.save();
+  ctx.setLineDash([5, 6]);
+  ctx.lineWidth = 1.4;
+  ctx.strokeStyle = 'rgba(70,48,44,0.26)';
+  roundRect(ctx, x + 0.7, y + 0.7, size - 1.4, size - 1.4, 10);
+  ctx.stroke();
+  ctx.setLineDash([]);
+  var text = String(hint || '').trim();
+  if (!text) { ctx.restore(); return; }
+  ctx.font = '400 17px ' + SANS;
+  ctx.fillStyle = 'rgba(70,48,44,0.44)';
+  ctx.textAlign = 'center';
+  var chars = Array.from(text);
+  var lines = [];
+  var line = '';
+  for (var i = 0; i < chars.length; i++) {
+    if (line && ctx.measureText(line + chars[i]).width > size - 26) { lines.push(line); line = ''; }
+    line += chars[i];
+  }
+  if (line) lines.push(line);
+  lines = lines.slice(0, 4);
+  var lh = 24;
+  var top = y + size / 2 - ((lines.length - 1) * lh) / 2;
+  for (var k = 0; k < lines.length; k++) ctx.fillText(lines[k], x + size / 2, top + k * lh);
+  ctx.textAlign = 'left';
+  ctx.restore();
 }
 
 /* ---------- 字体与图片 ---------- */
@@ -382,13 +427,22 @@ function measure(ctx, parts, size) {
     body.lines.pop();
   }
 
-  /* 末行行盒下沿有一截空的行距，算进版面会在引文和页脚之间顶出一条空带 */
-  var bodyHeight = (body.lines.length - 1) * body.lineHeight + size;
+  /* 末行行盒下沿有一截空的行距，算进版面会在引文和页脚之间顶出一条空带。
+     没有正文（segments 全空）时这里必须是 0 —— 旧写法 (0-1)*lh+size 会算成负数，
+     把整块版面往上收，页脚压住标题。 */
+  var bodyHeight = body.lines.length
+    ? (body.lines.length - 1) * body.lineHeight + size
+    : 0;
 
   var titleLines = [];
   if (parts.title) {
     ctx.font = '400 ' + TITLE_SIZE + 'px ' + DISPLAY;
-    titleLines = wrapTitle(ctx, parts.title, RIGHT - PAD).slice(0, 3);
+    var allTitleLines = wrapTitle(ctx, parts.title, RIGHT - PAD);
+    titleLines = allTitleLines.slice(0, 3);
+    /* 超过三行必须明确省略：静默砍掉会让人以为标题本来就这么短 */
+    if (allTitleLines.length > 3) {
+      titleLines[2] = ellipsis(ctx, titleLines[2] + (allTitleLines[3] || ''), RIGHT - PAD);
+    }
   }
   var titleHeight = titleLines.length * Math.round(TITLE_SIZE * TITLE_LEADING);
   var metaHeight = parts.meta ? Math.round(META_SIZE + 20) : 0;
@@ -430,7 +484,10 @@ function planLayout(ctx, parts) {
 
   if (best.total < MIN_H) {
     var extra = MIN_H - best.total;
-    var up = Math.round(extra * 0.35);
+    /* 短文（尤其「整篇」分享只有十来个字时）的余量怎么分，决定这张卡好不好看：
+       顶部吃 45%、页脚前吃 55%，也就是正文块大致落在上下两段留白的中间偏上。
+       旧写法 35/65 会把空档全堆到页脚上方，读起来是「上面一句话、下面一大片」。 */
+    var up = Math.round(extra * 0.45);
     best.quoteTop += up;
     best.footTop += up + (extra - up);
     best.total = MIN_H;
@@ -624,7 +681,9 @@ export function createShareCard(options) {
       /* 底部：左 logo + 站名，右下二维码 */
       var qrTop = box.footTop;
       var qrLeft = RIGHT - QR_SIZE;
-      drawQr(ctx, encoder, url, qrLeft, qrTop, QR_SIZE);
+      if (!drawQr(ctx, encoder, url, qrLeft, qrTop, QR_SIZE)) {
+        drawQrFallback(ctx, opts.qrHint, qrLeft, qrTop, QR_SIZE);
+      }
 
       /* 底部：左 logo + 站名，右下二维码。文字块整体与二维码那一列居中对齐 */
       var markTop = qrTop + (QR_SIZE - MARK) / 2;

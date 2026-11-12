@@ -54,6 +54,65 @@ import { t } from './modules/i18n.js';
     });
   }
 
+  // ---- 投稿方式开关 ----
+  // 「署名」插件后台可以分别关掉邮箱投稿 / 网站投稿。这里拉一次公开的开关状态，
+  // 隐藏被关掉的卡片，并把剩下卡片的序号按显示顺序重排为 01 / 02。
+  // 接口 404（插件没装）、网络错误、超时、JSON 解析失败、字段缺失 —— 一律当作
+  // 两者都开：投稿页宁可多显示一张卡，也不能因为插件状态把页面搞成白屏。
+  function applyChannels(channels) {
+    var cards = document.querySelectorAll('[data-submit-channel]');
+    var shown = 0;
+
+    for (var i = 0; i < cards.length; i++) {
+      var card = cards[i];
+      // 只有明确返回 false 才算关闭；其余情况（含响应体异常）都按开放处理。
+      var opened = !channels || channels[card.getAttribute('data-submit-channel')] !== false;
+      card.hidden = !opened;
+      if (!opened) continue;
+
+      shown++;
+      var noEl = card.querySelector('.submit-card__no');
+      if (noEl) noEl.textContent = (shown < 10 ? '0' : '') + shown;
+    }
+
+    var closedEl = document.querySelector('[data-submit-closed]');
+    if (closedEl) closedEl.hidden = shown !== 0;
+  }
+
+  function loadChannels() {
+    var controller = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = 0;
+    if (controller) {
+      // 接口再慢也不能拖住投稿页：2.5s 直接放弃，按「都开」渲染。
+      timer = window.setTimeout(function() { controller.abort(); }, 2500);
+    }
+
+    var options = {
+      credentials: 'same-origin',
+      headers: { 'Accept': 'application/json' }
+    };
+    if (controller) options.signal = controller.signal;
+
+    fetch(API_BASE + '/submit-channels', options)
+      .then(function(res) {
+        window.clearTimeout(timer);
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.json();
+      }, function(error) {
+        window.clearTimeout(timer);
+        throw error;
+      })
+      .then(function(data) {
+        applyChannels(data && typeof data === 'object' ? data : null);
+      })
+      .catch(function() {
+        // 静默回退：保持两张卡原样，不弹任何错误提示。
+        applyChannels({ email: true, web: true });
+      });
+  }
+
+  loadChannels();
+
   // ---- 网站投稿表单 ----
   if (!formEl) return;
 

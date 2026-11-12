@@ -142,6 +142,29 @@
   }
   function parentOf(el) { return el ? el.parentNode : null; }
 
+  /* ---- 背面简介的卡内滚动 ----
+     简介长度不可控（实测 212 字）。旧做法是 overflow:hidden + 渐隐，超出部分
+     永久不可达 —— 用户看到的就是「翻到背面，简介断在半句上」。
+     现在简介区本身是滚动容器，这里只负责两件事：
+       ① 有没有下文 → 给 .is-more，CSS 只在这时叠底部渐隐；
+       ② 高度变化（断点/resize/字体就绪）后重新判一次。 */
+  function syncIntroScroll() {
+    var el = els.backIntro;
+    if (!el) return;
+    var can = el.scrollHeight - el.clientHeight;
+    el.classList.toggle('is-more', can - el.scrollTop > 2);
+    /* 已经滚过一段：顶部也渐隐，别让半截字顶到固定的「ABOUT」标签上 */
+    el.classList.toggle('is-above', el.scrollTop > 2);
+  }
+  window.__badgeSyncIntro = syncIntroScroll;
+  if (els.backIntro) {
+    els.backIntro.addEventListener('scroll', syncIntroScroll, { passive: true });
+    /* 字体是异步就绪的：就绪后行高会变，可滚高度跟着变 */
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(syncIntroScroll).catch(function () {});
+    }
+  }
+
   /* 二维码画不出来时的占位：虚线框 + 文案，比留一张上一任的白板诚实 */
   function drawQrPlaceholder(ctx, size) {
     ctx.save();
@@ -302,6 +325,8 @@
     setText(els.backSchool, m.school);
     setText(els.backIntro, m.intro || '');
     toggleClass(els.backIntro, 'is-empty', !m.intro);
+    if (els.backIntro) els.backIntro.scrollTop = 0;   /* 换人后回到顶部，别停在上一任的位置 */
+    syncIntroScroll();
     setText(els.backGroup, m.group);
     setText(els.backQq, m.qq);
     return m;
@@ -479,6 +504,8 @@
       strapDirty = true;
       window.__badgeRefit && window.__badgeRefit();
       fsCache = 0;
+      /* 断点/resize 会改卡片尺寸 ⇒ 简介的可滚高度跟着变，渐变提示要重判 */
+      syncIntroScroll();
     }
     measure();
     window.addEventListener('resize', measure);
@@ -754,6 +781,11 @@
        抓卡身就拖卡身，抓卡扣才拖卡扣。以前一律按「孔位 + 指针位移」算，
        抓卡身时卡扣会飞到指尖、卡身反向甩开，就是「拉扯永远在扣环上」。 */
     var gx = 0, gy = 0;
+    /* 按下点落在「可滚动的背面简介」上时，这次手势是滚简介、不是拖卡：
+       位移一旦起来就按拖动计（endDrag 里 moved<9 的翻面判定自然失效），
+       原地松手仍是点一下翻面 —— 背面那句「点击卡片翻回正面」照旧成立。
+       卡面是 touch-action:none，浏览器不会接管内部手势，所以这里自己滚。 */
+    var dragScrollEl = null, dsX = 0, dsY = 0, dsT = 0;
     /* 弹层模式（成员页）：只认卡片 / 卡扣 / 织带三个可拖区域。
        卡扣与织带都是 pointer-events:none，只能靠几何命中：
        卡扣按卡孔圆域，织带按采样折线到指针的最短距离（带宽一半 + 8px 容差）。 */
@@ -783,6 +815,12 @@
     function startDrag(e) {
       if (e.button || inUI(e.target)) return;
       if (OVERLAY && !hitBadge(e.target, e.clientX, e.clientY)) return;
+      dragScrollEl = null;
+      var scEl = e.target && e.target.closest && e.target.closest('.bk-intro');
+      if (scEl && scEl.scrollHeight - scEl.clientHeight > 1) {
+        dragScrollEl = scEl; dsX = e.clientX; dsY = e.clientY; dsT = scEl.scrollTop;
+        scEl.classList.add('is-scrolling');
+      }
       dragging = true; moved = 0; downT = performance.now();
       var rect = scene.getBoundingClientRect();
       sceneL = rect.left; sceneT = rect.top;
@@ -799,6 +837,11 @@
     }
     function moveDrag(e) {
       if (!dragging) return;
+      if (dragScrollEl) {
+        moved = Math.abs(e.clientX - dsX) + Math.abs(e.clientY - dsY);
+        dragScrollEl.scrollTop = dsT - (e.clientY - dsY);
+        return;
+      }
       var nx = px0 + (e.clientX - pcx), ny = py0 + (e.clientY - pcy);
       moved += Math.abs(nx - px) + Math.abs(ny - py);
       px = nx; py = ny;
@@ -813,6 +856,11 @@
     function endDrag(e) {
       if (!dragging) return;
       dragging = false;
+      if (dragScrollEl) {
+        dragScrollEl.classList.remove('is-scrolling');
+        dragScrollEl = null;
+        syncIntroScroll();
+      }
       /* 松手 = 进入「拖拽回弹段」：这一段要给绳长弹簧额外阻尼（见 stepPhys 里 postDrag 那段）。
          拖拽会把绳子拉到 2~3 倍静息长，而入场那套轻阻尼（ζ≈0.19）会让它和钟摆互相打拍。 */
       postDrag = true;
