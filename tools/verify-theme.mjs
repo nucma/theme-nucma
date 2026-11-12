@@ -90,10 +90,10 @@ if (new Set(groupNames).size !== groupNames.length) {
 }
 // 组的顺序即后台看到的分区顺序（2026-11-04 重分类）：
 //   全站外观（末尾是高级自定义代码）→ 首页（首屏 / 区块）→ 站点框架（页头、页脚）
-//   → 内容页（文章、关于、成员与独立页面）→ 系统页面（404、登录注册）→ SEO。
+//   → 内容页（文章、关于、成员与独立页面、专题分类页）→ 系统页面（404、登录注册）→ SEO。
 // 一条线从上到下走完「先看长相，再看首页，再看每类页面，最后才碰代码」。
 // 改动顺序要同步改这里，避免两份真相。
-const expectedGroups = ['appearance', 'home_hero', 'home_sections', 'navigation', 'footer', 'sidebar', 'submit', 'about', 'pages', 'system_pages', 'seo'];
+const expectedGroups = ['appearance', 'home_hero', 'home_sections', 'navigation', 'footer', 'sidebar', 'submit', 'about', 'pages', 'special_sanxiaxiang', 'system_pages', 'seo'];
 if (JSON.stringify(groupNames) !== JSON.stringify(expectedGroups)) {
   fail(`设置分组顺序异常：${groupNames.join(', ')}`);
 }
