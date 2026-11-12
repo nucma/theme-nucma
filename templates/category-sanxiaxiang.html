@@ -2,6 +2,106 @@
 <html xmlns:th="https://www.thymeleaf.org"
       th:replace="~{modules/layout :: html(title=|${category?.spec?.displayName} - ${site.title}|, content=~{::content}, headExtra=~{modules/layout :: noHead}, description=${category?.spec?.description}, canonical=${category?.status?.permalink}, image=null, pageType='website', robots=null)}">
 <th:block th:fragment="content">
-  <th:block th:replace="~{fragments/category-special :: special('sanxiaxiang', ${#messages.msg('template.category.sanxiaxiang.title')}, ${#messages.msg('template.category.sanxiaxiang.subtitle')})}"></th:block>
+  <th:block th:with="
+      sxxCfg=${theme.config.special_sanxiaxiang},
+      heroStyle=${sxxCfg?.sxx_title_style != null and !#strings.isEmpty(sxxCfg.sxx_title_style) ? sxxCfg.sxx_title_style : 'kv'},
+      heroCover=${sxxCfg?.sxx_title_cover != null and !#strings.isEmpty(sxxCfg.sxx_title_cover) ? sxxCfg.sxx_title_cover : (category?.spec?.cover != null and !#strings.isEmpty(category.spec.cover) ? category.spec.cover : '')},
+      heroOverlay=${sxxCfg?.sxx_title_overlay != false},
+      heroText=${sxxCfg?.sxx_title_show_text != false},
+      heroEyebrow=${sxxCfg?.sxx_title_eyebrow != null and !#strings.isEmpty(sxxCfg.sxx_title_eyebrow) ? sxxCfg.sxx_title_eyebrow : #messages.msg('template.category.sanxiaxiang.title')},
+      heroTitle=${sxxCfg?.sxx_title_text != null and !#strings.isEmpty(sxxCfg.sxx_title_text) ? sxxCfg.sxx_title_text : (category?.spec?.displayName ?: '')},
+      heroDesc=${sxxCfg?.sxx_title_desc != null and !#strings.isEmpty(sxxCfg.sxx_title_desc) ? sxxCfg.sxx_title_desc : (category?.spec?.description != null and !#strings.isEmpty(category.spec.description) ? category.spec.description : #messages.msg('template.category.sanxiaxiang.subtitle'))},
+      sxxSignalsCsv=${sxxCfg?.sxx_title_signals != null and !#strings.isEmpty(sxxCfg.sxx_title_signals) ? #strings.replace(#strings.replace(sxxCfg.sxx_title_signals, '，', ','), '、', ',') : #messages.msg('special.sanxiaxiang.a1') + ',' + #messages.msg('special.sanxiaxiang.a2') + ',' + #messages.msg('special.sanxiaxiang.a3')},
+      heroSignals=${#strings.arraySplit(sxxSignalsCsv, ',')},
+      cardCover=${sxxCfg?.sxx_card_cover != false},
+      fabOn=${sxxCfg?.sxx_submit_fab != false},
+      fabText=${sxxCfg?.sxx_submit_fab_text != null and !#strings.isEmpty(sxxCfg.sxx_submit_fab_text) ? sxxCfg.sxx_submit_fab_text : #messages.msg('submit.title')}">
+
+    <!-- 标题块：全幅主视觉 / 窄条题头 / 纯文字题头，共用「黑色遮罩」「展示文字」「自定义背景图」三项开关 -->
+    <header class="sxx-hero" th:classappend="' sxx-hero--' + ${heroStyle}"
+            th:if="${heroStyle != 'plain' and (heroText or !#strings.isEmpty(heroCover))}">
+      <img class="sxx-hero__bg" th:if="${!#strings.isEmpty(heroCover)}"
+           th:src="${heroCover}" alt="" width="1600" height="900"
+           sizes="100vw"
+           loading="eager" fetchpriority="high" decoding="async" />
+      <div class="sxx-hero__shade" th:if="${heroOverlay}"></div>
+      <!-- 关掉文字时仍保留一个可读的 H1，避免整页没有主标题 -->
+      <h1 class="visually-hidden" th:unless="${heroText}" th:text="${heroTitle}">专题分类</h1>
+      <div class="sxx-hero__inner" th:if="${heroText}">
+        <span class="sxx-hero__eyebrow" th:text="${heroEyebrow}">三下乡专题</span>
+        <h1 class="sxx-hero__title" th:text="${heroTitle}">专题分类</h1>
+        <p class="sxx-hero__desc" th:if="${!#strings.isEmpty(heroDesc)}" th:text="${heroDesc}">描述</p>
+        <div class="sxx-hero__signals" th:if="${heroSignals != null}">
+          <span th:each="sig : ${heroSignals}"
+                th:if="${sig != null and !#strings.isEmpty(#strings.trim(sig))}"
+                th:text="${#strings.trim(sig)}">标签</span>
+        </div>
+      </div>
+      <div class="sxx-hero__count" th:if="${heroText}">
+        <strong th:text="${category?.status?.postCount ?: 0}">0</strong>
+        <span th:text="#{special.postCountUnit}">篇专题内容</span>
+      </div>
+    </header>
+
+    <header class="sxx-hero sxx-hero--plain" th:if="${heroStyle == 'plain' and heroText}">
+      <div class="sxx-hero__inner">
+        <span class="sxx-hero__eyebrow" th:text="${heroEyebrow}">三下乡专题</span>
+        <h1 class="sxx-hero__title" th:text="${heroTitle}">专题分类</h1>
+        <p class="sxx-hero__desc" th:if="${!#strings.isEmpty(heroDesc)}" th:text="${heroDesc}">描述</p>
+        <div class="sxx-hero__signals" th:if="${heroSignals != null}">
+          <span th:each="sig : ${heroSignals}"
+                th:if="${sig != null and !#strings.isEmpty(#strings.trim(sig))}"
+                th:text="${#strings.trim(sig)}">标签</span>
+        </div>
+      </div>
+      <div class="sxx-hero__count">
+        <strong th:text="${category?.status?.postCount ?: 0}">0</strong>
+        <span th:text="#{special.postCountUnit}">篇专题内容</span>
+      </div>
+    </header>
+
+    <div class="sxx-grid" th:if="${posts != null and posts.items != null and !posts.items.isEmpty()}">
+      <article class="sxx-card" th:each="post, iter : ${posts.items}"
+               th:classappend="${cardCover and post.spec?.cover != null and !#strings.isEmpty(post.spec.cover)} ? ' sxx-card--photo' : ''">
+        <a th:href="@{${post.status?.permalink}}">
+          <div class="sxx-card__media" th:if="${cardCover and post.spec?.cover != null and !#strings.isEmpty(post.spec.cover)}">
+            <img th:src="${post.spec.cover}" th:alt="${post.spec?.title}" width="640" height="360"
+                 loading="lazy" decoding="async"
+                 sizes="(max-width: 767px) 92vw, (max-width: 1023px) 46vw, 360px" />
+          </div>
+          <div class="sxx-card__body">
+            <b class="sxx-card__no" th:text="${iter.count < 10 ? '0' + iter.count : iter.count}">01</b>
+            <h2 th:text="${post.spec?.title}">标题</h2>
+            <div class="sxx-card__meta">
+              <b th:if="${post.owner != null}"
+                 th:text="${post.owner.displayName != null and !#strings.isEmpty(post.owner.displayName) ? post.owner.displayName : post.owner.name}">作者</b>
+              <time th:text="${#temporals.format(post.spec?.publishTime, 'MM-dd')}">08-01</time>
+            </div>
+          </div>
+        </a>
+      </article>
+    </div>
+
+    <div th:if="${posts == null or posts.items == null or posts.items.isEmpty()}" class="alert alert-soft alert-vertical empty-state">
+      <p class="empty-text" th:text="#{special.empty}">该专题暂时没有文章</p>
+      <p class="empty-sub" th:text="#{special.emptyHint}">内容发布后将在这里集中展示</p>
+    </div>
+
+    <nav class="join pagination" th:if="${posts != null and (posts.hasPrevious() or posts.hasNext())}">
+      <a th:if="${posts.hasPrevious()}" th:href="@{${posts.prevUrl}}" class="btn btn-outline btn-sm join-item page-btn" th:text="#{common.previousPage}">上一页</a>
+      <span class="badge badge-outline join-item page-info" th:text="|${posts.page} / ${posts.totalPages}|"></span>
+      <a th:if="${posts.hasNext()}" th:href="@{${posts.nextUrl}}" class="btn btn-outline btn-sm join-item page-btn" th:text="#{common.nextPage}">下一页</a>
+    </nav>
+
+    <!-- 右下角投稿入口，与成员页的悬浮按钮同位置同语汇 -->
+    <a class="sxx-submit-fab" th:if="${fabOn}" th:href="@{/submit}"
+       th:title="${fabText}" th:aria-label="${fabText}">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+           stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 3 3 10.5l6.2 2.3L11.5 19 21 3Z"></path>
+        <path d="M9.2 12.8 21 3"></path>
+      </svg>
+    </a>
+  </th:block>
 </th:block>
 </html>
