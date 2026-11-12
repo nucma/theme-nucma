@@ -61,7 +61,14 @@
     </header>
 
     <div class="sxx-grid" th:if="${posts != null and posts.items != null and !posts.items.isEmpty()}">
+      <!-- 署名：三级回落，与文章页/归档页同一条契约 —— 插件写入的「文章署名」(nucma.cn/author)
+           → 后台「文章署名文字」→ 注册作者。只取 owner 会把投稿文的学校/团队署名丢掉。 -->
       <article class="sxx-card" th:each="post, iter : ${posts.items}"
+               th:with="cardAuthor=${post.metadata?.annotations != null and !#strings.isEmpty(post.metadata.annotations['nucma.cn/author'])
+                                    ? post.metadata.annotations['nucma.cn/author']
+                                    : (theme.config.sidebar?.author_text != null and !#strings.isEmpty(theme.config.sidebar.author_text)
+                                        ? theme.config.sidebar.author_text
+                                        : (post.owner?.displayName ?: (post.owner?.name ?: '')))}"
                th:classappend="${cardCover and post.spec?.cover != null and !#strings.isEmpty(post.spec.cover)} ? ' sxx-card--photo' : ''">
         <a th:href="@{${post.status?.permalink}}">
           <div class="sxx-card__media" th:if="${cardCover and post.spec?.cover != null and !#strings.isEmpty(post.spec.cover)}">
@@ -73,8 +80,7 @@
             <b class="sxx-card__no" th:text="${iter.count < 10 ? '0' + iter.count : iter.count}">01</b>
             <h2 th:text="${post.spec?.title}">标题</h2>
             <div class="sxx-card__meta">
-              <b th:if="${post.owner != null}"
-                 th:text="${post.owner.displayName != null and !#strings.isEmpty(post.owner.displayName) ? post.owner.displayName : post.owner.name}">作者</b>
+              <b th:if="${!#strings.isEmpty(cardAuthor)}" th:text="${cardAuthor}" th:title="${cardAuthor}">作者</b>
               <time th:text="${#temporals.format(post.spec?.publishTime, 'MM-dd')}">08-01</time>
             </div>
           </div>
