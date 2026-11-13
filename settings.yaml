@@ -2150,6 +2150,32 @@ spec:
                           help: 关闭后只显示读者本机的划线，不展示他人划线。
                           if: $get('highlight_enabled').value != false
                           key: post-highlight_show_others
+                    - $el: div
+                      key: sidebar-cell-highlight_count_style
+                      attrs:
+                        class: nc-cell
+                      if: $get('highlight_enabled').value != false
+                      children:
+                        - $formkit: select
+                          name: highlight_count_style
+                          label: 划线计数样式
+                          value: count3
+                          help: 点开已有划线时，工具条里「N 人划线」的显示样式。默认「数字强调」。
+                          if: $get('highlight_enabled').value != false
+                          options:
+                            - label: '① 红点 + 灰字'
+                              value: count1
+                            - label: '② 红底白字胶囊'
+                              value: count2
+                            - label: '③ 数字强调 + 竖分隔线（默认）'
+                              value: count3
+                            - label: '④ 浅底块'
+                              value: count4
+                            - label: '⑤ 眼睛图标 + 数字'
+                              value: count5
+                            - label: '⑥ 描边胶囊'
+                              value: count6
+                          key: post-highlight_count_style
 
     - group: footer
       label: 页脚
