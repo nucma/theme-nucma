@@ -5865,7 +5865,18 @@ html.member-badge-open body {
 @media (max-width: 1023px) {
   .sxx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sxx-hero { height: 380px; }
-  .sxx-hero--band { height: 150px; }
+  /* 窄条题头的背景图多是超宽横幅（线上那张 3600×469，7.68:1）：原来窄屏写死 150/132px，
+     图上自带的标题被拦腰切断。关掉文字的形态（.sxx-hero--textless）按「宽/4.5」定高，
+     上限 150px、下限 64px——任何屏宽都是同一条窄带，横向取景由「手机端题头取景位置」决定
+     （--sxx-hero-focus，0=最左 / 50=居中 / 100=最右）。
+     两条不能用 aspect-ratio：① 配 min-height 后浏览器会由下限反推宽度（320 宽下 72×4.5=324，
+     比容器 273 宽，横向溢出 35px、末字被屏幕切）；② 配 max-height 后又会把宽度锁在 450…675px，
+     比容器窄一大截。所以改成显式 height + width:100%，高度用 vw 近似「容器宽/4.5」。
+     开着文字的形态不能用固定高度：内容 125px 塞进 76px 的框会被 overflow:hidden 裁掉。 */
+  .sxx-hero--band { height: auto; min-height: 72px; }
+  .sxx-hero--band.sxx-hero--textless { width: 100%; height: clamp(64px, 21vw, 150px); min-height: 0; }
+  .sxx-hero--band .sxx-hero__inner { padding: 18px var(--space-xl); }
+  .sxx-hero__bg { object-position: var(--sxx-hero-focus, 50%) 62%; }
   .sxx-hero--plain { height: auto; }
   .sxx-hero__inner { padding: var(--space-xl); }
   .sxx-hero__count { right: var(--space-xl); bottom: var(--space-xl); }
@@ -5881,7 +5892,8 @@ html.member-badge-open body {
   .sxx-hero__count { top: var(--space-lg); bottom: auto; right: var(--space-lg); }
   .sxx-hero__count strong { font-size: 1.9rem; }
   .sxx-hero__signals { display: none; }
-  .sxx-hero--band { height: 132px; }
+  /* 同权重后置：本段的 .sxx-hero { height:300px } 会盖掉 1023 段里的 --band，这里必须再声明一次 */
+  .sxx-hero--band { height: auto; min-height: 72px; }
   .sxx-hero--plain { height: auto; border-radius: 0; }
   .sxx-hero--plain .sxx-hero__count { top: auto; right: 0; bottom: var(--space-lg); }
 }
