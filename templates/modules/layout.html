@@ -372,7 +372,7 @@
           class="share-card-dialog"
           aria-labelledby="shareCardTitle"
           th:attr="data-qr-script=@{/assets/js/qr-encoder.js(v=${theme.spec.version})},
-                   data-logo=${site.logo},
+                   data-logo=${theme.config.navigation?.logo_mode == 'image' and !#strings.isEmpty(theme.config.navigation?.logo_image) ? theme.config.navigation.logo_image : (site.logo ?: '')},
                    data-brand=#{shareCard.brand},
                    data-brand-short=#{shareCard.brandShort},
                    data-tip-qr=#{shareCard.qrHint},

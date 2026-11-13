@@ -54,6 +54,9 @@
         url: link,
         qq: String(d.qq || '').trim() || qqFromLink(link),
         mid: String(d.mid || '').trim(),
+        /* 模板里是 data-badge-style（dataset 会转成 badgeStyle）；
+           写成 data-badge 的话键名是 badge，这里永远读不到。 */
+        badgeStyle: String(d.badgeStyle || '').trim(),
         verified: true,
         intro: ''
       });
@@ -67,6 +70,13 @@
       if (s) out.push(s);
     }
     return out;
+  }
+  /* 工牌版式：由成员自己的 spec.badgeStyle 决定（插件成员编辑页的「工作证版式」下拉）。
+     以前是主题设置里另填一份「黑金工牌成员」名单，靠姓名 / QQ / 资源名去匹配 ——
+     名单要单独维护、成员改名就失效、还看不出这个人为什么是黑金，所以整组删掉。
+     历史数据没有这个字段（读出来是空），一律按品牌红。 */
+  function isGoldMember(m) {
+    return !!m && String(m.badgeStyle || '').toLowerCase() === 'gold';
   }
   /* 后台填的分组 / 名单只是过滤器：
        分组同时认显示名和资源名（后台改过显示名也不会失效）；
@@ -122,12 +132,41 @@
     return 'rgb(' + f((n >> 16) & 255) + ',' + f((n >> 8) & 255) + ',' + f(n & 255) + ')';
   }
 
+  /* 织带皮肤：红 / 金两套。
+     「金卡挂金带」不是简单换个基色就完事 —— 带子上还有高光、斜纹、两侧压边、空心字
+     四层细节，全是照着红带调的红调子（粉白高光、暗红压边、白字）。金带上原样套用会
+     发灰发脏，所以整组一起换。
+     字色：用户 11-13 定「NUCMA 还是改回白色」。浅金带白字只有 2:1 出头 ⇒ 带子本身压深到
+     暗金 #9b7420（白字 4.3:1），既保住白字又和浅色卡面拉开层次。 */
+  var STRAP_SKIN = {
+    red: {
+      base: STRAP_BASE,
+      shine: 'rgba(255,214,210,.16)',
+      weave: 'rgba(70,8,8,.07)',
+      edgeDark: 'rgba(74,10,10,.34)',
+      edgeLight: 'rgba(255,255,255,.26)',
+      ink: 'rgba(255,255,255,.97)'
+    },
+    gold: {
+      base: '#9b7420',
+      shine: 'rgba(255,252,232,.24)',
+      weave: 'rgba(118,86,26,.075)',
+      edgeDark: 'rgba(122,94,40,.38)',
+      edgeLight: 'rgba(255,252,238,.5)',
+      ink: 'rgba(255,252,240,.97)'
+    }
+  };
+  /* drawStrap 每帧读 strapSkin —— setMember 按当前成员的金色标志换指针 */
+  var strapSkin = STRAP_SKIN.red;
+
   /* ================= 成员渲染 ================= */
   var els = {};
   ['badgeName','badgeSchool','badgeGroup','badgeStatus',
    'badgeQr','badgeAdd','badgeAvatarWrap','badgeFootQq',
    'backAvatarWrap','backName','backSchool','backIntro','backGroup','backQq',
    'badge'].forEach(function (id) { els[id] = document.getElementById(id); });
+  /* 金属卡扣在模板里是卡片的同级兄弟节点（不是卡内元素），金色卡面要单独给它挂类 */
+  var claspEl = document.querySelector('.clasp');
 
   /* DOM 写入的小工具：模板里少一个 id 不该让整段渲染中断。
      原来 setMember 直接对 els.* 调 textContent，只要模板与脚本有一处对不上，
@@ -180,13 +219,22 @@
     ctx.fillText('二维码不可用', size / 2, size / 2);
   }
 
-  function drawQr(canvas, text) {
+  /* QR 配色：红卡是白底黑码；黑金卡换成「香槟米底 + 深咖码」——
+     纯白方块压在黑卡上就是一块刺眼的白补丁。极性不能反（浅底深码才扫得动），
+     所以只把两端的色温往金色挪：底 #f6ecd4 / 码 #171208，对比仍有 15:1。 */
+  var QR_SKIN = {
+    red: { bg: '#fff', fg: '#1c1c1f' },
+    gold: { bg: '#f6ecd4', fg: '#171208' }
+  };
+
+  function drawQr(canvas, text, gold) {
     if (!canvas) return;
     var size = canvas.width;
     var ctx = canvas.getContext('2d');
     if (!ctx) return;
-    /* 先铺白：没有加好友链接的成员也要把上一位的二维码擦掉，不能留残影 */
-    ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, size, size);
+    var skin = gold ? QR_SKIN.gold : QR_SKIN.red;
+    /* 先铺底色：没有加好友链接的成员也要把上一位的二维码擦掉，不能留残影 */
+    ctx.fillStyle = skin.bg; ctx.fillRect(0, 0, size, size);
     if (!text || !window.qrcode) return;
     var qr = window.qrcode(0, 'M');
     if (!qr) return;
@@ -202,7 +250,7 @@
     var quiet = 1;                       /* 每侧 1 模块静区，二维码尽量撑满 */
     var cell = Math.floor(size / (n + quiet * 2)) || 2;
     var off = Math.floor((size - cell * n) / 2);
-    ctx.fillStyle = '#1c1c1f';
+    ctx.fillStyle = skin.fg;
     for (var r = 0; r < n; r++) for (var c = 0; c < n; c++) {
       if (qr.isDark(r, c)) ctx.fillRect(off + c * cell, off + r * cell, cell, cell);
     }
@@ -302,6 +350,12 @@
   function setMember(idx) {
     var m = MEMBERS[(parseInt(idx, 10) || 0) % MEMBERS.length];
     curMember = m;
+    /* 金色工牌：名单命中的成员换金色卡面。卡扣是与卡同级兄弟元素，得单独挂 */
+    var gold = isGoldMember(m);
+    toggleClass(els.badge, 'is-gold', gold);
+    toggleClass(claspEl, 'is-gold', gold);
+    /* 织带跟着卡色走：金卡挂香槟金带（字母转主题红），红卡仍是后台设的红带 */
+    strapSkin = gold ? STRAP_SKIN.gold : STRAP_SKIN.red;
     setText(els.badgeSchool, m.school);
     setText(els.badgeGroup, m.group);
     setText(els.badgeFootQq, m.qq);
@@ -319,7 +373,7 @@
       toggleClass(addCol.querySelector('.bp-label'), 'is-empty', !hasLink);
       toggleClass(addCol.querySelector('.bp-qq'), 'is-empty', !m.qq);
     }
-    drawQr(els.badgeQr, link);
+    drawQr(els.badgeQr, link, gold);
     setHtml(els.backAvatarWrap, avatarNode(m, 'badge-back-avatar', 'badge-back-avatar-wrap'));
     fitAll(m);
     setText(els.backSchool, m.school);
@@ -413,7 +467,7 @@
     var N = 40, PX = [], PY = [], TX = [], TY = [], SEG = [], TOTAL = 0;
     var dbgBul = 0, dbgSlack = 0, dbgTang = 0;   /* 探针用：当前拱量/松弛量/角速度项，别拿去驱动画面 */
     var flipK = 1;  /* 翻转时的横向压扁系数，织带跟着一起收，才不会比环宽出一截 */
-    var fsCache = 0, wCache = null, lastBox = null, gradCache = null;
+    var fsCache = 0, wCache = null, lastBox = null;
 
     function clamp(v, a, b) { return v < a ? a : (v > b ? b : v); }
     function shortAngle(a) { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; }
@@ -498,7 +552,7 @@
       }
       /* 入场/回弹期间绳长由物理管（rFree），别在这里按回 L0 —— 会把正在弹的绳子一帧抹平 */
       if (!dragging && !rFree) r = L0;
-      lastBox = null; gradCache = null;
+      lastBox = null;
       lastCx = -1e9; lastCy = -1e9; lastDeg = -1e9;
       /* canvas 改尺寸会清空位图，必须让织带在下一帧重画（否则字体就绪后重排 → 织带消失） */
       strapDirty = true;
@@ -656,23 +710,48 @@
       }
       for (i = N; i >= 0; i--) ctx.lineTo(PX[i] + TY[i] * hw, PY[i] - TX[i] * hw);
       ctx.closePath();
-      if (!gradCache) {
-        gradCache = ctx.createLinearGradient(ax - 90, ay - 60, ax + 90, ay + 200);
-        gradCache.addColorStop(0, strapShade(STRAP_BASE, .14));
-        gradCache.addColorStop(.45, STRAP_BASE);
-        gradCache.addColorStop(1, strapShade(STRAP_BASE, -.24));
-      }
-      ctx.fillStyle = gradCache;
+      /* 带体配色：照抄分享图 drawStrap 那一套 ——
+         ① 横向渐变，只在「一个带宽」内走完：左 +14% → 本色 → 右 -24%，带子看上去是圆的；
+         ② 一道 90% 带宽的白高光：盖满整条 → 均匀提亮（旧版只给 44% 带宽，所以露出一道浅色竖条）；
+         ③ 一道织物斜纹。
+         渐变锚在带子中点、并且沿带子的法向铺开（不是全局水平）：带子被拖成一条斜的、
+         弯的时候，渐变仍然只跨一个带宽，不会出现「半截被压成同一个色」的硬边。 */
+      var mi = N >> 1;
+      var nx = -TY[mi], ny = TX[mi];          /* 带子中点的法向 */
+      var grad = ctx.createLinearGradient(
+        PX[mi] + nx * bandW / 2, PY[mi] + ny * bandW / 2,
+        PX[mi] - nx * bandW / 2, PY[mi] - ny * bandW / 2
+      );
+      var sk = strapSkin;
+      grad.addColorStop(0, strapShade(sk.base, .14));
+      grad.addColorStop(.45, sk.base);
+      grad.addColorStop(1, strapShade(sk.base, -.24));
+      ctx.fillStyle = grad;
       ctx.fill();
 
       if (fx < 0.55) return;   /* 压成一条线了，细节一律不画 */
+
+      ctx.save();
+      ctx.clip();              /* 高光与斜纹都裁在带子里，别糊到带子外 */
       /* 中心光泽：让带子像织物不是纸片 */
       ctx.beginPath();
       for (i = 0; i <= N; i++) { if (i) ctx.lineTo(PX[i], PY[i]); else ctx.moveTo(PX[i], PY[i]); }
       ctx.lineCap = 'round'; ctx.lineJoin = 'round';
-      ctx.strokeStyle = 'rgba(255,214,210,.16)';
-      ctx.lineWidth = hw * 0.88;
+      ctx.strokeStyle = sk.shine;
+      ctx.lineWidth = bandW * 0.9 * fx;   /* 跟带子一起按 fx 收，翻转时才不会整条被冲白 */
       ctx.stroke();
+      /* 织物斜纹：斜率与间距跟分享图一致（26 / 38.7 ≈ 0.67 个带宽）。
+         所有线段并成一条 path 一次 stroke —— 拖动时每帧几十条线，逐条 stroke 白扔性能 */
+      ctx.strokeStyle = sk.weave;
+      ctx.lineWidth = 1;
+      var slope = bandW * 0.67;
+      ctx.beginPath();
+      for (var yy = by0 - bandW; yy < by1 + bandW; yy += 9) {
+        ctx.moveTo(bx0 - bandW, yy);
+        ctx.lineTo(bx1 + bandW, yy + slope);
+      }
+      ctx.stroke();
+      ctx.restore();
 
       /* 两侧压边 */
       ctx.beginPath();
@@ -680,13 +759,13 @@
         var a1 = PX[i] - TY[i] * (hw - 0.9), b1 = PY[i] + TX[i] * (hw - 0.9);
         if (i) ctx.lineTo(a1, b1); else ctx.moveTo(a1, b1);
       }
-      ctx.strokeStyle = 'rgba(74,10,10,.34)'; ctx.lineWidth = 1.7; ctx.stroke();
+      ctx.strokeStyle = sk.edgeDark; ctx.lineWidth = 1.7; ctx.stroke();
       ctx.beginPath();
       for (i = 0; i <= N; i++) {
         var a2 = PX[i] + TY[i] * (hw - 0.6), b2 = PY[i] - TX[i] * (hw - 0.6);
         if (i) ctx.lineTo(a2, b2); else ctx.moveTo(a2, b2);
       }
-      ctx.strokeStyle = 'rgba(255,255,255,.26)'; ctx.lineWidth = 1.2; ctx.stroke();
+      ctx.strokeStyle = sk.edgeLight; ctx.lineWidth = 1.2; ctx.stroke();
 
       /* 织带上的空心字：高度占带宽 ~86%，紧贴两侧边 */
       if (fx < 0.50) return;   /* 带子已经压成一条线，字压扁只会糊成一团 */
@@ -701,7 +780,7 @@
       ctx.font = '400 ' + fs.toFixed(2) + 'px KuaiKanShiJieTi, sans-serif';
       ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
       ctx.lineWidth = Math.max(1.15, fs * 0.058);
-      ctx.strokeStyle = 'rgba(255,255,255,.97)';
+      ctx.strokeStyle = sk.ink;
       ctx.lineJoin = 'round'; ctx.lineCap = 'round';
 
       if (!wCache) {

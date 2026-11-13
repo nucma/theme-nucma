@@ -144,6 +144,7 @@ import { renderBadgeShare } from './modules/badge-share.js';
       var link = card.tagName === 'A' ? card.getAttribute('href') || '' : '';
       var introEl = document.getElementById('backIntro');
       var statusEl = document.getElementById('badgeStatus');
+      var badgeEl = document.getElementById('badge');
       return {
         name: text('.member-name'),
         school: card.getAttribute('data-school') || '',
@@ -158,6 +159,9 @@ import { renderBadgeShare } from './modules/badge-share.js';
         qr: document.getElementById('badgeQr'),
         logo: conf.siteLogo || '',
         siteTitle: conf.siteTitle || document.title,
+        /* 金色工牌由 err404.js 按成员自己的 spec.badgeStyle 决定，挂在卡面上；分享图直接读这个类，
+           保证两张图（页面工牌 / 保存的 PNG）永远同一套配色 */
+        gold: !!(badgeEl && badgeEl.classList.contains('is-gold')),
         strapColor: conf.strapColor || '#cf3538'
       };
     }
@@ -200,6 +204,11 @@ import { renderBadgeShare } from './modules/badge-share.js';
       var mid = trigger.getAttribute('data-member-id') || '';
       var idx = Object.prototype.hasOwnProperty.call(poolIndex, mid) ? poolIndex[mid] : 0;
       window.__badgeSetMember(idx);
+
+      /* 弹层里的按钮跟着卡色走：金卡时「保存工作证 / 返回」一起换金色皮肤（见 main.css
+         的 #memberBadge.is-gold）。必须在 __badgeSetMember 之后读 —— 金色标志是那一步挂的。 */
+      var badgeElNow = document.getElementById('badge');
+      overlay.classList.toggle('is-gold', !!(badgeElNow && badgeElNow.classList.contains('is-gold')));
 
       /* 插件成员池不带简介、认证状态，用成员卡片上的原文补上 */
       var descriptionEl = memberCard.querySelector('[data-member-description]');
@@ -317,6 +326,10 @@ import { renderBadgeShare } from './modules/badge-share.js';
       preview.classList.remove('is-closing');
       /* 预览期间把工牌那条操作条淡掉：预览层没有黑底，不淡会露出两排按钮 */
       overlay.classList.add('is-previewing');
+      /* 黑金卡：预览层自己也换皮肤 —— 出图是深色的，下面却挂一颗红「保存到本地」，
+         和其它按钮一样跟着卡色走（见 main.css 的 #badgePreview.is-gold）。 */
+      var previewBadge = document.getElementById('badge');
+      preview.classList.toggle('is-gold', !!(previewBadge && previewBadge.classList.contains('is-gold')));
       clearPreviewArt();
       setPreviewState(t('members.badgeSaving'));
       preview.hidden = false;

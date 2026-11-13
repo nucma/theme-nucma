@@ -36,7 +36,7 @@ var FOOT_GAP = 78;         // 引文到底部信息
 var QR_SIZE = 140;
 var MARK = 64;             // 底部 logo 边长
 var BRAND_SIZE = 26;       // 站名
-var SUB_SIZE = 13;         // 站名下面的字母标
+var SUB_SIZE = 24;         // 站名下面的字母标
 var META_SIZE = 25;
 var BOTTOM_PAD = 84;
 
@@ -518,12 +518,38 @@ function paintPaper(ctx, accent, height) {
   ctx.fillRect(0, 0, W, height);
 }
 
-/* 底部 logo：有图就画图，没图用红方块 + 站名首字（跟站头同一形态） */
+/* 角上是否全透明：决定 logo 要不要裁圆。
+   站点 logo 常见两种 —— 自带透明留白的方形画布（四角 alpha=0，图形可能就是圆 + 一点溢出，
+   裁圆会把溢出的那点切掉），和不透明的方图（直接画会在纸面上出现一块方角）。 */
+function logoCornersTransparent(img) {
+  try {
+    var n = 24;
+    var probe = document.createElement('canvas');
+    probe.width = n;
+    probe.height = n;
+    var g = probe.getContext('2d');
+    g.drawImage(img, 0, 0, n, n);
+    var d = g.getImageData(0, 0, n, n).data;
+    var corners = [0, (n - 1) * 4, n * (n - 1) * 4, (n * n - 1) * 4];
+    for (var i = 0; i < corners.length; i++) {
+      if (d[corners[i] + 3] > 24) return false;
+    }
+    return true;
+  } catch (e) {
+    /* 外链 logo 会污染 canvas，读不到像素 —— 按不透明处理，裁圆更保险 */
+    return false;
+  }
+}
+
+/* 底部 logo：有图就画图，没图用红圆 + 站名首字（跟站头同一形态） */
 function paintMark(ctx, accent, logo, char, x, y, size) {
   if (logo) {
+    var clear = logoCornersTransparent(logo);
     ctx.save();
-    roundRect(ctx, x, y, size, size, size / 2);
-    ctx.clip();
+    if (!clear) {
+      roundRect(ctx, x, y, size, size, size / 2);
+      ctx.clip();
+    }
     ctx.drawImage(logo, x, y, size, size);
     ctx.restore();
     return;
@@ -576,7 +602,7 @@ export function createShareCard(options) {
   var opts = options || {};
   var accent = primaryColor();
   var brand = opts.brand || 'NUCMA';
-  var brandShort = opts.brandShort || 'NUCMA';
+  var brandShort = opts.brandShort || 'nucma.cn';
   var title = String(opts.title || '').trim();
   var date = String(opts.date || '').trim();
   var author = String(opts.author || '').trim();
@@ -687,22 +713,43 @@ export function createShareCard(options) {
 
       /* 底部：左 logo + 站名，右下二维码。文字块整体与二维码那一列居中对齐 */
       var markTop = qrTop + (QR_SIZE - MARK) / 2;
-      paintMark(ctx, accent, logo, Array.from(brandShort).shift() || 'N', PAD, markTop, MARK);
+      /* 字母标取站名首字母并强制大写：brandShort 现在是域名（nucma.cn），
+         圆形 logo 里仍是一个大写 N，不跟着变小写 */
+      paintMark(ctx, accent, logo, (Array.from(brandShort).shift() || 'N').toUpperCase(), PAD, markTop, MARK);
 
-      var brandGap = Math.round(BRAND_SIZE * 0.26);
-      var blockH = BRAND_SIZE + brandGap + SUB_SIZE;
-      var blockTop = qrTop + (QR_SIZE - blockH) / 2;
       var textLeft = PAD + MARK + 20;
+      /* 两行按「字形墨迹」而不是「字号」来居中：
+         26px 中文的墨迹高约 24px，24px 的 nucma.cn 全是小写字母，墨迹只有约 12px（x-height），
+         按字号中点排会让它离 logo 底边空出一大截。这里量出两行真实墨迹高度，
+         中间留 8px，把整块墨迹放在 logo 的垂直中线上。 */
+      var centerY = markTop + MARK / 2;
+      var lineGap = 8;
 
       ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.font = '500 ' + BRAND_SIZE + 'px ' + SANS;
+      var label = ellipsis(ctx, brand, qrLeft - textLeft - 40);
+      var box1 = ctx.measureText(label);
+      var asc1 = box1.actualBoundingBoxAscent || BRAND_SIZE * 0.82;
+      var desc1 = box1.actualBoundingBoxDescent || BRAND_SIZE * 0.1;
+      var h1 = asc1 + desc1;
+
+      ctx.font = '500 ' + SUB_SIZE + 'px ' + SANS;
+      var box2 = ctx.measureText(brandShort);
+      var asc2 = box2.actualBoundingBoxAscent || SUB_SIZE * 0.62;
+      var desc2 = box2.actualBoundingBoxDescent || SUB_SIZE * 0.06;
+      var h2 = asc2 + desc2;
+
+      var inkTop = centerY - (h1 + lineGap + h2) / 2;
+
       ctx.font = '500 ' + BRAND_SIZE + 'px ' + SANS;
       ctx.fillStyle = INK;
-      drawSpaced(ctx, ellipsis(ctx, brand, qrLeft - textLeft - 40),
-        textLeft, blockTop + BRAND_SIZE * 0.8, 0.6);
+      drawSpaced(ctx, label, textLeft, inkTop + asc1, 0.6);
       ctx.font = '500 ' + SUB_SIZE + 'px ' + SANS;
-      ctx.fillStyle = 'rgba(70,48,44,0.46)';
-      drawSpaced(ctx, brandShort, textLeft + 2,
-        blockTop + BRAND_SIZE + brandGap + SUB_SIZE * 0.8, 4);
+      ctx.fillStyle = 'rgba(70,48,44,0.60)';
+      /* 字距从 4 收到 1：原来的 4 是给 5 个大写字母排的，
+         换成 nucma.cn 这样的域名再拉 4px 会散得认不出是网址 */
+      drawSpaced(ctx, brandShort, textLeft + 2, inkTop + h1 + lineGap + asc2, 1);
 
       return new Promise(function (resolve) {
         canvas.toBlob(function (blob) {
