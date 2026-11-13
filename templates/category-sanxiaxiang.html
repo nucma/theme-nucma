@@ -7,7 +7,6 @@
       heroStyle=${sxxCfg?.sxx_title_style != null and !#strings.isEmpty(sxxCfg.sxx_title_style) ? sxxCfg.sxx_title_style : 'kv'},
       heroCover=${sxxCfg?.sxx_title_cover != null and !#strings.isEmpty(sxxCfg.sxx_title_cover) ? sxxCfg.sxx_title_cover : (category?.spec?.cover != null and !#strings.isEmpty(category.spec.cover) ? category.spec.cover : '')},
       heroOverlay=${sxxCfg?.sxx_title_overlay != false},
-      heroFocusX=${sxxCfg?.sxx_title_mobile_focus != null ? sxxCfg.sxx_title_mobile_focus : 50},
       heroText=${sxxCfg?.sxx_title_show_text != false},
       heroEyebrow=${sxxCfg?.sxx_title_eyebrow != null and !#strings.isEmpty(sxxCfg.sxx_title_eyebrow) ? sxxCfg.sxx_title_eyebrow : #messages.msg('template.category.sanxiaxiang.title')},
       heroTitle=${sxxCfg?.sxx_title_text != null and !#strings.isEmpty(sxxCfg.sxx_title_text) ? sxxCfg.sxx_title_text : (category?.spec?.displayName ?: '')},
@@ -19,8 +18,7 @@
       fabText=${sxxCfg?.sxx_submit_fab_text != null and !#strings.isEmpty(sxxCfg.sxx_submit_fab_text) ? sxxCfg.sxx_submit_fab_text : #messages.msg('submit.title')}">
 
     <!-- 标题块：全幅主视觉 / 窄条题头 / 纯文字题头，共用「黑色遮罩」「展示文字」「自定义背景图」三项开关 -->
-    <header class="sxx-hero" th:classappend="' sxx-hero--' + ${heroStyle} + ${heroText ? '' : ' sxx-hero--textless'}"
-            th:style="|--sxx-hero-focus:${heroFocusX}%|"
+    <header class="sxx-hero" th:classappend="' sxx-hero--' + ${heroStyle}"
             th:if="${heroStyle != 'plain' and (heroText or !#strings.isEmpty(heroCover))}">
       <img class="sxx-hero__bg" th:if="${!#strings.isEmpty(heroCover)}"
            th:src="${heroCover}" alt="" width="1600" height="900"
