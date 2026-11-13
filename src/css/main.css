@@ -5859,11 +5859,18 @@ html.member-badge-open body {
   .sxx-submit-fab { right: 1rem; bottom: 5rem; }
 }
 
+/* 窄屏限高只对「全幅 / 窄条」两种带图形态生效；--plain 必须 height:auto，
+   而 .sxx-hero 在媒体查询里是同权重后置，所以这两个形态要在各自断点里再声明一次高度。
+   写成 .sxx-hero:not(.sxx-hero--plain) 会把权重抬到 (0,2,0)，反而压掉后面的 --band。 */
 @media (max-width: 1023px) {
   .sxx-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sxx-hero { height: 380px; }
+  .sxx-hero--band { height: 150px; }
+  .sxx-hero--plain { height: auto; }
   .sxx-hero__inner { padding: var(--space-xl); }
   .sxx-hero__count { right: var(--space-xl); bottom: var(--space-xl); }
+  /* 窄屏描述会折成多行并铺满宽度，篇数若仍绝对定位会压在末行文字上（实测 390 下必重叠）→ 改回文档流右侧对齐 */
+  .sxx-hero--plain .sxx-hero__count { position: static; width: 100%; justify-content: flex-end; margin-top: var(--space-sm); }
 }
 @media (max-width: 767px) {
   .sxx-grid { grid-template-columns: 1fr; gap: var(--space-md); }
@@ -5875,6 +5882,7 @@ html.member-badge-open body {
   .sxx-hero__count strong { font-size: 1.9rem; }
   .sxx-hero__signals { display: none; }
   .sxx-hero--band { height: 132px; }
+  .sxx-hero--plain { height: auto; border-radius: 0; }
   .sxx-hero--plain .sxx-hero__count { top: auto; right: 0; bottom: var(--space-lg); }
 }
 
@@ -9927,12 +9935,47 @@ html.ns-open { overflow: hidden; }
 .cat-classic h3 { margin: 0; font-size: 1rem; font-weight: 700; color: var(--text-primary); }
 .cat-classic p { margin: 0; font-size: 0.72rem; color: var(--text-tertiary); }
 
+/* 触屏没有悬停态：按下时给一次明确反馈，否则这几套版式点下去毫无动静 */
+@media (hover: none) {
+  .cat-edge:active, .cat-line:active, .cat-rule:active,
+  .cat-numeral:active, .cat-sheet:active, .cat-classic:active {
+    transform: translateY(1px);
+    border-color: var(--primary);
+    box-shadow: 2px 2px 0 0 var(--primary);
+  }
+  .cat-reveal:active { opacity: 0.92; }
+}
+
 @media (max-width: 1023px) {
   .cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 767px) {
-  .cat-grid { grid-template-columns: 1fr; }
+  /* 手机上改两列：专题名一般 4–7 字，一列会把短卡拉成一根空条 */
+  .cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .cat-grid--press { gap: 14px; }
+  .cat-grid--sheet { gap: 16px; }
+  .cat-grid--numeral { gap: 20px 14px; }
+
+  .cat-edge, .cat-press, .cat-line, .cat-sheet { min-height: 112px; padding: 14px 15px 13px; }
+  .cat-rule { min-height: 112px; padding: 0 15px; }
+  .cat-rule-hd { gap: 8px; padding: 14px 0 11px; }
+  .cat-rule-ft { padding: 11px 0 13px; }
+  .cat-numeral { min-height: 118px; margin-top: 10px; padding: 20px 15px 13px; }
+  .cat-classic { padding: 0.9rem 0.95rem; }
+
+  /* 7 字专题名（如「三下乡宣传专题」）在手机上差 1px 挤不进一行，
+     默认会折成 6+1（末行挂一个字）；balance 改成 3+4，两行都站得住 */
+  .cat-card-nm, .cat-line-nm, .cat-rule-hd .cat-card-nm, .cat-reveal-nm { text-wrap: balance; }
+  .cat-card-nm, .cat-line-nm, .cat-rule-hd .cat-card-nm { font-size: 1.02rem; line-height: 1.26; }
+  .cat-card-ct { padding-top: 0.5rem; font-size: 0.66rem; }
+  .cat-numeral-no { left: 14px; top: -13px; font-size: 30px; }
+
+  /* 视差揭图卡是「图」，两列里占满一行才有分量 */
+  .cat-reveal { grid-column: 1 / -1; min-height: 168px; padding: 15px 16px 14px; }
+  .cat-reveal-no { left: 16px; top: 14px; }
+
   .cat-head { align-items: flex-start; }
+  .cat-total { font-size: 0.7rem; padding-bottom: 0.2rem; }
   .cat-edge:hover, .cat-press:hover, .cat-sheet:hover { transform: none; }
 }
 

@@ -32,8 +32,8 @@
         <h1 class="sxx-hero__title" th:text="${heroTitle}">专题分类</h1>
         <p class="sxx-hero__desc" th:if="${!#strings.isEmpty(heroDesc)}" th:text="${heroDesc}">描述</p>
         <div class="sxx-hero__signals" th:if="${heroSignals != null}">
-          <span th:each="sig : ${heroSignals}"
-                th:if="${sig != null and !#strings.isEmpty(#strings.trim(sig))}"
+          <span th:each="sig, sit : ${heroSignals}"
+                th:if="${sit.index lt 3 and sig != null and !#strings.isEmpty(#strings.trim(sig))}"
                 th:text="${#strings.trim(sig)}">标签</span>
         </div>
       </div>
@@ -49,8 +49,8 @@
         <h1 class="sxx-hero__title" th:text="${heroTitle}">专题分类</h1>
         <p class="sxx-hero__desc" th:if="${!#strings.isEmpty(heroDesc)}" th:text="${heroDesc}">描述</p>
         <div class="sxx-hero__signals" th:if="${heroSignals != null}">
-          <span th:each="sig : ${heroSignals}"
-                th:if="${sig != null and !#strings.isEmpty(#strings.trim(sig))}"
+          <span th:each="sig, sit : ${heroSignals}"
+                th:if="${sit.index lt 3 and sig != null and !#strings.isEmpty(#strings.trim(sig))}"
                 th:text="${#strings.trim(sig)}">标签</span>
         </div>
       </div>

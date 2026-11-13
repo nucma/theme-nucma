@@ -107,7 +107,7 @@
       </div>
 
       <!-- 8 经典小卡 -->
-      <div class="category-grid" th:if="${catHasList and catLayout == 'classic'}">
+      <div class="cat-grid" th:if="${catHasList and catLayout == 'classic'}">
         <a th:each="cat : ${categories}" th:href="@{${cat.status?.permalink}}" class="cat-classic"
            th:with="cnt=${cat.status?.postCount ?: 0}">
           <h3 th:text="${cat.spec?.displayName}">分类名</h3>
