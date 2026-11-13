@@ -1674,14 +1674,6 @@ spec:
           accepts:
             - image/*
           help: 留空则使用该分类的封面图；分类也没有封面时，全幅样式显示深色底、窄条样式隐藏背景只留文字。
-        - $formkit: range
-          name: sxx_title_mobile_focus
-          label: 手机端题头取景位置
-          value: 50
-          min: 0
-          max: 100
-          step: 1
-          help: 窄屏上背景图放不下整幅，两侧会被裁掉。若图上自带的文字被裁到，把这里往左调（0=最左、50=居中、100=最右），直到文字完整露出。
         - $formkit: checkbox
           name: sxx_title_overlay
           label: 标题块黑色遮罩
