@@ -1,0 +1,556 @@
+/* ==========================================================================
+   后台主题设置页样式（Halo console）
+   --------------------------------------------------------------------------
+   这份文件覆盖两层东西：
+
+   A. 设置表单区（.nc……）
+      卡片、栅格、字段外观、复选框。选择器一律挂在 .nc 下，
+      碰不到 Halo 后台的其它页面。
+
+   B. 设置页外壳（html.nc-console……）
+      分组标签条、页面底色、纸卡片、保存栏、侧栏与顶栏的暗色。
+      这一层改的是 Halo 自己的类名（tabbar-* / card-* / sidebar / page-header），
+      所以全部加了 html.nc-console 这道闸门 —— 这个类由 console.js 在页面加载时
+      加到 <html> 上，只有本主题的设置页才有。于是：
+         · 脚本没加载成功 → 一个外壳规则都不生效 → 退回 Halo 原样，不会坏；
+         · 以后 Halo 改了类名  → 选择器匹配不到 → 同样是退回原样，不会坏。
+      能安全退化的原因：这里只改颜色、圆角、内边距，不改 display / position / 宽度，
+      就算某几条失效，布局也不会崩。
+
+   C. 夜间模式（html.nc-night.nc-console……）
+      开关打开时把整页压暗：页面底、侧栏、顶栏、标签条、纸卡片、保存栏。
+
+   D. 右下角的「夜间 / 日间」按钮（.nc-console-toggle）
+      由 console.js 自己 createElement 挂到 <body>，不依赖 Halo 的结构。
+
+   它是怎么进来的：settings.yaml 每个分组的第一段都是
+       - $el: style
+         children: |-
+           @import url('/themes/theme-nucma/assets/console/console.css');
+   八组共用同一份（构建时由 src/console/console.css 原样复制到
+   templates/assets/console/）。改样式、改颜色都只改这一个文件。
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   调色板
+   主色取的是前台「自定义主色」实际生效的 #dd3333；卡片底走「有点红」的暖粉白，
+   和前台卡片、页脚、404 是同一套调子。页面底色和纸卡片都由卡片底推出来，
+   所以后台改一次「卡片底色」，整页（含标签条、侧栏）一起跟着变。
+   -------------------------------------------------------------------------- */
+.nc,
+html.nc-console {
+  /* 文字 */
+  --nk: #342a2b;              /* 正文 / 标题 */
+  --nm: #7c686a;              /* 字段标签 */
+  --nh: #9c888a;              /* 帮助文字 */
+
+  /* 面与线 */
+  --nc: #ffffff;                                        /* 输入框、下拉、代码框的底 */
+  --nf: var(--nc-cardbg, #fdf5f4);                      /* 卡片面（有点红） */
+  --nshl: color-mix(in srgb, var(--nf) 45%, #ffffff);    /* 纸：装卡片的白色外壳 */
+  --nbg: color-mix(in srgb, var(--nf) 88%, #8a6f6b);     /* 页面底 */
+  --nl: #f2e0dc;                                        /* 描边兜底（不认 color-mix 时用它） */
+  --nl: color-mix(in srgb, var(--nf) 86%, #a8877f);
+
+  /* 强调：跟着后台「外观 → 后台外观」里的强调色走（脚本把值写在 :root 上） */
+  --nr: var(--nc-accent, #dd3333);
+  --nrb: color-mix(in srgb, var(--nr) 13%, transparent);   /* 聚焦光晕 */
+  --nsh: color-mix(in srgb, var(--nr) 7%, transparent);    /* 卡片投影 */
+
+  color-scheme: light;
+}
+
+/* 暗色一套。
+   触发条件写宽一点，谁先支持就跟谁走：
+     · html.nc-night   —— 本主题自己的夜间开关（console.js 挂的）
+     · .nc-dark        —— 手动挂的钩子
+     · .dark / .dark-mode / [data-theme=dark]
+                       —— 商店里「深色模式」「后台美化」这类插件的常见写法
+   Halo 2.27 的 console 目前是纯浅色（html 无 .dark、color-scheme 为 normal），
+   所以后四种现在不生效，装上插件后才会亮。 */
+html.nc-night .nc,
+html.nc-night.nc-console,
+.nc.nc-dark,
+.dark .nc,
+.dark-mode .nc,
+[data-theme="dark"] .nc {
+  --nk: #efe9e8;
+  --nm: #b6a7a7;
+  --nh: #8f8182;
+  --nc: #1c1a1b;
+  --nf: #221e1f;
+  --nshl: #1c1a1b;
+  --nbg: #141213;
+  --nl: #38312f;
+  /* 强调色在深底上要提亮，否则压得看不清；仍保留用户选的那个色相 */
+  --nr: color-mix(in srgb, var(--nc-accent, #dd3333) 74%, #ffffff);
+  --nrb: color-mix(in srgb, var(--nr) 18%, transparent);
+  --nsh: rgba(0, 0, 0, .25);
+  color-scheme: dark;
+}
+
+/* --------------------------------------------------------------------------
+   字体：标题用主题的快看世界体，直接从主题静态资源取（同源，已验证 200）
+   -------------------------------------------------------------------------- */
+@font-face {
+  font-family: 'NcKK';
+  src: url('/themes/theme-nucma/assets/css/KuaiKanShiJieTi.woff2') format('woff2');
+  font-display: swap;
+}
+
+/* ==========================================================================
+   A. 设置表单区
+   ========================================================================== */
+
+/* 外壳 */
+.nc {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  max-width: 960px;
+  margin: 0 auto;
+  color: var(--nk);
+  font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 一张卡片 = 一个视觉小节 */
+.nc .nc-card {
+  background: var(--nf);
+  border: 1px solid var(--nl);
+  border-radius: 14px;
+  padding: 18px 20px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  box-shadow: 0 1px 2px var(--nsh);
+}
+
+/* 卡片里的字段全被条件隐藏时，卡片自己消失，不留空壳 */
+.nc .nc-card:not(:has(.formkit-outer)) {
+  display: none;
+}
+
+/* 小节标题：朱红竖条 + 快看体 + 灰色副标题 */
+.nc .nc-head {
+  display: flex;
+  align-items: baseline;
+  gap: 9px;
+  margin: 0 0 1px;
+  min-width: 0;
+}
+
+.nc .nc-head:before {
+  content: '';
+  width: 3px;
+  height: 13px;
+  border-radius: 2px;
+  background: var(--nr);
+  flex: none;
+  align-self: center;
+  margin-right: -2px;
+}
+
+.nc .nc-h {
+  font-family: 'NcKK', 'PingFang SC', sans-serif;
+  font-size: 17px;
+  line-height: 1.1;
+  letter-spacing: .02em;
+  color: var(--nk);
+  white-space: nowrap;
+}
+
+.nc .nc-sub {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--nh);
+  letter-spacing: .01em;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* 栅格：连续短字段两列，窄了自动退回单列
+   下限 320px 保证 920px 宽的卡里最多两列；不写死列数就不需要媒体查询。 */
+.nc .nc-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 15px 24px;
+  align-items: start;
+}
+
+/* 单元格只管一件事：把相邻的 .formkit-outer 隔开。
+   Halo 给相邻的 .formkit-outer 加 16px padding-top，两个字段直接当兄弟会被顶下去。 */
+.nc .nc-cell {
+  min-width: 0;
+}
+
+.nc .nc-cell > * {
+  min-width: 0;
+}
+
+/* 字段本体（Halo / FormKit 的类名，只在这里做外观，不改结构） */
+.nc .formkit-outer {
+  padding: 0;
+  max-width: 100%;
+}
+
+.nc .formkit-inner {
+  max-width: 100%;
+}
+
+/* 数组 / 列表外层带 Tailwind 的 sm:max-w-lg（512px），不放开就只占半张卡 */
+.nc [class*="max-w-lg"] {
+  max-width: 100%;
+}
+
+.nc .formkit-wrapper {
+  gap: 7px;
+}
+
+.nc .formkit-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--nm);
+  letter-spacing: .02em;
+}
+
+.nc .formkit-label .formkit-required,
+.nc .formkit-label .text-red-500 {
+  color: var(--nr);
+}
+
+.nc .formkit-help {
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: var(--nh);
+  margin-top: 7px;
+}
+
+.nc .formkit-outer:not(:has(input[type=checkbox])) .formkit-inner {
+  border-radius: 9px;
+  border-color: var(--nl);
+  background: var(--nc);
+  transition: border-color .15s, box-shadow .15s;
+}
+
+.nc .formkit-outer:not(:has(input[type=checkbox])) .formkit-inner:focus-within {
+  border-color: var(--nr);
+  box-shadow: 0 0 0 3px var(--nrb);
+}
+
+.nc input.formkit-input:not([type=checkbox]),
+.nc textarea.formkit-input {
+  border-radius: 9px;
+  background: transparent;
+}
+
+.nc textarea.formkit-input {
+  line-height: 1.7;
+}
+
+.nc .formkit-message,
+.nc .formkit-messages .formkit-message {
+  font-size: 11.5px;
+  color: var(--nr);
+}
+
+/* 复选框：自绘成朱红圆角打勾（原生是蓝色 37,99,235，和这套调子不搭） */
+.nc input[type=checkbox] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 17px;
+  height: 17px;
+  flex: none;
+  border-radius: 5px;
+  border: 1px solid var(--nl);
+  background: var(--nc);
+  cursor: pointer;
+  display: inline-grid;
+  place-content: center;
+  transition: background .15s, border-color .15s;
+}
+
+.nc input[type=checkbox]:before {
+  content: '';
+  width: 9px;
+  height: 5px;
+  border-left: 2px solid #fff;
+  border-bottom: 2px solid #fff;
+  transform: rotate(-45deg) translateY(-1px);
+  opacity: 0;
+  transition: opacity .12s;
+}
+
+.nc input[type=checkbox]:checked {
+  background: var(--nr);
+  border-color: var(--nr);
+}
+
+.nc input[type=checkbox]:checked:before {
+  opacity: 1;
+}
+
+.nc input[type=checkbox]:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--nrb);
+}
+
+/* 数组条目、拖拽手柄、追加按钮：跟着卡片的调子走 */
+.nc .formkit-outer [class*="group/item"],
+.nc .formkit-outer .group\/item {
+  border-radius: 9px;
+}
+
+.nc .formkit-outer button[type=button] {
+  border-radius: 8px;
+}
+
+/* 夜间接管 Halo 自带的白底块与深灰文字：
+   数组行、追加按钮、代码框这些用的是 Tailwind 的 bg-white / text-gray-*，
+   不覆盖的话深色卡里会浮出一排白条，像没做完。
+   取色字段的色块例外（带 aria-label 的那个按钮）：它全靠内联 background-color
+   显示颜色，被 !important 压掉就变成一块死黑，颜色看不见了。 */
+html.nc-night .nc [class*="bg-white"]:not([aria-label]),
+html.nc-night .nc [class*="bg-gray-50"]:not([aria-label]),
+html.nc-night .nc [class*="bg-gray-100"]:not([aria-label]),
+html.nc-night .nc [class*="bg-slate-50"]:not([aria-label]) {
+  background-color: var(--nc) !important;
+}
+
+html.nc-night .nc [class*="text-gray-"]:not([aria-label]),
+html.nc-night .nc [class*="text-slate-"]:not([aria-label]) {
+  color: var(--nk) !important;
+}
+
+html.nc-night .nc [class*="border-gray-"] {
+  border-color: var(--nl) !important;
+}
+
+/* ==========================================================================
+   B. 页面外壳：分组标签条 / 纸卡片 / 保存栏
+   —— 全部走 html.nc-console 闸门，见文件头说明
+   ========================================================================== */
+
+/* 页面底与纸卡片：把 Halo 的冷灰蓝换成和卡片同一家的暖调 */
+html.nc-console body {
+  background: var(--nbg);
+}
+
+html.nc-console .card-wrapper {
+  background: var(--nshl);
+  border-radius: 14px;
+  box-shadow: 0 1px 2px var(--nsh), 0 8px 24px -18px var(--nsh);
+}
+
+html.nc-console .card-header {
+  border-radius: 14px 14px 0 0;
+  border-bottom-color: var(--nl);
+}
+
+html.nc-console .rounded-b-base {
+  border-radius: 0 0 14px 14px;
+}
+
+/* 分组标签条（Halo 的 tabbar 组件）
+   原来是一条冷灰底 + 白药丸激活；这里去掉灰底，收窄内边距，
+   激活改成「朱红文字 + 底部短线」——和卡片标题的朱红竖条是同一套语言。 */
+html.nc-console .card-header .tabbar-outline.tabbar-direction-row {
+  background: transparent;
+  border-radius: 0;
+  padding: 2px 4px 0;
+}
+
+html.nc-console .card-header .tabbar-items {
+  align-items: flex-end;
+  gap: 2px;
+  padding-bottom: 0;
+}
+
+html.nc-console .card-header .tabbar-item {
+  position: relative;
+  padding: 6px 14px;
+  border-radius: 8px;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  transition: background-color .15s;
+}
+
+html.nc-console .card-header .tabbar-item-label {
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: .02em;
+  color: var(--nm);
+  transition: color .15s;
+}
+
+html.nc-console .card-header .tabbar-item:hover:not(.tabbar-item-active) {
+  background-color: color-mix(in srgb, var(--nr) 8%, transparent) !important;
+}
+
+html.nc-console .card-header .tabbar-item:hover .tabbar-item-label {
+  color: var(--nk);
+}
+
+html.nc-console .card-header .tabbar-item-active .tabbar-item-label {
+  color: var(--nr);
+  font-weight: 600;
+}
+
+html.nc-console .card-header .tabbar-item-active:after {
+  content: '';
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px 2px 0 0;
+  background: var(--nr);
+}
+
+/* 保存栏：白底条 → 纸色，按钮从 Halo 的深藏青换成朱红 */
+html.nc-console .sticky-element {
+  background: var(--nshl);
+  border-radius: 0 0 14px 14px;
+  box-shadow: 0 -5px 10px -5px var(--nsh);
+}
+
+html.nc-console .sticky-element .btn-secondary {
+  background-color: var(--nr) !important;
+  border-color: var(--nr) !important;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--nr) 30%, transparent);
+}
+
+html.nc-console .sticky-element .btn-secondary:hover {
+  background-color: color-mix(in srgb, var(--nr) 88%, #000000) !important;
+  border-color: color-mix(in srgb, var(--nr) 88%, #000000) !important;
+}
+
+/* ==========================================================================
+   C. 夜间模式：把整个设置页（含侧栏、顶栏）一起压暗
+   Halo 2.27 本身没有暗色，这些覆盖只在夜间开关打开、且首页加载过 console.js 时生效。
+   离开设置页就没有这份样式，「亮一半」不会跑到别的页面去。
+   ========================================================================== */
+html.nc-night.nc-console body,
+html.nc-night.nc-console .layout,
+html.nc-night.nc-console .main-content {
+  background: var(--nbg);
+}
+
+html.nc-night.nc-console .sidebar,
+html.nc-night.nc-console .page-header,
+html.nc-night.nc-console .user-profile,
+html.nc-night.nc-console .card-wrapper,
+html.nc-night.nc-console .sticky-element,
+html.nc-night.nc-console .rounded-b-base.bg-white {
+  background-color: var(--nshl) !important;
+}
+
+html.nc-night.nc-console .page-header,
+html.nc-night.nc-console .sidebar {
+  border-color: var(--nl);
+}
+
+/* 侧栏与顶栏的文字和图标（图标用 currentColor，跟着文字走） */
+html.nc-night.nc-console .sidebar,
+html.nc-night.nc-console .sidebar .menu-item-title,
+html.nc-night.nc-console .sidebar__logo-container svg,
+html.nc-night.nc-console .page-header__title {
+  color: var(--nk);
+}
+
+/* 侧栏里原来的灰底块：搜索框、当前项高亮 */
+html.nc-night.nc-console .sidebar__search,
+html.nc-night.nc-console .sidebar .active.menu-item-title {
+  background-color: color-mix(in srgb, #ffffff 7%, transparent);
+  color: var(--nk);
+}
+
+html.nc-night.nc-console .sidebar__search svg {
+  color: var(--nh);
+}
+
+html.nc-night.nc-console .sidebar .menu-item-title:hover {
+  background-color: color-mix(in srgb, #ffffff 5%, transparent);
+}
+
+/* 顶栏那排小按钮（预览等）在深底上默认是白底，压成半透明白 */
+html.nc-night.nc-console .page-header .btn-default {
+  background-color: color-mix(in srgb, #ffffff 8%, transparent) !important;
+  border-color: var(--nl) !important;
+  color: var(--nk) !important;
+}
+
+/* ==========================================================================
+   D. 右下角的夜间切换按钮
+   由 console.js 自己 createElement 挂到 <body>，不依赖 Halo 的任何结构，
+   所以 Halo 改版也影响不到它；点一下直接写配置并立刻生效，不用点保存。
+   ========================================================================== */
+html.nc-console .nc-console-toggle {
+  position: fixed;
+  right: 26px;
+  bottom: 96px;
+  z-index: 20;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 15px;
+  border-radius: 999px;
+  border: 1px solid var(--nl);
+  background: var(--nshl);
+  color: var(--nm);
+  font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 8px 24px -14px rgba(0, 0, 0, .4), 0 1px 2px var(--nsh);
+  transition: color .15s, border-color .15s, transform .12s, box-shadow .15s;
+}
+
+/* 小圆：浅色时空心（日），深色时实心并咬掉一口（月） */
+html.nc-console .nc-console-toggle:before {
+  content: '';
+  width: 13px;
+  height: 13px;
+  flex: none;
+  box-sizing: border-box;
+  border-radius: 50%;
+  border: 1.5px solid var(--nr);
+  transition: background-color .15s, box-shadow .15s;
+}
+
+html.nc-console .nc-console-toggle[aria-pressed="true"]:before {
+  background: var(--nr);
+  box-shadow: inset -4px -2px 0 0 var(--nshl);
+}
+
+html.nc-console .nc-console-toggle:hover {
+  color: var(--nr);
+  border-color: var(--nr);
+}
+
+html.nc-console .nc-console-toggle:active {
+  transform: translateY(1px);
+}
+
+html.nc-console .nc-console-toggle:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--nrb);
+}
+
+/* 写配置失败：闪一下红边，界面已退回原状 */
+html.nc-console .nc-console-toggle--err {
+  border-color: #c0392b;
+  color: #c0392b;
+}
+
+@media (max-width: 767px) {
+  html.nc-console .nc-console-toggle {
+    right: 14px;
+    bottom: 84px;
+    padding: 9px 13px;
+  }
+}

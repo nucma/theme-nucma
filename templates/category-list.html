@@ -1,38 +1,128 @@
 <!DOCTYPE html>
 <html xmlns:th="https://www.thymeleaf.org"
       th:replace="~{modules/layout :: html(title=|${category?.spec?.displayName} - ${site.title}|, content=~{::content}, headExtra=~{modules/layout :: noHead}, description=${category?.spec?.description}, canonical=${category?.status?.permalink}, image=${category?.spec?.cover}, pageType='website', robots=null)}">
+<!--
+  专题页统一版式（所有 category-*.html 都指向这里）。
+  题头文案 / 背景图 / 开关一律先读后台「专题页」分组里的 special_items，按分类的 metadata.name 或 slug 匹配当前分类；
+  没配到的（含以后新建的专题）回落到分类自身的名称、描述、封面 —— 所以在「内容 → 分类」里填了就有效果。
+  样式 auto 的含义：有封面走全幅主视觉，没封面走纯文字题头。
+-->
 <th:block th:fragment="content">
-  <div class="page-header" style="text-align: left; padding: var(--space-2xl) 0; border-bottom: 2px solid var(--primary); margin-bottom: var(--space-2xl); position: relative;">
-    <h1 class="page-title" th:text="${category?.spec?.displayName}" style="font-size: 2.5rem; font-weight: 900; margin-bottom: 0.5rem; letter-spacing: 0.05em; color: var(--primary);"></h1>
-    <p class="page-desc" th:text="${category?.status?.postCount ?: 0} + ' ARTICLES'" style="font-size: 1rem; color: var(--text-tertiary); text-transform: uppercase; letter-spacing: 0.1em; margin: 0;"></p>
-    <div style="position: absolute; right: 0; bottom: -2px; width: 30%; height: 2px; background: var(--bg-primary);"></div>
-  </div>
+  <th:block th:with="curName=${category?.metadata?.name ?: ''},
+                   curSlug=${category?.spec?.slug ?: ''},
+                   spItems=${theme.config.categories_page?.special_items},
+                   spHit=${spItems == null or spItems.isEmpty() ? null : spItems.?[target == #root.curName or target == #root.curSlug]},
+                   cfg=${spHit == null or spHit.isEmpty() ? null : spHit[0]},
+                   catCover=${category?.spec?.cover != null and !#strings.isEmpty(category.spec.cover) ? category.spec.cover : ''},
+                   cfgCover=${cfg?.cover != null and !#strings.isEmpty(cfg.cover) ? cfg.cover : ''},
+                   heroCover=${!#strings.isEmpty(cfgCover) ? cfgCover : catCover},
+                   cfgCoverMb=${cfg?.cover_mobile != null and !#strings.isEmpty(cfg.cover_mobile) ? cfg.cover_mobile : ''},
+                   catDesc=${category?.spec?.description != null and !#strings.isEmpty(category.spec.description) ? category.spec.description : ''},
+                   heroDesc=${cfg?.desc != null and !#strings.isEmpty(cfg.desc) ? cfg.desc : catDesc},
+                   heroTitle=${cfg?.title != null and !#strings.isEmpty(cfg.title) ? cfg.title : (category?.spec?.displayName ?: '')},
+                   heroEyebrow=${cfg?.eyebrow != null and !#strings.isEmpty(cfg.eyebrow) ? cfg.eyebrow : #messages.msg('special.category')},
+                   styleRaw=${cfg?.style != null and !#strings.isEmpty(cfg.style) ? cfg.style : 'auto'},
+                   heroStyle=${styleRaw == 'auto' ? (#strings.isEmpty(heroCover) ? 'plain' : 'kv') : (styleRaw != 'plain' and #strings.isEmpty(heroCover) ? 'plain' : styleRaw)},
+                   heroOverlay=${cfg?.overlay != false},
+                   heroText=${cfg?.show_text != false},
+                   catCount=${category?.status?.postCount ?: 0},
+                   sigCsv=${cfg?.signals != null and !#strings.isEmpty(cfg.signals) ? #strings.replace(#strings.replace(cfg.signals, '，', ','), '、', ',') : ''},
+                   heroSignals=${!#strings.isEmpty(sigCsv) ? #strings.arraySplit(sigCsv, ',') : null},
+                   fabOn=${cfg?.fab == true},
+                   fabText=${cfg?.fab_text != null and !#strings.isEmpty(cfg.fab_text) ? cfg.fab_text : #messages.msg('submit.title')}">
 
-  <div class="news-list-mxbc" th:if="${posts != null and posts.items != null and !posts.items.isEmpty()}" style="display: flex; flex-direction: column; gap: var(--space-xl);">
-    <a class="news-item-mxbc" th:each="post : ${posts.items}" th:href="@{${post.status?.permalink}}">
-      <div class="news-date-box">
-        <span class="news-day" th:text="${#temporals.format(post.spec?.publishTime, 'dd')}" style="font-size: 2rem; font-weight: 800; color: var(--primary); line-height: 1;"></span>
-        <span class="news-year-month" th:text="${#temporals.format(post.spec?.publishTime, 'yyyy-MM')}" style="font-size: 0.8rem; color: var(--text-tertiary); margin-top: 0.2rem;"></span>
+    <header class="sxx-hero" th:classappend="' sxx-hero--' + ${heroStyle}"
+            th:if="${heroStyle != 'plain' and (heroText or !#strings.isEmpty(heroCover))}">
+      <!-- 手机单独一张背景时用 <picture> 分流，浏览器只下载命中的那张；没配手机图就只有 PC 这张 -->
+      <picture class="sxx-hero__pic" th:if="${!#strings.isEmpty(heroCover)}">
+        <source th:if="${!#strings.isEmpty(cfgCoverMb)}" media="(max-width: 767px)" th:srcset="${cfgCoverMb}" />
+        <img class="sxx-hero__bg" th:src="${heroCover}" alt="" width="1600" height="900"
+             sizes="100vw" loading="eager" fetchpriority="high" decoding="async" />
+      </picture>
+      <div class="sxx-hero__shade" th:if="${heroOverlay}"></div>
+      <!-- 关掉文字时仍保留一个可读的 H1，避免整页没有主标题 -->
+      <h1 class="visually-hidden" th:unless="${heroText}" th:text="${heroTitle}">专题分类</h1>
+      <div class="sxx-hero__inner" th:if="${heroText}">
+        <span class="sxx-hero__eyebrow" th:if="${!#strings.isEmpty(heroEyebrow)}" th:text="${heroEyebrow}">专题分类</span>
+        <h1 class="sxx-hero__title" th:text="${heroTitle}">专题分类</h1>
+        <p class="sxx-hero__desc" th:if="${!#strings.isEmpty(heroDesc)}" th:text="${heroDesc}">描述</p>
+        <div class="sxx-hero__signals" th:if="${heroSignals != null}">
+          <span th:each="sig, sit : ${heroSignals}"
+                th:if="${sit.index lt 3 and sig != null and !#strings.isEmpty(#strings.trim(sig))}"
+                th:text="${#strings.trim(sig)}">标签</span>
+        </div>
       </div>
-      <div class="news-content-box" style="flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; min-width: 0;">
-        <h3 class="news-title" th:text="${post.spec?.title}" style="font-size: 1.25rem; font-weight: 600; color: var(--text-primary); margin: 0 0 var(--space-xs) 0; line-height: 1.5; overflow-wrap: anywhere; transition: color var(--transition-fast);"></h3>
-        <p class="news-excerpt" th:if="${post.spec?.excerpt != null and post.spec?.excerpt.raw != null}" th:text="${post.spec?.excerpt.raw}" style="font-size: 0.95rem; color: var(--text-secondary); margin: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.6;"></p>
+      <div class="sxx-hero__count" th:if="${heroText}">
+        <strong th:text="${catCount}">0</strong>
+        <span th:text="#{special.postCountUnit}">篇专题内容</span>
       </div>
-      <div class="news-cover-box" th:if="${post.spec?.cover != null and !#strings.isEmpty(post.spec?.cover)}" style="flex: 0 0 160px; height: 100px; border-radius: var(--radius-sm); overflow: hidden; display: none;">
-        <img th:src="${post.spec?.cover}" th:alt="${post.spec?.title}" loading="lazy" decoding="async"
-             sizes="(max-width: 640px) 40vw, 160px"
-             style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.5s ease;" width="160" height="100" />
+    </header>
+
+    <header class="sxx-hero sxx-hero--plain" th:if="${heroStyle == 'plain' and heroText}">
+      <div class="sxx-hero__inner">
+        <span class="sxx-hero__eyebrow" th:if="${!#strings.isEmpty(heroEyebrow)}" th:text="${heroEyebrow}">专题分类</span>
+        <h1 class="sxx-hero__title" th:text="${heroTitle}">专题分类</h1>
+        <p class="sxx-hero__desc" th:if="${!#strings.isEmpty(heroDesc)}" th:text="${heroDesc}">描述</p>
+        <div class="sxx-hero__signals" th:if="${heroSignals != null}">
+          <span th:each="sig, sit : ${heroSignals}"
+                th:if="${sit.index lt 3 and sig != null and !#strings.isEmpty(#strings.trim(sig))}"
+                th:text="${#strings.trim(sig)}">标签</span>
+        </div>
       </div>
+      <div class="sxx-hero__count">
+        <strong th:text="${catCount}">0</strong>
+        <span th:text="#{special.postCountUnit}">篇专题内容</span>
+      </div>
+    </header>
+
+    <div class="sxx-grid" th:if="${posts != null and posts.items != null and !posts.items.isEmpty()}">
+      <!-- 署名：三级回落，与文章页/归档页同一条契约 —— 插件写入的「文章署名」(nucma.cn/author)
+           → 后台「文章署名文字」→ 注册作者。只取 owner 会把投稿文的学校/团队署名丢掉。 -->
+      <article class="sxx-card" th:each="post, iter : ${posts.items}"
+               th:with="cardAuthor=${post.metadata?.annotations != null and !#strings.isEmpty(post.metadata.annotations['nucma.cn/author'])
+                                    ? post.metadata.annotations['nucma.cn/author']
+                                    : (theme.config.sidebar?.author_text != null and !#strings.isEmpty(theme.config.sidebar.author_text)
+                                        ? theme.config.sidebar.author_text
+                                        : (post.owner?.displayName ?: (post.owner?.name ?: '')))}"
+               th:classappend="${post.spec?.cover != null and !#strings.isEmpty(post.spec.cover)} ? ' sxx-card--photo' : ''">
+        <a th:href="@{${post.status?.permalink}}">
+          <div class="sxx-card__media" th:if="${post.spec?.cover != null and !#strings.isEmpty(post.spec.cover)}">
+            <img th:src="${post.spec.cover}" th:alt="${post.spec?.title}" width="640" height="360"
+                 loading="lazy" decoding="async"
+                 sizes="(max-width: 767px) 92vw, (max-width: 1023px) 46vw, 360px" />
+          </div>
+          <div class="sxx-card__body">
+            <b class="sxx-card__no" th:text="${iter.count < 10 ? '0' + iter.count : iter.count}">01</b>
+            <h2 th:text="${post.spec?.title}">标题</h2>
+            <div class="sxx-card__meta">
+              <b th:if="${!#strings.isEmpty(cardAuthor)}" th:text="${cardAuthor}" th:title="${cardAuthor}">作者</b>
+              <time th:text="${#temporals.format(post.spec?.publishTime, 'MM-dd')}">08-01</time>
+            </div>
+          </div>
+        </a>
+      </article>
+    </div>
+
+    <div th:if="${posts == null or posts.items == null or posts.items.isEmpty()}" class="alert alert-soft alert-vertical empty-state">
+      <p class="empty-text" th:text="#{special.empty}">该专题暂时没有文章</p>
+      <p class="empty-sub" th:text="#{special.emptyHint}">内容发布后将在这里集中展示</p>
+    </div>
+
+    <nav class="join pagination" th:if="${posts != null and (posts.hasPrevious() or posts.hasNext())}">
+      <a th:if="${posts.hasPrevious()}" th:href="@{${posts.prevUrl}}" class="btn btn-outline btn-sm join-item page-btn" th:text="#{common.previousPage}">上一页</a>
+      <span class="badge badge-outline join-item page-info" th:text="|${posts.page} / ${posts.totalPages}|"></span>
+      <a th:if="${posts.hasNext()}" th:href="@{${posts.nextUrl}}" class="btn btn-outline btn-sm join-item page-btn" th:text="#{common.nextPage}">下一页</a>
+    </nav>
+
+    <!-- 右下角投稿入口：在后台「专题页 → 逐个专题设置」里按专题打开 -->
+    <a class="sxx-submit-fab" th:if="${fabOn}" th:href="@{/submit}"
+       th:title="${fabText}" th:aria-label="${fabText}">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+           stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 3 3 10.5l6.2 2.3L11.5 19 21 3Z"></path>
+        <path d="M9.2 12.8 21 3"></path>
+      </svg>
     </a>
-  </div>
-
-  <div class="alert alert-soft alert-vertical empty-state" th:unless="${posts != null and posts.items != null and !posts.items.isEmpty()}">
-    <p th:text="#{category.emptyPosts}">该分类下暂无文章</p>
-  </div>
-
-  <nav class="join pagination" th:if="${posts != null and (posts.hasPrevious() or posts.hasNext())}">
-    <a th:if="${posts.hasPrevious()}" th:href="@{${posts.prevUrl}}" class="btn btn-outline btn-sm join-item page-btn" th:text="#{common.previousPage}">上一页</a>
-    <a th:if="${posts.hasNext()}" th:href="@{${posts.nextUrl}}" class="btn btn-outline btn-sm join-item page-btn" th:text="#{common.nextPage}">下一页</a>
-  </nav>
+  </th:block>
 </th:block>
 </html>

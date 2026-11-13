@@ -15,7 +15,7 @@
           th:with="siteBase=${#strings.endsWith(site.url, '/') ? #strings.substring(site.url, 0, #strings.length(site.url) - 1) : site.url},
                    coverRaw=${post.spec?.cover},
                    coverAbs=${coverRaw != null and !#strings.isEmpty(coverRaw) ? ((#strings.startsWith(coverRaw, 'http://') or #strings.startsWith(coverRaw, 'https://')) ? coverRaw : siteBase + (#strings.startsWith(coverRaw, '/') ? coverRaw : '/' + coverRaw)) : null},
-                   seoDesc=${post.spec?.excerpt?.raw != null and !#strings.isEmpty(post.spec.excerpt.raw) ? post.spec.excerpt.raw : (post.status?.excerpt != null and !#strings.isEmpty(post.status.excerpt) ? post.status.excerpt : (!#strings.isEmpty(theme.config.seo?.default_description) ? theme.config.seo.default_description : (site.seo?.description ?: site.title)))},
+                   seoDesc=${post.spec?.excerpt?.raw != null and !#strings.isEmpty(post.spec.excerpt.raw) ? post.spec.excerpt.raw : (post.status?.excerpt != null and !#strings.isEmpty(post.status.excerpt) ? post.status.excerpt : (!#strings.isEmpty(theme.config.appearance?.default_description) ? theme.config.appearance.default_description : (site.seo?.description ?: site.title)))},
                    pubAt=${post.spec?.publishTime},
                    modAt=${post.status?.lastModifyTime != null ? post.status.lastModifyTime : post.spec?.publishTime},
                    publishedIso=${pubAt != null ? (#temporals.format(pubAt, 'yyyy-MM-dd') + 'T' + #temporals.format(pubAt, 'HH:mm:ss') + #temporals.format(pubAt, 'XXX')) : null},
@@ -29,7 +29,7 @@
                    catName=${post.categories != null and !post.categories.isEmpty() ? post.categories[0].spec?.displayName : null},
                    tagNames=${post.tags != null and !post.tags.isEmpty() ? #strings.listJoin(post.tags.![spec.displayName], ',') : null},
                    pageUrl=${post.status?.permalink != null and !#strings.isEmpty(post.status.permalink) ? ((#strings.startsWith(post.status.permalink, 'http://') or #strings.startsWith(post.status.permalink, 'https://')) ? post.status.permalink : siteBase + post.status.permalink) : null},
-                   kwBase=${!#strings.isEmpty(site.seo?.keywords) ? site.seo.keywords : (theme.config.seo?.default_keywords ?: '')},
+                   kwBase=${!#strings.isEmpty(site.seo?.keywords) ? site.seo.keywords : (theme.config.appearance?.default_keywords ?: '')},
                    kwJoined=${(!#strings.isEmpty(kwBase) ? ',' + kwBase : '') + (!#strings.isEmpty(tagNames) ? ',' + tagNames : '') + (!#strings.isEmpty(catName) ? ',' + catName : '')},
                    seoKeywords=${#strings.startsWith(kwJoined, ',') ? #strings.substring(kwJoined, 1) : kwJoined},
                    langTag=${#locale.toLanguageTag()}">
@@ -87,7 +87,7 @@
                    mKeywords=${(site.seo?.keywords != null and !#strings.isEmpty(site.seo.keywords) ? site.seo.keywords + ',' : '') + #messages.msg('members.seoKeyword') + ',' + site.title + (mGroupKw != '' ? ',' + mGroupKw : '') + (mNameKw != '' ? ',' + mNameKw : '') + (mSchoolKw != '' ? ',' + mSchoolKw : '')}">
   <!-- 站点或主题默认关键词已由 layout 输出时让位，避免两条 keywords -->
   <meta name="keywords"
-        th:if="${#strings.isEmpty(site.seo?.keywords) and #strings.isEmpty(theme.config.seo?.default_keywords) and !#strings.isEmpty(mKeywords)}"
+        th:if="${#strings.isEmpty(site.seo?.keywords) and #strings.isEmpty(theme.config.appearance?.default_keywords) and !#strings.isEmpty(mKeywords)}"
         th:content="${mKeywords}" />
 
   <th:block th:each="group : ${mGroups}">
@@ -112,7 +112,7 @@
                    mMemberOf=${mGroup != null ? {'@type':'Organization','name':site.title,'department':{'@type':'Organization','name':mGroup}} : {'@type':'Organization','name':site.title}},
                    mIdentifier=${mQq != null ? {'@type':'PropertyValue','propertyID':'QQ','value':mQq} : null}">
   <script type="application/ld+json" th:inline="javascript"
-          th:if="${theme.config.seo?.enable_structured_data != false and mName != null and !#strings.isEmpty(mName)}">
+          th:if="${theme.config.appearance?.enable_structured_data != false and mName != null and !#strings.isEmpty(mName)}">
     {
       "@context": "https://schema.org",
       "@type": "Person",
@@ -135,7 +135,7 @@
                    lUrlKw=${links != null ? #strings.listJoin(links.![spec.url], ',') : (lGroups != null ? #strings.listJoin(lGroups.![links].![#this.![spec.url]].![#strings.listJoin(#this, ',')], ',') : '')},
                    lKeywords=${(site.seo?.keywords != null and !#strings.isEmpty(site.seo.keywords) ? site.seo.keywords + ',' : '') + #messages.msg('links.seoKeyword') + ',' + site.title + (lGroupKw != '' ? ',' + lGroupKw : '') + (lNameKw != '' ? ',' + lNameKw : '') + (lUrlKw != '' ? ',' + lUrlKw : '')}">
   <meta name="keywords"
-        th:if="${#strings.isEmpty(site.seo?.keywords) and #strings.isEmpty(theme.config.seo?.default_keywords) and !#strings.isEmpty(lKeywords)}"
+        th:if="${#strings.isEmpty(site.seo?.keywords) and #strings.isEmpty(theme.config.appearance?.default_keywords) and !#strings.isEmpty(lKeywords)}"
         th:content="${lKeywords}" />
 
   <!-- 单分组视图：插件给的是拍平的 links -->
@@ -164,7 +164,7 @@
                    lLogo=${lLogoRaw != null ? ((#strings.startsWith(lLogoRaw, 'http://') or #strings.startsWith(lLogoRaw, 'https://')) ? lLogoRaw : itemBase + (#strings.startsWith(lLogoRaw, '/') ? lLogoRaw : '/' + lLogoRaw)) : null},
                    lGroupObj=${groupName != null and !#strings.isEmpty(groupName) ? {'@type':'Organization','name':site.title,'department':{'@type':'Organization','name':groupName}} : null}">
   <script type="application/ld+json" th:inline="javascript"
-          th:if="${theme.config.seo?.enable_structured_data != false and lName != null and !#strings.isEmpty(lName)}">
+          th:if="${theme.config.appearance?.enable_structured_data != false and lName != null and !#strings.isEmpty(lName)}">
     {
       "@context": "https://schema.org",
       "@type": "WebSite",

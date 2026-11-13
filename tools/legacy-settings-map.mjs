@@ -41,9 +41,9 @@ export const LEGACY_FIELD_MAP = {
   page_comment_enabled: { group: 'pages', field: 'page_comment_enabled', template: true },
   links_comment_enabled: { group: 'pages', field: 'links_comment_enabled', template: true },
   members_comment_enabled: { group: 'pages', field: 'members_comment_enabled', template: true },
-  // about 组
-  faq_items: { group: 'about', field: 'faq_list', template: false },
-  faq_list: { group: 'about', field: 'faq_list', template: false },
+  // [关于页 → 已并入 pages 组]
+  faq_items: { group: 'pages', field: 'faq_list', template: false },
+  faq_list: { group: 'pages', field: 'faq_list', template: false },
   // footer 组
   copyright: { group: 'footer', field: 'copyright', template: true },
   custom_column_title: { group: 'footer', field: 'custom_column_title', template: true },
@@ -72,21 +72,22 @@ export function legacyFallbackExpression(legacyField) {
 }
 
 /**
- * 跨组字段搬家：组还在，只是某个字段换了位置（2026-11-04）。
+ * 跨组字段搬家：组还在，只是某个字段换了位置。
  *
- * 背景：`section_blocks`（首页区块）原本塞在 `home_hero` 里，导致「首屏」这一组
- * 既要管版式又要管首屏之下的区块，一屏滚不完。现在拆出独立的 `home_sections`。
- * 老站点的数据还在 `home_hero.section_blocks`，不搬就会静默丢配置。
+ * 2026-11-04 拆出 `home_sections`（首页区块从 `home_hero` 独立），
+ * 2026-11-05 分组瘦身时又把它并回 `home_hero` —— 首屏和首屏之下的区块本来就是同一屏，
+ * 拆成两个标签页反而更难找。所以这条例是 11-04 那次的**逆向**：
+ * 老站点的数据停在 `home_sections.section_blocks`，不搬回来就会静默丢配置
+ * （首页只剩默认的三个区块）。
  *
  * 规则：目标组同名字段为空时才搬；搬完删掉源字段，但**不删源组**。
  */
 export const FIELD_MOVES = [
   {
-    from: 'home_hero',
+    from: 'home_sections',
     field: 'section_blocks',
-    to: 'home_sections',
+    to: 'home_hero',
     toField: 'section_blocks',
-    preferSource: true,
   },
 ];
 
@@ -134,5 +135,14 @@ export const MERGED_GROUPS = [
   { from: 'globe', to: 'pages', moveAll: true, preferSource: true },
   { from: 'error_page', to: 'system_pages', moveAll: true, preferSource: true },
   { from: 'auth_page', to: 'system_pages', moveAll: true, preferSource: true },
+  // 2026-11-05 分组瘦身（后台 12 组 → 8 组）：三处「同一件事被拆成两个标签页」的合流。
+  //   seo      → appearance   SEO 与分享本来就是外观的一部分，字段名不冲突；
+  //   about    → pages        关于页与成员 / 友链同属「不是文章、不是分类」的独立页面；
+  //   submit   → pages        投稿页同理。
+  // 三个源组的字段名与目标组一个都不重名，所以按「目标为空才搬」的默认规则即可，
+  // 不需要 preferSource（目标组里那些同名字段本来就不存在）。
+  { from: 'seo', to: 'appearance', moveAll: true },
+  { from: 'about', to: 'pages', moveAll: true },
+  { from: 'submit', to: 'pages', moveAll: true },
 ];
 

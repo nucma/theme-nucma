@@ -89,7 +89,7 @@
       <div class="cat-grid" th:if="${catHasList and catLayout == 'reveal'}">
         <a class="cat-reveal" th:each="cat, it : ${categories}" th:href="@{${cat.status?.permalink}}"
            th:with="cnt=${cat.status?.postCount ?: 0},
-                    rvHit=${catCovers == null ? null : catCovers.?[target == #root.cat.spec?.slug or target == #root.cat.spec?.displayName]},
+                    rvHit=${catCovers == null ? null : catCovers.?[target == #root.cat.metadata?.name or target == #root.cat.spec?.slug or target == #root.cat.spec?.displayName]},
                     rvImg=${rvHit == null or rvHit.isEmpty() ? '' : (rvHit[0].image ?: '')},
                     rvCover=${not #strings.isEmpty(rvImg) ? rvImg : (cat.spec?.cover ?: '')}"
            th:classappend="${not #strings.isEmpty(rvCover)} ? 'cat-reveal--photo'">

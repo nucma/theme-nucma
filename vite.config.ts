@@ -38,6 +38,7 @@ export default defineConfig({
         rmSync(resolve(rootDir, 'templates/assets/err404'), { recursive: true, force: true })
         rmSync(resolve(rootDir, 'templates/assets/auth'), { recursive: true, force: true })
         rmSync(resolve(rootDir, 'templates/assets/footer'), { recursive: true, force: true })
+        rmSync(resolve(rootDir, 'templates/assets/console'), { recursive: true, force: true })
         rmSync(resolve(rootDir, 'templates/assets/build-info.json'), { force: true })
       },
       closeBundle: async () => {
@@ -163,9 +164,20 @@ export default defineConfig({
             })
           }
         }
+        // 后台主题设置页样式：只用 @import 从 settings.yaml 引一次，
+        // 八组共用同一份，不经过 Tailwind，原样复制到 assets/console/。
+        const consoleSrc = resolve(rootDir, 'src/console')
+        if (existsSync(consoleSrc)) {
+          const consoleOut = resolve(rootDir, 'templates/assets/console')
+          mkdirSync(consoleOut, { recursive: true })
+          for (const file of readdirSync(consoleSrc)) {
+            if (!/\.(css|js)$/.test(file)) continue
+            copyFileSync(resolve(consoleSrc, file), resolve(consoleOut, file))
+          }
+        }
         writeFileSync(
           resolve(rootDir, 'templates/assets/build-info.json'),
-          `${JSON.stringify({ theme: packageJson.name, version: packageJson.version, assets: ['css/main.css', 'js/main.js', 'js/members.js', 'js/links.js', 'js/claim.js', 'js/submit.js', 'err404/err404.css', 'err404/err404.js', 'js/qr-encoder.js', 'auth/auth.css', 'footer/style12.css', 'footer/style12.js', 'footer/style33.css', 'footer/style33.js'] }, null, 2)}\n`,
+          `${JSON.stringify({ theme: packageJson.name, version: packageJson.version, assets: ['css/main.css', 'js/main.js', 'js/members.js', 'js/links.js', 'js/claim.js', 'js/submit.js', 'err404/err404.css', 'err404/err404.js', 'js/qr-encoder.js', 'auth/auth.css', 'footer/style12.css', 'footer/style12.js', 'footer/style33.css', 'footer/style33.js', 'console/console.css', 'console/console.js'] }, null, 2)}\n`,
           'utf8',
         )
         console.log('\nJS bundle completed!')

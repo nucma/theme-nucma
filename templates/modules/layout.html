@@ -3,21 +3,21 @@
       th:fragment="html (title, content, description, canonical, image, pageType, robots, headExtra)"
       th:with="siteBase=${#strings.endsWith(site.url, '/') ? #strings.substring(site.url, 0, #strings.length(site.url) - 1) : site.url},
                rawTitle=${title != null and !#strings.isEmpty(title) ? title : site.title},
-               titleSuffix=${theme.config.seo?.title_suffix != null ? theme.config.seo.title_suffix : #messages.msg('seo.titleSuffix')},
+               titleSuffix=${theme.config.appearance?.title_suffix != null ? theme.config.appearance.title_suffix : #messages.msg('seo.titleSuffix')},
                titleTail=${' - ' + site.title},
                seoTitle=${#strings.equals(rawTitle, site.title) or #strings.isEmpty(titleSuffix) ? rawTitle : (#strings.endsWith(rawTitle, titleTail) ? #strings.substring(rawTitle, 0, #strings.length(rawTitle) - #strings.length(titleTail)) + titleSuffix : rawTitle + titleSuffix)},
-               seoDescription=${description != null and !#strings.isEmpty(description) ? description : (!#strings.isEmpty(theme.config.seo?.default_description) ? theme.config.seo.default_description : (site.seo?.description ?: (site.subtitle ?: site.title)))},
-               seoKeywords=${!#strings.isEmpty(site.seo?.keywords) ? site.seo.keywords : (theme.config.seo?.default_keywords ?: '')},
-               canonicalOn=${theme.config.seo?.enable_canonical != false},
+               seoDescription=${description != null and !#strings.isEmpty(description) ? description : (!#strings.isEmpty(theme.config.appearance?.default_description) ? theme.config.appearance.default_description : (site.seo?.description ?: (site.subtitle ?: site.title)))},
+               seoKeywords=${!#strings.isEmpty(site.seo?.keywords) ? site.seo.keywords : (theme.config.appearance?.default_keywords ?: '')},
+               canonicalOn=${theme.config.appearance?.enable_canonical != false},
                seoCanonical=${canonical != null and !#strings.isEmpty(canonical) ? ((#strings.startsWith(canonical, 'http://') or #strings.startsWith(canonical, 'https://')) ? canonical : siteBase + canonical) : null},
-               rawSeoImage=${image != null and !#strings.isEmpty(image) ? image : (!#strings.isEmpty(theme.config.seo?.share_image) ? theme.config.seo.share_image : site.logo)},
+               rawSeoImage=${image != null and !#strings.isEmpty(image) ? image : (!#strings.isEmpty(theme.config.appearance?.share_image) ? theme.config.appearance.share_image : site.logo)},
                seoImage=${rawSeoImage != null and !#strings.isEmpty(rawSeoImage) ? ((#strings.startsWith(rawSeoImage, 'http://') or #strings.startsWith(rawSeoImage, 'https://')) ? rawSeoImage : siteBase + (#strings.startsWith(rawSeoImage, '/') ? rawSeoImage : '/' + rawSeoImage)) : ''},
                seoPageType=${pageType ?: 'website'},
-               seoTwitterCard=${theme.config.seo?.twitter_card == 'summary' or #strings.isEmpty(seoImage) ? 'summary' : 'summary_large_image'},
+               seoTwitterCard=${theme.config.appearance?.twitter_card == 'summary' or #strings.isEmpty(seoImage) ? 'summary' : 'summary_large_image'},
                seoKeywordsOwner=${seoPageType == 'article' and _templateId != 'doc'},
                coreSeoKeywords=${_templateId == 'index' and !#strings.isEmpty(site.seo?.keywords)},
                coreSeoDescription=${(_templateId == 'index' and !#strings.isEmpty(site.seo?.description)) or _templateId == 'post' or _templateId == 'page' or !#strings.isEmpty(seoMetaDescription)},
-               seoRobots=${robots != null and !#strings.isEmpty(robots) ? robots : (((theme.config.seo?.noindex_home == true and _templateId == 'index') or (theme.config.seo?.noindex_archives == true and _templateId == 'archives')) ? 'noindex, follow' : null)}"
+               seoRobots=${robots != null and !#strings.isEmpty(robots) ? robots : (((theme.config.appearance?.noindex_home == true and _templateId == 'index') or (theme.config.appearance?.noindex_archives == true and _templateId == 'archives')) ? 'noindex, follow' : null)}"
       class="no-js"
       data-theme="light" data-color-scheme="auto"
       data-visual-style="portal">
@@ -49,7 +49,7 @@
   <meta name="robots" th:if="${seoRobots != null}" th:content="${seoRobots}" />
   <!-- canonical：可用「SEO 与分享 → 输出 canonical 链接」整体关闭；没传 canonical 的页面不再回落到站点首页，避免出现错误正本 -->
   <link rel="canonical" th:if="${canonicalOn and seoCanonical != null}" th:href="${seoCanonical}" />
-  <th:block th:if="${theme.config.seo?.enable_metadata != false}">
+  <th:block th:if="${theme.config.appearance?.enable_metadata != false}">
   <link rel="alternate" type="application/rss+xml" th:href="@{/rss.xml}" th:title="|${site.title} RSS|" />
   <meta property="og:site_name" th:content="${site.title}" />
   <meta property="og:title" th:content="${seoTitle}" />
@@ -64,7 +64,7 @@
   </th:block>
   <!-- 文章页的 Article 结构化数据由 modules/seo.html 输出（它能拿到 post），这里不再重复输出 Article，
        否则同一页会出现两个 Article，搜索引擎只会取第一个。 -->
-  <script th:if="${theme.config.seo?.enable_structured_data != false and seoPageType != 'article'}" type="application/ld+json" th:inline="javascript">
+  <script th:if="${theme.config.appearance?.enable_structured_data != false and seoPageType != 'article'}" type="application/ld+json" th:inline="javascript">
     {
       "@context": "https://schema.org",
       "@type": "WebPage",

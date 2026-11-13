@@ -150,14 +150,14 @@ const data = { ...(current.json?.data ?? {}) };
 
 /** 当前 settings.yaml 声明的分组。 */
 function declaredGroups() {
-  const file = path.join(ROOT, 'theme-nucma', 'settings.yaml');
+  const file = path.join(ROOT, 'settings.yaml');
   const text = fs.readFileSync(file, 'utf8');
   return new Set([...text.matchAll(/^\s{4}- group:\s*(\S+)/gm)].map((m) => m[1]));
 }
 
 /** 模板里仍在读取的分组（含老配置组 content）。 */
 function groupsUsedByTemplates() {
-  const dir = path.join(ROOT, 'theme-nucma', 'templates');
+  const dir = path.join(ROOT, 'templates');
   const used = new Set();
   const walk = (d) => {
     for (const entry of fs.readdirSync(d, { withFileTypes: true })) {
@@ -319,7 +319,7 @@ for (const move of FIELD_MOVES ?? []) {
 // 现在分栏是 display_style 的第三个选项，所以这类区块要显式改成 columns，
 // 否则升级后会突然从分栏变回卡片网格（看起来像「分栏设置丢了」）。
 const stylePlan = [];
-const homeSectionsData = groups.home_sections;
+const homeSectionsData = groups.home_hero;   // 首页区块已并回 home_hero 组（2026-11-05 分组瘦身）
 if (homeSectionsData && Array.isArray(homeSectionsData.section_blocks)) {
   for (const block of homeSectionsData.section_blocks) {
     if (block?.type !== 'news') continue;

@@ -5689,6 +5689,7 @@ html.member-badge-open body {
   background: radial-gradient(120% 120% at 15% 0%, #2a2320 0%, #191512 55%, #12100e 100%);
   color: #fff;
 }
+.sxx-hero__pic { display: contents; }
 .sxx-hero__bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 62%; }
 .sxx-hero__shade { position: absolute; inset: 0; z-index: 1; background: linear-gradient(180deg, rgba(24,21,20,0.30) 0%, rgba(24,21,20,0.86) 100%); }
 .sxx-hero__inner {

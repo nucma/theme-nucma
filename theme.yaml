@@ -28,6 +28,9 @@ spec:
         description: 成员自助认领 QQ 链接（配合 plugin-members 0.0.4+）
         file: page_claim.html
     category:
+      - name: 归档列表
+        description: 照归档页排版，按年份分组、带小封面的单列列表
+        file: category-archive.html
       - name: 知识库列表
         description: 适合文档和专题内容
         file: category-knowledge.html
