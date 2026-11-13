@@ -9963,6 +9963,9 @@ html.ns-open { overflow: hidden; }
   .cat-numeral { min-height: 118px; margin-top: 10px; padding: 20px 15px 13px; }
   .cat-classic { padding: 0.9rem 0.95rem; }
 
+  /* 7 字专题名（如「三下乡宣传专题」）在手机上差 1px 挤不进一行，
+     默认会折成 6+1（末行挂一个字）；balance 改成 3+4，两行都站得住 */
+  .cat-card-nm, .cat-line-nm, .cat-rule-hd .cat-card-nm, .cat-reveal-nm { text-wrap: balance; }
   .cat-card-nm, .cat-line-nm, .cat-rule-hd .cat-card-nm { font-size: 1.02rem; line-height: 1.26; }
   .cat-card-ct { padding-top: 0.5rem; font-size: 0.66rem; }
   .cat-numeral-no { left: 14px; top: -13px; font-size: 30px; }
