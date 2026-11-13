@@ -9950,8 +9950,29 @@ html.ns-open { overflow: hidden; }
   .cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 767px) {
-  .cat-grid { grid-template-columns: 1fr; }
+  /* 手机上改两列：专题名一般 4–7 字，一列会把短卡拉成一根空条 */
+  .cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .cat-grid--press { gap: 14px; }
+  .cat-grid--sheet { gap: 16px; }
+  .cat-grid--numeral { gap: 20px 14px; }
+
+  .cat-edge, .cat-press, .cat-line, .cat-sheet { min-height: 112px; padding: 14px 15px 13px; }
+  .cat-rule { min-height: 112px; padding: 0 15px; }
+  .cat-rule-hd { gap: 8px; padding: 14px 0 11px; }
+  .cat-rule-ft { padding: 11px 0 13px; }
+  .cat-numeral { min-height: 118px; margin-top: 10px; padding: 20px 15px 13px; }
+  .cat-classic { padding: 0.9rem 0.95rem; }
+
+  .cat-card-nm, .cat-line-nm, .cat-rule-hd .cat-card-nm { font-size: 1.02rem; line-height: 1.26; }
+  .cat-card-ct { padding-top: 0.5rem; font-size: 0.66rem; }
+  .cat-numeral-no { left: 14px; top: -13px; font-size: 30px; }
+
+  /* 视差揭图卡是「图」，两列里占满一行才有分量 */
+  .cat-reveal { grid-column: 1 / -1; min-height: 168px; padding: 15px 16px 14px; }
+  .cat-reveal-no { left: 16px; top: 14px; }
+
   .cat-head { align-items: flex-start; }
+  .cat-total { font-size: 0.7rem; padding-bottom: 0.2rem; }
   .cat-edge:hover, .cat-press:hover, .cat-sheet:hover { transform: none; }
 }
 
