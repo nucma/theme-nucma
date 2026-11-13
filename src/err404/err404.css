@@ -128,19 +128,48 @@
   display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;
 }
 .badge-brand{
-  display:flex;align-items:center;gap:8px;margin:0;
+  /* line-height 定死 16px：下面小孔按「bp-head 的 top/left + 圆点半径」算坐标，
+     行盒高度一变圆点就跑位（mask 里的数字是死的，没法跟着重算） */
+  display:flex;align-items:center;gap:8px;margin:0;line-height:16px;
   font-family:var(--font-sans);font-size:.6rem;font-weight:800;letter-spacing:.26em;
   color:rgba(255,255,255,.95);text-transform:uppercase;white-space:nowrap;
 }
-/* 圆孔：字标前的小打孔 */
+/* 圆孔：字标前的小打孔。卡面在 mask 里已经挖穿（见 .badge-front .face-in），
+   这里只负责占位、把字推开，不再自己画一个白圆点——画出来就是实心贴纸，不是孔。 */
 .badge-brand::before{
   content:"";width:10px;height:10px;border-radius:50%;flex:0 0 auto;
-  background:radial-gradient(circle at 50% 62%,#fffdfc 0%,#f6eeec 58%,#c9a9a6 100%);
+  background:transparent;
+}
+/* ---------- 字标小孔：真挖穿 ----------
+   --bh* 是圆点在中框里的绝对位置与半径：.bp-head(top:36/left:22) + 圆点 10px 得
+   x 22→32、y 39→49，即中心 (27,44)、r=5。改 .bp-head 的 top/left 或圆点尺寸必须同步；
+   ≤560 那档卡片缩成 252×424，另给一组（见文件末尾响应式段）。 */
+.badge-front{--bhx:27px;--bhy:44px;--bhr:5px}
+.badge-front .face-in{
+  /* 两层 mask 取交集：① 按 px 定位的圆孔（跟字标走，不受卡面拉伸影响）
+     ② 顶部穿绳孔（原 viewBox 拉伸那层）。
+     顺序不能反：万一 mask-composite 不被支持，后层（穿绳孔）按 source-over 盖住前层，
+     结果是「少一个孔」而不是「孔全没了」。 */
+  -webkit-mask-image:
+    radial-gradient(circle at var(--bhx) var(--bhy),rgba(0,0,0,0) calc(var(--bhr) - .2px),#000 var(--bhr)),
+    url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='316' height='492' viewBox='0 0 316 492' preserveAspectRatio='none'%3E%3Cpath fill='%23fff' fill-rule='evenodd' d='M0 0h316v492H0z M152.5 16h11a4.5 4.5 0 0 1 0 9h-11a4.5 4.5 0 0 1 0-9z'/%3E%3C/svg%3E");
+  mask-image:
+    radial-gradient(circle at var(--bhx) var(--bhy),rgba(0,0,0,0) calc(var(--bhr) - .2px),#000 var(--bhr)),
+    url("data:image/svg+xml;charset=utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='316' height='492' viewBox='0 0 316 492' preserveAspectRatio='none'%3E%3Cpath fill='%23fff' fill-rule='evenodd' d='M0 0h316v492H0z M152.5 16h11a4.5 4.5 0 0 1 0 9h-11a4.5 4.5 0 0 1 0-9z'/%3E%3C/svg%3E");
+  -webkit-mask-size:100% 100%,100% 100%;mask-size:100% 100%,100% 100%;
+  -webkit-mask-repeat:no-repeat,no-repeat;mask-repeat:no-repeat,no-repeat;
+  -webkit-mask-composite:source-in;mask-composite:intersect;
+}
+/* 孔壁：与 .badge-slot 同款做法——自己不画底，只把孔沿的厚度和高光压上去 */
+.badge-front::after{
+  content:"";position:absolute;z-index:6;pointer-events:none;border-radius:50%;
+  left:calc(var(--bhx) - var(--bhr));top:calc(var(--bhy) - var(--bhr));
+  width:calc(var(--bhr)*2);height:calc(var(--bhr)*2);
+  background:transparent;
   box-shadow:
-    inset 0 1.6px 1.8px rgba(58,4,6,.72),
-    inset 0 -1px 1px rgba(255,255,255,.9),
-    0 0 0 1px rgba(90,10,12,.28),
-    0 1px 0 rgba(255,255,255,.4);
+    inset 0 1.2px 1.4px rgba(44,2,4,.34),
+    inset 0 -.7px 0 rgba(255,255,255,.34),
+    0 0 0 .6px rgba(70,6,8,.16);
 }
 .badge-status{
   display:inline-flex;align-items:center;gap:5px;white-space:nowrap;
@@ -303,8 +332,9 @@
   position:relative;
   flex:1 1 auto;min-height:0;margin-top:18px;
   /* 顶部这条内边距是给固定的「ABOUT」标签留的：简介区是滚动容器，
-     标签若跟着滚，文字会从标签底下穿过去 */
-  padding-top:17px;
+     标签若跟着滚，文字会从标签底下穿过去。
+     18px = 「ABOUT」下移后的 4px + 行盒 13.6px（见 ::before），留 0.4px 余量 */
+  padding-top:18px;
   display:flex;flex-direction:column;
   overflow:hidden;
 }
@@ -356,9 +386,12 @@
   font-size:3.4rem;line-height:1;letter-spacing:.1em;
   -webkit-text-stroke:.8px rgba(120,64,56,.10);
 }
-/* 「ABOUT」标签钉在面板顶部：简介区现在是滚动容器，标签若留在里面会跟着滚走 */
+/* 「ABOUT」标签钉在面板顶部：简介区现在是滚动容器，标签若留在里面会跟着滚走。
+   top:4px 是为了和右侧 NUCMA 水印**视觉居中**（不是基线对齐）：ABOUT 是 8px 大写、
+   字高只有 6px，NUCMA 字高 16px，两者同基线时小字必然沉底；下移 4px 后
+   ABOUT 字形中心落在 11.3px，NUCMA 也是 11.3px，才真正在一个水平中心上。 */
 .bk-panel::before{
-  content:"ABOUT";position:absolute;left:0;top:0;z-index:1;
+  content:"ABOUT";position:absolute;left:0;top:4px;z-index:1;
   font-family:var(--font-sans);font-size:.5rem;font-weight:800;letter-spacing:.26em;
   color:rgba(177,50,54,.88);
 }
@@ -398,6 +431,142 @@
   margin:8px 0 0;text-align:center;font-family:var(--font-sans);
   font-size:.53rem;letter-spacing:.2em;color:rgba(70,48,44,.4);
 }
+/* ================= 金卡 · 黑金（后台「金色工牌成员」名单命中） =================
+   只换配色，不动版式；卡扣仍是同一份金属 SVG，用滤镜染成金。
+   ⚠️ 这一版是「黑金」：炭黑卡面 + 金箔字。走到这里翻过两次案 ——
+      ① 暗土金 `#7a5618→#b48c38`（11-06）：整片低饱和褐黄，在深色弹层里糊成一块；
+      ② 浅香槟金 `#c9a45c→#f0d99b`（11-13 上午）：饱和只有 29%、明度又高，
+         在色彩上就是卡其布 —— 用户的原话是「有点屎黄色，还没有红色高贵」。
+      问过 6 个方向后用户选了黑金。红卡之所以显贵是「深色 + 高饱和 + 大对比」，
+      黑金走的是另一条同样成立的路：把金色从**底色**挪到**字与反光**上。
+   浅色底那套「深棕字」整组作废，现在前脸 / 背面 / 票根三处统一：炭黑底 + 金字。
+   分享图（badge-share.js 的 CARD_THEMES.gold）用的是同一套数值，改这里记得同步。 */
+.idcard.is-gold .badge-front .face-in{
+  color:#eccb8b;
+  background:
+    /* ① 极淡的竖向拉丝：近看有材质，远看仍是纯色块 */
+    repeating-linear-gradient(90deg,rgba(255,255,255,.022) 0 1px,rgba(0,0,0,.05) 1px 3px),
+    /* ② 上缘一道金边：金属片被灯打到的收口 */
+    linear-gradient(180deg,rgba(232,192,122,.32) 0,rgba(232,192,122,0) 8%),
+    /* ③ 底缘反光 */
+    linear-gradient(0deg,rgba(232,192,122,.14) 0,rgba(232,192,122,0) 7%),
+    /* ④ 窄镜面斜光：一条金带斜切过卡面 = 抛光金属的关键，没有它就是一块黑卡纸 */
+    linear-gradient(118deg,rgba(240,206,146,0) 26%,rgba(240,206,146,.3) 41%,rgba(232,192,122,.06) 52%,rgba(240,206,146,0) 62%),
+    /* ⑤ 底色：炭黑，亮区带一点暖褐（纯中性灰会显得像塑料） */
+    linear-gradient(166deg,#0f0d0a 0%,#1a1711 18%,#2b2317 40%,#35291a 52%,#211b12 74%,#0d0b08 100%);
+  box-shadow:
+    inset 0 0 0 1.2px rgba(240,214,160,.34),
+    inset 0 2px 0 rgba(240,214,160,.36),
+    inset 0 -2px 0 rgba(0,0,0,.6);
+}
+/* 前脸文字：白 → 金箔 */
+.idcard.is-gold .badge-brand{color:rgba(236,203,139,.8)}
+.idcard.is-gold .badge-status{color:rgba(236,203,139,.72)}
+.idcard.is-gold .badge-status::before{background:rgba(236,203,139,.5)}
+.idcard.is-gold .badge-status.is-vip{color:#f6d894}
+.idcard.is-gold .badge-status.is-vip::before{background:#f6d894;box-shadow:0 0 6px rgba(246,216,148,.85)}
+.idcard.is-gold .badge-name{text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.idcard.is-gold .badge-school{color:rgba(236,203,139,.68)}
+.idcard.is-gold .badge-group{
+  background:rgba(236,203,139,.08);
+  border-color:rgba(236,203,139,.3);
+  color:#eccb8b;
+}
+/* 中段空心大字的描边：白描边在黑卡上会过于刺眼，压成淡金 */
+.idcard.is-gold .bp-ghost{-webkit-text-stroke-color:rgba(236,203,139,.32)}
+/* 玻璃斜光本来是给亚克力卡面（红卡）做的两道白多边形：黑卡上会变成两道白刷子，
+   抛光金属也不需要玻璃反光 —— 压到三成，只留一点点走向。 */
+.idcard.is-gold .badge-front .face-in::before{opacity:.3}
+/* 头像圈：白圈 → 金圈（黑底上白圈太抢，像贴了张白纸） */
+.idcard.is-gold .badge-avatar-wrap{
+  border-color:rgba(226,190,124,.66);
+  box-shadow:
+    0 16px 28px -13px rgba(0,0,0,.72),
+    inset 0 0 0 1px rgba(240,214,160,.35),
+    0 0 0 4px rgba(226,190,124,.14);
+}
+.idcard.is-gold .badge-avatar--ph{color:#eccb8b;background:rgba(236,203,139,.12)}
+/* 两个孔（顶部穿绳孔 / 字标小孔）的孔壁：黑卡上是深孔 + 金边 */
+.idcard.is-gold .badge-slot{
+  box-shadow:
+    inset 0 1.6px 2px rgba(0,0,0,.7),
+    inset 0 -1.1px 0 rgba(240,214,160,.6),
+    0 0 0 .7px rgba(226,190,124,.3);
+}
+.idcard.is-gold .badge-front::after{
+  box-shadow:
+    inset 0 1.2px 1.4px rgba(0,0,0,.66),
+    inset 0 -.7px 0 rgba(240,214,160,.5),
+    0 0 0 .6px rgba(226,190,124,.26);
+}
+/* ---------- 背面：也是黑的（黑卡没有一面白一面黑的道理） ---------- */
+.idcard.is-gold .badge-back .face-in{
+  color:#dcc08a;
+  background:
+    linear-gradient(180deg,rgba(232,192,122,.1),rgba(232,192,122,0) 30%),
+    linear-gradient(158deg,#191611 0%,#131110 46%,#0d0b09 100%);
+  box-shadow:
+    inset 0 0 0 1.2px rgba(240,214,160,.28),
+    inset 0 2px 0 rgba(240,214,160,.3),
+    inset 0 -2px 0 rgba(0,0,0,.6);
+}
+/* 背面的两道白色玻璃光：黑底上就是两道白刷子，压到两成 */
+.idcard.is-gold .badge-back .face-in::before{opacity:.2}
+.idcard.is-gold .badge-back .face-in::after{opacity:.16}
+.idcard.is-gold .bk-head span{color:#e6c78f}
+.idcard.is-gold .bk-head em{color:rgba(226,190,124,.45)}
+.idcard.is-gold .bk-head::after{background:linear-gradient(90deg,rgba(226,190,124,.22),transparent)}
+.idcard.is-gold .badge-back-avatar-wrap{
+  border-color:rgba(226,190,124,.5);
+  box-shadow:0 5px 12px -5px rgba(0,0,0,.7);
+}
+.idcard.is-gold .badge-back-name{color:#f0d79f}
+.idcard.is-gold .badge-back-school{color:rgba(226,190,124,.66)}
+.idcard.is-gold .bk-panel::before{color:rgba(226,190,124,.85)}
+.idcard.is-gold .bk-intro{color:rgba(232,214,180,.82)}
+.idcard.is-gold .bk-ghost{-webkit-text-stroke-color:rgba(226,190,124,.26)}
+.idcard.is-gold .bk-intro.is-empty ~ .bk-ghost{-webkit-text-stroke-color:rgba(226,190,124,.1)}
+.idcard.is-gold .bk-meta{border-top-color:rgba(226,190,124,.22)}
+.idcard.is-gold .bk-meta em{color:rgba(226,190,124,.48)}
+.idcard.is-gold .bk-meta b{color:#e8cd95}
+.idcard.is-gold .badge-barcode--back{
+  opacity:.55;
+  background:repeating-linear-gradient(90deg,
+    rgba(226,190,124,.85) 0 2px, transparent 2px 4px,
+    rgba(226,190,124,.85) 4px 7px, transparent 7px 8px,
+    rgba(226,190,124,.85) 8px 9px, transparent 9px 12px,
+    rgba(226,190,124,.85) 12px 15px, transparent 15px 16px);
+}
+.idcard.is-gold .bk-tip{color:rgba(226,190,124,.42)}
+/* ---------- 票根：奶白 → 深炭（否则黑卡下面接一块奶白，像两截拼的） ---------- */
+.idcard.is-gold .bp-stub{
+  background:linear-gradient(180deg,#14120e 0px,#100e0b 100%);
+  box-shadow:0 -5px 12px -16px rgba(0,0,0,.72);
+}
+.idcard.is-gold .bp-stub::before{
+  background-image:repeating-linear-gradient(90deg,rgba(226,190,124,.5) 0 5px,transparent 5px 11px);
+}
+.idcard.is-gold .bp-label{color:rgba(226,190,124,.78)}
+.idcard.is-gold .bp-qq{color:rgba(226,190,124,.6)}
+.idcard.is-gold .bp-qq b{color:#eccb8b}
+.idcard.is-gold .bp-link{
+  border-color:rgba(226,190,124,.4);
+  background:rgba(226,190,124,.06);
+  color:#e6c78f;
+}
+.idcard.is-gold .bp-link:hover{background:#e6c78f;border-color:#e6c78f;color:#151109}
+.idcard.is-gold .bp-org{color:rgba(226,190,124,.5)}
+/* 二维码：底版从纯白转香槟米（QR 画布自己会铺这个色，这里只是补齐 1px 边），
+   极性不动 —— 浅底深码才扫得动。外圈加金环把它框住。 */
+.idcard.is-gold .bp-qr{
+  background:#f6ecd4;
+  box-shadow:0 7px 16px -9px rgba(0,0,0,.7),0 0 0 1px rgba(226,190,124,.34);
+}
+/* 外投影：红晕 → 黑晕（黑卡贴地更重，才浮得起来） */
+.idcard.is-gold .badge-face{box-shadow:0 40px 70px -30px rgba(0,0,0,.62)}
+/* 金属卡扣：同一份 SVG，滤镜染金 */
+.clasp.is-gold{filter:sepia(.85) saturate(2.3) hue-rotate(-12deg) brightness(1.04)}
+
 /* ---------- 右：白色浮窗（传达「页面不存在」，与工牌平行） ---------- */
 .err404-copy{
   position:relative;z-index:1;padding:0;box-sizing:border-box;
@@ -521,6 +690,8 @@
   .bp-head{top:38px;left:16px;right:16px}
   .badge-brand{font-size:.5rem;letter-spacing:.15em}
   .badge-brand::before{width:8px;height:8px}
+  /* 卡片缩成 252×424、bp-head 变成 top:38/left:16、圆点 8px → 孔中心 (20,46)、r=4 */
+  .badge-front{--bhx:20px;--bhy:46px;--bhr:4px}
   .badge-status{font-size:.45rem;letter-spacing:.12em}
   .bp-idrow{margin-top:14px}
   .badge-avatar-wrap{width:68px;height:68px}
@@ -543,7 +714,8 @@
   .badge-back-name{font-size:1.06rem}
   .badge-back-school{font-size:.62rem}
   .bk-intro{font-size:.76rem;line-height:1.85}
-  .bk-panel{padding-top:16px}
+  /* 与桌面同理：「ABOUT」下移 4px 后行盒到 17.6px，padding 不能小于它 */
+  .bk-panel{padding-top:18px}
   .bk-meta{gap:10px;padding-top:11px}
   .bk-meta b{font-size:.7rem}
   .bk-foot{padding:0 16px 11px}

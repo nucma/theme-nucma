@@ -11,7 +11,7 @@
          th:text="${singlePage.spec.excerpt.raw}"></p>
     </header>
 
-    <th:block th:with="aboutBlocks = ${theme.config.about?.about_blocks}">
+    <th:block th:with="aboutBlocks = ${theme.config.pages?.about_blocks}">
       <!--
         关于页区块的显示规则：
         - 新配置或已保存的排序列表是唯一真相，列表外的区块不再自动追加；
@@ -65,10 +65,10 @@
         </th:block>
 
         <section class="about-section about-timeline-section"
-                 th:if="${theme.config.about?.timeline_items != null and !#lists.isEmpty(theme.config.about.timeline_items)}">
+                 th:if="${theme.config.pages?.timeline_items != null and !#lists.isEmpty(theme.config.pages.timeline_items)}">
           <div class="section-header-bar"><h2 class="section-title-bar" th:text="#{about.timeline}">发展历程</h2></div>
           <ol class="about-timeline">
-            <li class="about-timeline-item" th:each="item : ${theme.config.about.timeline_items}">
+            <li class="about-timeline-item" th:each="item : ${theme.config.pages.timeline_items}">
               <time class="about-timeline-period" th:text="${item.period}"></time>
               <div class="about-timeline-content">
                 <a th:if="${item.url != null and !#strings.isEmpty(item.url)}" class="about-timeline-title" th:href="@{${item.url}}" th:text="${item.title}"></a>
@@ -80,10 +80,10 @@
         </section>
 
         <section class="about-section about-services-section"
-                 th:if="${theme.config.about?.service_items != null and !#lists.isEmpty(theme.config.about.service_items)}">
+                 th:if="${theme.config.pages?.service_items != null and !#lists.isEmpty(theme.config.pages.service_items)}">
           <div class="section-header-bar"><h2 class="section-title-bar" th:text="#{about.services}">服务入口</h2></div>
           <div class="about-service-list">
-            <th:block th:each="item, stat : ${theme.config.about.service_items}">
+            <th:block th:each="item, stat : ${theme.config.pages.service_items}">
               <a th:if="${item.url != null and !#strings.isEmpty(item.url)}" class="about-service-item" th:href="@{${item.url}}">
                 <span class="about-service-index" th:text="${#numbers.formatInteger(stat.count, 2)}"></span>
                 <span class="about-service-content"><strong th:text="${item.title}"></strong><small th:if="${item.description != null and !#strings.isEmpty(item.description)}" th:text="${item.description}"></small></span>
@@ -100,10 +100,10 @@
         </section>
 
         <section class="about-section about-projects-section"
-                 th:if="${theme.config.about?.project_items != null and !#lists.isEmpty(theme.config.about.project_items)}">
+                 th:if="${theme.config.pages?.project_items != null and !#lists.isEmpty(theme.config.pages.project_items)}">
           <div class="section-header-bar"><h2 class="section-title-bar" th:text="#{about.projects}">项目展示</h2></div>
           <div class="about-project-list">
-            <th:block th:each="item : ${theme.config.about.project_items}">
+            <th:block th:each="item : ${theme.config.pages.project_items}">
               <a th:if="${item.url != null and !#strings.isEmpty(item.url)}" class="about-project-item" th:href="@{${item.url}}">
                 <img th:if="${item.cover != null and !#strings.isEmpty(item.cover)}" class="about-project-cover" th:src="${item.cover}" th:alt="${item.title}" loading="lazy" decoding="async"
                      sizes="(max-width: 900px) 92vw, 640px" width="640" height="280" />
@@ -140,10 +140,10 @@
         </th:block>
 
         <section class="about-section"
-                 th:if="${theme.config.about?.faq_list != null and !#lists.isEmpty(theme.config.about.faq_list)}">
+                 th:if="${theme.config.pages?.faq_list != null and !#lists.isEmpty(theme.config.pages.faq_list)}">
           <div class="section-header-bar"><h2 class="section-title-bar" th:text="#{home.faq}">常见问题</h2></div>
           <div class="faq-list">
-            <details class="collapse collapse-arrow faq-item" th:each="item : ${theme.config.about?.faq_list}">
+            <details class="collapse collapse-arrow faq-item" th:each="item : ${theme.config.pages?.faq_list}">
               <summary class="collapse-title faq-question">
                 <span th:text="${item.question}"></span>
               </summary>
@@ -163,10 +163,10 @@
         <section th:if="${block.type == 'stats'}" class="about-section about-stats"
                  th:with="stats = ${siteStatsFinder.getStats()},
                           linkCount = ${pluginFinder.available('PluginLinks') ? linkFinder.count() : null},
-                          hasCustomStats = ${theme.config.about?.stat_items != null and !#lists.isEmpty(theme.config.about.stat_items)}">
+                          hasCustomStats = ${theme.config.pages?.stat_items != null and !#lists.isEmpty(theme.config.pages.stat_items)}">
           <div class="section-header-bar"><h2 class="section-title-bar" th:text="${block.title ?: #messages.msg('about.stats')}"></h2></div>
           <div class="stats intro-stats">
-            <th:block th:if="${hasCustomStats}" th:each="item : ${theme.config.about.stat_items}">
+            <th:block th:if="${hasCustomStats}" th:each="item : ${theme.config.pages.stat_items}">
               <div class="stat intro-stat"
                    th:if="${item.enabled != false and (item.type != 'member' or memberGroups != null) and (item.type != 'link' or linkCount != null)}">
                 <span class="stat-value intro-stat-number" th:if="${item.type == 'post'}" th:text="${stats?.post ?: 0}"></span>
@@ -223,11 +223,11 @@
         </section>
         </th:block>
 
-        <section th:if="${block.type == 'timeline' and theme.config.about?.timeline_items != null and !#lists.isEmpty(theme.config.about.timeline_items)}"
+        <section th:if="${block.type == 'timeline' and theme.config.pages?.timeline_items != null and !#lists.isEmpty(theme.config.pages.timeline_items)}"
                  class="about-section about-timeline-section">
           <div class="section-header-bar"><h2 class="section-title-bar" th:text="${block.title ?: #messages.msg('about.timeline')}"></h2></div>
           <ol class="about-timeline">
-            <li class="about-timeline-item" th:each="item : ${theme.config.about.timeline_items}">
+            <li class="about-timeline-item" th:each="item : ${theme.config.pages.timeline_items}">
               <time class="about-timeline-period" th:text="${item.period}"></time>
               <div class="about-timeline-content">
                 <a th:if="${item.url != null and !#strings.isEmpty(item.url)}"
@@ -244,11 +244,11 @@
           </ol>
         </section>
 
-        <section th:if="${block.type == 'services' and theme.config.about?.service_items != null and !#lists.isEmpty(theme.config.about.service_items)}"
+        <section th:if="${block.type == 'services' and theme.config.pages?.service_items != null and !#lists.isEmpty(theme.config.pages.service_items)}"
                  class="about-section about-services-section">
           <div class="section-header-bar"><h2 class="section-title-bar" th:text="${block.title ?: #messages.msg('about.services')}"></h2></div>
           <div class="about-service-list">
-            <th:block th:each="item, stat : ${theme.config.about.service_items}">
+            <th:block th:each="item, stat : ${theme.config.pages.service_items}">
               <a th:if="${item.url != null and !#strings.isEmpty(item.url)}"
                  class="about-service-item"
                  th:href="@{${item.url}}">
@@ -272,11 +272,11 @@
           </div>
         </section>
 
-        <section th:if="${block.type == 'projects' and theme.config.about?.project_items != null and !#lists.isEmpty(theme.config.about.project_items)}"
+        <section th:if="${block.type == 'projects' and theme.config.pages?.project_items != null and !#lists.isEmpty(theme.config.pages.project_items)}"
                  class="about-section about-projects-section">
           <div class="section-header-bar"><h2 class="section-title-bar" th:text="${block.title ?: #messages.msg('about.projects')}"></h2></div>
           <div class="about-project-list">
-            <th:block th:each="item : ${theme.config.about.project_items}">
+            <th:block th:each="item : ${theme.config.pages.project_items}">
               <a th:if="${item.url != null and !#strings.isEmpty(item.url)}" class="about-project-item" th:href="@{${item.url}}">
                 <img th:if="${item.cover != null and !#strings.isEmpty(item.cover)}" class="about-project-cover" th:src="${item.cover}" th:alt="${item.title}" loading="lazy" decoding="async"
                      sizes="(max-width: 900px) 92vw, 640px" width="640" height="280" />
@@ -333,10 +333,10 @@
         </section>
         </th:block>
 
-        <section th:if="${block.type == 'faq' and theme.config.about?.faq_list != null and !#lists.isEmpty(theme.config.about.faq_list)}" class="about-section">
+        <section th:if="${block.type == 'faq' and theme.config.pages?.faq_list != null and !#lists.isEmpty(theme.config.pages.faq_list)}" class="about-section">
           <div class="section-header-bar"><h2 class="section-title-bar" th:text="${block.title ?: #messages.msg('home.faq')}"></h2></div>
           <div class="faq-list">
-            <details class="collapse collapse-arrow faq-item" th:each="item : ${theme.config.about?.faq_list}">
+            <details class="collapse collapse-arrow faq-item" th:each="item : ${theme.config.pages?.faq_list}">
               <summary class="collapse-title faq-question">
                 <span th:text="${item.question}"></span>
               </summary>

@@ -670,6 +670,7 @@ export function initHighlight() {
     return image ? (image.currentSrc || image.src || '') : '';
   }
 
+
   /* whole=true 时生成「整篇」卡片：正文用摘要/首段，不再取选区前后文 */
   function openShareCard(text, whole) {
     if (!dialog) {
@@ -769,7 +770,6 @@ export function initHighlight() {
     dialog.addEventListener('cancel', function () { closeDialog(); });
     var closeButton = dialog.querySelector('[data-share-card-close]');
     if (closeButton) closeButton.addEventListener('click', closeDialog);
-
     if (downloadButton) {
       downloadButton.addEventListener('click', function () {
         if (!pendingShare) return;
@@ -782,7 +782,6 @@ export function initHighlight() {
         announceShare(dialog.dataset.tipSaved);
       });
     }
-
     if (nativeButton) {
       nativeButton.addEventListener('click', function () {
         if (!pendingShare || !pendingShare.blob) return;

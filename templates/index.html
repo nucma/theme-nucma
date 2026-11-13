@@ -142,7 +142,7 @@
   </section>
 
   <div class="home-sections"
-       th:with="homeBlocks=${theme.config.home_sections?.section_blocks},
+       th:with="homeBlocks=${theme.config.home_hero?.section_blocks},
                 homeOrder=${homeBlocks != null ? homeBlocks.![type] : null},
                 newsBlocks=${homeBlocks != null ? homeBlocks.?[type == 'news'] : null},
                 memberBlocks=${homeBlocks != null ? homeBlocks.?[type == 'members'] : null},
@@ -166,7 +166,7 @@
                 linkPinned=${linkBlock?.link_pinned}"
        th:data-section-order="${homeOrder != null ? #strings.listJoin(homeOrder, ',') : 'news,members,links'}">
 
-  <!-- 信息公告：三种显示样式共用这一个区块，由 home_sections 里的「文章显示样式」决定
+  <!-- 信息公告：三种显示样式共用这一个区块，由「首页」组里首页区块的「文章显示样式」决定
        grid    卡片网格（默认）—— 卡片样式 / 每行列数 / 标题行数 只在 grid 下生效
        list    紧凑列表 —— 日期 + 标题，密度最高
        columns 分类分栏 —— 每个自选分类各起一栏，走 category_blocks；换回 grid 不会丢配置 -->

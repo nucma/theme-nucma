@@ -2,8 +2,6 @@
 <html xmlns:th="https://www.thymeleaf.org"
       th:replace="~{modules/layout :: html(title=|${category?.spec?.displayName} - ${site.title}|, content=~{::content}, headExtra=~{modules/layout :: noHead}, description=${category?.spec?.description}, canonical=${category?.status?.permalink}, image=${category?.spec?.cover}, pageType='website', robots=null)}">
 <th:block th:fragment="content">
-  <div class="template-category-knowledge">
-    <th:block th:replace="~{category-list :: content}"></th:block>
-  </div>
+  <th:block th:replace="~{category-list :: content}"></th:block>
 </th:block>
 </html>

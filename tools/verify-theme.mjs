@@ -88,19 +88,36 @@ const groupNames = groups.map((form) => form.group);
 if (new Set(groupNames).size !== groupNames.length) {
   fail('settings.yaml 存在重复设置分组');
 }
-// 组的顺序即后台看到的分区顺序（2026-11-04 重分类）：
-//   全站外观（末尾是高级自定义代码）→ 首页（首屏 / 区块）→ 站点框架（页头、页脚）
-//   → 内容页（文章、关于、成员与独立页面、三下乡专题、专题分类页）→ 系统页面（404、登录注册）→ SEO。
-// 一条线从上到下走完「先看长相，再看首页，再看每类页面，最后才碰代码」。
+// 组的顺序即后台看到的分区顺序（2026-11-05 分组瘦身，12 组 → 8 组）：
+//   全站外观与分享（含 SEO、末尾是高级自定义代码）→ 页头与导航 → 首页（首屏 / 区块）
+//   → 专题页 → 文章页与侧边栏 → 页脚 → 独立页面（关于 / 成员 / 投稿 / 友链）→ 系统页面（404、登录注册）。
+// 顺序照着一个访客从上往下看站点的次序排：先定长相，再看页头，进首页，再进各类页面，最后才碰代码。
+// 合并规则：SEO 并进 appearance、首页区块并回 home_hero、关于页与投稿页并进 pages。
 // 改动顺序要同步改这里，避免两份真相。
-const expectedGroups = ['appearance', 'home_hero', 'home_sections', 'navigation', 'footer', 'sidebar', 'submit', 'about', 'pages', 'special_sanxiaxiang', 'categories_page', 'system_pages', 'seo'];
+const expectedGroups = ['appearance', 'navigation', 'home_hero', 'categories_page', 'sidebar', 'footer', 'pages', 'system_pages'];
 if (JSON.stringify(groupNames) !== JSON.stringify(expectedGroups)) {
   fail(`设置分组顺序异常：${groupNames.join(', ')}`);
 }
 
+// 后台两列的包裹层把字段套进了 $el 的 children 里，所以「按名字取字段」一律走递归。
+// 直接 formSchema.find 会漏掉被包起来的字段（2026-11-13 两列改造时踩过）。
+function fieldOf(form, name) {
+  let hit = null;
+  walkSchema(form?.formSchema, (node) => { if (!hit && node.name === name) hit = node; });
+  return hit;
+}
+function fieldMap(form) {
+  const map = new Map();
+  walkSchema(form?.formSchema, (node) => { if (node.name) map.set(node.name, node); });
+  return map;
+}
+function hasField(form, name) {
+  return !!fieldOf(form, name);
+}
+
 const appearanceForm = groups.find((form) => form.group === 'appearance');
 const navigationForm = groups.find((form) => form.group === 'navigation');
-if (appearanceForm?.formSchema?.some((node) => node.name === 'visual_style')) {
+if (hasField(appearanceForm, 'visual_style')) {
   fail('全站视觉风格开关已下线，外观组不应再包含 visual_style 字段');
 }
 
@@ -111,14 +128,98 @@ function walkSchema(nodes, visitor) {
   }
 }
 
-for (const form of groups) {
-  const fieldNames = (form.formSchema || []).map((node) => node.name).filter(Boolean);
-  walkSchema(form.formSchema, (node) => {
-    if (node.attrs?.style?.includes('grid-template-columns')) {
-      fail(`${form.group} 设置仍包含人为分栏布局`);
+// 后台卡片化布局（2026-11-13 起）：结构写在 schema 里，样式写在 src/console/console.css。
+//   - 竖排是 Halo 的默认：formSchema 顶层节点是 <form> 的直接子元素，一列到底；
+//   - 想要分栏只能自己搭 $el（FormKit schema 的公开能力，不碰 Halo 后台的组件与样式表，
+//     Halo 升级最坏是外观退回原生，不会报错、不会丢配置）；
+//   - 样式只写一份，八个分组各自用一句 @import 引进来：写八份会走样，
+//     改配色时还要改八处（2026-11-13 之前就是那样，settings.yaml 154KB）；
+//   - 栅格必须是 repeat(auto-fit, minmax(320px, 1fr))：容器窄了自动退回单列，
+//     写死 1fr 1fr 在小窗口上会挤成两条细缝。列数上限靠 minmax 的下限控制
+//     （minmax(320px, 1fr) 在 920px 容器里最多 2 列）；
+//   - 每个 .nc-grid 只能装 .nc-cell，一个单元格只装一个字段：
+//     Halo 给相邻的 .formkit-outer 加 padding-top，直接当兄弟会被顶下去（实测 16px），
+//     套一层单元格就没有兄弟关系了；
+//   - 样式一律挂在 .nc 前缀下，不许漏到 Halo 自己的界面上。
+//     例外是「设置页外壳」那一节（标签条 / 纸卡片 / 保存栏 / 侧栏 / 顶栏）：
+//     那些元素用的是 Halo 自己的类名，改不了也躲不开，所以统一加 html.nc-console
+//     闸门 —— 这个类由 console.js 在页面加载时挂到 <html> 上，脚本没跑到就一条都不生效，
+//     将来 Halo 改类名也只是匹配不到、退回原样（本节只改颜色/圆角/内边距，不改布局）。
+const CONSOLE_CSS_IMPORT = "assets/console/console.css";
+// Halo 自己的界面元素：命中这些词的规则必须带 nc-console 闸门
+const HALO_CHROME = /tabbar|card-wrapper|card-header|card-body|sticky-element|sidebar|page-header|rounded-b-base|\.btn\b/;
+{
+  const rawSettings = read('settings.yaml');
+  const blocks = [...rawSettings.matchAll(/-\s*\$el:\s*style\s*\n\s*children:\s*\|-?\n([\s\S]*?)(?=\n {8}-\s|\n {4}- group:)/g)]
+    .map((m) => m[1].trim());
+  // 一组一段样式：少写一段那组就退回原生外观，所以数量要和分组数对上
+  if (blocks.length !== groups.length) {
+    fail(`$el: style 注入块有 ${blocks.length} 段，分组有 ${groups.length} 个，应一一对应`);
+  }
+  for (const [i, block] of blocks.entries()) {
+    if (!block.includes(CONSOLE_CSS_IMPORT)) {
+      fail(`第 ${i + 1} 段的 $el: style 必须只写 @import url('.../${CONSOLE_CSS_IMPORT}')，样式统一放在 src/console/console.css`);
     }
-    if (node.$formkit === 'array' && (!node.itemLabels || node.itemLabels.length === 0)) {
-      fail(`${form.group}.${node.name} 数组缺少折叠列表显示字段`);
+  }
+
+  const consoleCssRaw = read('src/console/console.css');
+  // 注释先剥掉，否则注释里的 .nc 字样会让下面的前缀检查误判为通过
+  const consoleCss = consoleCssRaw.replace(/\/\*[\s\S]*?\*\//g, '');
+  if (!/repeat\(auto-fit,\s*minmax\(320px,\s*1fr\)\)/.test(consoleCss.replace(/\s+/g, ' '))) {
+    fail('console.css 的栅格必须是 repeat(auto-fit, minmax(320px, 1fr))（920px 容器最多两列、窄屏退回单列）');
+  }
+  for (const [, , sel] of consoleCss.matchAll(/(^|\n)([^@{}\n][^{}\n]*)\{/g)) {
+    const s = sel.trim();
+    // @font-face / @media 这类 at-rule 不算选择器；其余必须落在 .nc 作用域内
+    if (s && !s.startsWith('@') && !s.includes('.nc')) {
+      fail(`console.css 里有未挂在 .nc 下的选择器，会漏到 Halo 界面：${s.slice(0, 60)}`);
+    }
+    // 动 Halo 外壳的规则必须同时带 nc-console 闸门，否则会漏到别的后台页面去
+    if (s && !s.startsWith('@') && HALO_CHROME.test(s) && !s.includes('nc-console')) {
+      fail(`console.css 里改 Halo 外壳的规则必须加 html.nc-console 闸门（否则离开设置页仍生效）：${s.slice(0, 70)}`);
+    }
+  }
+  // 卡片底色、主色必须是变量，改配色才能只改一处
+  for (const v of ['--nr', '--nf', '--nl', '--nc']) {
+    const hits = consoleCssRaw.match(new RegExp(`${v}\\s*:`, 'g')) || [];
+    if (hits.length < 2) {
+      fail(`console.css 的 ${v} 要在亮色与暗色两套里各定义一次`);
+    }
+  }
+}
+for (const form of groups) {
+  // 字段名要取到两列包裹层里面（那才是顶层字段），但**不进数组**：
+  // 数组的 children 是每一行的子字段，多行同名是正常的。
+  const fieldNames = [];
+  const collectTopFields = (nodes) => {
+    for (const node of nodes || []) {
+      if (node.$formkit === 'array') continue;
+      if (node.name) fieldNames.push(node.name);
+      collectTopFields(node.children);
+    }
+  };
+  collectTopFields(form.formSchema);
+  walkSchema(form.formSchema, (node) => {
+    const cls = String(node.attrs?.class || '');
+    if (node.$el && cls === 'nc-grid') {
+      if (!Array.isArray(node.children) || node.children.length < 1) {
+        fail(`${form.group}.${node.key || '$el'} 的栅格是空的`);
+      }
+      for (const cell of node.children || []) {
+        if (String(cell.attrs?.class || '') !== 'nc-cell') {
+          fail(`${form.group}.${node.key || '$el'} 的每个孩子都要是 .nc-cell 单元格（${cell.attrs?.class || cell.$el}）`);
+        }
+        const inner = (cell.children || []).filter((c) => c.name);
+        if (inner.length !== 1) {
+          fail(`${form.group}.${node.key || '$el'} 的单元格必须且只能放一个字段`);
+        }
+      }
+    }
+    // 分栏样式不许写回内联 style（否则 Halo 升级后无法统一维护，也躲过了上面的契约检查）
+    if (String(node.attrs?.style || '').includes('grid-template-columns')) {
+      fail(`${form.group} 设置里的分栏应写在 .nc-grid 的注入样式里，不要写内联 style`);
+    }
+    if (node.$formkit === 'array' && (!node.itemLabels || node.itemLabels.length === 0)) {      fail(`${form.group}.${node.name} 数组缺少折叠列表显示字段`);
     }
     if (node.if && !node.key) {
       fail(`${form.group}.${node.name || node.$el || 'schema'} 条件节点缺少唯一 key`);
@@ -128,11 +229,12 @@ for (const form of groups) {
   if (duplicates.length) fail(`${form.group} 设置存在重复字段：${[...new Set(duplicates)].join(', ')}`);
 }
 
-// 首页区块现在独立成 home_sections 组（2026-11-04 从 home_hero 拆出）。
+// 首页区块曾在 2026-11-04 独立成 home_sections 组，2026-11-05 分组瘦身时又并回 home_hero，
+// 所以它的地址是 theme.config.home_hero.section_blocks。
 // 注意：sidebar 组也有一个同名 section_blocks（文章页侧边栏），所以必须按组取，不能全局 find。
-const homeSectionsForm = groups.find((form) => form.group === 'home_sections');
-const homeSections = homeSectionsForm?.formSchema?.find((node) => node.name === 'section_blocks');
-if (!homeSections) fail('首页区块组缺少 section_blocks');
+const homeSectionsForm = groups.find((form) => form.group === 'home_hero');
+const homeSections = fieldOf(homeSectionsForm, 'section_blocks');
+if (!homeSections) fail('首页组缺少 section_blocks（首页区块）');
 const homeSectionDefaults = new Map((homeSections?.value || []).map((item) => [item.type, item]));
 const homeSectionChildren = new Map((homeSections?.children || []).map((item) => [item.name, item]));
 for (const type of ['news', 'members', 'links']) {
@@ -178,10 +280,7 @@ for (const name of ['member_pinned', 'link_pinned']) {
 // 首屏：每种版式只露出自己会读的字段，别把 11 套版式的设置全平铺在一屏里。
 // 这张表是「版式 → 字段」的唯一真相，改模板里某个字段的显示条件时同步改这里。
 const homeForm = groups.find((form) => form.group === 'home_hero');
-if (homeForm?.formSchema?.some((node) => node.name === 'section_blocks')) {
-  fail('首页区块应归属 home_sections 组，不能留在 home_hero');
-}
-const heroFields = new Map((homeForm?.formSchema || []).map((node) => [node.name, node]));
+const heroFields = fieldMap(homeForm);
 const heroPickers = new Map((heroFields.get('blocks')?.children || []).map((node) => [node.name, node]));
 for (const [name, label] of [['post', '关联文章（可选）'], ['category', '关联分类 / 专栏（可选）']]) {
   const picker = heroPickers.get(name);
@@ -210,8 +309,9 @@ if (nhHrefCount !== 5) {
   fail(`首屏三块内容的跳转规则应共用 5 处 nhHref（1/8 号各 1 处、11 号 3 处），实际 ${nhHrefCount} 处`);
 }
 
-const aboutForm = groups.find((form) => form.group === 'about');
-const aboutBlocks = aboutForm?.formSchema?.find((node) => node.name === 'about_blocks');
+// 关于页的字段（about_blocks / stat_items / timeline_items / ...）2026-11-05 起住在 pages 组
+const aboutForm = groups.find((form) => form.group === 'pages');
+const aboutBlocks = fieldOf(aboutForm, 'about_blocks');
 const aboutBlockTypes = new Set(aboutBlocks?.children
   ?.find((node) => node.name === 'type')?.options?.map((option) => option.value) || []);
 for (const type of ['content', 'stats', 'latest', 'categories', 'timeline', 'services', 'projects', 'members', 'links', 'faq']) {
@@ -225,7 +325,7 @@ for (const type of aboutDefaultTypes) {
   if (!aboutBlockTypes.has(type)) fail(`关于页默认区块类型未出现在选项中：${type}`);
 }
 for (const name of ['timeline_items', 'service_items']) {
-  const field = aboutForm?.formSchema?.find((node) => node.name === name);
+  const field = fieldOf(aboutForm, name);
   if (field?.$formkit !== 'array') fail(`关于页 ${name} 必须使用 array`);
 }
 
@@ -431,7 +531,7 @@ for (const [file, content] of [['templates/modules/layout.html', layout], ['temp
   }
   // robots 只有两条合法来源：调用方显式传参（错误页），或后台「首页 / 归档 noindex」开关。
   // 不允许按页面类型自行推导——Halo 的「屏蔽搜索引擎」已经会注入 noindex。
-  if (/<meta[^>]*name="robots"[^>]*seoRobots/.test(content) && !content.includes('theme.config.seo?.noindex_')) {
+  if (/<meta[^>]*name="robots"[^>]*seoRobots/.test(content) && !content.includes('theme.config.appearance?.noindex_')) {
     fail(`${file} 的 robots 只能由「SEO 与分享 → 首页 / 归档 noindex」开关显式驱动，不得按页面类型推导`);
   }
 }
@@ -452,12 +552,13 @@ for (const marker of ['enable_metadata', 'enable_structured_data']) {
     fail(`SEO 设置缺少可关闭开关：${marker}`);
   }
 }
-if (!layout.includes('theme.config.seo?.enable_metadata') || !layout.includes('theme.config.seo?.enable_structured_data')) {
-  fail('SEO 标签必须受 theme.config.seo 开关保护');
+if (!layout.includes('theme.config.appearance?.enable_metadata') || !layout.includes('theme.config.appearance?.enable_structured_data')) {
+  fail('SEO 标签必须受 theme.config.appearance（原 seo 组）开关保护');
 }
 // SEO 可自定义项：每个 key 都必须真的被模板消费，否则后台会出现「改了没反应」的空设置
-const seoForm = groups.find((form) => form.group === 'seo');
-const seoFields = new Map((seoForm?.formSchema || []).map((node) => [node.name, node]));
+// SEO 字段 2026-11-05 起并入 appearance 组，取整组即可（下面只按字段名查在不在）
+const seoForm = groups.find((form) => form.group === 'appearance');
+const seoFields = fieldMap(seoForm);
 for (const [name, where] of [
   ['title_suffix', '站点标题后缀'],
   ['default_description', '默认描述'],
@@ -469,7 +570,7 @@ for (const [name, where] of [
   ['noindex_archives', '归档 noindex 开关'],
 ]) {
   if (!seoFields.has(name)) fail(`SEO 设置缺少${where}：${name}`);
-  if (!layout.includes(`theme.config.seo?.${name}`)) fail(`SEO 设置 ${name} 没有任何模板消费`);
+  if (!layout.includes(`theme.config.appearance?.${name}`)) fail(`SEO 设置 ${name} 没有任何模板消费`);
 }
 // 版本敏感能力必须带版本范围，避免低版本插件下露出失效入口
 if (!allTemplates.includes("pluginFinder.available('PluginLinks', '>=2.5.0')")) {
@@ -524,9 +625,9 @@ for (const marker of ['about-timeline-section', 'timeline_items', 'about-service
   if (!allTemplates.includes(marker)) fail(`关于页区块逻辑缺少标记：${marker}`);
 }
 for (const marker of [
-  "#lists.contains(theme.config.about.about_blocks.![type], 'timeline')",
-  "#lists.contains(theme.config.about.about_blocks.![type], 'services')",
-  "#lists.contains(theme.config.about.about_blocks.![type], 'projects')",
+  "#lists.contains(theme.config.pages.about_blocks.![type], 'timeline')",
+  "#lists.contains(theme.config.pages.about_blocks.![type], 'services')",
+  "#lists.contains(theme.config.pages.about_blocks.![type], 'projects')",
   '旧排序中没有服务入口',
   '旧版本已保存的区块排序',
 ]) {
@@ -693,16 +794,16 @@ const errorPageForm = groups.find((form) => form.group === 'system_pages');
 if (!errorPageForm) {
   fail('设置缺少「系统页面」分组');
 } else {
-  const errorFields = errorPageForm.formSchema.map((node) => node.name);
+  const errorFields = [...fieldMap(errorPageForm).keys()];
   for (const name of ['error404_style', 'error404_title', 'error404_title_accent', 'error404_subtitle', 'error404_show_badge', 'error404_badge_members', 'error404_badge_flip', 'error404_animation', 'error404_strap_color']) {
     if (!errorFields.includes(name)) fail(`404 设置缺少字段：${name}`);
   }
-  const styleNode = errorPageForm.formSchema.find((node) => node.name === 'error404_style');
+  const styleNode = fieldOf(errorPageForm, 'error404_style');
   const styleValues = styleNode?.options?.map((option) => option.value) || [];
   if (JSON.stringify(styleValues) !== JSON.stringify(['badge', 'classic'])) {
     fail(`404 页面风格选项异常：${styleValues.join(', ')}`);
   }
-  const animNode = errorPageForm.formSchema.find((node) => node.name === 'error404_animation');
+  const animNode = fieldOf(errorPageForm, 'error404_animation');
   const animValues = animNode?.options?.map((option) => option.value) || [];
   if (JSON.stringify(animValues) !== JSON.stringify(['full', 'lite', 'off'])) {
     fail(`404 入场动画选项异常：${animValues.join(', ')}`);
@@ -754,7 +855,8 @@ const authPageForm = groups.find((form) => form.group === 'system_pages');
 if (!authPageForm) {
   fail('设置缺少「system_pages」分组（认证页字段）');
 } else {
-  const authFields = authPageForm.formSchema.map((node) => node.name);
+  // 2026-11-13 起字段按小节装进卡片，不再平铺在 formSchema 顶层，按名递归取
+  const authFields = [...fieldMap(authPageForm).keys()];
   if (!authFields.includes('auth_polish')) fail('认证页设置缺少字段：auth_polish');
   // 认证页已收敛为「只留美化开关，其余读取站点数据 / 默认文案」
   for (const name of [
@@ -935,7 +1037,7 @@ if (!mainCss.includes('.page-search input:focus-visible')) {
   fail('page search input focus style is not isolated');
 }
 const footerForm = groups.find((form) => form.group === 'footer');
-const footerMenus = footerForm?.formSchema?.find((node) => node.name === 'footer_menus');
+const footerMenus = fieldOf(footerForm, 'footer_menus');
 const footerMenuField = footerMenus?.children?.find((node) => node.name === 'menu');
 if (
   footerMenus?.$formkit !== 'array' ||
@@ -945,7 +1047,7 @@ if (
 ) {
   fail('footer menus must be an array with a menu select that resolves labels from /api/v1alpha1/menus');
 }
-if (footerForm?.formSchema?.some((node) => node.name === 'footer_menu')) {
+if (hasField(footerForm, 'footer_menu')) {
   fail('legacy footer menu must not remain visible in the settings form');
 }
 if (!layout.includes('theme.config.footer?.footer_menus')) {
@@ -961,7 +1063,7 @@ for (const marker of [
 ]) {
   if (!mainCss.includes(marker)) fail(`页脚分栏对齐契约缺少：${marker}`);
 }
-const customLinks = navigationForm?.formSchema?.find((node) => node.name === 'custom_links');
+const customLinks = fieldOf(navigationForm, 'custom_links');
 if (!customLinks?.itemLabels?.some((label) => label.type === 'image' && label.label === '$value.image')) {
   fail('custom navigation links must show configured images in the list label');
 }
@@ -1096,7 +1198,12 @@ if (existsSync(join(root, 'i18n/default.properties'))) {
       if (smallImageAllow.some((marker) => tag.includes(marker))) continue;
       fail(`${path} 内容图缺少 sizes 响应式声明：${tag.slice(0, 70)}`);
     }
-    if (/\bsrcset=/.test(source)) fail(`${path} 不应手写 srcset，Halo 会按缩略图自动注入`);
+    // 唯一允许写 srcset 的地方是 <picture><source>：PC 与手机用两张不同裁切的图时，靠它按 media 分流，
+    // 浏览器只会下载命中的那一张（<img> 做不到这件事）。但同样不许拼变体列表 —— 缩略图交给 Halo 注入。
+    const withoutSource = source.replace(/<source\b[^>]*>/g, '');
+    if (/\bsrcset=/.test(withoutSource) || /\bsrcset="[^"]*\d+w/.test(source)) {
+      fail(`${path} 不应手写 srcset，Halo 会按缩略图自动注入`);
+    }
   }
 
   // 脚本里不得留中文字面量；匹配词典 / 内容解析正则用 i18n-ignore 注释圈出例外
