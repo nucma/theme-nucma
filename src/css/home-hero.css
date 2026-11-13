@@ -148,7 +148,10 @@
 .nh--hd-wall .nh-brand u {
   font-size: 9px; letter-spacing: .2em; color: rgba(27, 27, 32, .42);
   padding-left: 11px; border-left: 1px solid rgba(27, 27, 32, .18);
-  transform: translateY(1px);
+  /* 英文用系统无衬线、中文用快看体，两套字形中线不在同一位置：4x 截图像素扫描
+     （红块中线 vs NUCMA 大写字形中线）实测 1px 时仍低 0.75px，故改为 0.25px。
+     em 基数只能是 u 自己的 9px（标题 19px 不参与），0.25 / 9 = .028em。 */
+  transform: translateY(.028em);
 }
 .nh--hd-wall .nh-nav { margin-left: auto; height: 100%; }
 .nh--hd-wall .nh-nav a {
@@ -235,7 +238,12 @@
   box-shadow: 0 5px 12px -5px rgba(190, 30, 40, .8), inset 0 1px 0 rgba(255, 255, 255, .42);
 }
 .nh--hd-cover .nh-brand b { font-size: 16.5px; letter-spacing: .03em; }
-.nh--hd-cover .nh-brand u { font-size: 9.5px; letter-spacing: .17em; color: rgba(34, 26, 28, .62); transform: translateY(1px); }
+.nh--hd-cover .nh-brand u {
+  font-size: 9.5px; letter-spacing: .17em; color: rgba(34, 26, 28, .62);
+  /* 9.5px 的系统无衬线大写字形中线比 24px 圆形红标低 1.62px（4x 扫描），
+     0.5px 台阶取中间值 -0.625px；em 基数 9.5px → -.066em */
+  transform: translateY(-.066em);
+}
 .nh--hd-cover .nh-nav { margin-left: auto; gap: 2px; }
 .nh--hd-cover .nh-nav a { padding: 6px 12px; border-radius: 999px; font-size: 13px; color: rgba(34, 26, 28, .62); transition: .24s; }
 .nh--hd-cover .nh-nav a:hover { color: #2a1418; }
@@ -298,7 +306,11 @@
 }
 .nh--hd-aurora .nh-brand { gap: 9px; }
 .nh--hd-aurora .nh-brand b { font-size: 17px; letter-spacing: .03em; color: var(--nh-ink); }
-.nh--hd-aurora .nh-brand u { font-size: 9px; letter-spacing: .18em; color: color-mix(in srgb, var(--nh-ink) 48%, transparent); transform: translateY(1px); }
+.nh--hd-aurora .nh-brand u {
+  font-size: 9px; letter-spacing: .18em; color: color-mix(in srgb, var(--nh-ink) 48%, transparent);
+  /* 同 wall：1px 时仍低 0.75px → 0.25px；em 基数 9px → .028em（标题 17px） */
+  transform: translateY(.028em);
+}
 .nh--hd-aurora .nh-nav { margin-left: auto; gap: 3px; }
 .nh--hd-aurora .nh-nav a {
   padding: 8px 13px; border-radius: 999px;
@@ -336,7 +348,11 @@
 .nh--hd-p41 .nh-brand { gap: 12px; }
 .nh--hd-p41 .nh-mark { width: 1px; height: 20px; background: linear-gradient(180deg, #d68a54, rgba(214, 138, 84, .1)); color: transparent; font-size: 0; }
 .nh--hd-p41 .nh-brand b { font-size: 18px; letter-spacing: .04em; color: var(--nh-ink); }
-.nh--hd-p41 .nh-brand u { font-size: 9px; letter-spacing: .2em; color: color-mix(in srgb, var(--nh-ink) 42%, transparent); transform: translateY(1px); }
+.nh--hd-p41 .nh-brand u {
+  font-size: 9px; letter-spacing: .2em; color: color-mix(in srgb, var(--nh-ink) 42%, transparent);
+  /* 同 wall：1px 时仍低 0.75px → 0.25px；em 基数 9px → .028em（标题 18px） */
+  transform: translateY(.028em);
+}
 .nh--hd-p41 .nh-nav { margin-left: auto; gap: clamp(18px, 2.4vw, 34px); }
 .nh--hd-p41 .nh-nav a {
   position: relative;
