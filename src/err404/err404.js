@@ -354,6 +354,11 @@
     var gold = isGoldMember(m);
     toggleClass(els.badge, 'is-gold', gold);
     toggleClass(claspEl, 'is-gold', gold);
+    /* 卡扣染金走 SVG 自带滤镜（#claspGold，定义见 badge-card.html）。
+       别再改回 CSS filter：WebKit 对「CSS filter 挂在 SVG <g> 上」不生效，
+       手机上会退回银色卡扣；分享图也是同一份 SVG 序列化出去的，滤镜跟着走。 */
+    var claspG = claspEl ? claspEl.querySelector('g') : null;
+    if (claspG) setAttr(claspG, 'filter', gold ? 'url(#claspGold)' : null);
     /* 织带跟着卡色走：金卡挂香槟金带（字母转主题红），红卡仍是后台设的红带 */
     strapSkin = gold ? STRAP_SKIN.gold : STRAP_SKIN.red;
     setText(els.badgeSchool, m.school);

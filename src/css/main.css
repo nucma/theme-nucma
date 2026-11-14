@@ -1683,6 +1683,9 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
 .member-avatar { overflow: visible; }
 .member-avatar img { clip-path: inset(0 round var(--radius-sm)); }
 .member-info, .link-body { flex: 1 1 auto; min-width: 0; max-width: 100%; overflow: hidden; }
+/* 成员信息区改成纵向 flex：只为让「名称 + 徽章」那一行在 school/alias 模式（名称隐藏）时
+   能靠 order 排到学校名下面。块级布局下 order 无效，观感会变成徽章压在学校名上方。 */
+.member-card .member-info { display: flex; flex-direction: column; }
 /* 成员卡：默认显示成员名（「名称 + 学校」模式）；「只显示学校」模式（school/alias）时
    模板会给 .member-name 追加 member-name-hidden 隐藏它，此时学校名升为主标识。
    成员名即使隐藏仍留在 DOM，供工牌/搜索/签名读取 textContent。 */
@@ -1710,10 +1713,9 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  /* 认证徽章固定到卡片右下角，不占文档流，不再单独占一行 */
-  position: absolute;
-  right: 0.75rem;
-  bottom: 0.7rem;
+  /* 徽章跟在成员名后面（.member-name-row 里的普通子项）。
+     以前绝对定位钉在右下角 —— 那个角现在是「申请下架」垃圾桶，徽章再待在那里
+     就会把学校名截在路中间，学校名排不到垃圾桶前。 */
   margin-top: 0;
   padding: 2px 6px;
   font-size: 0.625rem;
@@ -1750,11 +1752,19 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
-/* 认证徽章固定在卡片右下角，学校行右侧留出空间避免长学校名被遮挡 */
+/* 学校行右侧只给右下角的垃圾桶让位（24px 宽 + right:6px = 30px）。
+   成员卡的 .member-info 本身已让出 1.4rem（给右上角的眼睛按钮），学校盒右缘本来就在
+   39px 之外，所以这里只补一点留白即可 —— 以前留 3.8rem 是给悬在右下角的徽章用的，
+   徽章搬走后再留那么多，学校名就会在离垃圾桶还有一大截的地方被截成省略号。 */
 .member-card .member-school {
-  padding-right: 3.8rem;
+  padding-right: 0.5rem;
 }
-/* 名称隐藏（school/alias）模式：学校行是主标识，同样要避开右下角徽章 */
+/* 首页成员区用的是扁平卡（.member-grid--plain 去掉了 .member-info 的 1.4rem 右内距），
+   那边学校行得自己把垃圾桶那 30px 让出来，否则长学校名会排到垃圾桶底下 */
+.member-grid--plain .member-card .member-school {
+  padding-right: 1.4rem;
+}
+/* 名称隐藏（school/alias）模式：学校行是主标识，样式升一级 */
 .member-card .member-info:has(.member-name-hidden) .member-school {
   font-size: 0.95rem;
   font-weight: 600;
@@ -1762,11 +1772,11 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
   line-height: 1.35;
   margin-bottom: 0;
 }
-/* 名称隐藏（school/alias）模式：卡片只剩学校一行文字，徽章若还绝对定位在右下角会压住学校名，
-   改为正常文档流排在下方作第二行，与「名称+学校」两行模式区分开 */
-.member-card .member-info:has(.member-name-hidden) .member-status-badge {
-  position: static;
-  align-self: flex-start;
+/* 名称隐藏（school/alias）模式：卡片只剩学校一行文字。徽章现在跟名字同一行（那一行是空的），
+   直接留在前面会跑到学校名上方；把整行挪到最后，徽章仍排在学校名下面，与两行模式的观感一致。 */
+.member-card .member-info:has(.member-name-hidden) .member-name-row {
+  order: 2;
+  margin-bottom: 0;
   margin-top: 0.32rem;
 }
 .member-card .member-info:has(.member-name-hidden) .member-school {
@@ -2329,7 +2339,7 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
 }
 .member-preview-trigger svg { width: 13px; height: 13px; }
 .member-card-slot:hover .member-preview-trigger,
-.member-card-slot:focus-within .member-preview-trigger,
+.member-card-slot:has(:focus-visible) .member-preview-trigger,
 .member-preview-trigger:focus-visible {
   opacity: 1;
 }
@@ -2342,10 +2352,51 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
   outline: 2px solid var(--primary);
   outline-offset: 1px;
 }
-@media (hover: none), (max-width: 640px) {
-  .member-preview-trigger { opacity: 1; }
+/* 申请下架：与眼睛按钮同尺寸、同显隐规则、同配色，一个在右下角一个在右上角。
+   破坏性入口靠位置区分就够，不要用实心红抢视觉——两块红会让人以为卡片有两个主按钮。 */
+.member-withdraw-trigger {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  top: auto;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--transition-fast), color var(--transition-fast),
+    background-color var(--transition-fast), border-color var(--transition-fast);
 }
-.no-js .member-preview-trigger { display: none; }
+.member-withdraw-trigger svg { width: 13px; height: 13px; }
+.member-card-slot:hover .member-withdraw-trigger,
+.member-card-slot:has(:focus-visible) .member-withdraw-trigger,
+.member-withdraw-trigger:focus-visible {
+  opacity: 1;
+}
+.member-withdraw-trigger:hover {
+  /* 与 .member-preview-trigger:hover 完全一致：同一个圈、同一个主色 */
+  color: var(--primary);
+  background: var(--bg-primary);
+  border-color: rgba(var(--primary-rgb, 209, 62, 67), 0.35);
+}
+.member-withdraw-trigger:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+@media (hover: none), (max-width: 640px) {
+  .member-withdraw-trigger { opacity: 1; }
+}
+.no-js .member-withdraw-trigger { display: none; }
+/* 「补全链接」胶囊也钉在卡片右下角，会和新垃圾桶重叠 —— 有垃圾桶的卡片把胶囊往左让 34px。
+   用 :has() 而不是给模板加类：按钮是 slot 的子元素，胶囊在 .member-info 里，两者没有共同父级可挂状态。 */
+.member-card-slot:has(.member-withdraw-trigger) .member-claim-btn { right: 34px; }
 
 /* ===== 成员筛选条：分组筛选与显示方式切换共用一行 ===== */
 .member-filter-bar {
@@ -7159,17 +7210,84 @@ h1, h2, h3, h4, h5, h6,
 .claim-modal-box {
   max-width: 420px;
 }
-/* 认领表单：间距与成员自助申请弹窗（MemberApplyWidget）保持一致 */
+/* ---- 成员相关弹窗的开合动效（补全链接 / 申请下架）----
+   与插件那个「申请加入成员」弹窗同一套节奏：200ms 遮罩、280ms 面板上浮 12px + 0.97→1。
+   三个入口都是「在成员卡上点一下弹出的表单」，动效不一致会显得是几套页面拼起来的。
+   原生 <dialog> 从 display:none 变显示，同一帧里改 opacity 没有起始值可插值、transition 不触发，
+   所以只能用 keyframes —— 元素一显示动画自己就跑。
+   ⚠️ 淡的是 .modal 自己的 background-color，不是 ::backdrop —— daisyUI 给 .modal 写了
+   ::backdrop{display:none}，那层 40% 的黑是 .modal 自己的 background-color 画的。
+   之前只给 ::backdrop 挂动画，等于什么也没动：面板淡出了、黑底却在 close() 那一刻整块消失，
+   视觉上就是「退出时闪一下」。
+   ⚠️ 也不能改成对 .modal 做 opacity —— 面板是 .modal 的子元素，会跟着一起淡，
+   遮罩和面板双重淡出，中途能看到背后的页面从面板里透出来，更像闪。只动颜色就只淡遮罩。 */
+@keyframes member-dialog-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes member-dialog-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+@keyframes member-mask-in {
+  from { background-color: rgba(0, 0, 0, 0); }
+  to { background-color: rgba(0, 0, 0, 0.4); }
+}
+@keyframes member-mask-out {
+  from { background-color: rgba(0, 0, 0, 0.4); }
+  to { background-color: rgba(0, 0, 0, 0); }
+}
+#claimModal[open],
+#withdrawModal[open] {
+  animation: member-mask-in 200ms ease-out both;
+}
+#claimModal[open] > .claim-modal-box,
+#withdrawModal[open] > .withdraw-modal-box {
+  animation: member-dialog-in 280ms cubic-bezier(0.22, 0.68, 0.3, 1) both;
+}
+/* 退场由 JS 先加 .is-closing 播 160ms，再真正 close() */
+#claimModal.is-closing,
+#withdrawModal.is-closing {
+  animation: member-mask-out 160ms ease-in both;
+}
+#claimModal.is-closing > .claim-modal-box,
+#withdrawModal.is-closing > .withdraw-modal-box {
+  animation: member-dialog-out 160ms ease-in both;
+}
+/* 系统开了「减少动态效果」：只留淡入淡出，不位移不缩放。
+   transform 必须显式归零 —— .modal-box 的基础样式里挂着 translateY(10px) scale(0.98)
+   （那是给 div 版弹层做过渡用的起始态），正常模式靠动画的结束帧盖掉，
+   减少动效时没有动画了，不写这一句弹窗就会永久小一圈、偏高 10px。 */
+@media (prefers-reduced-motion: reduce) {
+  #claimModal[open],
+  #withdrawModal[open] {
+    animation: member-mask-in 120ms ease-out both;
+  }
+  #claimModal.is-closing,
+  #withdrawModal.is-closing {
+    animation: member-mask-out 120ms ease-in both;
+  }
+  #claimModal[open] > .claim-modal-box,
+  #withdrawModal[open] > .withdraw-modal-box,
+  #claimModal.is-closing > .claim-modal-box,
+  #withdrawModal.is-closing > .withdraw-modal-box {
+    animation: none;
+    transform: none;
+  }
+}
+/* 认领 / 下架表单：间距与成员自助申请弹窗（MemberApplyWidget）保持一致。
+   插件那边这轮把行距放到 1.15rem、字段内 8px、底部按钮 0.9rem，
+   这边不同步的话两个入口看起来就是两套设计。 */
 .claim-modal-form {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  margin-top: 1.25rem;
+  gap: 1.15rem;
+  margin-top: 1.35rem;
 }
 .claim-modal-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 .claim-modal-label {
   font-size: 0.8125rem;
@@ -7196,7 +7314,7 @@ h1, h2, h3, h4, h5, h6,
 .claim-modal-hint {
   margin: 0;
   font-size: 0.75rem;
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--text-tertiary);
 }
 .claim-modal-hint--review { color: var(--text-secondary); }
@@ -7215,10 +7333,166 @@ h1, h2, h3, h4, h5, h6,
   display: flex;
   justify-content: flex-end;
   gap: 0.5rem;
-  margin-top: 1.25rem;
+  margin-top: 1.4rem;
 }
 .claim-btn {
   gap: 0.4rem;
+}
+
+/* ===== 申请下架弹窗 ===== */
+.withdraw-modal-box { max-width: 440px; }
+/* 申请对象：一眼看清「我在申请下架谁」，避免点错卡片 */
+.withdraw-target {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: 0.85rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary, rgba(0, 0, 0, 0.02));
+}
+.withdraw-target-avatar {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  object-fit: cover;
+  background: var(--bg-primary);
+}
+.withdraw-target-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.withdraw-target-name {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+.withdraw-target-qq {
+  font-size: 0.75rem;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+.withdraw-reason-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+.withdraw-reason-count {
+  flex: 0 0 auto;
+  font-size: 0.6875rem;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+textarea.claim-modal-input {
+  /* textarea 默认按 cols 定宽，会比其他输入框窄一截 —— 一律撑满，弹层里所有框同宽 */
+  width: 100%;
+  min-height: 5.25rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+/* 图形验证码：整块可点刷新，加载中盖一层文字 */
+.withdraw-captcha {
+  position: relative;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 36px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+  cursor: pointer;
+}
+/* 下发的验证码 PNG 是 160×48（比例 3.33），容器按同比例给 120×36，
+   所以直接铺满即可 —— 用 object-fit: cover 会把最右边一个字符裁掉。 */
+.withdraw-captcha img { display: block; width: 100%; height: 100%; }
+.withdraw-captcha-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.625rem;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--text-tertiary);
+  background: var(--bg-primary);
+}
+.withdraw-captcha-loading[hidden] { display: none; }
+.withdraw-error {
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid rgba(var(--primary-rgb, 209, 62, 67), 0.35);
+  border-radius: var(--radius-sm);
+  background: rgba(var(--primary-rgb, 209, 62, 67), 0.08);
+  color: var(--primary);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+.withdraw-error[hidden] { display: none; }
+/* 二次确认：整段转红，标题最大，按钮实心红 —— 与「提交申请」明显不是同一个动作 */
+.withdraw-confirm-title { color: var(--primary); }
+.withdraw-confirm-box {
+  margin-top: 0.85rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid rgba(var(--primary-rgb, 209, 62, 67), 0.3);
+  border-radius: var(--radius-sm);
+  background: rgba(var(--primary-rgb, 209, 62, 67), 0.06);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+.withdraw-confirm-box p { margin: 0; }
+.withdraw-confirm-mail {
+  margin-top: 6px !important;
+  color: var(--primary);
+  font-weight: 500;
+  word-break: break-all;
+}
+.withdraw-confirm-btn {
+  color: #fff;
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.withdraw-confirm-btn:hover { filter: brightness(1.08); }
+.withdraw-confirm-btn:disabled { opacity: 0.6; }
+/* 完成态：居中，勾号走主色 */
+.withdraw-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 1.5rem 0 0.25rem;
+  text-align: center;
+}
+.withdraw-done-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 0.2rem;
+  border-radius: 999px;
+  color: var(--primary);
+  background: rgba(var(--primary-rgb, 209, 62, 67), 0.1);
+}
+.withdraw-done-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.withdraw-done-desc {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
 }
 @media (max-width: 640px) {
   .claim-modal-box {

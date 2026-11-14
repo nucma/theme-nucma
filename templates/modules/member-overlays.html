@@ -134,9 +134,141 @@
       </div>
     </div>
     <form method="dialog" class="modal-backdrop">
-      <button data-claim-modal-close>close</button>
+      <!-- 必须 type="button"：这是 daisyUI 的「点遮罩关闭」写法，按钮放在 method="dialog" 的表单里，
+           不加 type 就是隐式 submit —— 浏览器原生关闭 dialog，同步生效，
+           JS 那边刚加上的 .is-closing 退场动画一帧都来不及跑，卡片就是「啪」地消失。
+           改成普通按钮后走 closeModal()：先播 160ms 退场，200ms 后才 close()。 -->
+      <button type="button" data-claim-modal-close>close</button>
     </form>
   </dialog>
+
+<!--
+  申请下架弹窗。
+  ---------------------------------------------------------------------------
+  三屏切换（同一层内替换，不再弹第二层）：
+    1 表单  理由（必填）+ 图形验证码 + 邮箱验证码
+    2 确认  红色警示「确认提交下架申请？」—— 提交是不可撤销的外部影响（会发 3 封邮件给
+            成员 / support / admin），所以不给「一键提交」，必须再点一次反而更重的按钮
+    3 完成  7 个工作日 + 查收邮件
+  验证码顺序卡死：图形验证码没通过，插件侧不允许发邮箱验证码（后端也做了同样的拦截）。
+  验证码发往该成员的 QQ 邮箱，所以卡片上没 QQ 的成员不显示入口（见 cards.html）。
+-->
+<dialog th:fragment="withdrawDialog" th:if="${pluginFinder.available('PluginMembers')}"
+        id="withdrawModal" class="modal" data-withdraw-modal>
+  <div class="modal-box claim-modal-box withdraw-modal-box">
+    <button type="button" class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
+            data-withdraw-close aria-label="关闭" th:aria-label="#{common.close}">✕</button>
+
+    <!-- 1 表单 -->
+    <div data-withdraw-step="form">
+      <h3 class="font-bold text-lg" th:text="#{members.withdrawTitle}">申请下架成员</h3>
+      <p class="text-sm text-base-content/60 mt-1" th:text="#{members.withdrawDesc}">
+        提交后不会立即下架，需管理员审核。审核结果会发到该成员的 QQ 邮箱。
+      </p>
+
+      <div class="withdraw-target">
+        <!-- 头像左、信息右：弹层里要能一眼确认「申请的是这一个成员」，
+             只给名字时同名/同校的墙很容易点错。
+             学校不在这里重复 —— 卡片和成员页顶部已经写过，弹层里再列一遍只是噪音；
+             真正需要区分的是「哪个墙、哪个号」。 -->
+        <img class="withdraw-target-avatar" data-withdraw-avatar alt="" width="44" height="44" />
+        <div class="withdraw-target-info">
+          <span class="withdraw-target-name" data-withdraw-name></span>
+          <span class="withdraw-target-qq" data-withdraw-qq></span>
+        </div>
+      </div>
+
+      <div class="claim-modal-form">
+        <div class="claim-modal-field">
+          <label class="claim-modal-label" for="withdrawReason" th:text="#{members.withdrawReason}">下架理由（必填）</label>
+          <textarea id="withdrawReason" class="textarea textarea-bordered claim-modal-input"
+                    rows="3" maxlength="200" autocomplete="off"
+                    th:placeholder="#{members.withdrawReasonPlaceholder}"
+                    placeholder="请说明申请下架的原因，例如：该账号已停更 / 信息有误 / 重复收录"></textarea>
+          <div class="withdraw-reason-meta">
+            <p class="claim-modal-hint" th:text="#{members.withdrawReasonHint}">管理员会依据理由审核，请如实填写</p>
+            <span class="withdraw-reason-count" data-withdraw-count>0 / 200</span>
+          </div>
+        </div>
+
+        <div class="claim-modal-field">
+          <label class="claim-modal-label" for="withdrawCaptchaCode" th:text="#{members.claimCaptcha}">图形验证码</label>
+          <div class="claim-modal-code-row">
+            <input type="text" id="withdrawCaptchaCode" class="input input-bordered claim-modal-input claim-modal-code-input"
+                   autocomplete="off" maxlength="8"
+                   th:placeholder="#{members.claimCaptchaPlaceholder}" placeholder="输入图中字符" />
+            <button type="button" class="withdraw-captcha" data-withdraw-captcha-refresh
+                    th:aria-label="#{members.claimCaptchaRefresh}" aria-label="点击刷新验证码"
+                    th:title="#{members.claimCaptchaHint}" title="看不清？点击图片刷新">
+              <img data-withdraw-captcha-img alt="" width="120" height="36" />
+              <span class="withdraw-captcha-loading" data-withdraw-captcha-loading th:text="#{members.captchaLoading}">正在加载验证码…</span>
+            </button>
+          </div>
+          <p class="claim-modal-hint" data-withdraw-captcha-hint th:text="#{members.claimCaptchaHint}">看不清？点击图片刷新</p>
+        </div>
+
+        <div class="claim-modal-field">
+          <label class="claim-modal-label" for="withdrawCode" th:text="#{members.claimCode}">邮箱验证码</label>
+          <div class="claim-modal-code-row">
+            <input type="text" id="withdrawCode" class="input input-bordered claim-modal-input claim-modal-code-input"
+                   autocomplete="off" inputmode="numeric" maxlength="6"
+                   th:placeholder="#{members.claimCodePlaceholder}" placeholder="输入 6 位验证码" />
+            <button type="button" class="btn btn-outline claim-modal-send-code" data-withdraw-send-code>
+              <span data-withdraw-send-text th:text="#{members.claimSendCode}">发送验证码</span>
+              <span class="loading loading-spinner loading-xs" data-withdraw-send-loading hidden></span>
+            </button>
+          </div>
+          <p class="claim-modal-hint" id="withdrawCodeHint" data-withdraw-code-hint
+             th:text="#{members.withdrawCodeHint}">验证码将发送至该成员的 QQ 邮箱（QQ号@qq.com）</p>
+        </div>
+
+        <p class="withdraw-error" data-withdraw-error hidden></p>
+      </div>
+
+      <div class="claim-modal-actions">
+        <button type="button" class="btn btn-ghost" data-withdraw-close th:text="#{common.cancel}">取消</button>
+        <button type="button" class="btn btn-primary" data-withdraw-submit th:text="#{members.withdrawSubmit}">提交申请</button>
+      </div>
+    </div>
+
+    <!-- 2 二次确认 -->
+    <div data-withdraw-step="confirm" hidden>
+      <h3 class="font-bold text-lg withdraw-confirm-title" th:text="#{members.withdrawConfirmTitle}">确认提交下架申请？</h3>
+      <div class="withdraw-confirm-box">
+        <p th:text="#{members.withdrawConfirmDesc}">提交后该成员档案不会立即下架，将进入管理员审核。</p>
+        <p class="withdraw-confirm-mail" data-withdraw-confirm-mail></p>
+      </div>
+      <div class="claim-modal-actions">
+        <button type="button" class="btn btn-ghost" data-withdraw-back th:text="#{members.withdrawBack}">再想想</button>
+        <button type="button" class="btn withdraw-confirm-btn" data-withdraw-confirm
+                th:text="#{members.withdrawConfirm}">确认提交</button>
+      </div>
+    </div>
+
+    <!-- 3 完成 -->
+    <div data-withdraw-step="done" hidden>
+      <div class="withdraw-done">
+        <span class="withdraw-done-icon" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 12l2 2 4-4"></path>
+            <circle cx="12" cy="12" r="9"></circle>
+          </svg>
+        </span>
+        <h3 class="withdraw-done-title" th:text="#{members.withdrawDoneTitle}">申请已提交</h3>
+        <p class="withdraw-done-desc" th:text="#{members.withdrawDoneDesc}">我们将在 7 个工作日内处理，请注意查收邮件。</p>
+        <p class="claim-modal-hint" data-withdraw-done-mail></p>
+      </div>
+      <div class="claim-modal-actions">
+        <button type="button" class="btn btn-primary" data-withdraw-close th:text="#{common.close}">关闭</button>
+      </div>
+    </div>
+  </div>
+  <form method="dialog" class="modal-backdrop">
+    <!-- 同认领弹窗：不加 type="button" 会被当成 submit，浏览器原生关 dialog、跳过退场动画 -->
+    <button type="button" data-withdraw-close>close</button>
+  </form>
+</dialog>
 
 <!-- 工牌详情弹层场景：原样复用 404 的挂绳场景 —— 同一套织带画布、金属卡扣、
      拖拽物理与入场（err404.js 初始化 #badge / #strapCanvas / #claspWrap）。

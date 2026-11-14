@@ -43,7 +43,13 @@
       </svg>
     </div>
     <div class="member-info">
-      <h3 class="member-name" th:classappend="${!showName} ? 'member-name-hidden' : ''" th:text="${member.spec.displayName}">名称</h3>
+      <!-- 名称与徽章同一行：徽章跟在名字后面，不再飘在右下角。
+           右下角现在是「申请下架」垃圾桶，学校名要能一直排到垃圾桶前 ——
+           徽章再钉在那里就会把学校名截断在半路。 -->
+      <div class="member-name-row">
+        <h3 class="member-name" th:classappend="${!showName} ? 'member-name-hidden' : ''" th:text="${member.spec.displayName}">名称</h3>
+        <span class="member-status-badge member-status-badge--verified" th:text="#{members.verified}">已认证</span>
+      </div>
       <!-- 工作证背面「成员档案」简介：优先显示备注（remark，0.0.16+ 仅背面用），否则回落旧简介 description -->
       <span data-member-description hidden
             th:text="${pluginFinder.available('PluginMembers', '>=0.0.16') and member.spec.remark != null and !#strings.isEmpty(member.spec.remark) ? member.spec.remark : member.spec.description}"></span>
@@ -52,7 +58,6 @@
            th:text="${schoolLabel}">学校</div>
       <div class="member-school member-school-empty"
            th:unless="${schoolLabel != null and !#strings.isEmpty(schoolLabel)}" th:text="#{members.noBio}">暂无简介</div>
-      <span class="member-status-badge member-status-badge--verified" th:text="#{members.verified}">已认证</span>
     </div>
     <!-- 桌面端聚焦时在浏览器本地生成 QQ 链接二维码（首页无脚本，不输出） -->
     <div class="member-qr-popup" data-member-qr-popup aria-hidden="true" th:if="${compact != true}">
@@ -81,7 +86,12 @@
       </svg>
     </div>
     <div class="member-info" th:classappend="${member.spec.qq != null and !#strings.isEmpty(member.spec.qq)} ? ' member-info-with-claim' : ''">
-      <h3 class="member-name" th:classappend="${!showName} ? 'member-name-hidden' : ''" th:text="${member.spec.displayName}">名称</h3>
+      <!-- 同已认证分支：徽章跟着名字走，右下角留给垃圾桶和补全链接 -->
+      <div class="member-name-row">
+        <h3 class="member-name" th:classappend="${!showName} ? 'member-name-hidden' : ''" th:text="${member.spec.displayName}">名称</h3>
+        <span class="member-status-badge member-status-badge--pending"
+              th:if="${member.spec.qq == null or #strings.isEmpty(member.spec.qq)}" th:text="#{members.pending}">待补全</span>
+      </div>
       <!-- 工作证背面「成员档案」简介：优先显示备注（remark，0.0.16+ 仅背面用），否则回落旧简介 description -->
       <span data-member-description hidden
             th:text="${pluginFinder.available('PluginMembers', '>=0.0.16') and member.spec.remark != null and !#strings.isEmpty(member.spec.remark) ? member.spec.remark : member.spec.description}"></span>
@@ -90,9 +100,6 @@
            th:text="${schoolLabel}">学校</div>
       <div class="member-school member-school-empty"
            th:unless="${schoolLabel != null and !#strings.isEmpty(schoolLabel)}" th:text="#{members.noBio}">暂无简介</div>
-      <!-- 「待补全」徽章：右下角已被补全链接按钮占用时不再显示，避免同角重复 -->
-      <span class="member-status-badge member-status-badge--pending"
-            th:if="${member.spec.qq == null or #strings.isEmpty(member.spec.qq)}" th:text="#{members.pending}">待补全</span>
       <button th:if="${member.spec.qq != null and !#strings.isEmpty(member.spec.qq) and compact != true}"
               type="button" class="member-claim-btn" data-claim-modal-open
               th:attr="data-claim-qq=${member.spec.qq},
@@ -109,6 +116,30 @@
     </div>
   </div>
 
+  <!-- 申请下架：右下角（眼睛在右上角），两个按钮都只在鼠标指到卡片时出现。
+       前台公示的每一位成员都要有这个入口 —— 不再以「有没有 QQ 号」为条件：
+       是否 QQ 号只决定验证码投递到哪个信箱，不该决定成员有没有申请下架的资格。
+       没有可用收件箱的成员照样能打开弹层，弹层里会直接说明无法邮件验证
+       （data-withdraw-mail 只带 0/1，不带地址 —— 成员邮箱不对外暴露）。
+       ⚠️ 必须放在两种卡片分支（已补全 <a> / 未补全 <div>）之外、.member-card-slot 之内：
+       放进任一分支，另一分支的成员就永远看不到这个入口；
+       放在 <a> 里面，点垃圾桶会顺带跳转 QQ。 -->
+  <button type="button" class="member-withdraw-trigger" data-withdraw-open
+          th:attr="data-withdraw-member=${member.metadata.name},
+                   data-withdraw-name=${member.spec.displayName},
+                   data-withdraw-qq=${member.spec.qq},
+                   data-withdraw-mail=${member.email != null and !#strings.isEmpty(member.email) ? '1' : '0'},
+                   data-withdraw-avatar=${memberAvatar}"
+          aria-label="申请下架" th:aria-label="#{members.withdrawOpen}"
+          title="申请下架" th:title="#{members.withdrawOpen}">
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 7h16"></path>
+      <path d="M9.5 4h5"></path>
+      <path d="M6.5 7l.9 12.1a1.4 1.4 0 0 0 1.4 1.3h6.4a1.4 1.4 0 0 0 1.4-1.3L17.5 7"></path>
+      <path d="M10.3 11v5.6M13.7 11v5.6"></path>
+    </svg>
+  </button>
   <button type="button" class="member-preview-trigger" data-member-preview th:attr="data-member-id=${member.metadata.name}" aria-label="查看成员详情" th:aria-label="#{members.viewDetail}" title="查看详情" th:title="#{moments.viewDetail}" th:if="${compact != true}">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
       <path d="M1.5 12S5 5 12 5s10.5 7 10.5 7S19 19 12 19 1.5 12 1.5 12Z"></path>

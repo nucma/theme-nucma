@@ -297,6 +297,7 @@
     <!-- 首页成员卡与成员页同一套操作逻辑：悬停/聚焦出二维码、点眼睛开工牌、
          待补全卡可认领。弹层与脚本统一从 modules/member-overlays.html 引入，数据同源。 -->
     <th:block th:replace="~{modules/member-overlays :: claimDialog}"></th:block>
+    <th:block th:replace="~{modules/member-overlays :: withdrawDialog}"></th:block>
     <th:block th:replace="~{modules/member-overlays :: badgeScene(groups=${groupsResult != null ? groupsResult.items : null})}"></th:block>
     </th:block>
   </section>

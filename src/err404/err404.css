@@ -565,14 +565,13 @@
 /* 外投影：红晕 → 黑晕（黑卡贴地更重，才浮得起来） */
 .idcard.is-gold .badge-face{box-shadow:0 40px 70px -30px rgba(0,0,0,.62)}
 /* 金属卡扣：同一份 SVG，滤镜染金。
-   ⚠️ 滤镜必须挂在里层 <g> 上，不能挂在 svg 根节点上 —— 手机端卡扣整块消失就是这个原因：
-   卡扣顶端的夹片/挂环画在 viewBox 的负 y 区间（y≈-60），**探出 SVG 的盒子之上**。
-   根节点加 CSS filter 时，Safari / 移动端把它当「替换元素」处理，滤镜区域 = 元素盒子
-   （border box），超出的那截直接被裁掉 —— 桌面 Chrome 会把 ink overflow 一起算进去，
-   所以只在手机上表现为「卡扣不显示」。
-   挂到 <g> 上则按 SVG 元素规则取滤镜区域（objectBoundingBox 再外扩 10%），
-   夹片本来就在 bbox 里，任何引擎都裁不到。Chrome 里两种写法像素级一致。 */
-.clasp.is-gold > g{filter:sepia(.85) saturate(2.3) hue-rotate(-12deg) brightness(1.04)}
+   原先这里写的是 `.clasp.is-gold > g{filter:sepia(...) saturate(...) hue-rotate(...)}`，
+   桌面 Chrome 正常，**WebKit（Safari / iOS 全系）却画成银色** —— computed style 里 filter
+   明明在，渲染时就是不生效。所以改成 SVG 自带的 <filter id="claspGold">（定义在
+   templates/fragments/badge-card.html 的 <defs> 里），由 err404.js 给 <g> 挂 filter 属性。
+   这里不再写任何 CSS filter：两套同时命中会叠成两次染色。
+   顺带解决出图：分享图是把这段 SVG 序列化成图片再画进 canvas，SVG 自带滤镜会跟着走，
+   不再依赖 ctx.filter（iOS 上同样不被支持，之前出图也是银卡扣）。 */
 
 /* ---------- 右：白色浮窗（传达「页面不存在」，与工牌平行） ---------- */
 .err404-copy{
