@@ -2683,25 +2683,59 @@ html.is-network-immersive body {
 }
 .mn-focus[hidden] { display: none; }
 
-/* 提示气泡位置由脚本按节点坐标直接写入 left/top，这里不能再叠加位移 */
+/* 提示气泡位置由脚本按节点坐标直接写入 left/top，这里不能再叠加位移。
+   内容分两层：第一行「名字 + 类别·强度」，需要时再加一行判断依据；
+   原来的单行 pill 装不下理由，改成小卡片（宽度仍收着，别盖住头像）。 */
 .member-network-tip {
   position: absolute;
-  z-index: 3;
+  z-index: 5;
   pointer-events: none;
-  padding: 4px 9px;
-  max-width: 220px;
+  max-width: min(260px, calc(100% - 20px));
+  padding: 7px 10px;
   font-size: .75rem;
+  line-height: 1.55;
   color: #f3f5fb;
-  background: rgba(13, 16, 25, .92);
+  background: rgba(13, 16, 25, .94);
   border: 1px solid rgba(255, 255, 255, .14);
-  border-radius: 8px;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, .5);
+  border-radius: 10px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .52);
   backdrop-filter: blur(8px);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .member-network-tip[hidden] { display: none; }
+.member-network-tip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 7px;
+}
+.member-network-tip-name {
+  max-width: 12em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: .78rem;
+  font-weight: 600;
+  color: #fff;
+}
+/* 有直接关联 → 朱红系；「未发现关联」这类否定信息走灰，别抢注意力 */
+.member-network-tip-meta {
+  font-style: normal;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 120, 96, .18);
+  color: #ffb3a8;
+  font-size: .68rem;
+  white-space: nowrap;
+}
+.member-network-tip-meta.is-muted {
+  background: rgba(255, 255, 255, .1);
+  color: rgba(226, 232, 246, .72);
+}
+.member-network-tip-reason {
+  margin: 4px 0 0;
+  font-size: .7rem;
+  color: rgba(226, 232, 246, .74);
+}
 
 /* 关联线提示：鼠标落在连线上时显示「谁和谁 / 哪类关联 / 多强 / 为什么」。
    宽度给足，理由通常是一整句话；位置由脚本按指针夹在区块内，不贴边溢出。 */
@@ -2925,8 +2959,11 @@ html.is-network-immersive body {
   transition: border-color .18s ease, background-color .18s ease;
 }
 
+/* .is-hover 由脚本写入：鼠标在星图上悬停某位关联成员时，列表里对应那一条同步亮起
+   （顺着这条对应关系，用户才知道星图上那个头像就是列表里的哪一行） */
 .member-network-affinity-chip-btn:hover,
-.member-network-affinity-chip-btn:focus-visible {
+.member-network-affinity-chip-btn:focus-visible,
+.member-network-affinity-chip-btn.is-hover {
   border-color: rgba(255, 255, 255, .28);
   background: rgba(255, 255, 255, .1);
 }
@@ -2943,49 +2980,10 @@ html.is-network-immersive body {
   color: #eef1f8;
 }
 
-/* 关联揭示浮层：默认隐藏，悬停/聚焦时出现在胶囊右侧（竖向排列下右侧空间更稳） */
-.member-network-affinity-pop {
-  position: absolute;
-  left: calc(100% + 8px);
-  top: 50%;
-  transform: translateY(-50%) translateX(-4px);
-  min-width: 150px;
-  max-width: 220px;
-  padding: 8px 11px;
-  border: 1px solid rgba(255, 255, 255, .14);
-  border-radius: 10px;
-  background: rgba(10, 13, 22, .96);
-  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, .7);
-  font-size: 11px;
-  line-height: 1.55;
-  color: rgba(226, 232, 246, .78);
-  text-align: left;
-  white-space: normal;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: opacity .16s ease, transform .16s ease, visibility .16s;
-  z-index: 20;
-}
-
-.member-network-affinity-chip-btn:hover .member-network-affinity-pop,
-.member-network-affinity-chip-btn:focus-visible .member-network-affinity-pop {
-  opacity: 1;
-  visibility: visible;
-  transform: translateY(-50%) translateX(0);
-}
-
-.member-network-affinity-pop-line {
-  display: block;
-  font-weight: 600;
-  color: #eef1f8;
-}
-
-.member-network-affinity-pop-reason {
-  display: block;
-  margin-top: 3px;
-  color: rgba(226, 232, 246, .6);
-}
+/* 原来这里有一个「关联揭示浮层」（.member-network-affinity-pop）：绝对定位到胶囊右侧。
+   但胶囊处在 .member-network-affinity-scroll 里，那层为了走马灯设了 overflow:hidden
+   和上下渐隐 mask，浮层一出界就被裁掉 —— 实际上从来没显示过。
+   现在关联内容统一由星图上的 .member-network-tip 承担，这段样式随之删除。 */
 
 .member-network-affinity-pair {
   font-weight: 600;
@@ -3201,8 +3199,35 @@ html.is-network-immersive body {
   color: rgba(226, 232, 246, .5);
 }
 
+/* 手机端：左侧竖排浮层会把星图挡掉大半（宽 148 + 贴左 16，等于吃掉近半个屏），
+   改成贴底通栏。列表本身不动 —— 仍是竖向单列 + 走马灯：成员只会越来越多，
+   靠无限滚动一个个过，而不是赌「一屏塞得下几个」。这里只限可视高度，
+   露出两行半，第三行半截正好是「下面还有」的提示。 */
 @media (max-width: 640px) {
-  .member-network-affinity { margin: 0 10px 12px; }
+  .member-network-affinity {
+    left: 8px;
+    right: 8px;
+    top: auto;
+    bottom: 8px;
+    width: auto;
+    max-width: none;
+    max-height: 46%;
+    padding: 9px 12px 8px;
+    border-radius: 12px;
+  }
+  /* 抬头与两行统计压紧，省下的高度全给胶囊列表 */
+  .member-network-affinity-head { gap: 4px; }
+  .member-network-affinity-focus { margin: 5px 0 7px; }
+  .member-network-affinity-scroll { max-height: 118px; }
+  .member-network-affinity-list { margin-top: 10px; }
+  .member-network-affinity-viewall { margin-top: 6px; }
+  /* 贴底之后，右下角「申请加入」浮钮会和面板抢同一块地方：
+     抬到面板正上方。面板高度写不死（胶囊会换行、统计可能多一行），
+     由 network.js 实测后写入 --mn-fab-bottom；没有值时退回插件自己的 5rem。 */
+  html .member-apply-widget-floating-trigger {
+    bottom: var(--mn-fab-bottom, 5rem);
+    transition: bottom .24s ease;
+  }
 }
 
 
