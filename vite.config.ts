@@ -77,6 +77,29 @@ export default defineConfig({
             define: { __DEV__: String(devMode) },
           })
         }
+        // 成员页的经典脚本兜底包：同一个入口打 iife，不产生 import、不依赖 <script type="module">。
+        // 只在 module 版 3.2 秒内没跑起来时才被模板加载（iOS 的 QQ / 微信 WebView 有这类环境：
+        // 页面照常显示，但模块脚本不执行 → 眼睛、星图全是死按钮，控制台还一声不响）。
+        // 三个大依赖（拼音词典 / 二维码 / jsQR）换成 stub：那份体积留在按需分包里，
+        // 兜底包只保证工牌弹层、网格⇄星图切换、筛选这些主交互能跑。
+        if (existsSync(membersSrc)) {
+          await esbuild({
+            entryPoints: [membersSrc],
+            bundle: true,
+            outfile: resolve(outDir, 'members.legacy.js'),
+            format: 'iife',
+            target: 'es2018',
+            minify: true,
+            legalComments: 'none',
+            logLevel: 'info',
+            define: { __DEV__: String(devMode) },
+            alias: {
+              'pinyin-pro': resolve(rootDir, 'src/js/vendor/stub-pinyin.js'),
+              'qrcode': resolve(rootDir, 'src/js/vendor/stub-qrcode.js'),
+              'jsqr': resolve(rootDir, 'src/js/vendor/stub-jsqr.js'),
+            },
+          })
+        }
         // 静态数据资产：地图 JSON 体积较大，走运行时按需请求，不打进 JS 包。
         const dataSrc = resolve(rootDir, 'src/data')
         if (existsSync(dataSrc)) {
@@ -177,7 +200,7 @@ export default defineConfig({
         }
         writeFileSync(
           resolve(rootDir, 'templates/assets/build-info.json'),
-          `${JSON.stringify({ theme: packageJson.name, version: packageJson.version, assets: ['css/main.css', 'js/main.js', 'js/members.js', 'js/links.js', 'js/claim.js', 'js/submit.js', 'err404/err404.css', 'err404/err404.js', 'js/qr-encoder.js', 'auth/auth.css', 'footer/style12.css', 'footer/style12.js', 'footer/style33.css', 'footer/style33.js', 'console/console.css', 'console/console.js'] }, null, 2)}\n`,
+          `${JSON.stringify({ theme: packageJson.name, version: packageJson.version, assets: ['css/main.css', 'js/main.js', 'js/members.js', 'js/members.legacy.js', 'js/links.js', 'js/claim.js', 'js/submit.js', 'err404/err404.css', 'err404/err404.js', 'js/qr-encoder.js', 'auth/auth.css', 'footer/style12.css', 'footer/style12.js', 'footer/style33.css', 'footer/style33.js', 'console/console.css', 'console/console.js'] }, null, 2)}\n`,
           'utf8',
         )
         console.log('\nJS bundle completed!')

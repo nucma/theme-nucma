@@ -1296,7 +1296,9 @@ if (built) {
       if (!builtQrEncoder.includes(marker)) fail(`二维码编码器构建产物缺少标记：${marker}`);
     }
   }
-  const knownEntries = ['main.js', 'members.js', 'links.js', 'claim.js', 'submit.js', 'qr-encoder.js'];
+  // members.legacy.js 是成员页的经典脚本兜底包（同一个入口打的 iife），
+  // 模板里按需注入，属于合法产物，不是上一轮遗留的死分包。
+  const knownEntries = ['main.js', 'members.js', 'members.legacy.js', 'links.js', 'claim.js', 'submit.js', 'qr-encoder.js'];
   const strayScripts = readdirSync(join(root, 'templates/assets/js'), { withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith('.js') && !knownEntries.includes(entry.name))
     .map((entry) => entry.name);

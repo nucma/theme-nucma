@@ -89,6 +89,12 @@ import { initCategoryNumeral } from './modules/category-numeral.js';
     links.forEach(function(link) {
       link.addEventListener('click', function() { closeMenu(false); });
     });
+    /* 抽屉里的搜索入口是 <button>，不会命中上面只绑 <a> 的关菜单逻辑。
+       搜索弹层层级更高（--z-toast 9999 > --z-menu），它自己盖得住抽屉，
+       但抽屉不收就会在关掉搜索后继续开着，所以点之前先收掉。 */
+    Array.prototype.forEach.call(menu.querySelectorAll('[data-search-open]'), function(button) {
+      button.addEventListener('click', function() { closeMenu(false); });
+    });
     desktop.addEventListener('change', function(event) {
       if (event.matches) closeMenu(false);
     });

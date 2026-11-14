@@ -248,9 +248,64 @@
   <script th:src="@{/assets/err404/qrcode.js(v=${theme.spec.version})}"></script>
   <script th:src="@{/assets/err404/err404.js(v=${theme.spec.version})}"></script>
 
-  <script th:if="${pluginFinder.available('PluginMembers')}"
-          type="module"
-          th:src="@{/assets/js/members.js(v=${theme.spec.version})}"></script>
+  <!--
+    成员页交互（眼睛开工牌 / 网格⇄星图切换 / 筛选 / 二维码）全在 members.js 这一个
+    ES module 里。它一旦整棵加载失败，页面照样是服务端渲染的样子，看不出任何异常，
+    但所有按钮都变成死的 —— iOS 的 QQ、微信内置 WebView 有一类环境就是这样：
+    模块脚本被静默跳过（页面其余经典脚本照常执行），控制台一声不响。
+    所以不写死静态 <script type="module">：
+      ① 动态注入 module 版；
+      ② 3.2 秒还没打上 __nucmaMembersBooted 标记 → 带时间戳重试一次（绕开可能存在的坏缓存）；
+      ③ 再等 3 秒仍未起来 → 换经典脚本兜底包 members.legacy.js（同一个入口打的 iife，无 import）。
+    两份产物靠 __nucmaMembersBooted 互斥，先跑起来的那份干活，另一份直接退出。
+  -->
+  <script th:if="${pluginFinder.available('PluginMembers')}" th:inline="javascript">
+    (function () {
+      var modUrl = /*[[@{/assets/js/members.js(v=${theme.spec.version})}]]*/ '/assets/js/members.js';
+      var legacyUrl = /*[[@{/assets/js/members.legacy.js(v=${theme.spec.version})}]]*/ '/assets/js/members.legacy.js';
+      var legacyLoading = false;
+
+      function booted() {
+        return window.__nucmaMembersBooted === true;
+      }
+      function bust(url) {
+        return url + (url.indexOf('?') === -1 ? '?' : '&') + 'r=' + Date.now();
+      }
+      function inject(url, type) {
+        var el = document.createElement('script');
+        if (type) el.type = type;
+        el.src = url;
+        document.head.appendChild(el);
+        return el;
+      }
+      function loadLegacy() {
+        if (legacyLoading || booted()) return;
+        legacyLoading = true;
+        inject(bust(legacyUrl));
+      }
+
+      var first = inject(modUrl, 'module');
+      first.onerror = loadLegacy;
+      /* module 脚本的 load 事件是在「整棵依赖树取回并执行完」之后才触发的。
+         所以它来了、标记却没打上 → 这份 module 被内核跳过了（iOS QQ 就是这种：
+         请求 200、不执行、也不报错），立刻换经典脚本，不用干等定时器。 */
+      first.onload = function () {
+        window.setTimeout(function () {
+          if (!booted()) loadLegacy();
+        }, 400);
+      };
+
+      window.setTimeout(function () {
+        if (booted()) return;
+        var retry = inject(bust(modUrl), 'module');
+        retry.onerror = loadLegacy;
+        retry.onload = first.onload;
+        window.setTimeout(function () {
+          if (!booted()) loadLegacy();
+        }, 3000);
+      }, 3200);
+    })();
+  </script>
 </th:block>
 </body>
 </html>
