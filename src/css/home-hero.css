@@ -60,7 +60,11 @@
   animation: nhIn .6s cubic-bezier(.22, .68, .3, 1) both;
 }
 .nh-brand { display: flex; align-items: center; gap: 10px; color: inherit; text-decoration: none; }
-.nh-brand b { font-family: var(--nh-kk); font-weight: 400; }
+/* 快看体的 ascent 比行盒大：line-height 1.7 撑出的 28.9px 行盒虽然居中到 28px 的 logo 上了，
+   字形本身在盒里偏上约 2.6px（17px 字号下），眼睛看到的是站名比圆标高一截。
+   这里按实测补回 .154em（17px 下 2.62px；2.5px 时差 −0.5、2.75px 时差 +0.5，取中间）。
+   各皮肤只改 b 的字号、都没动 transform，所以这一条通吃所有页头造型。 */
+.nh-brand b { font-family: var(--nh-kk); font-weight: 400; transform: translateY(.154em); }
 .nh-brand u { text-decoration: none; }
 .nh-logo-img { display: block; width: auto; height: 28px; max-width: 120px; object-fit: contain; flex: 0 0 auto; }
 .nh-mark { display: grid; place-items: center; flex: 0 0 auto; }
@@ -1477,13 +1481,16 @@
   .nh--hd-p42r .nh-cta::after { display: none; }
   /* 手机端首屏收紧：原来 84px 顶距 + 29.6px 大标题把封面整块挤出首屏，
      这里统一降一档，让「标题—按钮—统计—封面」在一屏内读完。 */
-  .nh42 { min-height: 0; padding: 70px var(--nh-gx) 30px; gap: 18px; }
+  .nh42 { min-height: 0; padding: 70px var(--nh-gx) 30px; gap: 32px; }
   .nh42-title { font-size: clamp(24px, 6.4vw, 32px); line-height: 1.28; }
   .nh42-p { margin-top: 12px; padding-left: 2px; font-size: 13.5px; line-height: 1.68; }
   .nh42 .nh-btns { margin-top: 16px; }
   /* 眉题在手机端提字号、加深对比，避免 10.5px 灰字在窄屏上辨识不清 */
   .nh42 .nh-eb { font-size: 12px; letter-spacing: .18em; color: #7d776c; }
-  .nh42-stats { margin-top: 20px; padding-top: 14px; gap: 18px; }
+  /* 统计区在手机上不画那条 1px 分隔线：底色 #ece8df 压在浅底上，手机上基本看不见，
+     留着只白占 14px padding。padding-top 一并收掉 → 数字和下面的汉字整体上提 14px；
+     空出来的地方补给「统计 → 封面」的行距（gap 18→32），汉字才不会贴着下面的图。 */
+  .nh42-stats { margin-top: 18px; padding-top: 0; gap: 18px; }
   .nh42-stats .nh-stat b { font-size: 17px; }
   .nh42-stats .nh-stat b i { font-size: 10px; }
   .nh42-stats .nh-stat > span { margin-top: 5px; font-size: 11px; letter-spacing: .1em; }
@@ -1499,8 +1506,9 @@
   .nh42-l .nh-btns { justify-content: center; }
   .nh42-l .nh42-stats { margin-left: auto; margin-right: auto; justify-content: center; gap: 30px; }
   .nh42-l .nh42-stats .nh-stat { text-align: center; }
-  /* 统计区上方分隔线：实线改浅，配一条居中的渐变短横线更精致 */
-  .nh42-l .nh42-stats { border-top: 1px solid #ece8df; }
+  /* 手机端去掉统计区上方的分隔线（基础样式里的 #e2ded3 也不保留）。
+     border-top:0 同时把线宽归零，深色模式那条 border-top-color 就不用再管了。 */
+  .nh42-l .nh42-stats { border-top: 0; }
 
   .nh--hd-wall .nh-hd { height: 64px; padding: 0 var(--nh-hx); gap: 8px; }
   .nh--hd-wall .nh-brand b { font-size: 14px; }

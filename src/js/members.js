@@ -11,6 +11,16 @@ import { renderBadgeShare } from './modules/badge-share.js';
 (function() {
   'use strict';
 
+  /* 模块「跑起来了」的标记，第一行就打上。
+     模板里有个兜底加载器：module 版 3.2 秒内看不到这个标记，就先带时间戳重试一次，
+     还不行就换「经典脚本兜底包」（members.legacy.js，同一个入口打的 iife 版）。
+     起因：iOS 的 QQ、微信内置 WebView 有一类环境不执行 <script type="module"> ——
+     页面照样显示，但眼睛、星图全部是死按钮。经典脚本不走模块加载那套，能跑起来。
+     标记必须在 init 之前设置，否则「跑起来但某一步抛错」也会触发无意义的重拉；
+     同时它兼作互斥锁：两份产物谁先执行谁干活，另一份直接退出，事件不会被绑两次。 */
+  if (window.__nucmaMembersBooted) return;
+  window.__nucmaMembersBooted = true;
+
   var pinyinLoader = null;
   var qrLoader = null;
   var REVEAL_BATCH = 24;
@@ -1331,15 +1341,40 @@ import { renderBadgeShare } from './modules/badge-share.js';
     return badgeId;
   }
 
+  /* 分步执行：某一步抛错只废掉它自己。
+     以前是串行裸调用 —— 星图初始化一旦在某个 WebView 上抛异常，后面的筛选、工牌弹层、
+     二维码全都不执行：页面照样渲染（服务端出的 HTML），但「眼睛」和「星图切换」双双
+     变成死按钮，用户看到的就是「点了完全没反应」。 */
+  function safeStep(name, fn, fallback) {
+    try {
+      return fn();
+    } catch (error) {
+      if (window.console && console.warn) {
+        console.warn('[members] ' + name + ' init failed', error);
+      }
+      return fallback;
+    }
+  }
+
   function init() {
-    var cards = Array.from(document.querySelectorAll('.member-card'));
     var badgeId = badgeDeepLink();
-    var network = initMemberNetwork();
-    var filters = initMemberFilters(cards, function(matched) { network.setCards(matched); });
-    initMemberBadge({ network: network, filters: filters, badgeId: badgeId });
-    initMemberQrPopups();
-    initClaimModal();
-    initSearchPlaceholder();
+    var cards = safeStep('cards', function() {
+      return Array.from(document.querySelectorAll('.member-card'));
+    }, []);
+    var network = safeStep('network', initMemberNetwork, {
+      setCards: function() {},
+      setMode: function() {},
+      resize: function() {}
+    });
+    var filters = safeStep('filters', function() {
+      return initMemberFilters(cards, function(matched) { network.setCards(matched); });
+    }, null);
+    safeStep('badge', function() {
+      initMemberBadge({ network: network, filters: filters, badgeId: badgeId });
+    });
+    safeStep('qr', initMemberQrPopups);
+    safeStep('claim', initClaimModal);
+    safeStep('search', initSearchPlaceholder);
   }
 
   // 搜索框占位文字按端切换：桌面端用完整提示，手机端用精简提示。

@@ -499,6 +499,46 @@ button { font-family: inherit; line-height: 1.4; }
   padding-top: var(--space-sm);
   border-top: 1px solid rgba(0,0,0,0.06);
 }
+/* 抽屉里的搜索入口：做成「假输入框」，点一下开站内搜索弹层。
+   ≤1023px 时页头 .nh-tools 整块 display:none（搜索按钮就在里面），窄屏只剩抽屉这一条路。
+   文案直接用 search.placeholder，跟弹层里的真输入框一致，点开不会「换了个说法」。 */
+.mobile-nav-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 40px;
+  padding: 0 12px;
+  border: 1px solid rgba(0,0,0,0.08);
+  border-radius: 10px;
+  background: rgba(0,0,0,0.035);
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: 0.86rem;
+  font-weight: 500;
+  letter-spacing: .02em;
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--transition-fast), background var(--transition-fast), border-color var(--transition-fast);
+}
+.mobile-nav-search svg { flex: 0 0 auto; opacity: .78; }
+.mobile-nav-search__text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mobile-nav-search:hover,
+.mobile-nav-search:focus-visible {
+  color: var(--primary);
+  border-color: rgba(var(--primary-rgb,209,62,67),0.28);
+  background: rgba(var(--primary-rgb,209,62,67),0.06);
+  outline: none;
+}
+[data-theme="dark"] .mobile-nav-search {
+  border-color: rgba(255,255,255,0.10);
+  background: rgba(255,255,255,0.06);
+}
 .mobile-menu-links, .mobile-custom-links {
   display: flex;
   flex-wrap: wrap;
@@ -3221,6 +3261,20 @@ html.member-badge-open body {
   opacity: 1;
   pointer-events: auto;
   transition: opacity 0.3s ease, visibility 0s;
+}
+/* 操作条等卡片落稳再淡入：入场是「从卡扣处松手往下掉」，下落途中卡片会短暂掠过
+   屏幕底部这一段，按钮这时已经在那儿就会显得「压在卡上」。延迟 0.45s 正好错过下落段。
+   ⚠️ 必须排除 is-previewing：animation 的 both 收尾态会盖掉 .is-previewing 的 opacity:0，
+   预览分享图时操作条就藏不住了。 */
+.member-badge.is-open:not(.is-previewing) .member-badge-bar {
+  animation: memberBadgeBarIn 0.28s ease 0.45s both;
+}
+@keyframes memberBadgeBarIn {
+  from { opacity: 0; transform: translate(-50%, 10px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .member-badge.is-open:not(.is-previewing) .member-badge-bar { animation: none; }
 }
 
 .member-badge-shade {

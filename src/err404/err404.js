@@ -491,6 +491,31 @@
       L0 = Math.round(CH * 0.35);
       if (L0 < 128) L0 = 128;
       ax = rect.width / 2; ay = -4;
+      /* 弹层里卡片的落位不能用 CSS 的 50vh 一把定死 —— iOS Safari 的 100vh 是「大视口」，
+         而底部操作条是 position:fixed，跟的是「可见视口」，两者差出一条工具栏的高度：
+         于是卡面下半截被「返回成员列表 / 保存工作证」压住（用户 iPhone 实测）。
+         这里改成量固定层自身的盒高（和操作条同一个参照系），再减掉操作条净占的高度，
+         得出卡片底边的上限；只有 CSS 给的留白超过这个上限时才把它压下来，
+         桌面端本来就不超，等于不生效。
+         读 CSS 值前先清掉上一次写的行内值，否则每次 measure 都在「上次的结果」上取 min，
+         旋转屏幕变高之后卡片再也回不去。 */
+      if (OVERLAY) {
+        var wrapEl = scene.parentNode;
+        var barEl = document.querySelector('.member-badge-bar');
+        if (wrapEl && barEl && wrapEl.style) {
+          var barH = barEl.offsetHeight || 0;
+          var barOff = parseFloat(window.getComputedStyle(barEl).bottom) || 0;
+          var boxH = host.clientHeight || window.innerHeight;
+          wrapEl.style.paddingTop = '';
+          var cssPad = parseFloat(window.getComputedStyle(wrapEl).paddingTop) || 0;
+          /* 卡片顶边的上限：固定层高 - 操作条占位 - 卡高 */
+          var maxTop = boxH - (barH + barOff + 14) - CH;
+          /* 空间实在不够（矮屏 + 大字号）就先缩吊带，最多缩到 88px，别让卡片顶到屏幕外 */
+          if (maxTop - L0 < 0) L0 = Math.max(88, maxTop);
+          var padTop = Math.max(0, Math.min(cssPad, maxTop - L0));
+          wrapEl.style.paddingTop = padTop + 'px';
+        }
+      }
       /* 场景高度刚好容纳「挂绳 + 卡片 + 地面留白」，绝不压到 footer */
       var need = L0 + CH + 42;
       scene.style.height = need + 'px';
