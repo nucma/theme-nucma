@@ -4,6 +4,51 @@
 
 ---
 
+## 0.1.12 · 2026-11-14
+
+本版整体采用 cqxql 第二十一批；cqxql 侧标注「0.1.11」是因为它从当时线上版本续写，合入时按规则 7 升到 **0.1.12**（0.1.11 已发版）。
+
+### 修复（中）· iOS 内置浏览器里成员页交互全死
+
+- **症状**：iOS QQ / 微信的内置 WebView 打开 `/members`，页面正常显示，但眼睛不开工牌、星图切不过去、搜索没反应、人数不显示；控制台没有报错。原因是这类环境会**静默不执行 `<script type="module">`**。
+- **兜底**：同一入口再打一份经典脚本 `js/members.legacy.js`（`format: 'iife'`、`target: 'es2018'`），加载器先注 module 版，`onerror` 立即切兜底，200 到货但 400ms 内没有 `window.__nucmaMembersBooted` 也切兜底，3.2s 仍未起来则带时间戳重试一次 module、再不行切兜底。两份产物靠该标记互斥，事件不会绑两次。
+- 兜底包把 `pinyin-pro` / `qrcode` / `jsqr` 换成 `src/js/vendor/` 下的 stub（否则体积翻倍），因此**兜底路径下拼音排序、出分享图、扫码不可用**——兜底目标是「按钮至少能点、页面至少能用」，不是功能等价；`members.js` 能跑的环境完全不下载这份包。
+- `tools/verify-theme.mjs` 的产物白名单加 `members.legacy.js`，`build-info.json` 的 assets 同步。
+
+### 修复（小）· 成员页初始化一处抛错带走全部交互
+
+- `members.js` 的 `init()` 拆成 `safeStep(name, fn, fallback)` 七步（cards / network / filters / badge / qr / claim / search），各自兜住；`network` 失败时给空壳实现，依赖它的筛选与工牌弹层不再连带抛错，异常统一 `console.warn`。
+
+### 修复（小）· iOS 工牌弹层被底部操作条压住
+
+- 卡片落位改量固定层自身 `clientHeight`（与操作条同一参照系）减去操作条净占高度，不再信 iOS 的 `100vh`；极矮屏先把吊带缩到 88px 下限。读 CSS 值前清 `wrapEl.style.paddingTop`，避免每次 `measure` 在上次结果上取 min、转屏变高后卡片回不去。
+
+### 修复（小）· 手机端 404 黑金卡的金属卡扣消失
+
+- 染金滤镜从 `<svg>` 根节点挪到里层 `<g>`：卡扣夹片画在 viewBox 负 y 区间（探出 SVG 盒子），根节点挂 CSS filter 时移动端按替换元素只认 border box，超出那截被裁掉；桌面 Chrome 会把 ink overflow 算进去，所以只在手机上表现为「卡扣没了」。
+
+### 修复（小）· 手机首屏统计区
+
+- 去掉数字上方那条「hr」（实为 `border-top`）与 14px padding，数字与汉字整体上提 17px；空出来的行距补给「统计 → 封面」（`.nh42` gap 18→32），汉字不贴着封面图。桌面端不受影响。
+
+### 新增（小）· 窄屏抽屉里的搜索入口
+
+- ≤1023px 时页头 `.nh-tools` 整块隐藏，搜索按钮跟着消失，窄屏原本只能靠猜。抽屉首行加一条「假输入框」样式的搜索按钮（`data-search-open`，复用站点搜索弹层），点它先收起抽屉再开搜索层；深色模式单独配色。
+
+### 修复（小）· 页头中文站名比 logo 高一截
+
+- 快看体 ascent 比行盒大：`line-height: 1.7` 撑出的行盒虽居中到 28px logo 上，字形本身偏上约 2.6px（17px 字号）。`.nh-brand b` 补 `translateY(.154em)`（17px 下 2.62px），各皮肤只改 `b` 字号、没动 transform，一条规则通吃所有页头造型。与 0.1.11 对英文小字 `.nh-brand u` 的补偿互不影响。
+
+### 修复（小）· 工牌底部操作条渐入
+
+- 卡片落定后再淡入；选择器带 `:not(.is-previewing)`，否则 `animation-fill-mode: both` 的收尾态会把预览时的 `opacity: 0` 盖掉。`prefers-reduced-motion` 下不播。
+
+### 升级注意
+
+- 无设置项变动、无数据迁移，覆盖安装即可；多出一个 `js/members.legacy.js`（约 80KB），正常浏览器不会请求。
+
+---
+
 ## 0.1.11 · 2026-11-14
 
 ### 修复（小）· 页头英文站名 NUCMA 的字形中线
