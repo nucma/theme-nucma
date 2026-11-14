@@ -48,7 +48,24 @@
            徽章再钉在那里就会把学校名截断在半路。 -->
       <div class="member-name-row">
         <h3 class="member-name" th:classappend="${!showName} ? 'member-name-hidden' : ''" th:text="${member.spec.displayName}">名称</h3>
-        <span class="member-status-badge member-status-badge--verified" th:text="#{members.verified}">已认证</span>
+        <!-- 已认证徽标：三级决定 —— 成员自己设过就听成员的（spec.verified），没设过就跟插件
+             「前台展示 → 显示『已认证』标识」的全局默认；成员一多，每张卡都挂一枚会显得杂乱，
+             后台有专门一页「认证标识」可以统一勾选。
+             模板同理分三级（spec.verifiedStyle → 全局默认模板 → classic）：选了黑金款的成员，
+             徽标换成与工作证黑金版同一套配色，用来在全局关掉后单独亮出少数几位。
+             ⚠️ spec.verified / showVerifiedBadge() 是插件 0.0.33、verifiedStyle() 是 0.0.34
+             才有的，老插件直接调会让整页渲染失败，所以都先校验版本；探不到就按改版前的样子走。 -->
+        <th:block th:with="vShow=${pluginFinder.available('PluginMembers', '>=0.0.33')
+                                 ? (member.spec.verified != null ? member.spec.verified : memberFinder.showVerifiedBadge())
+                                 : true},
+                            vStyle=${pluginFinder.available('PluginMembers', '>=0.0.34')
+                                 ? (member.spec.verifiedStyle != null ? member.spec.verifiedStyle : memberFinder.verifiedStyle())
+                                 : 'classic'}">
+          <span class="member-status-badge member-status-badge--verified"
+                th:if="${vShow}"
+                th:classappend="${vStyle == 'gold'} ? 'member-status-badge--verified-gold'"
+                th:text="#{members.verified}">已认证</span>
+        </th:block>
       </div>
       <!-- 工作证背面「成员档案」简介：优先显示备注（remark，0.0.16+ 仅背面用），否则回落旧简介 description -->
       <span data-member-description hidden

@@ -1736,6 +1736,29 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
   background: rgba(245, 158, 11, 0.12);
   border-color: rgba(245, 158, 11, 0.3);
 }
+/* ---------- 「已认证」徽标的黑金款 ----------
+   沿用工作证黑金版（err404.css 的 .idcard.is-gold）那一套值，不另起一套金，
+   但按 20px 高、10px 字的小药丸尺度重新分过工：炭黑渐变卡面 + 金箔字 +
+   一枚带光的金色小点（工牌黑金版 .badge-status.is-vip 的同款记号，一眼能认出同一族）。
+   刻意不做镶边和高光：20px 的块上叠金框 + 镜面斜光会糊成一团，只留一层很淡的暖色描边。
+   后台「成员 → 认证标识」的「模板」列可逐成员切换；全局默认在插件设置里。 */
+.member-status-badge--verified-gold {
+  color: #f2d9a0;
+  /* 炭黑底：亮区带一点暖褐，纯中性灰会显得像塑料 */
+  background: linear-gradient(166deg, #0f0d0a 0%, #1c1812 24%, #322619 54%, #16110b 100%);
+  border-color: rgba(178, 148, 92, 0.34);
+  box-shadow: 0 1px 1.5px rgba(28, 18, 8, 0.18);
+}
+.member-status-badge--verified-gold::before {
+  content: "";
+  flex-shrink: 0;
+  width: 3px;
+  height: 3px;
+  margin-right: 3px;
+  border-radius: 50%;
+  background: #ffeab8;
+  box-shadow: 0 0 4px rgba(255, 234, 184, 0.8), 0 0 1px rgba(255, 255, 255, 0.9);
+}
 [data-theme="dark"] .member-status-badge--verified {
   color: #6ee7b7;
   background: rgba(16, 185, 129, 0.16);
@@ -1745,6 +1768,14 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
   color: #fcd34d;
   background: rgba(245, 158, 11, 0.16);
   border-color: rgba(245, 158, 11, 0.36);
+}
+/* ⚠️ 必须排在上面那条暗色绿之后：两者特异性都是 0,2,0，写在前面会被暗色绿盖掉，
+   黑金徽标在暗色主题下会变成一枚绿胶囊（实测踩过）。 */
+[data-theme="dark"] .member-status-badge--verified-gold {
+  color: #f6e0b0;
+  /* 暗色下卡面本身就很深，底色整体提一档才分得开；描边同步压暗一档，不做亮金框 */
+  background: linear-gradient(166deg, #241e15 0%, #2f2618 26%, #3d3020 56%, #1d1710 100%);
+  border-color: rgba(178, 148, 92, 0.3);
 }
 .member-school, .link-desc {
   font-size: 0.78rem; color: var(--text-tertiary);
