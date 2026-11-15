@@ -11,7 +11,9 @@
  *   顺带解决「翻面只看到一块色块变暗」的问题：翻到背面直接换一张做工不同的贴图。
  *
  * 动势（对照 B 站 banner 实拍调）：
- *   · 每片自己一段速度，depth 越大越快越大（近景约 2.6s 掠完一屏，远景约 6s）；
+ *   · 每片自己一段速度，depth 越大越快越大（桌面近景约 3.4s 掠完一屏，远景约 6s）；
+ *   · 速度按**屏宽归一化**（见 speedK）：同一 px/s 在手机窄屏上「相对视场」快得多，
+ *     手机上整体降到 0.56 档，不然看着就是往下砸；
  *   · 全局一条缓慢起伏的余风（-8 ± 6 px/s），只给整层加一点「活气」，不能把它吹斜；
  *   · 翻滚 1.7~3.6 rad/s（1.7~3.7s 一次），看得清立起 → 变窄 → 露暗背 → 展开；
  *   · 近景高速片带一条淡金竖丝拖影（长度跟着速度走，最多 2 倍）。
@@ -39,7 +41,7 @@ export function createFoil(canvas, options) {
   var DENSITY = opts.density || 6;       /* 每 DENSITY 个 CSS 像素一个粒子 */
   var MAX_COUNT = opts.maxCount || 560;
   var MIN_COUNT = opts.minCount || 60;
-  var SPEED_MIN = opts.speedMin || 158;  /* px/s */
+  var SPEED_MIN = opts.speedMin || 158;  /* px/s（参考宽 900 下的值） */
   var SPEED_MAX = opts.speedMax || 322;
   var GROUP_ALPHA = opts.alpha == null ? 0.82 : opts.alpha;  /* 整层不透明度，压住别抢主体 */
   var BURST = opts.burst !== false;      /* 打开弹层时从顶部落下来（false = 直接铺满一屏） */
@@ -63,6 +65,7 @@ export function createFoil(canvas, options) {
   var W = 0;
   var H = 0;
   var DPR = 1;
+  var SPEED_K = 1;   /* 屏宽归一化后的速度系数，measure() 里按 speedK(W) 更新 */
   var particles = [];
   var sprites = null;
   var raf = null;
@@ -276,13 +279,15 @@ export function createFoil(canvas, options) {
     }
 
     /* 速度分层 0.66~1.41 倍（近景快而大、远景慢而小）。
-       雪花像雪是因为所有点同一个速度匀速落；金箔有明确的层，快慢交错。 */
-    p.vy = rand(SPEED_MIN, SPEED_MAX) * (0.74 + 0.44 * depth);
+       雪花像雪是因为所有点同一个速度匀速落；金箔有明确的层，快慢交错。
+       ⚠️ 统一乘 SPEED_K：手机窄屏降速，见 speedK()。 */
+    p.vy = rand(SPEED_MIN, SPEED_MAX) * (0.74 + 0.44 * depth) * SPEED_K;
     /* 横向：金箔是「被气流捎带的薄片」，主体还是往下掉，横漂只是配菜（11-15 二次反馈：
        看着像斜着飘 —— 下落放慢之后，原来 -26~-62 的横速占比翻倍，整层就成了斜线雨）。
-       现在横速压到 2~4 成，合速度与竖直夹角约 3~6°，是「落」而不是「斜飞」。 */
-    p.vx = rand(-11, -2) - depth * 4;
-    p.swayAmp = rand(1.4, 5) * (0.6 + 0.5 * depth);
+       现在横速压到 2~4 成，合速度与竖直夹角约 3~6°，是「落」而不是「斜飞」。
+       跟着竖直一起乘 SPEED_K，夹角才不会被窄屏降速改掉。 */
+    p.vx = (rand(-11, -2) - depth * 4) * SPEED_K;
+    p.swayAmp = rand(1.4, 5) * (0.6 + 0.5 * depth) * (0.7 + 0.3 * SPEED_K);
     p.swaySpeed = rand(0.22, 0.68);
     p.swayPhase = rand(0, Math.PI * 2);
     /* 朝向别集中成一片竖条（满屏竖丝像雨）。-1.15~0.9 ≈ -66°~52°，
@@ -290,10 +295,11 @@ export function createFoil(canvas, options) {
     p.rot = rand(-1.15, 0.9);
     /* 翻滚要看得见但不抢速度：下落放慢之后，翻面节奏也得跟着松一档，
        否则「片片在慢慢飘、却各自转得飞快」，两种速度打架，整层就假。
-       1.7~3.6 rad/s ≈ 1.7~3.7s 一次自转，亮面暗面来回切，金属感靠它。 */
-    p.vrot = rand(-1.15, 1.15);
+       1.7~3.6 rad/s（桌面）≈ 1.7~3.7s 一次自转，亮面暗面来回切，金属感靠它。
+       ⚠️ 跟 vy 同比乘 SPEED_K —— 这是「翻滚速度 = 相对下落速度」的唯一保证。 */
+    p.vrot = rand(-1.15, 1.15) * SPEED_K;
     p.flip = rand(0, Math.PI * 2);
-    p.vflip = rand(1.7, 3.6);
+    p.vflip = rand(1.7, 3.6) * SPEED_K;
     p.alpha = rand(0.78, 1) * (0.84 + 0.16 * depth);
     p.trail = Math.random() < 0.52 && depth > 0.62;
     /* 微尘不闪：1~2px 的点打上十字星，就是一颗颗雪星 */
@@ -327,6 +333,7 @@ export function createFoil(canvas, options) {
 
     W = w;
     H = h;
+    SPEED_K = speedK(W);
     DPR = Math.min(window.devicePixelRatio || 1, 2);
 
     canvas.width = Math.round(W * DPR);
@@ -337,12 +344,21 @@ export function createFoil(canvas, options) {
     return true;
   }
 
+  /* 速度按屏宽归一化。绝对 px/s 不可移植：手机 390 宽只有桌面的三分之一，
+     一片 20px 金箔横穿一屏只要一秒多；碎片占视场的比例大，竖直方向也会读成「往下砸」。
+     速度感知 ≈ 位移 / 视场，所以按参考宽 900 折一档：
+       390（手机）→ 0.56｜768（平板）→ 0.85｜≥900（桌面）→ 1，不放大。 */
+  function speedK(w) {
+    return Math.min(1, Math.max(0.56, w / 900));
+  }
+
   /* 全局余风：一条缓慢起伏、所有碎片共享的横向气流（-8 ± 6 px/s）。
      没有它，一屏碎片各飘各的，像散沙；有它，整层是「同一阵风捎着」。
      ⚠️ 但幅度必须远小于下落速度：原来 -20±16 配上慢速下落，整层斜成一道帘子
         （用户 11-15：「金箔感觉是斜着飘的」）。现在横向只占竖直的 3~5%，风只是让它「活」一点。 */
   var windPhase = rand(0, Math.PI * 2);
-  function windAt(t) { return -8 + 6 * Math.sin(t * 0.21 + windPhase); }
+  /* 余风也乘 SPEED_K：不然窄屏上竖直慢了、风没慢，整层又斜回去了。 */
+  function windAt(t) { return (-8 + 6 * Math.sin(t * 0.21 + windPhase)) * SPEED_K; }
 
   function update(p, dt, t) {
     /* 初速倍率回落到 1：指数逼近，约 0.8s 收敛 —— 「被喷出来之后散开」的观感 */
