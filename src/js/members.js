@@ -7,6 +7,7 @@ import { defaultQqAvatar } from './modules/avatar.js';
 import { createMemberNetwork } from './modules/network.js';
 import { normalizeQqLink, decodeQrFromFile } from './modules/qq-link.js';
 import { renderBadgeShare } from './modules/badge-share.js';
+import { createFoil } from './modules/foil.js';
 
 (function() {
   'use strict';
@@ -125,6 +126,16 @@ import { renderBadgeShare } from './modules/badge-share.js';
        破坏内页 sticky 吸顶页头（页头会被顶出视口，表现为 header 消失）。 */
     var bodyScrollY = 0;
 
+    /* 金箔氛围层：黑金工牌弹层背景上的碎屑飘落（src/js/modules/foil.js）。
+       只在弹层打开期间跑，关掉就停 —— 这个层铺满全屏、几百个粒子，
+       挂在页面上一路空跑是最容易被忽略的耗电点。
+       参数按「全屏深色底」给：密度宽 ÷ 6（比 banner 稀，别抢工牌）、碎片放大 1.25。 */
+    var foilCanvas = overlay.querySelector('.member-badge-foil');
+    /* density 3.2 → 2.7：碎片放大之后数量必须跟上，否则右下角会空出一大片
+       （粒子有 62% 的配额还排在屏幕上方的重生区里，屏内实际只有六成）；
+       alpha 0.95 → 0.88：整层压暗一档，浅金片不再是一颗颗白亮点（雪感的一大来源）。 */
+    var foil = foilCanvas ? createFoil(foilCanvas, { density: 2.8, scale: 1.6, alpha: 0.95 }) : null;
+
     /* 分享图预览层：点「保存工作证」先出图，不直接下载 */
     var preview = document.getElementById('badgePreview');
     var previewImg = preview ? preview.querySelector('[data-badge-preview-img]') : null;
@@ -241,6 +252,11 @@ import { renderBadgeShare } from './modules/badge-share.js';
       if (typeof window.__badgeRest === 'function') window.__badgeRest();
       overlay.removeAttribute('inert');
       overlay.classList.add('is-open');
+      /* 金箔层跟着开场一起亮起来；放在 is-open 之后，此时容器已有可视尺寸。
+         ⚠️ 只有黑金卡（is-gold）才飘 —— 用户 11-15 口径「只有黑金工作证才飘金箔」。
+         普通卡（.member-badge-shade 是 0.78 的深底）也能看见金絮，但那套配色下金箔只是
+         无来由的噪声；动画该不该跑由这里定，CSS 的 .is-open.is-gold 只负责兜样式。 */
+      if (foil && overlay.classList.contains('is-gold')) foil.start();
       /* 先记下当前滚动量，再加 member-badge-open（该 class 会让 body 变 fixed、scrollY 归零），
          否则后读 scrollY 恒为 0，header 冻结位置就错了。 */
       bodyScrollY = window.scrollY || document.documentElement.scrollTop || 0;
@@ -274,6 +290,13 @@ import { renderBadgeShare } from './modules/badge-share.js';
       overlay.classList.remove('is-previewing');   /* 关弹层时别把操作条留在透明态 */
       overlay.setAttribute('inert', '');
       document.documentElement.classList.remove('member-badge-open');
+      /* 金箔层等淡出跑完再停：立刻 cancel 会让满屏彩带「定格」一下再消失，
+         而 .member-badge-foil 的淡出是 0.45s + 0.08s 延迟，留 560ms 余量。 */
+      if (foil) {
+        window.setTimeout(function() {
+          if (!overlay.classList.contains('is-open')) foil.stop();
+        }, 560);
+      }
       /* 还原背景滚动：先清掉 body 的 fixed 与 top，等重排完成后再回到原滚动位置
          （body 从 fixed 变回 relative 需要一帧，否则 scrollTo 落在 fixed 状态上不生效）。 */
       document.body.style.top = '';
@@ -336,6 +359,8 @@ import { renderBadgeShare } from './modules/badge-share.js';
       preview.classList.remove('is-closing');
       /* 预览期间把工牌那条操作条淡掉：预览层没有黑底，不淡会露出两排按钮 */
       overlay.classList.add('is-previewing');
+      /* 预览层是透明的（工牌本体与操作条都淡掉，只剩遮罩），金箔必须继续飘 ——
+         它就在分享图背后，停了会出现「一点下去金屑全定格」的断层。 */
       /* 黑金卡：预览层自己也换皮肤 —— 出图是深色的，下面却挂一颗红「保存到本地」，
          和其它按钮一样跟着卡色走（见 main.css 的 #badgePreview.is-gold）。 */
       var previewBadge = document.getElementById('badge');
@@ -551,9 +576,23 @@ import { renderBadgeShare } from './modules/badge-share.js';
     triggers.forEach(function(trigger) {
       var memberCard = trigger.closest('.member-card-slot')?.querySelector('.member-card');
       if (!memberCard) return;
+      /* 触屏上「一次点不弹」的老毛病（11-15）：按钮在 <a> 里，点了会顺带触发卡片的
+         :hover（卡片上抬 4px、露出二维码浮层）。iOS 的规矩是「一次点击只给悬停，
+         第二次才派 click」；安卓个别内核也会先把这次点当成 hover。结果就是用户得点两下。
+         所以触摸直接走 pointerdown 开弹层 —— 手指按下就出，不等 click。
+         鼠标/键盘仍走 click（键盘触发 pointerdown 的 button 是 0，用 pointerType 区分）。 */
+      var touchOpenedAt = 0;
+      trigger.addEventListener('pointerdown', function(event) {
+        if (event.pointerType === 'mouse' || event.button) return;
+        touchOpenedAt = Date.now();
+        event.preventDefault();       /* 别让这次触摸落到卡片的 hover / 链接跳转上 */
+        event.stopPropagation();
+        open(memberCard, trigger);
+      });
       trigger.addEventListener('click', function(event) {
         event.preventDefault();
         event.stopPropagation();
+        if (Date.now() - touchOpenedAt < 800) return;   /* 触摸已在 pointerdown 开过，别重开 */
         open(memberCard, trigger);
       });
     });
@@ -954,6 +993,8 @@ import { renderBadgeShare } from './modules/badge-share.js';
     var CAPTCHA_ENDPOINT = '/apis/api.member.plugin.halo.run/v1alpha1/membersubmits/-/captcha';
     var openBtns = document.querySelectorAll('[data-claim-modal-open]');
     var closeBtns = modal.querySelectorAll('[data-claim-modal-close]');
+    // 退场动画计时器：非空表示正在关，用来挡住重复的关闭请求
+    var closingTimer = null;
     var step1 = modal.querySelector('[data-claim-step="1"]');
     var step2 = modal.querySelector('[data-claim-step="2"]');
     var successBox = modal.querySelector('#claimSuccess');
@@ -1048,6 +1089,12 @@ import { renderBadgeShare } from './modules/badge-share.js';
     }
 
     function openModal(btn) {
+      // 上一轮退场还没播完又被打开：取消收尾，按当前状态重新入场
+      if (closingTimer) {
+        clearTimeout(closingTimer);
+        closingTimer = null;
+      }
+      modal.classList.remove('is-closing');
       if (typeof modal.showModal === 'function') {
         if (!modal.open) modal.showModal();
       } else {
@@ -1070,9 +1117,27 @@ import { renderBadgeShare } from './modules/badge-share.js';
       linkInput.focus();
     }
 
+    /* 关闭先播退场再真正 close()：原生 dialog 一 close 就整块消失，没有退场会跟入场不对称。
+       等待时间取 200ms 而不是贴着动画的 160ms：动画是加类后下一帧才开始跑的，
+       卡 170ms 会在透明度还剩 0.1 时就 close()，遮罩最后一下是「跳掉」而不是淡出。
+       ESC 走的是浏览器默认的 cancel 事件、不经过这里，所以下面单独拦一条，
+       保证三种关法（按钮 / ESC / 打开后自动关）节奏一致。 */
     function closeModal() {
-      modal.close();
+      if (!modal.open) return;
+      if (closingTimer) return;
+      modal.classList.add('is-closing');
+      closingTimer = setTimeout(function() {
+        closingTimer = null;
+        modal.classList.remove('is-closing');
+        modal.close();
+      }, 200);
     }
+
+    modal.addEventListener('cancel', function(event) {
+      if (closingTimer) return;
+      event.preventDefault();
+      closeModal();
+    });
 
     function resetForm() {
       step1.hidden = false;
@@ -1329,6 +1394,366 @@ import { renderBadgeShare } from './modules/badge-share.js';
     });
   }
 
+  /* ===== 申请下架弹窗 =====
+     顺序是硬要求：图形验证码先过 → 后端才允许发邮箱验证码 → 填理由 → 二次确认 → 提交。
+     图形验证码在「发码」那一步就被后端消费掉（一次性），所以提交时不再带 captcha，
+     只带邮箱验证码；刷新图形验证码只在发码失败后重新拉一张。 */
+  function initWithdrawModal() {
+    var modal = document.getElementById('withdrawModal');
+    if (!modal) return;
+    var openBtns = document.querySelectorAll('[data-withdraw-open]');
+    if (!openBtns.length) return;
+    // 退场动画计时器：非空表示正在关，用来挡住重复的关闭请求
+    var closingTimer = null;
+
+    var API_BASE = '/apis/api.plugin.halo.run/v1alpha1/plugins/PluginMembers';
+    // 图形验证码挂在 MemberEndpoint 的 groupVersion 下，与 membersubmits 前缀不同
+    var CAPTCHA_ENDPOINT = '/apis/api.member.plugin.halo.run/v1alpha1/membersubmits/-/captcha';
+    var SEND_CODE_ENDPOINT = API_BASE + '/membersubmits/-/send-verification-code';
+    var SUBMIT_ENDPOINT = API_BASE + '/membersubmits/-/withdraw';
+
+    var stepForm = modal.querySelector('[data-withdraw-step="form"]');
+    var stepConfirm = modal.querySelector('[data-withdraw-step="confirm"]');
+    var stepDone = modal.querySelector('[data-withdraw-step="done"]');
+    var closeBtns = modal.querySelectorAll('[data-withdraw-close]');
+    var reasonInput = modal.querySelector('#withdrawReason');
+    var reasonCount = modal.querySelector('[data-withdraw-count]');
+    var captchaInput = modal.querySelector('#withdrawCaptchaCode');
+    var captchaImg = modal.querySelector('[data-withdraw-captcha-img]');
+    var captchaLoading = modal.querySelector('[data-withdraw-captcha-loading]');
+    var captchaHint = modal.querySelector('[data-withdraw-captcha-hint]');
+    var captchaRefresh = modal.querySelector('[data-withdraw-captcha-refresh]');
+    var codeInput = modal.querySelector('#withdrawCode');
+    var codeHint = modal.querySelector('[data-withdraw-code-hint]');
+    var sendBtn = modal.querySelector('[data-withdraw-send-code]');
+    var sendText = modal.querySelector('[data-withdraw-send-text]');
+    var sendLoading = modal.querySelector('[data-withdraw-send-loading]');
+    var submitBtn = modal.querySelector('[data-withdraw-submit]');
+    var confirmBtn = modal.querySelector('[data-withdraw-confirm]');
+    var backBtn = modal.querySelector('[data-withdraw-back]');
+    var errorEl = modal.querySelector('[data-withdraw-error]');
+    var avatarEl = modal.querySelector('img[data-withdraw-avatar]');
+    var nameEl = modal.querySelector('[data-withdraw-name]');
+    var qqEl = modal.querySelector('[data-withdraw-qq]');
+    var confirmMailEl = modal.querySelector('[data-withdraw-confirm-mail]');
+    var doneMailEl = modal.querySelector('[data-withdraw-done-mail]');
+
+    var targetMember = '';
+    var targetQq = '';
+    var mailAddress = '';
+    var hasMailbox = true;
+    var challengeId = '';
+    var countdownTimer = null;
+    var submitting = false;
+
+    function setError(message) {
+      if (!errorEl) return;
+      if (message) {
+        errorEl.textContent = message;
+        errorEl.hidden = false;
+      } else {
+        errorEl.hidden = true;
+        errorEl.textContent = '';
+      }
+    }
+
+    function setStep(name) {
+      if (stepForm) stepForm.hidden = name !== 'form';
+      if (stepConfirm) stepConfirm.hidden = name !== 'confirm';
+      if (stepDone) stepDone.hidden = name !== 'done';
+    }
+
+    function stopCountdown() {
+      if (countdownTimer) {
+        clearInterval(countdownTimer);
+        countdownTimer = null;
+      }
+    }
+
+    function startCountdown(seconds) {
+      stopCountdown();
+      if (!sendBtn) return;
+      var remaining = seconds;
+      sendBtn.disabled = true;
+      if (sendText) sendText.textContent = t('members.resendIn', remaining);
+      countdownTimer = setInterval(function() {
+        remaining--;
+        if (remaining <= 0) {
+          stopCountdown();
+          sendBtn.disabled = false;
+          if (sendText) sendText.textContent = t('members.claimSendCode');
+        } else if (sendText) {
+          sendText.textContent = t('members.resendIn', remaining);
+        }
+      }, 1000);
+    }
+
+    function loadCaptcha() {
+      if (!captchaImg) return;
+      challengeId = '';
+      if (captchaLoading) captchaLoading.hidden = false;
+      if (captchaHint) {
+        captchaHint.classList.remove('text-error');
+        captchaHint.textContent = t('members.claimCaptchaHint');
+      }
+      fetch(CAPTCHA_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: '{}'
+      })
+        .then(function(resp) {
+          if (!resp.ok) throw new Error('captcha');
+          return resp.json();
+        })
+        .then(function(data) {
+          challengeId = data.challengeId || '';
+          if (data.image) captchaImg.src = data.image;
+          if (captchaLoading) captchaLoading.hidden = true;
+        })
+        .catch(function() {
+          challengeId = '';
+          if (captchaLoading) captchaLoading.hidden = true;
+          if (captchaHint) {
+            captchaHint.textContent = t('members.captchaFailed');
+            captchaHint.classList.add('text-error');
+          }
+        });
+    }
+
+    function resetForm() {
+      setStep('form');
+      setError('');
+      if (reasonInput) reasonInput.value = '';
+      if (reasonCount) reasonCount.textContent = '0 / 200';
+      if (codeInput) codeInput.value = '';
+      if (captchaInput) captchaInput.value = '';
+      if (codeHint) {
+        codeHint.classList.remove('text-error');
+        codeHint.hidden = false;
+        codeHint.textContent = t('members.withdrawCodeHint');
+      }
+      if (sendBtn) sendBtn.disabled = false;
+      if (sendText) sendText.textContent = t('members.claimSendCode');
+      if (sendLoading) sendLoading.hidden = true;
+      if (submitBtn) submitBtn.disabled = false;
+      if (confirmBtn) confirmBtn.disabled = false;
+      submitting = false;
+      stopCountdown();
+    }
+
+    function openModal(btn) {
+      targetMember = (btn.getAttribute('data-withdraw-member') || '').trim();
+      targetQq = (btn.getAttribute('data-withdraw-qq') || '').trim();
+      // 只读服务端给的 0/1：成员邮箱不写进页面
+      hasMailbox = btn.getAttribute('data-withdraw-mail') !== '0';
+      var name = (btn.getAttribute('data-withdraw-name') || '').trim();
+      var avatar = (btn.getAttribute('data-withdraw-avatar') || '').trim();
+      // 仅作发码前的兜底展示，真实地址在发码成功后用服务端返回的脱敏值覆盖
+      mailAddress = targetQq ? targetQq + '@qq.com' : '';
+
+      resetForm();
+      if (avatarEl) {
+        if (avatar) avatarEl.src = avatar;
+        else avatarEl.removeAttribute('src');
+        // 没头像时整块收起，别留一个空框占位
+        avatarEl.hidden = !avatar;
+      }
+      if (nameEl) nameEl.textContent = name;
+      if (qqEl) qqEl.textContent = targetQq ? 'QQ ' + targetQq : '';
+
+      /* 没有收件邮箱：验证码发不出去，提交也就无从校验。
+         与其让人把理由和图形码都填完再撞一次「无法投递」，不如一开门就说明白，
+         并直接把发码/提交按钮禁掉。
+         提示只留下面那条红框：邮箱码下面那行小字同时改成同一句话会重复两遍，
+         那一行直接收起。 */
+      if (!hasMailbox) {
+        setError(t('members.withdrawNoMailbox'));
+        if (sendBtn) sendBtn.disabled = true;
+        if (submitBtn) submitBtn.disabled = true;
+        if (codeHint) codeHint.hidden = true;
+      }
+
+      // 上一轮退场还没播完又被打开：取消收尾，按当前状态重新入场
+      if (closingTimer) {
+        clearTimeout(closingTimer);
+        closingTimer = null;
+      }
+      modal.classList.remove('is-closing');
+      if (typeof modal.showModal === 'function') {
+        if (!modal.open) modal.showModal();
+      } else {
+        modal.setAttribute('open', '');
+      }
+      loadCaptcha();
+      if (reasonInput) reasonInput.focus();
+    }
+
+    /* 与「补全链接」弹窗同一套：先播退场再真正 close()（200ms > 160ms 动画，别在残余透明度上收尾），
+       ESC 走 cancel 事件转进来。两者都是成员卡上点出来的表单，动效必须一致。 */
+    function closeModal() {
+      stopCountdown();
+      if (typeof modal.close !== 'function') {
+        modal.removeAttribute('open');
+        return;
+      }
+      if (!modal.open || closingTimer) return;
+      modal.classList.add('is-closing');
+      closingTimer = setTimeout(function() {
+        closingTimer = null;
+        modal.classList.remove('is-closing');
+        modal.close();
+      }, 200);
+    }
+
+    modal.addEventListener('cancel', function(event) {
+      if (closingTimer) return;
+      event.preventDefault();
+      closeModal();
+    });
+
+    /* 发码前必须先有图形验证码：这是需求里「图形验证码通过后才允许发邮箱验证码」的
+       前端一侧（后端同样会拒），所以这里拦下来就不用白跑一次请求。 */
+    function sendCode() {
+      if (!targetMember && !targetQq) return;
+      if (!hasMailbox) {
+        setError(t('members.withdrawNoMailbox'));
+        return;
+      }
+      var captchaCode = captchaInput ? captchaInput.value.trim() : '';
+      if (!captchaCode) {
+        setError(t('members.withdrawCaptchaRequired'));
+        if (captchaInput) captchaInput.focus();
+        return;
+      }
+      setError('');
+      sendBtn.disabled = true;
+      if (sendText) sendText.hidden = true;
+      if (sendLoading) sendLoading.hidden = false;
+
+      fetch(SEND_CODE_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({
+          member: targetMember,
+          qq: targetQq,
+          captchaChallengeId: challengeId,
+          captchaCode: captchaCode
+        })
+      })
+        .then(function(resp) {
+          return resp.json().catch(function() { return {}; }).then(function(data) {
+            if (!resp.ok) throw new Error(data.detail || data.message || t('members.sendFailed'));
+            return data;
+          });
+        })
+        .then(function(data) {
+          // 收件地址以服务端为准：成员登记过邮箱时收件地址不是 QQ 号邮箱，
+          // 前端瞎猜一个「QQ号@qq.com」会把人指到错的信箱去查验证码
+          if (data && data.mail) mailAddress = data.mail;
+          if (codeHint) {
+            codeHint.classList.remove('text-error');
+            codeHint.textContent = (data && data.message) || t('members.withdrawMailTo', mailAddress);
+          }
+          if (codeInput) codeInput.focus();
+          startCountdown(60);
+        })
+        .catch(function(err) {
+          setError(err && err.message ? err.message : t('members.sendFailedRetry'));
+          // 图形验证码已随请求消费，失败后必须换一张再试
+          loadCaptcha();
+          if (captchaInput) captchaInput.value = '';
+          sendBtn.disabled = false;
+        })
+        .then(function() {
+          if (sendText) sendText.hidden = false;
+          if (sendLoading) sendLoading.hidden = true;
+        });
+    }
+
+    function goConfirm() {
+      var reason = reasonInput ? reasonInput.value.trim() : '';
+      var code = codeInput ? codeInput.value.trim() : '';
+      if (!reason) {
+        setError(t('members.withdrawReasonRequired'));
+        if (reasonInput) reasonInput.focus();
+        return;
+      }
+      if (!code) {
+        setError(t('members.withdrawCodeRequired'));
+        if (codeInput) codeInput.focus();
+        return;
+      }
+      setError('');
+      if (confirmMailEl) confirmMailEl.textContent = t('members.withdrawConfirmMail', mailAddress);
+      setStep('confirm');
+      if (confirmBtn) confirmBtn.focus();
+    }
+
+    function submit() {
+      if (submitting) return;
+      var reason = reasonInput ? reasonInput.value.trim() : '';
+      var code = codeInput ? codeInput.value.trim() : '';
+      submitting = true;
+      if (confirmBtn) confirmBtn.disabled = true;
+
+      fetch(SUBMIT_ENDPOINT, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+        body: JSON.stringify({ member: targetMember, qq: targetQq, code: code, reason: reason })
+      })
+        .then(function(resp) {
+          return resp.json().catch(function() { return {}; }).then(function(data) {
+            if (!resp.ok) throw new Error(data.detail || data.message || t('members.withdrawSubmitFailed'));
+            return data;
+          });
+        })
+        .then(function() {
+          stopCountdown();
+          if (doneMailEl) doneMailEl.textContent = t('members.withdrawDoneMail', mailAddress);
+          setStep('done');
+          // 入口按钮标记为已提交，关掉弹窗后不会对着同一张卡重复点
+          var current = targetMember
+            ? document.querySelector('[data-withdraw-open][data-withdraw-member="' + targetMember + '"]')
+            : document.querySelector('[data-withdraw-open][data-withdraw-qq="' + targetQq + '"]');
+          if (current) current.disabled = true;
+        })
+        .catch(function(err) {
+          setError(err && err.message ? err.message : t('members.withdrawSubmitFailed'));
+          setStep('form');
+        })
+        .then(function() {
+          submitting = false;
+          if (confirmBtn) confirmBtn.disabled = false;
+        });
+    }
+
+    openBtns.forEach(function(btn) {
+      btn.addEventListener('click', function() { openModal(btn); });
+    });
+    closeBtns.forEach(function(btn) { btn.addEventListener('click', closeModal); });
+    if (captchaRefresh) captchaRefresh.addEventListener('click', loadCaptcha);
+    if (sendBtn) sendBtn.addEventListener('click', sendCode);
+    if (submitBtn) submitBtn.addEventListener('click', goConfirm);
+    if (backBtn) backBtn.addEventListener('click', function() { setStep('form'); });
+    if (confirmBtn) confirmBtn.addEventListener('click', submit);
+    if (reasonInput && reasonCount) {
+      reasonInput.addEventListener('input', function() {
+        reasonCount.textContent = reasonInput.value.length + ' / 200';
+      });
+    }
+    // 输入验证码时按回车 = 提交申请（不要直接提交，仍走二次确认）
+    [captchaInput, codeInput].forEach(function(input) {
+      if (!input) return;
+      input.addEventListener('keydown', function(event) {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          if (input === captchaInput) sendCode();
+          else goConfirm();
+        }
+      });
+    });
+  }
+
   /** 工牌深链参数读一次就用 replaceState 抹掉，刷新或转发都不会再弹一次。 */
   function badgeDeepLink() {
     var params = new URLSearchParams(window.location.search);
@@ -1374,7 +1799,63 @@ import { renderBadgeShare } from './modules/badge-share.js';
     });
     safeStep('qr', initMemberQrPopups);
     safeStep('claim', initClaimModal);
+    safeStep('withdraw', initWithdrawModal);
     safeStep('search', initSearchPlaceholder);
+    safeStep('pick', initCardPick);
+  }
+
+  /* 手机端的「先选中、再操作」。
+     触屏没有 hover，右上角眼睛和右下角垃圾桶原本都靠 :hover 才出现 —— 手机上永远不出现，
+     于是加了一条「两个都常显」的兜底，结果每张卡挂两个图标，列表滑起来像一排开关。
+     现在：眼睛常显（一步到位）；垃圾桶藏起来，点一下卡片把这张选中后才露出。
+     桌面（能 hover）完全不走这条路，保持原有 hover 显隐。
+     ⚠️ 必须挂在 document 的捕获阶段：卡片是 <a>，冒泡阶段的 preventDefault 拦不住
+        iOS 上 <a> 已经排好的跳转；捕获阶段才能稳稳吃掉第一次点击。 */
+  function initCardPick() {
+    var mq = window.matchMedia('(hover: none), (max-width: 640px)');
+    var picked = null;
+    var root = document.documentElement;
+
+    /* 有些安卓机、平板、App 内置浏览器会把 hover 报成 hover（笔 / 外接鼠标共存），
+       媒体查询骗人，但一次真实 touchstart 不会骗人 —— 收到就挂 .is-touch，
+       CSS 里用 html.is-touch 走同一套「眼睛常显、垃圾桶选中才显」。 */
+    if (mq.matches) root.classList.add('is-touch');
+    document.addEventListener('touchstart', function() {
+      root.classList.add('is-touch');
+    }, { once: true, capture: true, passive: true });
+    /* 反过来也要撤：触屏笔记本、平板接鼠标的用户一旦真用鼠标，就交回悬停显隐那套 */
+    document.addEventListener('pointermove', function(event) {
+      if (event.pointerType === 'mouse' && root.classList.contains('is-touch')) {
+        root.classList.remove('is-touch');
+      }
+    }, { passive: true });
+
+    function isTouch() { return mq.matches || root.classList.contains('is-touch'); }
+
+    function drop() {
+      if (picked) picked.classList.remove('is-picked');
+      picked = null;
+    }
+
+    document.addEventListener('click', function(event) {
+      var target = event.target;
+      if (!target || !target.closest) return;
+      /* 点在操作按钮 / 二维码浮层上：不动选中态，交给它们自己的逻辑 */
+      if (target.closest('.member-preview-trigger, .member-withdraw-trigger, .member-claim-btn, .member-qr-popup')) return;
+      var slot = target.closest('.member-card-slot');
+      if (!slot || !isTouch()) { drop(); return; }
+      if (slot === picked) { drop(); return; }   /* 已选中这张 → 这次点击就是「确认」，放行原动作 */
+      drop();
+      picked = slot;
+      slot.classList.add('is-picked');
+      event.preventDefault();
+      event.stopPropagation();
+    }, true);
+
+    /* 旋屏 / 拉宽到桌面：选中态在能 hover 的端没意义，清掉免得图标一直亮着 */
+    var clear = function() { if (!isTouch()) drop(); };
+    if (mq.addEventListener) mq.addEventListener('change', clear);
+    else if (mq.addListener) mq.addListener(clear);
   }
 
   // 搜索框占位文字按端切换：桌面端用完整提示，手机端用精简提示。

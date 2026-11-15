@@ -125,6 +125,29 @@
       <path d="M-200 -200 H400 V1 H-200 Z M-10 1 H10 V10 H-10 Z"/>
     </clipPath>
     <clipPath id="holeClip"><rect x="148" y="16" width="20" height="9" rx="4.5"/></clipPath>
+    <!-- 金卡卡扣：把银色 SVG 染金。
+         ⚠️ 必须用 SVG 原生 filter + filter 属性引用，不能用 CSS filter：
+         WebKit 对「CSS filter 挂在 SVG 的 <g> 上」支持不全 —— computed style 里明明写着
+         filter，画出来仍是银色（Safari / iOS 全系，桌面 Chrome 正常），
+         于是手机上是银卡扣、PC 上是金卡扣。
+         矩阵 = sepia(.85) × saturate(2.3) × hue-rotate(-12deg)，系数由这三个函数连乘算得；
+         brightness(1.04) 用 feFunc 的 slope 表达。
+         color-interpolation-filters="sRGB" 不能省：SVG 默认在 linearRGB 里算，会明显发灰。 -->
+    <filter id="claspGold" x="-20%" y="-20%" width="140%" height="140%"
+            color-interpolation-filters="sRGB">
+      <!-- ⚠️ 必须是 4 行 × 5 列（20 个数）：R、G、B、A 各一行。
+           少写最后一行的 alpha（0 0 0 1 0）浏览器不报错，直接按单位矩阵处理 ——
+           结果就是「只提亮 4%、一点都不金」，而且 WebKit 会索性把整组画不出来。 -->
+      <feColorMatrix type="matrix" values="0.722388 0.716437 0.116749 0 0
+                                           0.230982 0.747021 0.142204 0 0
+                                           0.178189 0.130957 0.396724 0 0
+                                           0        0        0        1 0"/>
+      <feComponentTransfer>
+        <feFuncR type="linear" slope="1.04"/>
+        <feFuncG type="linear" slope="1.04"/>
+        <feFuncB type="linear" slope="1.04"/>
+      </feComponentTransfer>
+    </filter>
   </defs>
 
   <g transform="translate(158 15)">

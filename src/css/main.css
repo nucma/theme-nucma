@@ -1683,6 +1683,9 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
 .member-avatar { overflow: visible; }
 .member-avatar img { clip-path: inset(0 round var(--radius-sm)); }
 .member-info, .link-body { flex: 1 1 auto; min-width: 0; max-width: 100%; overflow: hidden; }
+/* 成员信息区改成纵向 flex：只为让「名称 + 徽章」那一行在 school/alias 模式（名称隐藏）时
+   能靠 order 排到学校名下面。块级布局下 order 无效，观感会变成徽章压在学校名上方。 */
+.member-card .member-info { display: flex; flex-direction: column; }
 /* 成员卡：默认显示成员名（「名称 + 学校」模式）；「只显示学校」模式（school/alias）时
    模板会给 .member-name 追加 member-name-hidden 隐藏它，此时学校名升为主标识。
    成员名即使隐藏仍留在 DOM，供工牌/搜索/签名读取 textContent。 */
@@ -1710,10 +1713,9 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
   flex-shrink: 0;
   display: inline-flex;
   align-items: center;
-  /* 认证徽章固定到卡片右下角，不占文档流，不再单独占一行 */
-  position: absolute;
-  right: 0.75rem;
-  bottom: 0.7rem;
+  /* 徽章跟在成员名后面（.member-name-row 里的普通子项）。
+     以前绝对定位钉在右下角 —— 那个角现在是「申请下架」垃圾桶，徽章再待在那里
+     就会把学校名截在路中间，学校名排不到垃圾桶前。 */
   margin-top: 0;
   padding: 2px 6px;
   font-size: 0.625rem;
@@ -1734,6 +1736,29 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
   background: rgba(245, 158, 11, 0.12);
   border-color: rgba(245, 158, 11, 0.3);
 }
+/* ---------- 「已认证」徽标的黑金款 ----------
+   沿用工作证黑金版（err404.css 的 .idcard.is-gold）那一套值，不另起一套金，
+   但按 20px 高、10px 字的小药丸尺度重新分过工：炭黑渐变卡面 + 金箔字 +
+   一枚带光的金色小点（工牌黑金版 .badge-status.is-vip 的同款记号，一眼能认出同一族）。
+   刻意不做镶边和高光：20px 的块上叠金框 + 镜面斜光会糊成一团，只留一层很淡的暖色描边。
+   后台「成员 → 认证标识」的「模板」列可逐成员切换；全局默认在插件设置里。 */
+.member-status-badge--verified-gold {
+  color: #f2d9a0;
+  /* 炭黑底：亮区带一点暖褐，纯中性灰会显得像塑料 */
+  background: linear-gradient(166deg, #0f0d0a 0%, #1c1812 24%, #322619 54%, #16110b 100%);
+  border-color: rgba(178, 148, 92, 0.34);
+  box-shadow: 0 1px 1.5px rgba(28, 18, 8, 0.18);
+}
+.member-status-badge--verified-gold::before {
+  content: "";
+  flex-shrink: 0;
+  width: 3px;
+  height: 3px;
+  margin-right: 3px;
+  border-radius: 50%;
+  background: #ffeab8;
+  box-shadow: 0 0 4px rgba(255, 234, 184, 0.8), 0 0 1px rgba(255, 255, 255, 0.9);
+}
 [data-theme="dark"] .member-status-badge--verified {
   color: #6ee7b7;
   background: rgba(16, 185, 129, 0.16);
@@ -1744,17 +1769,33 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
   background: rgba(245, 158, 11, 0.16);
   border-color: rgba(245, 158, 11, 0.36);
 }
+/* ⚠️ 必须排在上面那条暗色绿之后：两者特异性都是 0,2,0，写在前面会被暗色绿盖掉，
+   黑金徽标在暗色主题下会变成一枚绿胶囊（实测踩过）。 */
+[data-theme="dark"] .member-status-badge--verified-gold {
+  color: #f6e0b0;
+  /* 暗色下卡面本身就很深，底色整体提一档才分得开；描边同步压暗一档，不做亮金框 */
+  background: linear-gradient(166deg, #241e15 0%, #2f2618 26%, #3d3020 56%, #1d1710 100%);
+  border-color: rgba(178, 148, 92, 0.3);
+}
 .member-school, .link-desc {
   font-size: 0.78rem; color: var(--text-tertiary);
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   line-height: 1.4;
   overflow-wrap: anywhere;
 }
-/* 认证徽章固定在卡片右下角，学校行右侧留出空间避免长学校名被遮挡 */
+/* 学校行右侧只给右下角的垃圾桶让位（24px 宽 + right:6px = 30px）。
+   成员卡的 .member-info 本身已让出 1.4rem（给右上角的眼睛按钮），学校盒右缘本来就在
+   39px 之外，所以这里只补一点留白即可 —— 以前留 3.8rem 是给悬在右下角的徽章用的，
+   徽章搬走后再留那么多，学校名就会在离垃圾桶还有一大截的地方被截成省略号。 */
 .member-card .member-school {
-  padding-right: 3.8rem;
+  padding-right: 0.5rem;
 }
-/* 名称隐藏（school/alias）模式：学校行是主标识，同样要避开右下角徽章 */
+/* 首页成员区用的是扁平卡（.member-grid--plain 去掉了 .member-info 的 1.4rem 右内距），
+   那边学校行得自己把垃圾桶那 30px 让出来，否则长学校名会排到垃圾桶底下 */
+.member-grid--plain .member-card .member-school {
+  padding-right: 1.4rem;
+}
+/* 名称隐藏（school/alias）模式：学校行是主标识，样式升一级 */
 .member-card .member-info:has(.member-name-hidden) .member-school {
   font-size: 0.95rem;
   font-weight: 600;
@@ -1762,11 +1803,11 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
   line-height: 1.35;
   margin-bottom: 0;
 }
-/* 名称隐藏（school/alias）模式：卡片只剩学校一行文字，徽章若还绝对定位在右下角会压住学校名，
-   改为正常文档流排在下方作第二行，与「名称+学校」两行模式区分开 */
-.member-card .member-info:has(.member-name-hidden) .member-status-badge {
-  position: static;
-  align-self: flex-start;
+/* 名称隐藏（school/alias）模式：卡片只剩学校一行文字。徽章现在跟名字同一行（那一行是空的），
+   直接留在前面会跑到学校名上方；把整行挪到最后，徽章仍排在学校名下面，与两行模式的观感一致。 */
+.member-card .member-info:has(.member-name-hidden) .member-name-row {
+  order: 2;
+  margin-bottom: 0;
   margin-top: 0.32rem;
 }
 .member-card .member-info:has(.member-name-hidden) .member-school {
@@ -2328,24 +2369,122 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
     background-color var(--transition-fast), border-color var(--transition-fast);
 }
 .member-preview-trigger svg { width: 13px; height: 13px; }
-.member-card-slot:hover .member-preview-trigger,
-.member-card-slot:focus-within .member-preview-trigger,
-.member-preview-trigger:focus-visible {
-  opacity: 1;
-}
-.member-preview-trigger:hover {
-  color: var(--primary);
-  background: var(--bg-primary);
-  border-color: rgba(var(--primary-rgb, 209, 62, 67), 0.35);
+/* ⚠️ 悬停类规则必须关在「真鼠标」的门里（11-15）：
+   iOS Safari 的规矩是「带 :hover 样式的元素，第一次点只给悬停、第二次才触发动作」——
+   眼睛按钮有 :hover（换主色 + 白底圈），于是在手机上第一次点眼睛只是把圈点亮，卡片不弹，
+   用户就以为要「点两次」。把 :hover 全部收进 (hover:hover)+(pointer:fine) 后，
+   触屏端匹配不到任何悬停样式，第一次点就是真点击。
+   同理，靠 :hover 才显形的显隐也一起收进来 —— 触屏那边用「常显 / 选中后显」另一套。 */
+@media (hover: hover) and (pointer: fine) {
+  .member-card-slot:hover .member-preview-trigger,
+  .member-card-slot:has(:focus-visible) .member-preview-trigger,
+  .member-preview-trigger:focus-visible {
+    opacity: 1;
+  }
+  .member-preview-trigger:hover {
+    color: var(--primary);
+    background: var(--bg-primary);
+    border-color: rgba(var(--primary-rgb, 209, 62, 67), 0.35);
+  }
 }
 .member-preview-trigger:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 1px;
 }
-@media (hover: none), (max-width: 640px) {
-  .member-preview-trigger { opacity: 1; }
+/* 申请下架：与眼睛按钮同尺寸、同显隐规则、同配色，一个在右下角一个在右上角。
+   破坏性入口靠位置区分就够，不要用实心红抢视觉——两块红会让人以为卡片有两个主按钮。 */
+.member-withdraw-trigger {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  top: auto;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--transition-fast), color var(--transition-fast),
+    background-color var(--transition-fast), border-color var(--transition-fast);
 }
-.no-js .member-preview-trigger { display: none; }
+.member-withdraw-trigger svg { width: 13px; height: 13px; }
+/* 同眼睛按钮：悬停显隐 + 悬停配色只给真鼠标，触屏靠下面「选中后显」 */
+@media (hover: hover) and (pointer: fine) {
+  .member-card-slot:hover .member-withdraw-trigger,
+  .member-card-slot:has(:focus-visible) .member-withdraw-trigger,
+  .member-withdraw-trigger:focus-visible {
+    opacity: 1;
+  }
+  .member-withdraw-trigger:hover {
+    /* 与 .member-preview-trigger:hover 完全一致：同一个圈、同一个主色 */
+    color: var(--primary);
+    background: var(--bg-primary);
+    border-color: rgba(var(--primary-rgb, 209, 62, 67), 0.35);
+  }
+}
+.member-withdraw-trigger:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+/* 触屏 / 窄屏：没有 hover，两个入口只能靠常显才点得到；但一排卡片各挂两个图标，
+   列表就变成一片开关。于是分工：
+     眼睛（查看详情）—— 常显，最常用的动作一步到位；
+     垃圾桶（申请下架）—— 藏起来，点一下卡片把这张「选中」后才露出来，
+                          破坏性入口不该在滑列表时随手误触。
+   .is-picked 由 members.js 的 initCardPick() 挂：点卡片选中、点同一张确认、
+   点别的卡片换选中、点列表空白收起。 */
+@media (hover: none), (max-width: 640px) {
+  /* 手指按上去的落点误差比鼠标大得多：视觉还是 13px 的图标，热区放大到 32px，
+     并且关掉 touch-action 的缩放/双击语义（多出来的这一圈不会压住名字，见下面 padding） */
+  .member-preview-trigger,
+  .member-withdraw-trigger {
+    width: 32px;
+    height: 32px;
+    top: 3px;
+    right: 3px;
+    touch-action: manipulation;
+  }
+  .member-withdraw-trigger { bottom: 3px; top: auto; }
+  .member-preview-trigger svg,
+  .member-withdraw-trigger svg { width: 15px; height: 15px; }
+  .member-preview-trigger { opacity: 1; }
+  .member-withdraw-trigger { opacity: 0; pointer-events: none; }
+  .member-card-slot.is-picked .member-withdraw-trigger { opacity: 1; pointer-events: auto; }
+  /* 选中态与桌面 hover 同一套观感：左侧红条撑满 + 描边 + 极淡红底。
+     不加 translateY —— 触屏上「先选中」不是抬起来，卡片别在手指底下跳。 */
+  .member-card-slot.is-picked .member-card {
+    border-color: rgba(var(--primary-rgb, 209, 62, 67), 0.5);
+    background: rgba(var(--primary-rgb, 209, 62, 67), 0.045);
+  }
+  .member-card-slot.is-picked .member-card::before { transform: scaleY(1); }
+  /* 眼睛常显后要给名字让位，否则长名字会被右上角按钮压住。
+     用 :has() 限定「真有这个按钮」的卡（首页紧凑卡不带） */
+  .member-card-slot:has(.member-preview-trigger) .member-info { padding-right: 2rem; }
+}
+/* 上面那套的「不靠媒体查询」副本：媒体查询只认浏览器自报的 hover/pointer，
+   笔电、平板、安卓笔、App 内置浏览器经常报错（把触屏报成 hover:hover）。
+   members.js 一旦收到真实 touchstart 就给 <html> 挂 .is-touch，走同一套规则。
+   选择器多带一层 .member-card-slot 是为了压过上面的 :hover 显隐（同为 0,3,x）。 */
+html.is-touch .member-card-slot .member-preview-trigger { opacity: 1; }
+html.is-touch .member-card-slot .member-withdraw-trigger { opacity: 0; pointer-events: none; }
+html.is-touch .member-card-slot.is-picked .member-withdraw-trigger { opacity: 1; pointer-events: auto; }
+html.is-touch .member-card-slot.is-picked .member-card {
+  border-color: rgba(var(--primary-rgb, 209, 62, 67), 0.5);
+  background: rgba(var(--primary-rgb, 209, 62, 67), 0.045);
+}
+html.is-touch .member-card-slot.is-picked .member-card::before { transform: scaleY(1); }
+html.is-touch .member-card-slot .member-preview-trigger,
+html.is-touch .member-card-slot .member-withdraw-trigger { touch-action: manipulation; }
+.no-js .member-withdraw-trigger { display: none; }
+/* 「补全链接」胶囊也钉在卡片右下角，会和新垃圾桶重叠 —— 有垃圾桶的卡片把胶囊往左让 34px。
+   用 :has() 而不是给模板加类：按钮是 slot 的子元素，胶囊在 .member-info 里，两者没有共同父级可挂状态。 */
+.member-card-slot:has(.member-withdraw-trigger) .member-claim-btn { right: 34px; }
 
 /* ===== 成员筛选条：分组筛选与显示方式切换共用一行 ===== */
 .member-filter-bar {
@@ -2683,25 +2822,59 @@ html.is-network-immersive body {
 }
 .mn-focus[hidden] { display: none; }
 
-/* 提示气泡位置由脚本按节点坐标直接写入 left/top，这里不能再叠加位移 */
+/* 提示气泡位置由脚本按节点坐标直接写入 left/top，这里不能再叠加位移。
+   内容分两层：第一行「名字 + 类别·强度」，需要时再加一行判断依据；
+   原来的单行 pill 装不下理由，改成小卡片（宽度仍收着，别盖住头像）。 */
 .member-network-tip {
   position: absolute;
-  z-index: 3;
+  z-index: 5;
   pointer-events: none;
-  padding: 4px 9px;
-  max-width: 220px;
+  max-width: min(260px, calc(100% - 20px));
+  padding: 7px 10px;
   font-size: .75rem;
+  line-height: 1.55;
   color: #f3f5fb;
-  background: rgba(13, 16, 25, .92);
+  background: rgba(13, 16, 25, .94);
   border: 1px solid rgba(255, 255, 255, .14);
-  border-radius: 8px;
-  box-shadow: 0 10px 26px rgba(0, 0, 0, .5);
+  border-radius: 10px;
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .52);
   backdrop-filter: blur(8px);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 .member-network-tip[hidden] { display: none; }
+.member-network-tip-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px 7px;
+}
+.member-network-tip-name {
+  max-width: 12em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: .78rem;
+  font-weight: 600;
+  color: #fff;
+}
+/* 有直接关联 → 朱红系；「未发现关联」这类否定信息走灰，别抢注意力 */
+.member-network-tip-meta {
+  font-style: normal;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: rgba(255, 120, 96, .18);
+  color: #ffb3a8;
+  font-size: .68rem;
+  white-space: nowrap;
+}
+.member-network-tip-meta.is-muted {
+  background: rgba(255, 255, 255, .1);
+  color: rgba(226, 232, 246, .72);
+}
+.member-network-tip-reason {
+  margin: 4px 0 0;
+  font-size: .7rem;
+  color: rgba(226, 232, 246, .74);
+}
 
 /* 关联线提示：鼠标落在连线上时显示「谁和谁 / 哪类关联 / 多强 / 为什么」。
    宽度给足，理由通常是一整句话；位置由脚本按指针夹在区块内，不贴边溢出。 */
@@ -2925,8 +3098,11 @@ html.is-network-immersive body {
   transition: border-color .18s ease, background-color .18s ease;
 }
 
+/* .is-hover 由脚本写入：鼠标在星图上悬停某位关联成员时，列表里对应那一条同步亮起
+   （顺着这条对应关系，用户才知道星图上那个头像就是列表里的哪一行） */
 .member-network-affinity-chip-btn:hover,
-.member-network-affinity-chip-btn:focus-visible {
+.member-network-affinity-chip-btn:focus-visible,
+.member-network-affinity-chip-btn.is-hover {
   border-color: rgba(255, 255, 255, .28);
   background: rgba(255, 255, 255, .1);
 }
@@ -2943,49 +3119,10 @@ html.is-network-immersive body {
   color: #eef1f8;
 }
 
-/* 关联揭示浮层：默认隐藏，悬停/聚焦时出现在胶囊右侧（竖向排列下右侧空间更稳） */
-.member-network-affinity-pop {
-  position: absolute;
-  left: calc(100% + 8px);
-  top: 50%;
-  transform: translateY(-50%) translateX(-4px);
-  min-width: 150px;
-  max-width: 220px;
-  padding: 8px 11px;
-  border: 1px solid rgba(255, 255, 255, .14);
-  border-radius: 10px;
-  background: rgba(10, 13, 22, .96);
-  box-shadow: 0 8px 24px -8px rgba(0, 0, 0, .7);
-  font-size: 11px;
-  line-height: 1.55;
-  color: rgba(226, 232, 246, .78);
-  text-align: left;
-  white-space: normal;
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  transition: opacity .16s ease, transform .16s ease, visibility .16s;
-  z-index: 20;
-}
-
-.member-network-affinity-chip-btn:hover .member-network-affinity-pop,
-.member-network-affinity-chip-btn:focus-visible .member-network-affinity-pop {
-  opacity: 1;
-  visibility: visible;
-  transform: translateY(-50%) translateX(0);
-}
-
-.member-network-affinity-pop-line {
-  display: block;
-  font-weight: 600;
-  color: #eef1f8;
-}
-
-.member-network-affinity-pop-reason {
-  display: block;
-  margin-top: 3px;
-  color: rgba(226, 232, 246, .6);
-}
+/* 原来这里有一个「关联揭示浮层」（.member-network-affinity-pop）：绝对定位到胶囊右侧。
+   但胶囊处在 .member-network-affinity-scroll 里，那层为了走马灯设了 overflow:hidden
+   和上下渐隐 mask，浮层一出界就被裁掉 —— 实际上从来没显示过。
+   现在关联内容统一由星图上的 .member-network-tip 承担，这段样式随之删除。 */
 
 .member-network-affinity-pair {
   font-weight: 600;
@@ -3201,8 +3338,35 @@ html.is-network-immersive body {
   color: rgba(226, 232, 246, .5);
 }
 
+/* 手机端：左侧竖排浮层会把星图挡掉大半（宽 148 + 贴左 16，等于吃掉近半个屏），
+   改成贴底通栏。列表本身不动 —— 仍是竖向单列 + 走马灯：成员只会越来越多，
+   靠无限滚动一个个过，而不是赌「一屏塞得下几个」。这里只限可视高度，
+   露出两行半，第三行半截正好是「下面还有」的提示。 */
 @media (max-width: 640px) {
-  .member-network-affinity { margin: 0 10px 12px; }
+  .member-network-affinity {
+    left: 8px;
+    right: 8px;
+    top: auto;
+    bottom: 8px;
+    width: auto;
+    max-width: none;
+    max-height: 46%;
+    padding: 9px 12px 8px;
+    border-radius: 12px;
+  }
+  /* 抬头与两行统计压紧，省下的高度全给胶囊列表 */
+  .member-network-affinity-head { gap: 4px; }
+  .member-network-affinity-focus { margin: 5px 0 7px; }
+  .member-network-affinity-scroll { max-height: 118px; }
+  .member-network-affinity-list { margin-top: 10px; }
+  .member-network-affinity-viewall { margin-top: 6px; }
+  /* 贴底之后，右下角「申请加入」浮钮会和面板抢同一块地方：
+     抬到面板正上方。面板高度写不死（胶囊会换行、统计可能多一行），
+     由 network.js 实测后写入 --mn-fab-bottom；没有值时退回插件自己的 5rem。 */
+  html .member-apply-widget-floating-trigger {
+    bottom: var(--mn-fab-bottom, 5rem);
+    transition: bottom .24s ease;
+  }
 }
 
 
@@ -3287,11 +3451,50 @@ html.member-badge-open body {
   -webkit-backdrop-filter: blur(7px) saturate(0.85);
 }
 
+/* 黑金氛围层：金箔碎屑飘落，盖在遮罩之上、工牌之下。
+   三层 z 轴：遮罩 0 → 金箔 1 → 工牌物理层 2 → 底部操作条 3。
+   pointer-events:none 是硬要求：这层铺满全屏，否则会把「点遮罩关闭」和卡片拖拽全吃掉。 */
+.member-badge-foil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  /* 跟着弹层一起淡入，但要比遮罩快：金屑是「从上沿喷下来」的，
+     层淡入拖到 0.45s 会把入场最猛的前半段盖掉，看得只剩后段飘落 */
+  transition: opacity 0.26s ease 0.02s;
+}
+/* 只有黑金卡（is-gold）才飘金箔：用户 11-15 口径。
+   两个类都要（is-open 控制生命周期、is-gold 控制配色），别写成只判 is-gold ——
+   那样关弹层时不会淡出；也要和 members.js 里「只在 gold 时 start()」配套，
+   这条只是兜样式（万一有别的入口把 is-gold 后加/后摘，画面也不会露馅）。 */
+.member-badge.is-open.is-gold .member-badge-foil { opacity: 1; }
+/* 系统要求减少动效时整层不出现：canvas 里虽然也不跑，但留一块不透明画布反而更脏 */
+@media (prefers-reduced-motion: reduce) {
+  .member-badge-foil { display: none; }
+}
+
+/* 黑金卡（is-gold）专用：遮罩压到近黑。
+   金箔靠暗底才有反光，0.78 的黑叠在浅色页面上是「中灰」，碎屑的暗片在灰底上
+   会变成一粒粒脏点 —— 这是这一层唯一的观感风险，金卡时必须给足暗底。 */
+#memberBadge.is-gold .member-badge-shade {
+  background: rgba(9, 8, 7, 0.9);
+}
+/* 底色黑下去以后金屑要跟着「更有金属味」，而不是更亮：
+   原来 brightness(1.12) 把贝壳金推成了白色，一屏白点正是雪花感的来源。
+   现在只提饱和、亮度几乎不动（1.02）—— 金是黄的，不是白的。 */
+#memberBadge.is-gold .member-badge-foil {
+  filter: brightness(1.02) saturate(1.14);
+}
+
 /* 404 物理宿主铺满整屏：织带画布跟随视口，卡片甩到哪都不断绳 */
 .member-badge .err404-main {
   position: absolute;
   inset: 0;
-  z-index: 1;
+  z-index: 2;   /* 必须高于金箔层（.member-badge-foil 1），否则碎屑会飘在工牌前面 */
   display: block;
   min-height: 0;
   overflow-x: clip;
@@ -3454,6 +3657,128 @@ html.member-badge-open body {
   letter-spacing: 0.16em;
   white-space: nowrap;
   pointer-events: none;
+}
+/* 卡片落定后的一次「可以拖」提示：小字上扫过一道光，配合卡片自己被拨一下再弹回。
+   只扫一次（animation 1 次，不是 infinite）—— 常驻闪烁会把工牌的气质拉成广告。 */
+.member-badge.is-hinting .member-badge-hint {
+  /* 暗部取 52%（常态是 58%）：扫光结束后摘掉类时只有 6 个点的跳变，看不出突亮；
+     亮带仍是纯白，对比够（实测亮带像素 243 vs 常态 133）。 */
+  background-image: linear-gradient(100deg,
+    rgba(255, 255, 255, 0.52) 0% 44%,
+    #fff 50%,
+    rgba(255, 255, 255, 0.52) 56% 100%);
+  /* 尺寸取 200%、位移走 125% → -25%：position 的百分比是按「图像宽 − 容器宽」算的，
+     280%/120%→-40% 那套会让亮带整趟都停在文字外面（实测文字恒为均匀 42% 白，
+     一条亮线都没出现过）。200% 时亮带正好在图像正中，p=125% 时它在文字左外、
+     p=-25% 时在右外，行程与文字宽度无关，中英文文案都能扫全。 */
+  background-size: 200% 100%;
+  background-position: 125% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  /* 扫两次：第一次跟着卡片被拨出去，第二次在回弹收住时再补一下。
+     4s 一次动画里排两趟（而不是 iteration-count:2）—— 循环边界会硬跳回起点，
+     能看出「闪」；一条 keyframes 里往返就平滑。
+     缓动必须 linear：带 ease 时中段一掠而过（实测 0.7s 就走完大半），
+     眼睛只看到「好像亮了一下」；匀速扫过才认得出是「一道光」在移动。 */
+  animation: badgeHintSheen 4.4s linear 0.1s 1 both;
+}
+@keyframes badgeHintSheen {
+  0%   { background-position: 125% 0; }
+  42%  { background-position: -25% 0; }
+  50%  { background-position: 125% 0; }
+  92%  { background-position: -25% 0; }
+  100% { background-position: 125% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .member-badge.is-hinting .member-badge-hint {
+    background-image: none;
+    color: rgba(255, 255, 255, 0.58);
+    animation: none;
+  }
+}
+
+/* ===== 吊带旁的「按住工作证往下拖」提示 =====
+   自动演示的视觉部分（渐显 / 隐去 / 下坠三个状态都由 err404.js 挂类）。
+   top 由 measure() 按吊带静息长度写（0.42·L0），横向 --phx 让开织带本身：
+   织带半宽约 13px，再留一段呼吸才放箭头，箭头尖朝下、正对卡片方向。
+   pointer-events:none —— 它是提示，不是控件，别抢「点卡片翻面」。 */
+.member-badge-pullhint {
+  --phx: 34px;
+  position: absolute;
+  left: 50%;
+  top: 72px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* ⚠️ transform 只写 translateX，不做位移过渡：
+     .is-shake 是 animation，动画会整块接管 transform —— 一旦这里还挂着 transition，
+     文字第二次出现时就会先被过渡拽到一半、再被动画从 0% 重来（用户 11-15 说
+     「渐显渐隐不顺」，一半是这处属性打架）。出现/隐去只走透明度，位移交给 .is-shake。 */
+  transform: translateX(var(--phx));
+  color: #f3e6cd;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  /* 渐隐：略快、带一点收势（overlay 里的东西退场不该拖泥带水） */
+  transition: opacity 0.34s cubic-bezier(0.4, 0, 0.55, 1);
+  will-change: opacity, transform;
+}
+/* 渐显比渐隐慢一档，出得快收得慢 —— 0.26s 的等速淡入在 12px 小字上像「闪了一下」，
+   拉开到 0.52s 才有「浮上来」的呼吸感 */
+.member-badge-pullhint.is-on {
+  opacity: 1;
+  transition: opacity 0.52s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+/* 金箔会从字上飘过：一层极淡的暗边把字托起来，别靠加深颜色（会变成广告牌） */
+.member-badge-pullhint-text {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55), 0 0 12px rgba(0, 0, 0, 0.32);
+}
+/* 指示针：细长一根，长度按 30px 排（宽度只到 16，粗细和原来一致，纯粹把竖线拉长）。
+   animation 不写在基态、只写在 is-on 上 —— 这样每一轮加类都从头比划一次；
+   写成「基态 animation + play-state 暂停」的话，暂停位置会被记住，每轮的节奏都不一样。 */
+.member-badge-pullhint-arrow {
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 30px;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5));
+}
+.member-badge-pullhint.is-on .member-badge-pullhint-arrow {
+  animation: badgePullArrow 1.3s cubic-bezier(0.45, 0, 0.4, 1) infinite;
+}
+/* 箭头自己轻轻下沉再回来 —— 把「往下拉」这句没说出口的话先比划一次。
+   opacity 不参与循环（原来 0.6→1 会和容器的淡入叠成两层闪动） */
+@keyframes badgePullArrow {
+  0%, 100% { transform: translateY(-2px); }
+  55%      { transform: translateY(4px); }
+}
+/* 回弹那一下：文字回来时跟着吊带回弹的节拍坠两下。
+   0.92s / 三段递减幅度 = 阻尼余振（和弹簧同一种「越抖越小」的脾气），
+   原来是 0.62s 硬抖两下，跟卡片自己的回弹对不上拍，看着各动各的。
+   峰值放在 26%（≈0.24s）而不是 16%：那时渐显刚过半（op≈0.55），才看得见这记下坠；
+   再早一点字太淡，动也是白动。 */
+.member-badge-pullhint.is-shake {
+  animation: badgePullShake 0.92s cubic-bezier(0.33, 0.66, 0.4, 1) 1 both;
+}
+@keyframes badgePullShake {
+  0%   { transform: translateX(var(--phx)) translateY(0); }
+  26%  { transform: translateX(var(--phx)) translateY(7px); }
+  48%  { transform: translateX(var(--phx)) translateY(0.5px); }
+  64%  { transform: translateX(var(--phx)) translateY(3.4px); }
+  80%  { transform: translateX(var(--phx)) translateY(0); }
+  92%  { transform: translateX(var(--phx)) translateY(1.3px); }
+  100% { transform: translateX(var(--phx)) translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* ⚠️ 选择器要和 is-on 那条同权重，否则被它盖掉（媒体查询不提升优先级） */
+  .member-badge-pullhint.is-on .member-badge-pullhint-arrow,
+  .member-badge-pullhint.is-shake { animation: none; }
 }
 
 /* ===== 分享图预览层 =====
@@ -3697,6 +4022,9 @@ html.member-badge-open body {
   }
   .member-badge-save-status { font-size: 0.64rem; }
   .member-badge-hint { font-size: 0.64rem; letter-spacing: 0.12em; }
+  /* 窄屏卡片只有 254px 宽：提示往右挪会顶到屏幕边，收窄横向偏移并缩小一档字号 */
+  .member-badge-pullhint { --phx: 22px; gap: 6px; font-size: 0.66rem; letter-spacing: 0.06em; }
+  .member-badge-pullhint-arrow { width: 14px; height: 26px; }
 
   .badge-preview { padding: 16px 12px; }
   .badge-preview-panel { gap: 12px; }
@@ -7134,17 +7462,129 @@ h1, h2, h3, h4, h5, h6,
 .claim-modal-box {
   max-width: 420px;
 }
-/* 认领表单：间距与成员自助申请弹窗（MemberApplyWidget）保持一致 */
+/* 关闭键的 0 高停靠层：两个成员弹窗（补全链接 / 申请下架）共用。
+   手机端 .claim-modal-box 会变成可滚动容器（max-height + overflow-y:auto），
+   直接 absolute 的关闭键会随内容滚走；dock 自身 height:0 不参与布局，
+   sticky 把按钮钉在右上角，滚到哪里都在。
+   ⚠️ 历史上这里是一条 `.claim-modal-box > .absolute { position:sticky; top:0 }`，
+   它把同时带 .claim-modal-box 的下架弹窗也一起命中，按钮从「绝对定位右上」变成
+   「文档流第一个元素」，于是 × 跑到标题左上角（11-15 用户截图报的 bug）。
+   现在按钮有自己的类，这条规则已删除。 */
+.modal-x-dock {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  height: 0;
+  display: flex;
+  justify-content: flex-end;
+  align-items: flex-start;
+  pointer-events: none;
+}
+.modal-x-btn {
+  pointer-events: auto;
+  /* 负 margin 把按钮提进 .modal-box 的上/右内边距，视觉上贴着角又不压标题 */
+  margin: -14px -14px 0 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-tertiary);
+  font-family: var(--font-sans);
+  font-size: 0.8rem;
+  line-height: 1;
+  cursor: pointer;
+  transition: color var(--transition-fast), background-color var(--transition-fast);
+}
+.modal-x-btn:hover {
+  color: var(--primary);
+  background: var(--bg-secondary);
+}
+.modal-x-btn:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+/* ---- 成员相关弹窗的开合动效（补全链接 / 申请下架）----
+   与插件那个「申请加入成员」弹窗同一套节奏：200ms 遮罩、280ms 面板上浮 12px + 0.97→1。
+   三个入口都是「在成员卡上点一下弹出的表单」，动效不一致会显得是几套页面拼起来的。
+   原生 <dialog> 从 display:none 变显示，同一帧里改 opacity 没有起始值可插值、transition 不触发，
+   所以只能用 keyframes —— 元素一显示动画自己就跑。
+   ⚠️ 淡的是 .modal 自己的 background-color，不是 ::backdrop —— daisyUI 给 .modal 写了
+   ::backdrop{display:none}，那层 40% 的黑是 .modal 自己的 background-color 画的。
+   之前只给 ::backdrop 挂动画，等于什么也没动：面板淡出了、黑底却在 close() 那一刻整块消失，
+   视觉上就是「退出时闪一下」。
+   ⚠️ 也不能改成对 .modal 做 opacity —— 面板是 .modal 的子元素，会跟着一起淡，
+   遮罩和面板双重淡出，中途能看到背后的页面从面板里透出来，更像闪。只动颜色就只淡遮罩。 */
+@keyframes member-dialog-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes member-dialog-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+@keyframes member-mask-in {
+  from { background-color: rgba(0, 0, 0, 0); }
+  to { background-color: rgba(0, 0, 0, 0.4); }
+}
+@keyframes member-mask-out {
+  from { background-color: rgba(0, 0, 0, 0.4); }
+  to { background-color: rgba(0, 0, 0, 0); }
+}
+#claimModal[open],
+#withdrawModal[open] {
+  animation: member-mask-in 200ms ease-out both;
+}
+#claimModal[open] > .claim-modal-box,
+#withdrawModal[open] > .withdraw-modal-box {
+  animation: member-dialog-in 280ms cubic-bezier(0.22, 0.68, 0.3, 1) both;
+}
+/* 退场由 JS 先加 .is-closing 播 160ms，再真正 close() */
+#claimModal.is-closing,
+#withdrawModal.is-closing {
+  animation: member-mask-out 160ms ease-in both;
+}
+#claimModal.is-closing > .claim-modal-box,
+#withdrawModal.is-closing > .withdraw-modal-box {
+  animation: member-dialog-out 160ms ease-in both;
+}
+/* 系统开了「减少动态效果」：只留淡入淡出，不位移不缩放。
+   transform 必须显式归零 —— .modal-box 的基础样式里挂着 translateY(10px) scale(0.98)
+   （那是给 div 版弹层做过渡用的起始态），正常模式靠动画的结束帧盖掉，
+   减少动效时没有动画了，不写这一句弹窗就会永久小一圈、偏高 10px。 */
+@media (prefers-reduced-motion: reduce) {
+  #claimModal[open],
+  #withdrawModal[open] {
+    animation: member-mask-in 120ms ease-out both;
+  }
+  #claimModal.is-closing,
+  #withdrawModal.is-closing {
+    animation: member-mask-out 120ms ease-in both;
+  }
+  #claimModal[open] > .claim-modal-box,
+  #withdrawModal[open] > .withdraw-modal-box,
+  #claimModal.is-closing > .claim-modal-box,
+  #withdrawModal.is-closing > .withdraw-modal-box {
+    animation: none;
+    transform: none;
+  }
+}
+/* 认领 / 下架表单：间距与成员自助申请弹窗（MemberApplyWidget）保持一致。
+   插件那边这轮把行距放到 1.15rem、字段内 8px、底部按钮 0.9rem，
+   这边不同步的话两个入口看起来就是两套设计。 */
 .claim-modal-form {
   display: flex;
   flex-direction: column;
-  gap: 1rem;
-  margin-top: 1.25rem;
+  gap: 1.15rem;
+  margin-top: 1.35rem;
 }
 .claim-modal-field {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
 }
 .claim-modal-label {
   font-size: 0.8125rem;
@@ -7171,7 +7611,7 @@ h1, h2, h3, h4, h5, h6,
 .claim-modal-hint {
   margin: 0;
   font-size: 0.75rem;
-  line-height: 1.5;
+  line-height: 1.55;
   color: var(--text-tertiary);
 }
 .claim-modal-hint--review { color: var(--text-secondary); }
@@ -7190,10 +7630,166 @@ h1, h2, h3, h4, h5, h6,
   display: flex;
   justify-content: flex-end;
   gap: 0.5rem;
-  margin-top: 1.25rem;
+  margin-top: 1.4rem;
 }
 .claim-btn {
   gap: 0.4rem;
+}
+
+/* ===== 申请下架弹窗 ===== */
+.withdraw-modal-box { max-width: 440px; }
+/* 申请对象：一眼看清「我在申请下架谁」，避免点错卡片 */
+.withdraw-target {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  margin-top: 0.85rem;
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary, rgba(0, 0, 0, 0.02));
+}
+.withdraw-target-avatar {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  object-fit: cover;
+  background: var(--bg-primary);
+}
+.withdraw-target-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.withdraw-target-name {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.4;
+}
+.withdraw-target-qq {
+  font-size: 0.75rem;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+.withdraw-reason-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+.withdraw-reason-count {
+  flex: 0 0 auto;
+  font-size: 0.6875rem;
+  color: var(--text-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+textarea.claim-modal-input {
+  /* textarea 默认按 cols 定宽，会比其他输入框窄一截 —— 一律撑满，弹层里所有框同宽 */
+  width: 100%;
+  min-height: 5.25rem;
+  line-height: 1.6;
+  resize: vertical;
+}
+/* 图形验证码：整块可点刷新，加载中盖一层文字 */
+.withdraw-captcha {
+  position: relative;
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 120px;
+  height: 36px;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+  cursor: pointer;
+}
+/* 下发的验证码 PNG 是 160×48（比例 3.33），容器按同比例给 120×36，
+   所以直接铺满即可 —— 用 object-fit: cover 会把最右边一个字符裁掉。 */
+.withdraw-captcha img { display: block; width: 100%; height: 100%; }
+.withdraw-captcha-loading {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.625rem;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--text-tertiary);
+  background: var(--bg-primary);
+}
+.withdraw-captcha-loading[hidden] { display: none; }
+.withdraw-error {
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  border: 1px solid rgba(var(--primary-rgb, 209, 62, 67), 0.35);
+  border-radius: var(--radius-sm);
+  background: rgba(var(--primary-rgb, 209, 62, 67), 0.08);
+  color: var(--primary);
+  font-size: 0.78rem;
+  line-height: 1.5;
+}
+.withdraw-error[hidden] { display: none; }
+/* 二次确认：整段转红，标题最大，按钮实心红 —— 与「提交申请」明显不是同一个动作 */
+.withdraw-confirm-title { color: var(--primary); }
+.withdraw-confirm-box {
+  margin-top: 0.85rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid rgba(var(--primary-rgb, 209, 62, 67), 0.3);
+  border-radius: var(--radius-sm);
+  background: rgba(var(--primary-rgb, 209, 62, 67), 0.06);
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+.withdraw-confirm-box p { margin: 0; }
+.withdraw-confirm-mail {
+  margin-top: 6px !important;
+  color: var(--primary);
+  font-weight: 500;
+  word-break: break-all;
+}
+.withdraw-confirm-btn {
+  color: #fff;
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.withdraw-confirm-btn:hover { filter: brightness(1.08); }
+.withdraw-confirm-btn:disabled { opacity: 0.6; }
+/* 完成态：居中，勾号走主色 */
+.withdraw-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 1.5rem 0 0.25rem;
+  text-align: center;
+}
+.withdraw-done-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 0.2rem;
+  border-radius: 999px;
+  color: var(--primary);
+  background: rgba(var(--primary-rgb, 209, 62, 67), 0.1);
+}
+.withdraw-done-title {
+  margin: 0;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.withdraw-done-desc {
+  margin: 0;
+  font-size: 0.8125rem;
+  line-height: 1.6;
+  color: var(--text-secondary);
 }
 @media (max-width: 640px) {
   .claim-modal-box {
@@ -7205,8 +7801,7 @@ h1, h2, h3, h4, h5, h6,
     overflow-y: auto;
     overscroll-behavior: contain;
   }
-  /* 关闭按钮与标题保持贴顶，不随内容滚动 */
-  .claim-modal-box > .absolute { position: sticky; top: 0; }
+  /* 关闭按钮的贴顶由 .modal-x-dock（sticky, 0 高）负责，这里不用再改任何定位 */
 }
 
 /* ===== 首页 / 归档 卡片网格（编辑部 / 大图叠字 / 剪贴簿 / 便当格 / 门户条目流）===== */

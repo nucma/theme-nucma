@@ -728,14 +728,15 @@ var CLASP_TOP = 85;   /* SVG 视口向上扩出的空间（夹片在卡顶以上
 
 function drawClasp(ctx, img, gold) {
   if (!img) return;
-  /* 金色工牌：卡扣是同一份银色 SVG，用 canvas 滤镜染金（与网页 .clasp.is-gold 同样的参数）。
-     浏览器不支持 ctx.filter 时赋值被忽略，退回银色卡扣，不会报错。 */
-  if (gold) ctx.filter = 'sepia(.85) saturate(2.3) hue-rotate(-12deg) brightness(1.04)';
+  /* 金色工牌**不再**用 ctx.filter 染金（原来的做法）：iOS / Safari 不支持
+     CanvasRenderingContext2D.filter，赋值被静默忽略，出图就是银卡扣。
+     现在金卡时由 loadSvgImage() 给克隆出来的 SVG 的 <g> 挂上 SVG 自带滤镜
+     #claspGold，序列化成图片时滤镜一起走，画进 canvas 已经是金色。
+     gold 参数保留只为可读性，实际不参与绘制。 */
   ctx.drawImage(img, CARD_LEFT, CARD_TOP - CLASP_TOP * CARD_K, CARD_W, (492 + CLASP_TOP) * CARD_K);
-  if (gold) ctx.filter = 'none';
 }
 
-function loadSvgImage(svg) {
+function loadSvgImage(svg, gold) {
   if (!svg) return Promise.resolve(null);
   var clone = svg.cloneNode(true);
   clone.removeAttribute('class');
@@ -746,6 +747,12 @@ function loadSvgImage(svg) {
   clone.setAttribute('viewBox', '0 -' + CLASP_TOP + ' 316 ' + (492 + CLASP_TOP));
   clone.setAttribute('width', '316');
   clone.setAttribute('height', String(492 + CLASP_TOP));
+  /* 金 / 银由克隆体自己决定，不依赖页面当前显示的成员是谁 */
+  var group = clone.querySelector('g');
+  if (group) {
+    if (gold) group.setAttribute('filter', 'url(#claspGold)');
+    else group.removeAttribute('filter');
+  }
   var markup = new XMLSerializer().serializeToString(clone);
   return new Promise(function(resolve) {
     var img = new Image();
@@ -992,7 +999,7 @@ export function renderBadgeShare(data) {
     fontsReady,
     loadImage(proxyAvatar(data.avatar)),
     loadImage(data.logo),
-    loadSvgImage(document.getElementById('claspWrap'))
+    loadSvgImage(document.getElementById('claspWrap'), !!data.gold)
   ];
   return Promise.all(tasks.map(function(p) { return p || Promise.resolve(); }))
     .then(function(res) {

@@ -227,6 +227,11 @@ export function createMemberNetwork(options) {
     return reduceMotion ? reduceMotion.matches : false;
   }
 
+  /* 是不是真有「悬停」这种输入：桌面 true，手机 / 平板触摸 false */
+  function hasHover() {
+    return !window.matchMedia || window.matchMedia('(hover: hover)').matches;
+  }
+
   function readStoredMode() {
     try {
       var value = window.localStorage.getItem(storageKey);
@@ -930,6 +935,111 @@ export function createMemberNetwork(options) {
     return box;
   }
 
+  /* 手机端分析面板贴底，右下角「申请加入」浮钮得让到它正上方。
+     高度写不死：胶囊会换行、统计会多一行，所以每次渲染后实测面板高度，写成浮钮的
+     bottom 值（注意是绝对底距，不是「在 5rem 上加多少」—— 加算会把插件默认的 5rem 再加一遍）。
+     桌面端把变量删掉，浮钮回到插件自己的定位。 */
+  function syncDockLift() {
+    var root = document.documentElement;
+    if (!root || !root.style) {
+      return;
+    }
+    var docked = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
+    var lift = docked && affinityEl && !affinityEl.hidden && affinityEl.offsetHeight
+      ? Math.round(affinityEl.offsetHeight + 16)
+      : 0;
+    if (lift) {
+      root.style.setProperty('--mn-fab-bottom', lift + 'px');
+    } else {
+      root.style.removeProperty('--mn-fab-bottom');
+    }
+  }
+
+  /* 胶囊的交互统一走面板上的事件委托。原因：列表超出一屏时走马灯会 cloneNode 复制
+     一份做无缝循环，克隆体不带任何监听 —— 逐条绑的话，成员一多，复制出来的那一半
+     就成了「看得见、点不动」。委托在原列表和克隆体上一视同仁，成员再多也不会有死角。 */
+  var affinityBound = false;
+
+  function bindAffinityChips() {
+    if (affinityBound || !affinityEl) {
+      return;
+    }
+    affinityBound = true;
+    var canHover = hasHover();
+
+    function hitOf(event) {
+      var target = event.target;
+      var chip = target && target.closest ? target.closest('.member-network-affinity-chip-btn') : null;
+      if (!chip) {
+        return null;
+      }
+      return { chip: chip, node: nodeByName(chip.getAttribute('data-member-name')) };
+    }
+
+    function reveal(node) {
+      if (!node) {
+        return;
+      }
+      hovered = node;
+      renderTip();
+      requestDraw();
+    }
+
+    function conceal(node) {
+      if (!node || hovered !== node) {
+        return;
+      }
+      hovered = null;
+      hideTip();
+      requestDraw();
+    }
+
+    affinityEl.addEventListener('focusin', function(event) {
+      var hit = hitOf(event);
+      if (hit) {
+        reveal(hit.node);
+      }
+    });
+    affinityEl.addEventListener('focusout', function(event) {
+      var hit = hitOf(event);
+      if (hit) {
+        conceal(hit.node);
+      }
+    });
+
+    if (canHover) {
+      /* pointerover/out 会冒泡（pointerenter/leave 不会），所以能委托；
+         从胶囊内部的名字移到头像也会触发 pointerout，用 relatedTarget 挡掉。 */
+      affinityEl.addEventListener('pointerover', function(event) {
+        var hit = hitOf(event);
+        if (hit) {
+          reveal(hit.node);
+        }
+      });
+      affinityEl.addEventListener('pointerout', function(event) {
+        var hit = hitOf(event);
+        if (!hit || hit.chip.contains(event.relatedTarget)) {
+          return;
+        }
+        conceal(hit.node);
+      });
+      return;
+    }
+
+    /* iOS 点按钮既不给焦点也没有 hover：改成点一下开、再点同一行收起 */
+    affinityEl.addEventListener('click', function(event) {
+      var hit = hitOf(event);
+      if (!hit) {
+        return;
+      }
+      if (hovered === hit.node) {
+        conceal(hit.node);
+      } else {
+        reveal(hit.node);
+      }
+    });
+  }
+
   function renderAffinityPanel(focus) {
     if (!affinityEl || !affinityShowReason) {
       return;
@@ -943,6 +1053,7 @@ export function createMemberNetwork(options) {
     }
     if (!affinityEnabled || !focus) {
       affinityEl.hidden = true;
+      syncDockLift();
       return;
     }
 
@@ -984,6 +1095,7 @@ export function createMemberNetwork(options) {
       empty.className = 'member-network-affinity-empty';
       empty.textContent = t('network.memberNoPair', focus.name);
       affinityEl.appendChild(empty);
+      syncDockLift();
       return;
     }
 
@@ -1005,6 +1117,8 @@ export function createMemberNetwork(options) {
       var chip = document.createElement('button');
       chip.type = 'button';
       chip.className = 'member-network-affinity-chip-btn';
+      /* 星图那边按这个名字找回同一个人：悬停胶囊 → 头像发光 + 弹出关联卡片 */
+      chip.setAttribute('data-member-name', other.name);
       chip.setAttribute('aria-label',
         other.name + '：' + (CATEGORY_LABELS[relation.category] || t('network.linkFallback'))
         + ' · ' + strengthLabel(relation.strength)
@@ -1015,33 +1129,28 @@ export function createMemberNetwork(options) {
       name.textContent = other.name;
       chip.appendChild(name);
 
-      // 关联揭示浮层：分类 + 强度 +（AI 结论的理由）
-      var pop = document.createElement('span');
-      pop.className = 'member-network-affinity-pop';
-      var line = document.createElement('span');
-      line.className = 'member-network-affinity-pop-line';
-      line.textContent = (CATEGORY_LABELS[relation.category] || t('network.linkFallback'))
-        + ' · ' + strengthLabel(relation.strength);
-      pop.appendChild(line);
-      if (relation.reason && relation.source === 'ai') {
-        var why = document.createElement('span');
-        why.className = 'member-network-affinity-pop-reason';
-        why.textContent = relation.reason;
-        pop.appendChild(why);
-      }
-      chip.appendChild(pop);
+      /* 「具体关联内容」统一交给星图上那张悬停卡片（名字 / 类别 · 强度 / 判断依据）。
+         这里原来挂的是一个 CSS 浮层（.member-network-affinity-pop），但胶囊处在
+         .member-network-affinity-scroll 里，那层为了走马灯设了 overflow:hidden 外加
+         上下渐隐 mask，浮层往右一开就被裁没，等于从来没显示过。
+         交互不在这里逐条绑：走马灯会用 cloneNode 复制一份列表，克隆体不带监听，
+         逐条绑的话成员一多、列表一滚，复制出来的那一半就点不动了。改走面板上的事件委托。 */
 
       item.appendChild(chip);
       list.appendChild(item);
     });
     scroll.appendChild(list);
     affinityEl.appendChild(scroll);
+    bindAffinityChips();
 
     // 胶囊超出可视高度时启动走马灯：复制一份内容，向上无缝循环滚动（无跳变卡顿）。
     // 滚动速度按内容高度换算（每 30px 约 1s），成员越多滚得越慢，读得清。
     var markMarquee = function() {
       if (!scroll.isConnected || !list.isConnected) return;
-      var overflow = list.scrollHeight > scroll.clientHeight + 4;
+      /* 判溢出要比容器：早先比的是 list.scrollHeight，它不含列表的 margin-top，
+         于是「最后一条露出半截、但列表本身没超」的情况不算溢出 —— 半截那条既看不全、
+         也滚动不到，成员一多尤其容易踩（手机端贴底、可视高度只有两行半时最明显）。 */
+      var overflow = scroll.scrollHeight > scroll.clientHeight + 4;
       var running = scroll.classList.contains('is-marquee');
       if (overflow === running) return;
       if (overflow) {
@@ -1083,6 +1192,8 @@ export function createMemberNetwork(options) {
       });
       affinityEl.appendChild(viewAll);
     }
+    // 面板高度要等这一帧排完才算得准（胶囊可能换行）
+    requestAnimationFrame(syncDockLift);
   }
 
   // 展开「全部关系」：星图下方通栏面板，列出该成员全部关系（不截断、不悬浮）。
@@ -1982,6 +2093,7 @@ export function createMemberNetwork(options) {
     if (tip) {
       tip.hidden = true;
     }
+    syncAffinityHover(null);
   }
 
   function hideLinkTip() {
@@ -2082,7 +2194,59 @@ export function createMemberNetwork(options) {
     element.style.top = clamp(top, 10, Math.max(10, maxTop)) + 'px';
   }
 
-  /** 悬停提示只写成员名称：星图上不出现学校 */
+  /** 两个人之间的那条关系（没有直接连线就返回 null） */
+  function relationBetween(a, b) {
+    if (!a || !b || a === b) {
+      return null;
+    }
+    for (var i = 0; i < relations.length; i++) {
+      var relation = relations[i];
+      if ((relation.a === a && relation.b === b) || (relation.a === b && relation.b === a)) {
+        return relation;
+      }
+    }
+    return null;
+  }
+
+  function nodeByName(name) {
+    if (!name) {
+      return null;
+    }
+    for (var i = 0; i < nodes.length; i++) {
+      if (nodes[i].name === name) {
+        return nodes[i];
+      }
+    }
+    return null;
+  }
+
+  /**
+   * 星图与左侧分析面板指向同一个人：悬停头像 → 对应胶囊高亮，悬停胶囊 → 头像发光。
+   * 两边都靠 data-member-name 对号，不依赖 DOM 顺序（走马灯会复制一份列表，两份都要亮）。
+   */
+  function syncAffinityHover(node) {
+    if (!affinityEl) {
+      return;
+    }
+    var chips = affinityEl.querySelectorAll('.member-network-affinity-chip-btn');
+    var name = node && node.name ? node.name : '';
+    for (var i = 0; i < chips.length; i++) {
+      var hit = !!name && chips[i].getAttribute('data-member-name') === name;
+      if (hit) {
+        chips[i].classList.add('is-hover');
+      } else {
+        chips[i].classList.remove('is-hover');
+      }
+    }
+  }
+
+  /**
+   * 悬停提示：名字 + 与当前聚焦成员的具体关联（类别 · 强度 + 判断依据）。
+   * 全员视图下没有「与谁」这个参照，退一步只写「几组关联」；
+   * 有聚焦但这两人之间没有直接连线时直接说「未发现关联」——
+   * 用户在星图上找不到线时，最想知道的正是这句。
+   * 星图上依旧不出现学校名：学校只写在左侧分析面板里。
+   */
   function renderTip() {
     if (!tip) {
       return;
@@ -2092,7 +2256,49 @@ export function createMemberNetwork(options) {
       hideTip();
       return;
     }
-    tip.textContent = target.name;
+
+    while (tip.firstChild) {
+      tip.removeChild(tip.firstChild);
+    }
+
+    var row = document.createElement('span');
+    row.className = 'member-network-tip-row';
+    var nameEl = document.createElement('strong');
+    nameEl.className = 'member-network-tip-name';
+    nameEl.textContent = target.name;
+    row.appendChild(nameEl);
+
+    var relation = relationBetween(target, focusNode);
+    var metaText = '';
+    var reasonText = '';
+    if (relation) {
+      metaText = (CATEGORY_LABELS[relation.category] || t('network.linkFallback'))
+        + ' · ' + strengthLabel(relation.strength);
+      reasonText = relation.reason
+        || (relation.source === 'ai' ? t('network.noDetail') : '');
+    } else if (focusNode && target !== focusNode) {
+      metaText = t('network.noLink');
+    } else {
+      var count = relationsOf(target).length;
+      if (count) {
+        metaText = t('network.groups', count);
+      }
+    }
+    if (metaText) {
+      var meta = document.createElement('em');
+      meta.className = 'member-network-tip-meta' + (relation ? '' : ' is-muted');
+      meta.textContent = metaText;
+      row.appendChild(meta);
+    }
+    tip.appendChild(row);
+
+    if (reasonText) {
+      var why = document.createElement('p');
+      why.className = 'member-network-tip-reason';
+      why.textContent = reasonText;
+      tip.appendChild(why);
+    }
+
     tip.hidden = false;
     var canvasRect = canvas.getBoundingClientRect();
     var sectionRect = section.getBoundingClientRect();
@@ -2100,7 +2306,10 @@ export function createMemberNetwork(options) {
     var top = (canvasRect.top - sectionRect.top) + target.sy;
     var maxLeft = section.clientWidth - tip.offsetWidth - 8;
     tip.style.left = clamp(left - tip.offsetWidth / 2, 8, Math.max(8, maxLeft)) + 'px';
-    tip.style.top = Math.max(4, top - tip.offsetHeight - 12 - target.radius) + 'px';
+    /* 卡片比原来的名字气泡高，贴近顶部的头像会把它顶出区块：改挂到头像下方 */
+    var above = top - tip.offsetHeight - 12 - target.radius;
+    tip.style.top = (above < 4 ? top + target.radius + 10 : above) + 'px';
+    syncAffinityHover(target);
   }
 
   /**
@@ -2146,6 +2355,8 @@ export function createMemberNetwork(options) {
     if (!stars.length || starSeed === 0) {
       initStars();
     }
+    // 断点切换（手机横竖屏 / 旋屏）会改变面板形态，浮钮让位高度跟着重算
+    syncDockLift();
     requestDraw();
   }
 
