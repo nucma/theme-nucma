@@ -330,6 +330,10 @@
 }
 .bk-panel{
   position:relative;
+  /* 给「无简介时」那枚 NUCMA 大字水印做查询容器：字号要按面板实际宽度算，
+     写死 3.4rem 在 316px 的卡上是 342px 宽（远超 272px 内宽），右侧 A 直接被
+     overflow:hidden 切掉；手机 252px 的卡上切得更多（见 .bk-ghost）。 */
+  container-type:inline-size;
   flex:1 1 auto;min-height:0;margin-top:18px;
   /* 顶部这条内边距是给固定的「ABOUT」标签留的：简介区是滚动容器，
      标签若跟着滚，文字会从标签底下穿过去。
@@ -383,7 +387,14 @@
 /* 无简介时 ABOUT 收起，NUCMA 落到面板中央仍作大底纹 */
 .bk-intro.is-empty ~ .bk-ghost{
   top:50%;right:50%;transform:translate(50%,-50%);padding-top:0;
-  font-size:3.4rem;line-height:1;letter-spacing:.1em;
+  /* 18cqw：快看体的大写字母 advance ≈0.9em，五个字母 + .1em 字距 = 5em 宽，
+     18% × 5 = 0.9 个面板宽，居中后两侧各留 5% 呼吸 —— 任何卡片尺寸都完整。
+     （写死 3.4rem 时：桌面 272px 面板要放 342px 的字、手机 220px 要放 342px，
+      overflow:hidden 直接把右侧 A 切掉 —— 11-15 用户截图报的就是这个。）
+     前一行是给不支持容器查询的旧浏览器兜底。 */
+  font-size:3.4rem;
+  font-size:min(3.4rem, 18cqw);
+  line-height:1;letter-spacing:.1em;
   -webkit-text-stroke:.8px rgba(120,64,56,.10);
 }
 /* 「ABOUT」标签钉在面板顶部：简介区现在是滚动容器，标签若留在里面会跟着滚走。

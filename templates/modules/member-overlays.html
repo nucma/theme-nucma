@@ -20,8 +20,14 @@
 <dialog th:fragment="claimDialog" th:if="${pluginFinder.available('PluginMembers')}"
         id="claimModal" class="modal" data-claim-modal>
     <div class="modal-box claim-modal-box">
-      <button type="button" class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
-              data-claim-modal-close aria-label="关闭" th:aria-label="#{common.close}">✕</button>
+      <!-- 关闭键用 sticky 的 0 高 dock 托管：手机上弹窗整体可滚动（.claim-modal-box 有
+           overflow-y:auto），按钮若直接 absolute 会跟着内容滚出视野；dock 高 0 不进布局，
+           只把按钮钉在弹窗右上角。别再用 .absolute + utility —— 手机端那条
+           「.claim-modal-box > .absolute 改 sticky」的老规则会把它按回文档流左上角。 -->
+      <div class="modal-x-dock">
+        <button type="button" class="modal-x-btn"
+                data-claim-modal-close aria-label="关闭" th:aria-label="#{common.close}">✕</button>
+      </div>
       <h3 class="font-bold text-lg" th:text="#{members.claimTitle}">补全我的 QQ 链接</h3>
       <p class="text-sm text-base-content/60 mt-1" th:text="#{members.claimDesc}">
         确认头像和个人资料，填入 QQ 加好友链接即可被其他成员添加
@@ -156,8 +162,11 @@
 <dialog th:fragment="withdrawDialog" th:if="${pluginFinder.available('PluginMembers')}"
         id="withdrawModal" class="modal" data-withdraw-modal>
   <div class="modal-box claim-modal-box withdraw-modal-box">
-    <button type="button" class="btn btn-sm btn-circle btn-ghost absolute right-2 top-2"
-            data-withdraw-close aria-label="关闭" th:aria-label="#{common.close}">✕</button>
+    <!-- 同 .claim-modal-box：0 高 sticky dock 把关闭键钉在右上角，滚内容时不跑 -->
+    <div class="modal-x-dock">
+      <button type="button" class="modal-x-btn"
+              data-withdraw-close aria-label="关闭" th:aria-label="#{common.close}">✕</button>
+    </div>
 
     <!-- 1 表单 -->
     <div data-withdraw-step="form">
@@ -281,10 +290,28 @@
        th:aria-label="#{members.viewDetail}" inert>
     <div class="member-badge-shade" data-member-badge-close></div>
 
+    <!-- 黑金氛围层：金箔碎屑飘落（src/js/modules/foil.js 驱动）。
+         纯装饰，aria-hidden + pointer-events:none，不参与点击关闭、不接焦点；
+         弹层打开才 start，关闭即 stop 并清屏（见 members.js）。 -->
+    <canvas class="member-badge-foil" aria-hidden="true"></canvas>
+
     <div class="err404-main member-badge-physics">
       <div class="err404-wrap member-badge-wrap">
         <section class="err404-scene member-badge-scene" th:aria-label="#{error404.aria.scene}">
           <canvas class="strap-canvas" id="strapCanvas" aria-hidden="true"></canvas>
+          <!--
+            吊带旁的「按住工作证往下拖」提示：箭头 + 文案，由 err404.js 的自动演示循环驱动
+            （文字出现 → 隐去 → 真把吊带往下拉长 → 松手回弹 → 文字带下抖回来 → 再隐去 …），
+            用户一上手就永久停掉。纯提示层：pointer-events:none，不接点击、不进焦点；
+            top 由 measure() 按吊带静息长度写，别在这里写死。
+          -->
+          <div class="member-badge-pullhint" data-badge-pullhint aria-hidden="true">
+            <svg class="member-badge-pullhint-arrow" viewBox="0 0 20 38" fill="none"
+                 stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10 3.2v30.4"></path><path d="m3.8 26.6 6.2 7 6.2-7"></path>
+            </svg>
+            <span class="member-badge-pullhint-text" th:text="#{members.badgePullHint}">按住工作证往下拖</span>
+          </div>
           <th:block th:replace="~{fragments/badge-card :: badgeScene(brandLabel='Members Pass', ariaLabel=${#messages.msg('members.badgeAria')})}"/>
         </section>
       </div>

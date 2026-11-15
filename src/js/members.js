@@ -7,6 +7,7 @@ import { defaultQqAvatar } from './modules/avatar.js';
 import { createMemberNetwork } from './modules/network.js';
 import { normalizeQqLink, decodeQrFromFile } from './modules/qq-link.js';
 import { renderBadgeShare } from './modules/badge-share.js';
+import { createFoil } from './modules/foil.js';
 
 (function() {
   'use strict';
@@ -125,6 +126,16 @@ import { renderBadgeShare } from './modules/badge-share.js';
        破坏内页 sticky 吸顶页头（页头会被顶出视口，表现为 header 消失）。 */
     var bodyScrollY = 0;
 
+    /* 金箔氛围层：黑金工牌弹层背景上的碎屑飘落（src/js/modules/foil.js）。
+       只在弹层打开期间跑，关掉就停 —— 这个层铺满全屏、几百个粒子，
+       挂在页面上一路空跑是最容易被忽略的耗电点。
+       参数按「全屏深色底」给：密度宽 ÷ 6（比 banner 稀，别抢工牌）、碎片放大 1.25。 */
+    var foilCanvas = overlay.querySelector('.member-badge-foil');
+    /* density 3.2 → 2.7：碎片放大之后数量必须跟上，否则右下角会空出一大片
+       （粒子有 62% 的配额还排在屏幕上方的重生区里，屏内实际只有六成）；
+       alpha 0.95 → 0.88：整层压暗一档，浅金片不再是一颗颗白亮点（雪感的一大来源）。 */
+    var foil = foilCanvas ? createFoil(foilCanvas, { density: 2.8, scale: 1.6, alpha: 0.95 }) : null;
+
     /* 分享图预览层：点「保存工作证」先出图，不直接下载 */
     var preview = document.getElementById('badgePreview');
     var previewImg = preview ? preview.querySelector('[data-badge-preview-img]') : null;
@@ -241,6 +252,11 @@ import { renderBadgeShare } from './modules/badge-share.js';
       if (typeof window.__badgeRest === 'function') window.__badgeRest();
       overlay.removeAttribute('inert');
       overlay.classList.add('is-open');
+      /* 金箔层跟着开场一起亮起来；放在 is-open 之后，此时容器已有可视尺寸。
+         ⚠️ 只有黑金卡（is-gold）才飘 —— 用户 11-15 口径「只有黑金工作证才飘金箔」。
+         普通卡（.member-badge-shade 是 0.78 的深底）也能看见金絮，但那套配色下金箔只是
+         无来由的噪声；动画该不该跑由这里定，CSS 的 .is-open.is-gold 只负责兜样式。 */
+      if (foil && overlay.classList.contains('is-gold')) foil.start();
       /* 先记下当前滚动量，再加 member-badge-open（该 class 会让 body 变 fixed、scrollY 归零），
          否则后读 scrollY 恒为 0，header 冻结位置就错了。 */
       bodyScrollY = window.scrollY || document.documentElement.scrollTop || 0;
@@ -274,6 +290,13 @@ import { renderBadgeShare } from './modules/badge-share.js';
       overlay.classList.remove('is-previewing');   /* 关弹层时别把操作条留在透明态 */
       overlay.setAttribute('inert', '');
       document.documentElement.classList.remove('member-badge-open');
+      /* 金箔层等淡出跑完再停：立刻 cancel 会让满屏彩带「定格」一下再消失，
+         而 .member-badge-foil 的淡出是 0.45s + 0.08s 延迟，留 560ms 余量。 */
+      if (foil) {
+        window.setTimeout(function() {
+          if (!overlay.classList.contains('is-open')) foil.stop();
+        }, 560);
+      }
       /* 还原背景滚动：先清掉 body 的 fixed 与 top，等重排完成后再回到原滚动位置
          （body 从 fixed 变回 relative 需要一帧，否则 scrollTo 落在 fixed 状态上不生效）。 */
       document.body.style.top = '';
@@ -336,6 +359,8 @@ import { renderBadgeShare } from './modules/badge-share.js';
       preview.classList.remove('is-closing');
       /* 预览期间把工牌那条操作条淡掉：预览层没有黑底，不淡会露出两排按钮 */
       overlay.classList.add('is-previewing');
+      /* 预览层是透明的（工牌本体与操作条都淡掉，只剩遮罩），金箔必须继续飘 ——
+         它就在分享图背后，停了会出现「一点下去金屑全定格」的断层。 */
       /* 黑金卡：预览层自己也换皮肤 —— 出图是深色的，下面却挂一颗红「保存到本地」，
          和其它按钮一样跟着卡色走（见 main.css 的 #badgePreview.is-gold）。 */
       var previewBadge = document.getElementById('badge');
@@ -551,9 +576,23 @@ import { renderBadgeShare } from './modules/badge-share.js';
     triggers.forEach(function(trigger) {
       var memberCard = trigger.closest('.member-card-slot')?.querySelector('.member-card');
       if (!memberCard) return;
+      /* 触屏上「一次点不弹」的老毛病（11-15）：按钮在 <a> 里，点了会顺带触发卡片的
+         :hover（卡片上抬 4px、露出二维码浮层）。iOS 的规矩是「一次点击只给悬停，
+         第二次才派 click」；安卓个别内核也会先把这次点当成 hover。结果就是用户得点两下。
+         所以触摸直接走 pointerdown 开弹层 —— 手指按下就出，不等 click。
+         鼠标/键盘仍走 click（键盘触发 pointerdown 的 button 是 0，用 pointerType 区分）。 */
+      var touchOpenedAt = 0;
+      trigger.addEventListener('pointerdown', function(event) {
+        if (event.pointerType === 'mouse' || event.button) return;
+        touchOpenedAt = Date.now();
+        event.preventDefault();       /* 别让这次触摸落到卡片的 hover / 链接跳转上 */
+        event.stopPropagation();
+        open(memberCard, trigger);
+      });
       trigger.addEventListener('click', function(event) {
         event.preventDefault();
         event.stopPropagation();
+        if (Date.now() - touchOpenedAt < 800) return;   /* 触摸已在 pointerdown 开过，别重开 */
         open(memberCard, trigger);
       });
     });
@@ -1762,6 +1801,61 @@ import { renderBadgeShare } from './modules/badge-share.js';
     safeStep('claim', initClaimModal);
     safeStep('withdraw', initWithdrawModal);
     safeStep('search', initSearchPlaceholder);
+    safeStep('pick', initCardPick);
+  }
+
+  /* 手机端的「先选中、再操作」。
+     触屏没有 hover，右上角眼睛和右下角垃圾桶原本都靠 :hover 才出现 —— 手机上永远不出现，
+     于是加了一条「两个都常显」的兜底，结果每张卡挂两个图标，列表滑起来像一排开关。
+     现在：眼睛常显（一步到位）；垃圾桶藏起来，点一下卡片把这张选中后才露出。
+     桌面（能 hover）完全不走这条路，保持原有 hover 显隐。
+     ⚠️ 必须挂在 document 的捕获阶段：卡片是 <a>，冒泡阶段的 preventDefault 拦不住
+        iOS 上 <a> 已经排好的跳转；捕获阶段才能稳稳吃掉第一次点击。 */
+  function initCardPick() {
+    var mq = window.matchMedia('(hover: none), (max-width: 640px)');
+    var picked = null;
+    var root = document.documentElement;
+
+    /* 有些安卓机、平板、App 内置浏览器会把 hover 报成 hover（笔 / 外接鼠标共存），
+       媒体查询骗人，但一次真实 touchstart 不会骗人 —— 收到就挂 .is-touch，
+       CSS 里用 html.is-touch 走同一套「眼睛常显、垃圾桶选中才显」。 */
+    if (mq.matches) root.classList.add('is-touch');
+    document.addEventListener('touchstart', function() {
+      root.classList.add('is-touch');
+    }, { once: true, capture: true, passive: true });
+    /* 反过来也要撤：触屏笔记本、平板接鼠标的用户一旦真用鼠标，就交回悬停显隐那套 */
+    document.addEventListener('pointermove', function(event) {
+      if (event.pointerType === 'mouse' && root.classList.contains('is-touch')) {
+        root.classList.remove('is-touch');
+      }
+    }, { passive: true });
+
+    function isTouch() { return mq.matches || root.classList.contains('is-touch'); }
+
+    function drop() {
+      if (picked) picked.classList.remove('is-picked');
+      picked = null;
+    }
+
+    document.addEventListener('click', function(event) {
+      var target = event.target;
+      if (!target || !target.closest) return;
+      /* 点在操作按钮 / 二维码浮层上：不动选中态，交给它们自己的逻辑 */
+      if (target.closest('.member-preview-trigger, .member-withdraw-trigger, .member-claim-btn, .member-qr-popup')) return;
+      var slot = target.closest('.member-card-slot');
+      if (!slot || !isTouch()) { drop(); return; }
+      if (slot === picked) { drop(); return; }   /* 已选中这张 → 这次点击就是「确认」，放行原动作 */
+      drop();
+      picked = slot;
+      slot.classList.add('is-picked');
+      event.preventDefault();
+      event.stopPropagation();
+    }, true);
+
+    /* 旋屏 / 拉宽到桌面：选中态在能 hover 的端没意义，清掉免得图标一直亮着 */
+    var clear = function() { if (!isTouch()) drop(); };
+    if (mq.addEventListener) mq.addEventListener('change', clear);
+    else if (mq.addListener) mq.addListener(clear);
   }
 
   // 搜索框占位文字按端切换：桌面端用完整提示，手机端用精简提示。

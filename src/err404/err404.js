@@ -460,6 +460,120 @@
     var entAt = null, entT = 0, entFall = false, rFree = false, entFrozen = false;
     /* 入场「收住」的单向闩锁：见 loop() 里 dropping 那段 */
     var entDone = false, entDoneAt = 0;
+    /* 「按住工作证往下拖」自动演示：一个循环把整套手势演一遍 ——
+         0.00  箭头 + 文字渐显（0.52s 浮起），箭头自己轻轻下沉，先把动作比划一次
+         1.40  文字开始渐隐（0.34s）—— 先把视线让开，卡片才动
+         1.84  真把吊带往下拉长 0.34·L0（走拖拽那条物理通路，不是额外动效）
+         2.58  拉到底、松手，交给引擎自己的弹簧回弹 —— 文字就在这一刻回来（同一帧，
+                牌子弹上去、字坠下来，两件事才是「一下」）
+         4.18  再渐隐
+         4.98  下一轮
+       ⚠️ 铁律：卡片的动作只发生在「文字不在场」的时候。文字亮着的同时下拉，
+          两套节奏就会互相抢（用户 11-15 反馈的「和卡片动的逻辑不通顺」）。
+          所以「字走 → 拉 → 松手 → 字回」四拍分明，每拍各占一头静止点。
+       一直循环到用户自己上手（userDragged）或弹层被关掉 —— 用户 11-15 的口径：
+       「如持续无操作就持续提醒，待用户有操作后则跳出循环」。
+       ⚠️ 作用域只有「这一次打开的弹层」：每次 startDrop（= 每次触发工牌）都会把
+          userDragged / hintOff 归零重新排期，用户 11-15 追加口径「每次触发都要出现」。
+       ⚠️ 404 整页那份场景里没有 [data-badge-pullhint]（只有成员页弹层有），
+          hasPullHint=false 时相位整体前移（见 hintStep），只演一轮、不循环，也不显示文字。 */
+    var HINT_HIDE = 1.40;      /* 文字开始渐隐 */
+    var HINT_PULL = 1.84;      /* 开始下拉（文字已完全化掉） */
+    var HINT_PULL_D = 0.74;    /* 下拉用时 */
+    var HINT_BACK = 2.58;      /* 松手同一刻文字回来（跟着弹簧坠两下） */
+    var HINT_SHAKE = 0.92;     /* 下坠时长（与 CSS 的 badgePullShake 等长） */
+    var HINT_OFF = 4.18;       /* 再渐隐 */
+    var HINT_LOOP = 4.98;      /* 下一轮起点 */
+    /* 404 整页没有那行文字，「先等字出现再让开」的 1.8s 就纯属空等 ——
+       相位整体前移这么多，保持它原来「落定就拨一下」的手感。写成常量算式，
+       以后改上面的拍子不用回来手改这个数。 */
+    var HINT_404_SHIFT = HINT_PULL - 0.05;
+    var hintAt = 0;            /* 首轮起跑时刻（入场后定） */
+    var hintT0 = -1;           /* 本轮起点；-1 = 循环没在跑 */
+    var hintOn = false;        /* 文字是否挂着 .is-on */
+    var hintShake = false;     /* 是否挂着 .is-shake */
+    var hintDragging = false;  /* 当前这一刻的「拉」是不是演示做的（别误伤用户的手） */
+    var hintDone = false;      /* 这一轮已起过 */
+    var hintX = 0, hintY = 0;  /* 本轮起手时孔位在场景里的位置 */
+    var hintFreeze = null;     /* 深链 #hint=<秒>：把演示冻结在该相位（验图用） */
+    var hintClsT = 0;          /* 扫光结束后摘掉 is-hinting 的定时器 */
+    /* 本次弹层里用户自己拖过卡片：本轮立刻闭嘴（松手就把演示停掉）。
+       ⚠️ 只在本次有效 —— startDrop 会把它清零，下次打开照常演示。 */
+    var userDragged = false;
+    /* 本次弹层里只要按下过任何东西（卡片 / 操作条按钮 / 遮罩）就收摊，同样只管本次。 */
+    var hintOff = false;
+    /* 提示类加在宿主 .member-badge 上，不是卡片 #badge 上 —— 底部那行小字在
+       .member-badge-bar 里，和卡片是两条分支，加错节点 CSS 永远匹配不到（踩过一次）。 */
+    var hintEl = (badge && badge.closest && badge.closest('.member-badge')) || badge;
+    /* 吊带旁那个「箭头 + 按住工作证往下拖」的提示（只在成员页弹层里有） */
+    var pullHint = scene && scene.querySelector ? scene.querySelector('[data-badge-pullhint]') : null;
+    var hasPullHint = !!pullHint;
+    function hintHostOpen() {
+      if (!OVERLAY) return true;                       /* 404 整页：直接演示 */
+      var hostEl = badge && badge.closest && badge.closest('.member-badge');
+      return !!(hostEl && hostEl.classList.contains('is-open'));
+    }
+    /* 文字 / 下抖这两个类：状态没变就不碰 DOM（每帧无脑 toggle 会一直触发样式重算） */
+    function setHintOn(on) {
+      if (on === hintOn) return;
+      hintOn = on;
+      if (pullHint) pullHint.classList.toggle('is-on', on);
+    }
+    function setHintShake(on) {
+      if (on === hintShake) return;
+      hintShake = on;
+      if (pullHint) pullHint.classList.toggle('is-shake', on);
+    }
+    /* 收摊：所有退出路径（弹层关闭 / 用户上手 / 开预览层）都走这里，别各写各的 */
+    function hintStop() {
+      hintAt = 0;
+      hintT0 = -1;
+      if (hintDragging) { hintDragging = false; dragging = false; }
+      setHintOn(false);
+      setHintShake(false);
+      if (hintEl) hintEl.classList.remove('is-hinting');
+      clearTimeout(hintClsT);
+    }
+    /* 本轮起手：以「孔位现在在哪」为起点往下拉（弹层重开、上一轮回弹没停干净都对得上） */
+    function hintAnchor() {
+      gx = 0; gy = 0;
+      hintX = ax + Math.sin(th) * r;
+      hintY = ay + Math.cos(th) * r;
+    }
+    function hintStep(now) {
+      /* 404 整页没有那行文字，前 1.8s 的「让文字先出现再让开」就纯属空等 ——
+         把相位整体前移，保持它原来「落定就拨一下」的手感。 */
+      var ht = hintFreeze !== null ? hintFreeze
+        : (now - hintT0) / 1000 - (hasPullHint ? 0 : HINT_404_SHIFT);
+      /* 减少动态：只把文字亮着，不拉卡片也不抖 */
+      if (reduced) { setHintOn(true); return; }
+      /* 「保存工作证」预览层打开：卡片整块透明了，别在后面偷偷拉 */
+      if (OVERLAY && hintEl && hintEl.classList.contains('is-previewing')) { hintStop(); return; }
+      /* 文字：0~1.40 亮着，2.58~4.18 再亮（回来时带阻尼下坠），其余时间隐去。
+         两头都留出完整的渐变时长（0.52 / 0.34s），没有「亮到一半就被拉走」的重叠。 */
+      setHintOn(ht < HINT_HIDE || (ht >= HINT_BACK && ht < HINT_OFF));
+      setHintShake(ht >= HINT_BACK && ht < HINT_BACK + HINT_SHAKE);
+      /* 下拉：走 dragging 这条已有的物理通路（真拖），不是另起一套动画 */
+      if (ht >= HINT_PULL && ht < HINT_PULL + HINT_PULL_D) {
+        var p = (ht - HINT_PULL) / HINT_PULL_D;
+        var he = 1 - Math.pow(1 - p, 1.7);   /* 起手略缓、到底慢慢收住：像手指按住往下带，不是弹一下 */
+        hintDragging = true;
+        dragging = true;
+        /* 几乎纯竖直（只留 3% 横向），幅度按绳长取比例：手机窄、L0 小，写死像素会拉过头。
+           0.34·L0 在桌面约 58px、手机约 50px，实测卡片底边到操作条还有 100px+ 余量。 */
+        px = hintX + he * (L0 * 0.03);
+        py = hintY + he * (L0 * 0.34);
+      } else if (hintDragging) {
+        hintDragging = false;
+        dragging = false;   /* 松手：交给引擎自己的弹簧把它拽回去 */
+      }
+      if (ht >= HINT_LOOP) {
+        /* 循环只看「本轮有没有被用户打断」：userDragged 在本次弹层里也会置 true，
+           但它只是「本次到此为止」，下一次 startDrop 会重新放行。 */
+        if (hasPullHint && !hintOff && !userDragged) { hintT0 = now; hintAnchor(); }
+        else hintStop();
+      }
+    }
     /* 松手回弹段标记：拖拽会把绳拉到 2~3 倍静息长，轻阻尼的入场弹簧会在这种幅度下
        和钟摆打拍（两个振荡器速度同时归零 → 卡片「停一下又接着走」= 用户报的卡顿） */
     var postDrag = false;
@@ -590,6 +704,9 @@
       fsCache = 0;
       /* 断点/resize 会改卡片尺寸 ⇒ 简介的可滚高度跟着变，渐变提示要重判 */
       syncIntroScroll();
+      /* 吊带旁那行「按住工作证往下拖」按绳长定位：0.42·L0 落在可见带子的中段，
+         箭头正好指着织带、又离卡扣（卡片顶边）有富余。L0 被矮屏压到 88 时下限 30。 */
+      if (pullHint) pullHint.style.top = Math.round(Math.max(30, L0 * 0.42)) + 'px';
     }
     measure();
     window.addEventListener('resize', measure);
@@ -873,6 +990,7 @@
       r = L0; vr = 0; th = 0; om = 0; leanS = 0; leanV = 0;
       swiv = 0; bulDir = 0; bulS = 0;
       entAt = null; entT = 0; entFall = false; entDone = true; entFrozen = false;
+      hintStop();
       postDrag = false; caught = false; vrPrev = 0;
       lastCx = -1e9; lastCy = -1e9; lastDeg = -1e9;
       strapDirty = true;
@@ -924,6 +1042,9 @@
     function startDrag(e) {
       if (e.button || inUI(e.target)) return;
       if (OVERLAY && !hitBadge(e.target, e.clientX, e.clientY)) return;
+      /* 用户上手了：立刻收摊，别和自动演示抢卡片（否则会看到卡片被拽回演示轨迹） */
+      userDragged = true;
+      hintStop();
       dragScrollEl = null;
       var scEl = e.target && e.target.closest && e.target.closest('.bk-intro');
       if (scEl && scEl.scrollHeight - scEl.clientHeight > 1) {
@@ -945,7 +1066,9 @@
       e.preventDefault();
     }
     function moveDrag(e) {
-      if (!dragging) return;
+      /* hintDragging = 这一下是自动演示在拉，别让鼠标移动把 px/py 抢过去
+         （moveDrag 只听 window 的 pointermove，不进 startDrag 也会跑） */
+      if (!dragging || hintDragging) return;
       if (dragScrollEl) {
         moved = Math.abs(e.clientX - dsX) + Math.abs(e.clientY - dsY);
         dragScrollEl.scrollTop = dsT - (e.clientY - dsY);
@@ -963,7 +1086,9 @@
       sceneL = rect.left; sceneT = rect.top;
     }, { passive: true });
     function endDrag(e) {
-      if (!dragging) return;
+      /* 演示拉的时候用户随手点了松手（pointerup 打在别处）也不算松手：
+         否则 postDrag 会被置真，回弹走飞行段，卡片莫名其妙往上窜 */
+      if (!dragging || hintDragging) return;
       dragging = false;
       if (dragScrollEl) {
         dragScrollEl.classList.remove('is-scrolling');
@@ -980,6 +1105,14 @@
       if (onCard && moved < 9 && performance.now() - downT < 520) flipCard();
     }
     (main || scene).addEventListener('pointerdown', startDrag);
+    /* 弹层里任何一处按下都算「用户有操作」—— 包括操作条上那两个按钮、遮罩、预览层之外的空白。
+       捕获阶段先跑：hintStop() 只清演示状态（hintDragging 才动 dragging），
+       紧接着 startDrag 若判定是拖卡片，会把 dragging 重新置 true，互不干扰。 */
+    if (OVERLAY && hintEl && hintEl.addEventListener) {
+      hintEl.addEventListener('pointerdown', function () {
+        if (hintT0 >= 0) { hintOff = true; hintStop(); }
+      }, true);
+    }
     window.addEventListener('pointermove', moveDrag, { passive: true });
     window.addEventListener('pointerup', endDrag);
     window.addEventListener('pointercancel', endDrag);
@@ -1187,6 +1320,35 @@
       if (moved || headMoved || flipping || flipK !== 1 || strapDirty) {
         drawStrap(qx, qy, radQ, radB, now, flipK);
         strapDirty = false;
+      }
+
+      /* ---- 「按住工作证往下拖」自动演示（循环，相位见上面的 HINT_* 常量区） ---- */
+      if (hintAt && hintT0 < 0 && !dragging && !hold && now >= hintAt) {
+        /* 弹层中途被关掉：直接作废，别在隐藏的层里拖着卡片跑（重开时 startDrop 会重排） */
+        if (!hintHostOpen()) {
+          hintAt = 0;
+        } else if (!entDone) {
+          /* 还在下落就不抢镜：入场收住的判据偶有一两帧抖动，宁可推后也别在半空拨 */
+          hintAt = now + 120;
+        } else {
+          hintAt = 0; hintT0 = now; hintDone = true;
+          hintAnchor();
+          if (hintEl) {
+            hintEl.classList.add('is-hinting');            /* 底部小字扫一次光 */
+            /* 动画是 both，跑完会停在最后一帧（背景暗部 ≈ 50% 白），不摘类这行小字就
+               永久比常态暗一档。4.4s 动画 + 0.2s 余量后摘掉，回到原来的 58%。
+               循环每轮都扫会变成广告，所以整段演示只扫这一次。 */
+            clearTimeout(hintClsT);
+            hintClsT = setTimeout(function () {
+              if (hintEl) hintEl.classList.remove('is-hinting');
+            }, 4600);
+          }
+        }
+      }
+      if (hintT0 >= 0) {
+        /* 弹层被关掉 / 用户已经上手：立刻收摊（startDrag 里也会调，这里兜底） */
+        if (!hintHostOpen() || userDragged || hintOff) hintStop();
+        else hintStep(now);
       }
 
       /* 演示模式：自动模拟一次拉拽（供截图核对） */
@@ -1527,6 +1689,20 @@
       entAt = performance.now() + 140;
       entT = 0; entFall = true; rFree = true; entFrozen = false;
       entDone = false;
+      /* 重播入场：先把上一轮的演示收干净（用户重开弹层就从第一步重新演） */
+      hintStop();
+      /* 每次触发工牌都是新的一轮（用户 11-15 口径：每次打开都要出现引导动画）：
+         上一次按过东西（hintOff）、上一次拖过卡片（userDragged）都不再作数，
+         本次从零开始排期、从头演一遍。本轮内用户一上手仍然会立刻收摊。 */
+      hintOff = false;
+      userDragged = false;
+      hintDone = false;
+      /* 「按住工作证往下拖」的自动演示在入场约 2.4s 收住之后的 3.1s 起跑：
+         那时刚停稳、还有点余振，不依赖阈值判定，稳。
+         loop 里若发现还没落定会自己往后推。 */
+      if (dropFreeze === null && hintHostOpen()) {
+        hintAt = performance.now() + 3100;
+      }
       /* 起手 r 为负 = 卡片位于锚点上方 EN_D0 px，整块在页面顶端之外 */
       r = L0 - EN_D0; vr = 0;
       th = EN_TH0; om = EN_OM0;
@@ -1552,6 +1728,11 @@
       return JSON.stringify({ dragging: dragging, th: +th.toFixed(3), r: +r.toFixed(1), L0: L0,
         lean: +leanS.toFixed(3), rad: +radQ.toFixed(3), swiv: +swiv.toFixed(3),
         entT: +entT.toFixed(2), entFall: entFall ? 1 : 0, vr: +vr.toFixed(1), om: +om.toFixed(3),
+        entDone: entDone ? 1 : 0, hintAt: Math.round(hintAt), hintOn: hintOn ? 1 : 0, hintDone: hintDone ? 1 : 0,
+        hintRun: hintT0 >= 0 ? 1 : 0, hintHt: hintT0 >= 0 ? +((performance.now() - hintT0) / 1000).toFixed(2) : -1,
+        hintShake: hintShake ? 1 : 0, hintDrag: hintDragging ? 1 : 0, pullHint: hasPullHint ? 1 : 0,
+        hintOff: hintOff ? 1 : 0,
+        ovl: OVERLAY ? 1 : 0, hostOpen: hintHostOpen() ? 1 : 0, dragged: userDragged ? 1 : 0,
         bul: +dbgBul.toFixed(1), bulDir: +bulDir.toFixed(2), slack: +dbgSlack.toFixed(1),
         tang: +dbgTang.toFixed(0),
         sceneH: scene.offsetHeight, cardBottom: CH,
@@ -1579,6 +1760,9 @@
     if (hm) hold = [parseFloat(hm[1]), parseFloat(hm[2])];
     var dpm = /drop=([0-9.]+)/.exec(location.hash);
     if (dpm) dropFreeze = parseFloat(dpm[1]);
+    /* #hint=<秒>：把自动演示冻结在某个相位（0=文字刚出、2.2=拉到一半、3.1=文字带下抖回来） */
+    var hnm = /hint=([0-9.]+)/.exec(location.hash);
+    if (hnm) hintFreeze = parseFloat(hnm[1]);
     if (/[?&#]f=1/.test(hsh)) { showFace(1); badge.classList.add('is-flipped'); }
     var fm = /fp=([0-9.]+)/.exec(location.hash);
     if (fm) {
