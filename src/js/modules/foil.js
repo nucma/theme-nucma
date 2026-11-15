@@ -66,6 +66,13 @@ export function createFoil(canvas, options) {
   var H = 0;
   var DPR = 1;
   var SPEED_K = 1;   /* 屏宽归一化后的速度系数，measure() 里按 speedK(W) 更新 */
+  /* 闪的概率按粒子总数分档：粒子数 = W/DENSITY，桌面 1065 宽有 380 片、手机 390 宽只有 139 片。
+     用同一个概率，桌面同时亮着几十个星芒，整块就成了星空「满地星星」（11-15 实测两轮）。
+     窄屏略高、宽屏低一档，让「单位面积上的闪光数」大致相等。
+     ⚠️ 11-15 第四轮用户反馈「太闪了，都成星星了」：0.72/0.5 → 0.42/0.30，
+        并且把芒缩短、去掉斜芒与白核 —— 闪要落在「片」上，不是「点」上。 */
+  var SPARKLE_P = 0.42;
+  var BIG_P = 0.1;
   var particles = [];
   var sprites = null;
   var raf = null;
@@ -303,12 +310,15 @@ export function createFoil(canvas, options) {
     p.alpha = rand(0.78, 1) * (0.84 + 0.16 * depth);
     p.trail = Math.random() < 0.52 && depth > 0.62;
     /* 微尘不闪：1~2px 的点打上十字星，就是一颗颗雪星 */
-    p.sparkle = sp.shape !== 'dust' && Math.random() < 0.34;
+    p.sparkle = sp.shape !== 'dust' && Math.random() < SPARKLE_P;
     /* 每片一个闪光频率（1.1~2.3 倍）：节奏错开，一屏才一直是「这里一下、那里一下」，
        同步闪会看出是个程序，不是光。 */
     p.sparkleSpeed = rand(1.1, 2.3);
     p.sparklePhase = rand(0, Math.PI * 2);
     p.sparkleRot = rand(0, Math.PI * 2);
+    /* 10%（窄屏）/ 6%（宽屏）是「大闪」：芒稍长一档。全是均等的闪，
+       看着像一层统一频率的 LED；少数几片亮得扎眼，才是真金箔在光下翻面。 */
+    p.sparkleBig = Math.random() < BIG_P;
     p.fade = 1;
     return p;
   }
@@ -334,6 +344,9 @@ export function createFoil(canvas, options) {
     W = w;
     H = h;
     SPEED_K = speedK(W);
+    /* 见 SPARKLE_P 的注释：窄屏略高、宽屏收一档 */
+    SPARKLE_P = W < 700 ? 0.42 : 0.30;
+    BIG_P = W < 700 ? 0.1 : 0.06;
     DPR = Math.min(window.devicePixelRatio || 1, 2);
 
     canvas.width = Math.round(W * DPR);
@@ -406,11 +419,14 @@ export function createFoil(canvas, options) {
     var dh = h * PAD;
 
     /* 反光不是缓慢明暗，是「瞬间一闪」：幂次把 sin 收成窄峰。
-       ⚠️ 幂次别超过 8：pow(sin,9) 的峰只有零点几秒，一屏几百片也几乎抓不到亮的帧。 */
+       11-15 第四轮（用户：「太闪了，都成星星了」）：概率收到 42%/30%、
+       幂次回 4.2（峰更短）、频率 3.0。闪的主体永远是「整片变亮」，
+       星芒只是它边上的一点余晖 —— 这条不能反过来，反过来就是一屏星星。
+       ⚠️ 幂次别低于 3：那会变成常亮，整层金箔一起发白，成了「灯没关」。 */
     var flash = 0;
     if (p.sparkle) {
-      var tw = Math.sin(t * 2.4 * p.sparkleSpeed + p.sparklePhase);
-      if (tw > 0) flash = Math.pow(tw, 5);
+      var tw = Math.sin(t * 3.0 * p.sparkleSpeed + p.sparklePhase);
+      if (tw > 0) flash = Math.pow(tw, 4.2);
     }
 
     /* 侧面变暗但别变黑：深色底上「暗片」= 一团褐斑，看着像脏东西。
@@ -449,19 +465,22 @@ export function createFoil(canvas, options) {
     /* 反光扫过：整片被照亮一下。这是「亮片闪」的主体 —— 只提 alpha 只会让碎片更黄，
        看不出「闪」；金属反光是镜面的：短暂变成一片浅色高光，下一秒又落回暗金。
        贴片按本体轮廓裁好，叠上去不会溢成一个白方块。 */
-    if (flash > 0.16) {
-      ctx.globalAlpha = Math.min(1, base * (0.4 + dim * 0.6) * flash * 1.5);
+    if (flash > 0.14) {
+      ctx.globalAlpha = Math.min(1, base * (0.34 + dim * 0.66) * flash * 1.7);
       ctx.drawImage(p.spr.h, -dw / 2, -dh / 2, dw, dh);
     }
     ctx.restore();
 
     /* 星芒：必须画在 restore 之后，否则被 scaleX 压成一条线。
        ⚠️ 芒必须够粗才看得见（0.1·s ≈ 0.5px 会被抗锯齿磨平）；
-          但也别太大 —— 一屏几十个亮十字就成了满地星星。 */
-    if (flash > 0.1) {
-      var sMax = Math.min(SCALE, 1.4) * (W < 700 ? 0.78 : 1);
-      var s = (1.55 + p.depth * 1.15) * (0.4 + flash * 0.95) * sMax;
-      var a = Math.min(1, flash * 1.8) * base;
+          但也别太大 —— 一屏几十个亮十字就成了满地星星。
+       11-15 第四轮：阈值 0.08→0.2（只有最亮那一下才出芒）、长度砍到约一半、
+       去掉 45° 斜芒、去掉纯白小核 —— 那三样是「星星」感的主要来源，
+       金箔真实的反光是「片上一亮、边缘一丝」，不是一颗四角星。 */
+    if (flash > 0.2) {
+      var sMax = Math.min(SCALE, 1.3) * (W < 700 ? 0.85 : 1) * (p.sparkleBig ? 1.3 : 1);
+      var s = (1.3 + p.depth * 1.0) * (0.45 + flash * 0.85) * sMax;
+      var a = Math.min(1, flash * 1.7) * base;
 
       ctx.save();
       ctx.translate(p.x + sway + slant, p.y);
@@ -470,17 +489,18 @@ export function createFoil(canvas, options) {
 
       /* 外层淡辉光：比内层短一截就够，再长就成了一团雾 */
       ctx.globalAlpha = a * 0.26;
-      ctx.fillRect(-s * 0.26, -s * 1.35, s * 0.52, s * 2.7);
-      ctx.fillRect(-s * 1.35, -s * 0.22, s * 2.7, s * 0.44);
+      ctx.fillRect(-s * 0.26, -s * 1.15, s * 0.52, s * 2.3);
+      ctx.fillRect(-s * 1.15, -s * 0.22, s * 2.3, s * 0.44);
 
       /* 内层亮芒：竖长横短，比等臂十字更像反光 */
       ctx.globalAlpha = a;
-      ctx.fillRect(-s * 0.09, -s * 1.15, s * 0.18, s * 2.3);
-      ctx.fillRect(-s * 0.58, -s * 0.075, s * 1.16, s * 0.15);
+      ctx.fillRect(-s * 0.09, -s * 0.98, s * 0.18, s * 1.96);
+      ctx.fillRect(-s * 0.52, -s * 0.07, s * 1.04, s * 0.14);
 
-      /* 核心亮核：给闪一个「着落点」，只有芒的话会像浮在空中的十字 */
+      /* 亮核：给闪一个「着落点」，只有芒的话会像浮在空中的十字。
+         用暖白不用纯白 —— 纯白点在黑底上就是一颗星。 */
       ctx.beginPath();
-      ctx.arc(0, 0, s * 0.2, 0, 6.28318);
+      ctx.arc(0, 0, s * 0.16, 0, 6.28318);
       ctx.fill();
       ctx.restore();
     }
