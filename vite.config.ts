@@ -123,7 +123,7 @@ export default defineConfig({
           }
           // 插图等二进制资源直接复制（鸭子默认图 26KB，压缩收益抵不过解码成本）
           for (const file of readdirSync(errDir)) {
-            if (/\.(png|jpe?g|webp|gif|svg)$/i.test(file)) {
+            if (/\.(png|jpe?g|webp|gif|svg|webm)$/i.test(file)) {
               copyFileSync(resolve(errDir, file), resolve(errOut, file))
             }
           }
@@ -200,7 +200,7 @@ export default defineConfig({
         }
         writeFileSync(
           resolve(rootDir, 'templates/assets/build-info.json'),
-          `${JSON.stringify({ theme: packageJson.name, version: packageJson.version, assets: ['css/main.css', 'js/main.js', 'js/members.js', 'js/members.legacy.js', 'js/links.js', 'js/claim.js', 'js/submit.js', 'err404/err404.css', 'err404/err404.js', 'js/qr-encoder.js', 'auth/auth.css', 'footer/style12.css', 'footer/style12.js', 'footer/style33.css', 'footer/style33.js', 'console/console.css', 'console/console.js'] }, null, 2)}\n`,
+          `${JSON.stringify({ theme: packageJson.name, version: packageJson.version, assets: ['css/main.css', 'js/main.js', 'js/members.js', 'js/members.legacy.js', 'js/links.js', 'js/claim.js', 'js/submit.js', 'err404/err404.css', 'err404/err404.js', 'err404/foil-loop.webm', 'js/qr-encoder.js', 'auth/auth.css', 'footer/style12.css', 'footer/style12.js', 'footer/style33.css', 'footer/style33.js', 'console/console.css', 'console/console.js'] }, null, 2)}\n`,
           'utf8',
         )
         console.log('\nJS bundle completed!')

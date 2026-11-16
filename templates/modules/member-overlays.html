@@ -202,22 +202,6 @@
         </div>
 
         <div class="claim-modal-field">
-          <label class="claim-modal-label" for="withdrawCaptchaCode" th:text="#{members.claimCaptcha}">图形验证码</label>
-          <div class="claim-modal-code-row">
-            <input type="text" id="withdrawCaptchaCode" class="input input-bordered claim-modal-input claim-modal-code-input"
-                   autocomplete="off" maxlength="8"
-                   th:placeholder="#{members.claimCaptchaPlaceholder}" placeholder="输入图中字符" />
-            <button type="button" class="withdraw-captcha" data-withdraw-captcha-refresh
-                    th:aria-label="#{members.claimCaptchaRefresh}" aria-label="点击刷新验证码"
-                    th:title="#{members.claimCaptchaHint}" title="看不清？点击图片刷新">
-              <img data-withdraw-captcha-img alt="" width="120" height="36" />
-              <span class="withdraw-captcha-loading" data-withdraw-captcha-loading th:text="#{members.captchaLoading}">正在加载验证码…</span>
-            </button>
-          </div>
-          <p class="claim-modal-hint" data-withdraw-captcha-hint th:text="#{members.claimCaptchaHint}">看不清？点击图片刷新</p>
-        </div>
-
-        <div class="claim-modal-field">
           <label class="claim-modal-label" for="withdrawCode" th:text="#{members.claimCode}">邮箱验证码</label>
           <div class="claim-modal-code-row">
             <input type="text" id="withdrawCode" class="input input-bordered claim-modal-input claim-modal-code-input"
@@ -273,6 +257,36 @@
         <button type="button" class="btn btn-primary" data-withdraw-close th:text="#{common.close}">关闭</button>
       </div>
     </div>
+
+    <!-- 图形验证码：不再平铺在表单里，点「发送验证码」才以二层弹窗出现，
+         填对之后才真的发信（后端在这一步消费图形码，一次性）。 -->
+    <div class="withdraw-captcha-sheet" data-withdraw-captcha-sheet hidden>
+      <div class="withdraw-captcha-card" role="dialog" aria-modal="true"
+           th:aria-label="#{members.withdrawCaptchaTitle}">
+        <h4 class="withdraw-captcha-title" th:text="#{members.withdrawCaptchaTitle}">安全验证</h4>
+        <p class="withdraw-captcha-desc" th:text="#{members.withdrawCaptchaDesc}">
+          请输入图中的字符，验证通过后我们会把验证码发送到成员邮箱。
+        </p>
+        <div class="claim-modal-code-row">
+          <input type="text" id="withdrawCaptchaCode" class="input input-bordered claim-modal-input claim-modal-code-input"
+                 autocomplete="off" maxlength="8" inputmode="text"
+                 th:placeholder="#{members.claimCaptchaPlaceholder}" placeholder="输入图中字符" />
+          <button type="button" class="withdraw-captcha" data-withdraw-captcha-refresh
+                  th:aria-label="#{members.claimCaptchaRefresh}" aria-label="点击刷新验证码"
+                  th:title="#{members.claimCaptchaHint}" title="看不清？点击图片刷新">
+            <img data-withdraw-captcha-img alt="" width="120" height="36" />
+            <span class="withdraw-captcha-loading" data-withdraw-captcha-loading th:text="#{members.captchaLoading}">正在加载验证码…</span>
+          </button>
+        </div>
+        <p class="claim-modal-hint" data-withdraw-captcha-hint th:text="#{members.claimCaptchaHint}">看不清？点击图片刷新</p>
+        <p class="withdraw-error" data-withdraw-captcha-error hidden></p>
+        <div class="claim-modal-actions">
+          <button type="button" class="btn btn-ghost" data-withdraw-captcha-cancel th:text="#{common.cancel}">取消</button>
+          <button type="button" class="btn btn-primary" data-withdraw-captcha-ok
+                  th:text="#{members.withdrawCaptchaSend}">验证并发送</button>
+        </div>
+      </div>
+    </div>
   </div>
   <form method="dialog" class="modal-backdrop">
     <!-- 同认领弹窗：不加 type="button" 会被当成 submit，浏览器原生关 dialog、跳过退场动画 -->
@@ -288,13 +302,22 @@
   <link rel="stylesheet" th:href="@{/assets/err404/err404.css(v=${theme.spec.version})}" />
 
   <div class="member-badge" id="memberBadge" role="dialog" aria-modal="true" tabindex="-1"
-       th:aria-label="#{members.viewDetail}" inert>
+       th:aria-label="#{members.viewDetail}"
+       th:data-foil-desktop="${theme.config.members_badge_foil_desktop} ?: 'video'"
+       th:data-foil-mobile="${theme.config.members_badge_foil_mobile} ?: 'canvas'" inert>
     <div class="member-badge-shade" data-member-badge-close></div>
 
     <!-- 黑金氛围层：金箔碎屑飘落（src/js/modules/foil.js 驱动）。
          纯装饰，aria-hidden + pointer-events:none，不参与点击关闭、不接焦点；
          弹层打开才 start，关闭即 stop 并清屏（见 members.js）。 -->
     <canvas class="member-badge-foil" aria-hidden="true"></canvas>
+    <!-- 金箔循环片：原版画质（VP9 + 透明通道），浏览器硬解码，主线程不逐帧画碎屑。
+         ⚠️ 故意不写 src：整片 32MB，只有后台把「金箔 · 电脑」选成视频、并且真的打开
+         黑金工作证时才由 members.js 赋 src（见 armVideo）。写成 <source th:src> 的话
+         即使选了 Canvas/关闭，浏览器也会先拉一段元数据。
+         不支持 WebM/自动播放被拒时回退上面的 canvas。 -->
+    <video class="member-badge-foil-video" aria-hidden="true" muted loop playsinline preload="none"
+           th:data-src="@{/assets/err404/foil-loop.webm(v=${theme.spec.version})}"></video>
 
     <div class="err404-main member-badge-physics">
       <div class="err404-wrap member-badge-wrap">

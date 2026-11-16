@@ -125,6 +125,45 @@ function binarize(imageData) {
   return copy;
 }
 
+/**
+ * 非白二值化：QQ 的艺术二维码把模块做成浅紫/浅蓝圆点，灰度值在 176~205 之间，
+ * 比 138 的亮度阈值亮得多，会被整片判成白底；这里只在「接近纯白」时留白，
+ * 其余一律当模块。对普通黑白二维码等价于亮度阈值，不会误伤。
+ */
+function binarizeNonWhite(imageData) {
+  var data = imageData.data;
+  var copy = new Uint8ClampedArray(data.length);
+  for (var i = 0; i < data.length; i += 4) {
+    var white = data[i] > 230 && data[i + 1] > 230 && data[i + 2] > 230;
+    var value = white ? 255 : 0;
+    copy[i] = value;
+    copy[i + 1] = value;
+    copy[i + 2] = value;
+    copy[i + 3] = 255;
+  }
+  return copy;
+}
+
+/**
+ * 色度二值化：按「饱和度」而不是亮度判断模块，专治同一张二维码里
+ * 深色模块是渐变色的情况（紫→蓝亮度差 30，单靠亮度会切丢一半）。
+ * 只认彩色，所以普通黑白二维码在这档必然失败，放在最后当兜底。
+ */
+function binarizeChroma(imageData) {
+  var data = imageData.data;
+  var copy = new Uint8ClampedArray(data.length);
+  for (var i = 0; i < data.length; i += 4) {
+    var max = Math.max(data[i], data[i + 1], data[i + 2]);
+    var min = Math.min(data[i], data[i + 1], data[i + 2]);
+    var value = max - min > 20 ? 0 : 255;
+    copy[i] = value;
+    copy[i + 1] = value;
+    copy[i + 2] = value;
+    copy[i + 3] = 255;
+  }
+  return copy;
+}
+
 function drawToCanvas(img, width, height) {
   var canvas = document.createElement('canvas');
   canvas.width = width;
@@ -140,9 +179,9 @@ function drawToCanvas(img, width, height) {
 /**
  * 图片文件 → 二维码文本；识别不到返回空串。
  *
- * 依次尝试「原图 → 缩到 62% → 缩到 40%」，每一档都跑一次原图与一次二值化，
- * 并且允许反色（attemptBoth）。最坏情况 6 次解码，但都是在 ≤1000px 的画布上跑，
- * 实测通常在 300ms 内出结果。
+ * 依次尝试「原图 → 缩到 62% → 缩到 40%」，每一档都跑一次原图、一次灰度二值化、
+ * 一次非白二值化、一次色度二值化，并且允许反色（attemptBoth）。
+ * 浅色艺术二维码靠后面两档才解得出来，普通黑白图在前两档就返回。
  */
 export async function decodeQrFromFile(file) {
   if (!file) return '';
@@ -161,9 +200,11 @@ export async function decodeQrFromFile(file) {
     var code = jsQR(imageData.data, width, height, { inversionAttempts: 'attemptBoth' });
     if (code && code.data) return code.data;
 
-    var binary = binarize(imageData);
-    code = jsQR(binary, width, height, { inversionAttempts: 'attemptBoth' });
-    if (code && code.data) return code.data;
+    var variants = [binarize(imageData), binarizeNonWhite(imageData), binarizeChroma(imageData)];
+    for (var v = 0; v < variants.length; v++) {
+      code = jsQR(variants[v], width, height, { inversionAttempts: 'attemptBoth' });
+      if (code && code.data) return code.data;
+    }
   }
   return '';
 }
