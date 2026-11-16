@@ -851,8 +851,8 @@ function drawProfile(ctx, data, SK) {
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = SK.eyeText;
-  ctx.fillText('MEMBERS PASS', rx + 24, eyeY);
-  var ex = rx + 24 + ctx.measureText('MEMBERS PASS').width + 22;
+  ctx.fillText('nucma.cn', rx + 24, eyeY);
+  var ex = rx + 24 + ctx.measureText('nucma.cn').width + 22;
   ctx.strokeStyle = SK.eyeRule;
   ctx.lineWidth = 1;
   ctx.beginPath();

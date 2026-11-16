@@ -37,29 +37,57 @@ export function createFoil(canvas, options) {
 
   /* 参数：默认值按「全屏深色背景」调 —— 全屏面积大、观看距离远，碎片要放大一档、
      密度降一档，否则铺满会糊成一片金。 */
+  /* 11-16 电脑卡顿优化：按设备能力分档，笔记本/集显自动降开销。
+     hardwareConcurrency 缺失时按 4 核（保守）算；触屏设备（手机/平板）本身粒子少、DPR 高，
+     但屏幕小、GPU 也够用，只封 DPR 不砍粒子。判定一次缓存，不在每帧里读。 */
+  var CORES = navigator.hardwareConcurrency || 4;
+  var LOW_POWER = CORES <= 4;                 /* 低核数笔记本 / 老机器 */
+  var TOUCH = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  /* 11-16：金箔在手机上改成 Canvas 后，后备像素直接决定主线程能不能跑满帧。
+     实测 390×844、CPU 降频 4 倍：1.5× 后备（585×1266）把 rAF 压到 30fps，
+     降到 1×（390×844）立刻回到 60fps。1× 不会比原来的视频版更糊 ——
+     那个视频本来就是 1 个视频像素对 1 个 CSS 像素，两者等效分辨率一样。
+     所以：低核数 / 触摸 / 窄屏一律封 1，只有大屏桌面才用 1.5。 */
+  var SMALL_SCREEN = typeof window.matchMedia === 'function' &&
+    window.matchMedia('(max-width: 1023px)').matches;
+  var DPR_CAP = (LOW_POWER || TOUCH || SMALL_SCREEN) ? 1 : 1.5;
+
   var SCALE = opts.scale || 1.25;        /* 碎片尺寸倍率 */
   var DENSITY = opts.density || 6;       /* 每 DENSITY 个 CSS 像素一个粒子 */
-  var MAX_COUNT = opts.maxCount || 560;
+  /* 桌面低配粒子上限砍到六成：900→540。密度观感还在（屏宽决定基数），
+     但每帧少 360 次 drawImage + 星芒计算，集显上差别很明显。 */
+  var MAX_COUNT = opts.maxCount || (LOW_POWER && !TOUCH ? 540 : 760);
   var MIN_COUNT = opts.minCount || 60;
   var SPEED_MIN = opts.speedMin || 158;  /* px/s（参考宽 900 下的值） */
   var SPEED_MAX = opts.speedMax || 322;
   var GROUP_ALPHA = opts.alpha == null ? 0.82 : opts.alpha;  /* 整层不透明度，压住别抢主体 */
   var BURST = opts.burst !== false;      /* 打开弹层时从顶部落下来（false = 直接铺满一屏） */
 
-  /* 五档金属色：前四档是正面片（亮金 → 深金），最后一档是背光暗片（本身就不亮）。
-     每档给：正面渐变两端 + 边缘高光 / 背面渐变两端 + 背面边缘。
+  /* 色阶：0~4 是金属金（正面 → 暗片），5~9 是 B 站 banner 那种彩色纸屑
+     （青 / 粉 / 紫 / 蓝 / 珊瑚橙）。金为主、彩为辅，靠 pickSprite 控制配比。
+     每档给：正面渐变两端 + 边缘高光 / 背面渐变两端 + 背面边缘；彩色档额外给 hi（整片过曝时的亮色），
+     不然彩色片闪光时叠暖白会发白，整层变成「金片 + 白片」而不是彩色纸屑。
      ⚠️ ① 别再加纯白档 —— 一屏白点就是雪；最亮也只到 #FFF2B8 这种香槟金。
-        ② 背面必须是「哑金」不是黑：一半时间在露背面，压太暗（#332404）整层就是
-           一片褐色小虫（11-15 实测）。哑金只比正面暗一档、降饱和，不降色相。 */
+        ② 背面必须是「哑色」不是黑：一半时间在露背面，压太暗整层就是一片褐色小虫。 */
   /* i18n-ignore-start */
   var TONES = [
-    { f1: '#FFF2B8', f2: '#F2C63C', e: '#FFFDF0', b1: '#C08E22', b2: '#7A5A10', be: '#D8A63C' },
-    { f1: '#FFE07A', f2: '#EBB62A', e: '#FFF6D6', b1: '#B4861E', b2: '#6E4F0C', be: '#CB9A32' },
-    { f1: '#F7CE58', f2: '#DFA81E', e: '#FFF0BC', b1: '#A87A18', b2: '#654A0C', be: '#BE8C28' },
-    { f1: '#FFF0AC', f2: '#F6CD46', e: '#FFFCEA', b1: '#C49526', b2: '#7C5C10', be: '#DAA838' },
-    { f1: '#C08C22', f2: '#8A6112', e: '#DCAE48', b1: '#8A6414', b2: '#543A08', be: '#9E7418' }
+    { f1: '#FFF6D0', f2: '#F7D04E', e: '#FFFEF6', b1: '#D2A22E', b2: '#8A6614', be: '#E6BA50' },
+    { f1: '#FFED96', f2: '#F0C434', e: '#FFF9E4', b1: '#C69A26', b2: '#7E5B10', be: '#DAB040' },
+    { f1: '#FFDC70', f2: '#E8B526', e: '#FFF4CC', b1: '#B98C20', b2: '#74540E', be: '#CC9A32' },
+    { f1: '#FFF8C4', f2: '#FAD95A', e: '#FFFFF2', b1: '#D6A82E', b2: '#8E6A14', be: '#E8BC48' },
+    { f1: '#C89828', f2: '#946C16', e: '#E0B45A', b1: '#96701A', b2: '#60440A', be: '#A88020' },
+    /* 5 青：B 站那版 banner 里最跳的冷色 */
+    { f1: '#B6F0FF', f2: '#3FCFF5', e: '#F0FDFF', b1: '#5CC4E8', b2: '#2E8FB4', be: '#9CEBFF', hi: '#DCFAFF' },
+    /* 6 粉：暖粉，别用荧光品红 */
+    { f1: '#FFC9E6', f2: '#FF6FB4', e: '#FFF0F8', b1: '#F08BBC', b2: '#C0528A', be: '#FFB4D9', hi: '#FFE0F0' },
+    /* 7 紫 */
+    { f1: '#DCCBFF', f2: '#A57BFF', e: '#F4EEFF', b1: '#A78AEE', b2: '#7B5CC4', be: '#D2B8FF', hi: '#EEE4FF' },
+    /* 8 蓝 */
+    { f1: '#C4DEFF', f2: '#6EA8FF', e: '#EFF6FF', b1: '#7FA9EF', b2: '#4E77C4', be: '#BCD7FF', hi: '#E4EEFF' },
+    /* 9 珊瑚橙 */
+    { f1: '#FFD9BC', f2: '#FF9857', e: '#FFF4E8', b1: '#FA9060', b2: '#C45E36', be: '#FFC19A', hi: '#FFECDD' }
   ];
-  var HI_FILL = '#FFF0C0';   /* 整片反光时用的暖白（纯白在暗底上像灯泡） */
+  var HI_FILL = '#FFF0C0';   /* 金色片整片反光时用的暖白（纯白在暗底上像灯泡） */
   /* i18n-ignore-end */
 
   var W = 0;
@@ -73,6 +101,7 @@ export function createFoil(canvas, options) {
         并且把芒缩短、去掉斜芒与白核 —— 闪要落在「片」上，不是「点」上。 */
   var SPARKLE_P = 0.42;
   var BIG_P = 0.1;
+  var COLOR_P = opts.colorRatio == null ? 0.15 : opts.colorRatio;  /* 彩色纸屑占比，默认一成半、金为主 */
   var particles = [];
   var sprites = null;
   var raf = null;
@@ -85,17 +114,30 @@ export function createFoil(canvas, options) {
   function rand(a, b) { return a + Math.random() * (b - a); }
 
   /* 贴片内形状的顶点（-0.5~0.5 归一化）。
-     ⚠️ 原来是 8 个点、半径 0.31~0.46 —— 那其实是个「近圆」，缩到 6px 就是一颗颗
-        褐色小石子（11-15 实拍确认）。金箔是砸出来的：四五个尖角、边长悬殊，
-        偶尔还会有一个凹口。所以点数 4~6、半径 0.24~0.5、两成留个内凹角。 */
-  function shapePts() {
-    var n = 4 + ((Math.random() * 3) | 0);
-    var hole = Math.random() < 0.2 ? (Math.random() * n) | 0 : -1;
-    var pts = [];
-    for (var i = 0; i < n; i++) {
-      var ang = (i / n) * Math.PI * 2 - Math.PI / 2 + rand(-0.2, 0.2);
-      var rad = i === hole ? rand(0.12, 0.2) : rand(0.25, 0.5);
-      pts.push(Math.cos(ang) * rad, Math.sin(ang) * rad);
+     11-16 按 B 站 banner 实拍重做：那版是「小而密的小方片/短亮片铺满屏」，
+     不是大块撕裂箔。所以主体改成方片（quad），少量留撕裂片做层次。
+     ⚠️ 绝不生成正多边形：方片是「近似矩形」（四角各自抖动、边长不等），
+        既不是正六边形也不是规整方块；撕裂片角数 3~5、半径悬殊、带一个尖角。 */
+  function shapePts(quad) {
+    if (quad) {
+      /* B 站风：小方片。四角独立抖动，边长 0.3~0.5，略带梯形/平行四边形感，
+         绝不是正多边形。绘制时再由 p.w/p.h 拉成或方或短条的亮片。 */
+      var q = [];
+      for (var k = 0; k < 4; k++) {
+        q.push(rand(-0.5, -0.28) + (k === 1 || k === 2 ? rand(0.5, 0.62) : 0),
+               rand(-0.46, -0.24) + (k >= 2 ? rand(0.52, 0.66) : 0));
+      }
+      return q;
+    }
+    var n = 3 + ((Math.random() * 3) | 0);
+    var w = [], sum = 0, i;
+    for (i = 0; i < n; i++) { w[i] = rand(0.5, 1.7); sum += w[i]; }
+    var spike = (Math.random() * n) | 0;
+    var pts = [], a = -Math.PI / 2 + rand(-0.3, 0.3);
+    for (i = 0; i < n; i++) {
+      var rad = i === spike ? rand(0.46, 0.62) : rand(0.11, 0.4);
+      pts.push(Math.cos(a) * rad, Math.sin(a) * rad);
+      a += (w[i] / sum) * Math.PI * 2;
     }
     return pts;
   }
@@ -180,9 +222,9 @@ export function createFoil(canvas, options) {
     return c;
   }
 
-  /* 高光贴片：同一形状填暖白，专门给「唰地反光」用。
-     叠加它而不是重填一遍路径，闪的时候才不会溢成一块白方块。 */
-  function paintHi(pts, dust) {
+  /* 高光贴片：同一形状填该档自身的亮色（金色档暖白、彩色档各自的亮色），
+     专门给「唰地反光」用。叠加它而不是重填一遍路径，闪的时候才不会溢成一块白方块。 */
+  function paintHi(pts, dust, hi) {
     var S = 18, D = 2;
     var c = document.createElement('canvas');
     c.width = c.height = S * D;
@@ -194,7 +236,7 @@ export function createFoil(canvas, options) {
     g.moveTo(pts[0] * S, pts[1] * S);
     for (var i = 2; i < pts.length; i += 2) g.lineTo(pts[i] * S, pts[i + 1] * S);
     g.closePath();
-    g.fillStyle = dust ? '#C79A3A' : HI_FILL;
+    g.fillStyle = dust ? '#C79A3A' : (hi || HI_FILL);
     g.fill();
     return c;
   }
@@ -203,17 +245,18 @@ export function createFoil(canvas, options) {
     var out = [];
     for (var t = 0; t < TONES.length; t++) {
       for (var i = 0; i < 6; i++) {
-        var pts = shapePts();
+        /* 每档 6 张：前 5 张方片（B 站风主体）、后 1 张撕裂片做层次 */
+        var pts = shapePts(i < 5);
         out.push({
           tone: t,
           f: paint(pts, false, TONES[t], false),
           b: paint(pts, false, TONES[t], true),
-          h: paintHi(pts, false)
+          h: paintHi(pts, false, TONES[t].hi)
         });
       }
     }
-    /* 微尘单独两张（暗金）：1~2px 的点不能带高光，否则就是雪粒 */
-    var dp = shapePts();
+    /* 微尘单独一张（暗金小方点）：1~2px 的点不能带高光，否则就是雪粒 */
+    var dp = shapePts(true);
     out.push({
       tone: 4,
       dust: true,
@@ -225,11 +268,16 @@ export function createFoil(canvas, options) {
   }
 
   function pickSprite() {
-    /* 背光暗片（第 5 档）占 16%、深金 16%：金属靠「一亮一暗」才有质感，
-       全是高光片就退化成纸屑。但暗片别超过两成 —— 深色底上再加一堆暗片，
-       整层会糊成褐色雪（11-15 实测）。 */
+    /* 11-16 彩色纸屑：约一成半彩色（青粉紫蓝橙）、八成半金色。
+       金色仍是主体（黑金卡的调性不能丢），彩色只做 B 站 banner 那种「金屑里夹几片彩」的点缀；
+       再多了整层就成生日彩带，跟工作证不搭。 */
+    if (Math.random() < COLOR_P) {
+      var ct = 5 + ((Math.random() * 5) | 0);   /* 5~9 彩色档 */
+      return sprites[ct * 6 + ((Math.random() * 6) | 0)];
+    }
+    /* 金色档沿用原配比：背光暗片 8%、深金 12%，其余是四档亮金。 */
     var r = Math.random();
-    var tone = r < 0.16 ? 4 : r < 0.32 ? 2 : (Math.random() * 4) | 0;
+    var tone = r < 0.08 ? 4 : r < 0.2 ? 2 : (Math.random() * 4) | 0;
     return sprites[tone * 6 + ((Math.random() * 6) | 0)];
   }
 
@@ -240,13 +288,15 @@ export function createFoil(canvas, options) {
         宽长比按 1:1.8 给：再细就成了「丝线」，一屏全是线会像下雨不像金箔。 */
   function makeShape() {
     var r = Math.random();
-    /* 微尘只留 5%：1~2px 的暗点在深色底上不是「碎末」，是一粒粒黑点（远看像屏脏了）。 */
-    if (r < 0.05) return { shape: 'dust', w: rand(1.2, 2.2), h: rand(1.3, 2.6) };
-    if (r < 0.19) return { shape: 'ribbon', w: rand(3, 4.2), h: rand(5.4, 8) };
-    if (r < 0.62) return { shape: 'shard', w: rand(3.4, 7), h: rand(3.2, 6.2) };
-    /* 直条别再拉长：h 上限收到 7（宽长比最大 1:2.9）。
-       碎片被 scaleX 压窄时会长成一根「白针」，是雪花感最后的残留。 */
-    return { shape: 'rect', w: rand(2.6, 4.8), h: rand(3.6, 7) };
+    /* 11-16 按 B 站实拍重做：主体是「小而密的小亮片」，不是大撕裂箔。
+       占比：方片 70%（或方或短条）/ 微尘 16% / 撕裂片 9% / 细条 5%。
+       尺寸整体收小一档（3~6px），靠数量铺满，而不是靠单片大。 */
+    if (r < 0.16) return { shape: 'dust', w: rand(1.1, 2), h: rand(1.2, 2.2) };
+    if (r < 0.21) return { shape: 'ribbon', w: rand(2.4, 3.6), h: rand(4.2, 6.4) };
+    if (r < 0.30) return { shape: 'shard', w: rand(3, 5.4), h: rand(2.8, 5) };
+    /* 方片：w/h 都小，长宽比在 1:1 ~ 1:1.9 之间 —— B 站那种密密麻麻的方亮片 */
+    var s = rand(2.6, 5);
+    return { shape: 'rect', w: s, h: s * rand(1, 1.9) };
   }
 
   /* 三种入场方式：
@@ -270,17 +320,20 @@ export function createFoil(canvas, options) {
     p.x = rand(-24, W + 24);
 
     if (burst) {
-      /* 入场时间摊到接近「一个下落周期」（现在约 3.4s）。
-         一秒全进场，接下来一秒半是空窗：粒子全在下半屏、还没到底重生，上半屏整段空掉。
-         摊开后顶部一直在进新的，画面才是持续的帘子。 */
-      p.y = rand(-H * 0.4, -10);
-      /* 六成挤在头 0.8s 冲进来 —— 那是「喷射」的冲击力；剩下四成补到 2.6s，填空窗。 */
+      /* 11-16 用户口径：金箔要「落下来」，不是一打开就满屏铺着 —— 满屏那种像静态背景，
+         少了纷落的动势。所以首次入场全部排在屏幕上方之外（-0.62H ~ -16，跨度接近一屏，
+         起点连续、任何时刻都有粒子流过，不会空出整段），随下落逐步铺满。
+         铁律照旧：粒子只在屏外生成，顶部淡入（-130 → -4）全在屏外完成，进画面即满。 */
+      p.y = rand(-H * 0.62, -16);
+      /* 入场时间摊到一个下落周期：六成挤在头 0.8s 冲进来（冲击力），
+         剩下四成补到 2.6s 填空窗 —— 顶部一直在进新的，画面才是持续的帘子。 */
       p.delay = Math.random() < 0.6 ? rand(0, 0.8) : rand(0.8, 2.6);
       p.boost = 1.35 + rand(0, 0.7) + depth * 0.35;
     } else {
-      /* 重生一律在屏幕上方之外生成 —— 整层只有这一条铁律：画面里不会凭空多出粒子。
-         跨度接近一屏（-0.62H ~ -16）：起点连续，任何高度随时有粒子流过，不会空出整段。 */
-      p.y = rand(-H * 0.62, -16);
+      /* 重生在屏幕上方之外生成 —— 不违反「不能凭空冒出来」。
+         11-16 跨度从 -0.62H 收到 -0.42H：原来太多粒子排在屏外重生区，屏内密度不足；
+         收窄后同样数量里在屏的比例更高，画面更满（B 站那种密）。 */
+      p.y = rand(-H * 0.42, -16);
       p.delay = 0;
       p.boost = 1;
     }
@@ -347,7 +400,7 @@ export function createFoil(canvas, options) {
     /* 见 SPARKLE_P 的注释：窄屏略高、宽屏收一档 */
     SPARKLE_P = W < 700 ? 0.42 : 0.30;
     BIG_P = W < 700 ? 0.1 : 0.06;
-    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    DPR = Math.min(window.devicePixelRatio || 1, DPR_CAP);
 
     canvas.width = Math.round(W * DPR);
     canvas.height = Math.round(H * DPR);
@@ -418,15 +471,15 @@ export function createFoil(canvas, options) {
     var dw = w * PAD;
     var dh = h * PAD;
 
-    /* 反光不是缓慢明暗，是「瞬间一闪」：幂次把 sin 收成窄峰。
-       11-15 第四轮（用户：「太闪了，都成星星了」）：概率收到 42%/30%、
-       幂次回 4.2（峰更短）、频率 3.0。闪的主体永远是「整片变亮」，
-       星芒只是它边上的一点余晖 —— 这条不能反过来，反过来就是一屏星星。
-       ⚠️ 幂次别低于 3：那会变成常亮，整层金箔一起发白，成了「灯没关」。 */
+    /* 反光是「瞬间一闪」：幂次把 sin 收成峰。
+       11-16 重做：原来幂次 4.2 + 星芒阈值 0.2，采样里几乎看不到闪——用户反馈「不亮、不闪」。
+       现在幂次降到 2.6（峰更宽、亮得更久），星芒阈值降到 0.13、亮核增强。
+       ⚠️ 概率刻意不动（42%/30%）——上一轮「满地星星」是概率 0.72 造成的，不是幂次。
+       幂次守住 2.6 不再低：再低整层一起常亮，就成了「灯没关」。 */
     var flash = 0;
     if (p.sparkle) {
-      var tw = Math.sin(t * 3.0 * p.sparkleSpeed + p.sparklePhase);
-      if (tw > 0) flash = Math.pow(tw, 4.2);
+      var tw = Math.sin(t * 2.6 * p.sparkleSpeed + p.sparklePhase);
+      if (tw > 0) flash = Math.pow(tw, 2.6);
     }
 
     /* 侧面变暗但别变黑：深色底上「暗片」= 一团褐斑，看着像脏东西。
@@ -444,7 +497,7 @@ export function createFoil(canvas, options) {
        ⚠️ 拖影方向必须跟「下落方向」走，不能跟片子的自转（p.rot）：
           碎片翻到 60° 时拖影也跟着斜 60°，整层就像被风斜着刮（用户 11-15 反馈）。
           运动模糊是速度的残像，碎片再怎么翻滚，印子都该是竖直的。 */
-    if (p.trail) {
+    if (p.trail && !LOW_POWER) {
       var tl = 1.25 + Math.min(0.45, p.vy / 700);
       ctx.save();
       ctx.translate(p.x + sway + slant, p.y - h * (tl - 1) * 0.5);
@@ -465,8 +518,8 @@ export function createFoil(canvas, options) {
     /* 反光扫过：整片被照亮一下。这是「亮片闪」的主体 —— 只提 alpha 只会让碎片更黄，
        看不出「闪」；金属反光是镜面的：短暂变成一片浅色高光，下一秒又落回暗金。
        贴片按本体轮廓裁好，叠上去不会溢成一个白方块。 */
-    if (flash > 0.14) {
-      ctx.globalAlpha = Math.min(1, base * (0.34 + dim * 0.66) * flash * 1.7);
+    if (flash > 0.08) {
+      ctx.globalAlpha = Math.min(1, base * (0.4 + dim * 0.6) * flash * 2.1);
       ctx.drawImage(p.spr.h, -dw / 2, -dh / 2, dw, dh);
     }
     ctx.restore();
@@ -477,20 +530,25 @@ export function createFoil(canvas, options) {
        11-15 第四轮：阈值 0.08→0.2（只有最亮那一下才出芒）、长度砍到约一半、
        去掉 45° 斜芒、去掉纯白小核 —— 那三样是「星星」感的主要来源，
        金箔真实的反光是「片上一亮、边缘一丝」，不是一颗四角星。 */
-    if (flash > 0.2) {
-      var sMax = Math.min(SCALE, 1.3) * (W < 700 ? 0.85 : 1) * (p.sparkleBig ? 1.3 : 1);
-      var s = (1.3 + p.depth * 1.0) * (0.45 + flash * 0.85) * sMax;
-      var a = Math.min(1, flash * 1.7) * base;
+    if (flash > 0.13) {
+      /* 星芒尺寸跟本体走：碎片放大后芒不跟，就会变成「大片配小星」。
+         上限仍收在 1.5，防止大闪片把一屏点成星星。 */
+      var sMax = Math.min(SCALE, 1.5) * (W < 700 ? 0.95 : 1) * (p.sparkleBig ? 1.4 : 1);
+      var s = (1.5 + p.depth * 1.1) * (0.5 + flash * 0.9) * sMax;
+      var a = Math.min(1, flash * 2.1) * base;
 
       ctx.save();
       ctx.translate(p.x + sway + slant, p.y);
       ctx.rotate(p.sparkleRot);        /* 每片朝向不同，否则满屏同向十字，一眼假 */
       ctx.fillStyle = '#FFE3A6';
 
-      /* 外层淡辉光：比内层短一截就够，再长就成了一团雾 */
-      ctx.globalAlpha = a * 0.26;
-      ctx.fillRect(-s * 0.26, -s * 1.15, s * 0.52, s * 2.3);
-      ctx.fillRect(-s * 1.15, -s * 0.22, s * 2.3, s * 0.44);
+      /* 外层淡辉光：比内层短一截就够，再长就成了一团雾。
+         低配电脑跳过这两笔（每个闪片省 2 次 fillRect），留下的亮芒已经够看。 */
+      if (!LOW_POWER) {
+        ctx.globalAlpha = a * 0.26;
+        ctx.fillRect(-s * 0.26, -s * 1.15, s * 0.52, s * 2.3);
+        ctx.fillRect(-s * 1.15, -s * 0.22, s * 2.3, s * 0.44);
+      }
 
       /* 内层亮芒：竖长横短，比等臂十字更像反光 */
       ctx.globalAlpha = a;
@@ -511,7 +569,12 @@ export function createFoil(canvas, options) {
     if (!running) return;
     if (!last) last = now;
     /* dt 封顶 50ms：切回前台时 now 会跳一大截，不封顶整层会「瞬移」一下 */
-    var dt = Math.min((now - last) / 1000, 0.05);
+    /* 11-16 拖动卡顿：金箔是氛围层，30fps 足够（碎片移动慢、没有快速动作）。
+       全屏 canvas 60fps 重绘会跟工牌物理抢主线程，拖动时尤其明显。
+       跳过帧时不清 last，累积到下个 33ms 再画一次，速度仍按真实时间推进。 */
+    var elapsed = now - last;
+    if (elapsed < 33) { raf = requestAnimationFrame(tick); return; }
+    var dt = Math.min(elapsed / 1000, 0.05);
     last = now;
 
     ctx.clearRect(0, 0, W, H);

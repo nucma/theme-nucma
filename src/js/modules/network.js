@@ -205,10 +205,10 @@ export function createMemberNetwork(options) {
   var starSeed = 0;
 
   // —— 沉浸态：进入「关系网」视图后整页切夜色 ——
-  // immersive = 是否处于「关系网 + 全屏星图」状态；由视图切换控制，明暗切换不再解除。
+  // immersive = 是否处于「关系网 + 全屏星图」状态。星图只有夜色这一套皮肤，
+  // 所以沉浸期间不提供明暗切换（按钮在 CSS 里收起），退出时无条件还原进入前的明暗。
   var immersive = false;
   var immersivePrevTheme = 'light';
-  var suppressThemeWatch = false;
   var themeTransitionTimer = null;
   // 关系分析面板的 resize 监听解绑器：面板每次重建都要换新，避免监听堆积
   var affinityResizeOff = null;
@@ -2369,15 +2369,22 @@ export function createMemberNetwork(options) {
    * 避免污染用户原始偏好、导航离开后主题错乱。
    * animate 为真时复用 main.js 的 theme-transitioning 类做整页颜色过渡。
    */
-  function forceTheme(actual, animate) {
-    suppressThemeWatch = true;
+  function beginThemeTransition() {
+    if (prefersReducedMotion()) {
+      return;
+    }
     var root = document.documentElement;
-    if (animate && !prefersReducedMotion()) {
-      root.classList.add('theme-transitioning');
-      window.clearTimeout(themeTransitionTimer);
-      themeTransitionTimer = window.setTimeout(function() {
-        root.classList.remove('theme-transitioning');
-      }, 480);
+    root.classList.add('theme-transitioning');
+    window.clearTimeout(themeTransitionTimer);
+    themeTransitionTimer = window.setTimeout(function() {
+      root.classList.remove('theme-transitioning');
+    }, 480);
+  }
+
+  function forceTheme(actual, animate) {
+    var root = document.documentElement;
+    if (animate) {
+      beginThemeTransition();
     }
     root.setAttribute('data-theme', actual);
     root.setAttribute('data-color-scheme', actual);
@@ -2388,7 +2395,6 @@ export function createMemberNetwork(options) {
     for (var i = 0; i < toggles.length; i++) {
       toggles[i].setAttribute('aria-pressed', String(actual === 'dark'));
     }
-    suppressThemeWatch = false;
   }
 
   function enterImmersive() {
@@ -2398,26 +2404,32 @@ export function createMemberNetwork(options) {
     immersive = true;
     immersivePrevTheme = document.documentElement.getAttribute('data-theme') === 'dark'
       ? 'dark' : 'light';
-    document.documentElement.classList.add('is-network-immersive');
+    // 顺序有讲究：先挂过渡类、再切主题、最后落沉浸类。
+    // 反过来做的话，深空底色会在过渡生效前先跳变，进出星图各闪一下。
+    beginThemeTransition();
     if (immersivePrevTheme !== 'dark') {
-      forceTheme('dark', true);
+      forceTheme('dark', false);
     }
+    document.documentElement.classList.add('is-network-immersive');
     // 沉浸态会抬高画布高度，等 CSS 生效后按新尺寸重排画布与节点投影
     window.requestAnimationFrame(function() {
       resize();
     });
   }
 
-  // restoreTheme：退出时是否把主题恢复到进入前的值；用户手动切到白天时不恢复
+  // restoreTheme：退出时是否把主题恢复到进入前的值。
+  // 沉浸期间主题按钮已收起，data-theme 只可能被动过（系统偏好变更），
+  // 所以这里照旧只在值不同时才回写，避免无意义地重设一遍属性。
   function exitImmersive(restoreTheme) {
     if (!immersive) {
       return;
     }
     immersive = false;
-    document.documentElement.classList.remove('is-network-immersive');
+    beginThemeTransition();
     if (restoreTheme && immersivePrevTheme !== document.documentElement.getAttribute('data-theme')) {
-      forceTheme(immersivePrevTheme, true);
+      forceTheme(immersivePrevTheme, false);
     }
+    document.documentElement.classList.remove('is-network-immersive');
     window.requestAnimationFrame(function() {
       resize();
     });
@@ -2754,14 +2766,12 @@ export function createMemberNetwork(options) {
   }
 
   if (window.MutationObserver) {
+    // 只关心强调色：星图配色跟着 --primary-rgb 走，主题一变就要重绘。
+    // 不再维护「退出时恢复哪个主题」的中间态——沉浸期间主题按钮已收起，
+    // 唯一会改 data-theme 的就是 forceTheme 自己，进入前记下的值始终可信。
     var themeObserver = new MutationObserver(function() {
       accent = readAccent();
       requestDraw();
-      // 沉浸态下用户手动切明暗：不再退回内嵌星图（全屏星图自带夜色），
-      // 只把「退出时要恢复的主题」对齐成当前值，避免退出时把用户刚选的白天又翻回去。
-      if (!suppressThemeWatch && immersive && active) {
-        immersivePrevTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
-      }
     });
     themeObserver.observe(document.documentElement, {
       attributes: true,

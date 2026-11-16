@@ -186,6 +186,15 @@ html.theme-transitioning [data-theme-toggle] * {
   transition-timing-function: cubic-bezier(0.34, 1.3, 0.42, 1), ease !important;
 }
 
+/* html 自己的背景也要跟着渐变：关系网沉浸态把整页底色写死在 html 上
+   （#06070c），它不在上面的 body 通配里，进出星图时底色会硬切一下。
+   这条只在切换瞬间生效，平时 html 没有 transition。 */
+html.theme-transitioning {
+  transition-property: background-color;
+  transition-duration: var(--theme-transition-duration);
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
 /* 圆形揭示：新主题从按钮位置向外扩散，盖住旧画面（View Transitions 生效时）。
    半径由 main.js 按「圆心到最远那个角」算好写进 --theme-reveal-r，
    不再用固定百分比 —— 弹出式百分比在超宽屏或竖屏上会算不够，角落留一圈旧主题。
@@ -225,8 +234,24 @@ html.mobile-toc-open, html.image-viewer-open { overflow: hidden; }
 a { color: inherit; text-decoration: none; transition: color var(--transition-fast); }
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible {
   outline: none;
+  /* ⚠️ 这里别再写 border-radius：box-shadow 本来就跟随元素自身的圆角，
+     写了它等于把胶囊按钮切成 3px 直角（11-16 反馈：工作证「返回成员列表」
+     点过之后从胶囊变成矩形）。 */
   box-shadow: 0 0 0 3px rgba(var(--primary-rgb, 209, 62, 67), 0.22), 0 0 0 1px var(--primary);
-  border-radius: var(--radius-sm);
+}
+/* 触屏没有「键盘焦点」这回事，但 iOS Safari / 夸克会在点过按钮之后把它判成 :focus-visible，
+   于是按钮一直挂着一圈主色描边 —— 用户看到的是「这个按钮自己选中了」
+   （11-16 反馈，工作证弹层「返回成员列表」最明显）。
+   指针是 coarse 时一律不画环；输入框保留（点进去要有落点反馈）。 */
+@media (pointer: coarse) {
+  button:focus-visible,
+  a:focus-visible,
+  [tabindex]:focus-visible,
+  .member-badge-back:focus-visible,
+  .member-badge-save:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+  }
 }
 img { max-width: 100%; height: auto; display: block; }
 button { font-family: inherit; line-height: 1.4; }
@@ -2264,13 +2289,28 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
   visibility: hidden;
   transition: opacity var(--transition-fast), visibility var(--transition-fast), transform var(--transition-fast);
 }
-.member-card:hover .member-qr-popup,
-.member-card:focus .member-qr-popup,
-.member-card:focus-visible .member-qr-popup {
-  display: block;
-  opacity: 1;
-  visibility: visible;
-  transform: translate(0, -50%) scale(1);
+/* 只在「真鼠标」环境响应悬停/聚焦：iPad 的 Safari / 夸克会把一次触摸留在 :hover 上，
+   而 JS 侧按 pointer: fine 判定不生成画布，于是浮层永远停在「生成中」并盖住卡片
+   （11-16 用户反馈「每个成员都这样」）。样式条件必须与 members.js 的 desktopMedia 完全一致。 */
+@media (hover: hover) and (pointer: fine) {
+  .member-card:hover .member-qr-popup,
+  .member-card:focus .member-qr-popup,
+  .member-card:focus-visible .member-qr-popup {
+    display: block;
+    opacity: 1;
+    visibility: visible;
+    transform: translate(0, -50%) scale(1);
+  }
+  .member-card:hover .member-qr-popup.is-flipped,
+  .member-card:focus .member-qr-popup.is-flipped,
+  .member-card:focus-visible .member-qr-popup.is-flipped {
+    transform: translate(0, -50%) scale(1);
+  }
+  .member-card:hover .member-qr-popup.is-inside,
+  .member-card:focus .member-qr-popup.is-inside,
+  .member-card:focus-visible .member-qr-popup.is-inside {
+    transform: translate(0, -50%) scale(1);
+  }
 }
 /* 关闭工牌后的高亮期间不弹二维码：刚看完工牌，卡边再挂一张码是重复信息 */
 .member-card.is-badge-return:focus .member-qr-popup,
@@ -2312,11 +2352,6 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
   right: calc(100% + 12px);
   transform: translate(-6px, -50%) scale(0.96);
 }
-.member-card:hover .member-qr-popup.is-flipped,
-.member-card:focus .member-qr-popup.is-flipped,
-.member-card:focus-visible .member-qr-popup.is-flipped {
-  transform: translate(0, -50%) scale(1);
-}
 .member-qr-popup.is-flipped::after {
   right: auto;
   left: 100%;
@@ -2328,11 +2363,6 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
   left: auto;
   right: 12px;
   transform: translate(0, -50%) scale(0.96);
-}
-.member-card:hover .member-qr-popup.is-inside,
-.member-card:focus .member-qr-popup.is-inside,
-.member-card:focus-visible .member-qr-popup.is-inside {
-  transform: translate(0, -50%) scale(1);
 }
 .member-qr-popup.is-inside::after { display: none; }
 
@@ -2552,6 +2582,10 @@ html.is-touch .member-card-slot .member-withdraw-trigger { touch-action: manipul
 
 html.is-network-immersive {
   background: #06070c;
+  /* 全屏星图是 position:fixed，横向一能滚就会露出左边那截偏移。
+     页头汉堡按钮在 390 宽会溢出视口（38px，既有问题，不在此修），
+     这里把滚动整个锁在 html 上，星图内不能再左右拖 */
+  overflow: hidden;
 }
 
 html.is-network-immersive body {
@@ -2656,6 +2690,16 @@ html.is-network-immersive .member-view-toggle {
   right: 20px;
   z-index: 80;
   margin-left: 0;
+}
+
+/* 星图只有夜色这一套皮肤，没有可切的明暗：沉浸期间收起主题切换按钮。
+   留着比隐藏更糟——点下去页面不会变（沉浸态背景是硬编码深空色，压过 data-theme），
+   却会把用户原有的亮/暗偏好写进 localStorage，退出后回不去。
+   用 visibility 而不是 display：搜索与头像按钮保持原位，页头不跳动。 */
+html.is-network-immersive #themeToggle,
+html.is-network-immersive [data-theme-toggle] {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 /* 星图抬头（「成员关系星图」标题 + 计数 + 说明 + 聚焦提示）整块去掉：
@@ -3416,6 +3460,8 @@ html.member-badge-open body {
   visibility: hidden;
   opacity: 0;
   pointer-events: none;
+  /* 金箔视频按「不小于录制尺寸」渲染，小屏时元素会超出视口，这里负责裁掉 */
+  overflow: hidden;
   /* 关闭时等淡出跑完再藏；打开时不延迟，否则首帧不可见、focus() 会落空 */
   transition: opacity 0.3s ease, visibility 0s linear 0.3s;
 }
@@ -3450,8 +3496,10 @@ html.member-badge-open body {
   z-index: 0;
   /* 纯中性压暗：之前叠了一层红色径向光，像为了烘托气氛硬打的灯，撤掉 */
   background: rgba(14, 12, 12, 0.78);
-  backdrop-filter: blur(7px) saturate(0.85);
-  -webkit-backdrop-filter: blur(7px) saturate(0.85);
+  /* 11-16 性能：blur 7px + saturate 全屏每帧重算，拖动时整页掉帧。
+     降到 4px、去掉 saturate；黑金卡那档直接关掉（见下方 is-gold 覆盖）。 */
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
 }
 
 /* 黑金氛围层：金箔碎屑飘落，盖在遮罩之上、工牌之下。
@@ -3475,16 +3523,84 @@ html.member-badge-open body {
    那样关弹层时不会淡出；也要和 members.js 里「只在 gold 时 start()」配套，
    这条只是兜样式（万一有别的入口把 is-gold 后加/后摘，画面也不会露馅）。 */
 .member-badge.is-open.is-gold .member-badge-foil { opacity: 1; }
+
+/* 金箔循环片：原版画质逐帧预录（VP9 带真 alpha、恒定 60fps、10s 严格周期首尾同帧），
+   硬解码，主线程零粒子计算。素材自带透明通道（WebM 的 ALPHA_MODE=1），直接叠即可 ——
+   ⚠️ 绝不能加 mix-blend-mode:screen：screen 在这套 stacking 里会把成员页整个吃成黑色
+   （11-16 踩坑）。透明片直接叠，碎片间透出遮罩下的成员页，才是通透的观感。
+   不支持 WebM / 自动播放被拒时 JS 不加 .is-foil-video，继续用上面的 canvas。 */
+.member-badge-foil-video {
+  position: absolute;
+  /* 跨设备适配（11-16 用户口径：录一个尺寸、按设备放大，保观感）：
+     录制基准 1920×990 是「1 个 CSS px = 1 个粒子像素」的标定尺寸。
+     宽高都取 max(视口, 基准)（用 width/height:100% + min-width/min-height 实现，比
+     max() 在绝对定位元素上可靠），再由 object-fit:cover 等比填满 ——
+     等价于缩放系数 = max(1, cover)：小屏/笔记本永远 1:1（粒子物理大小与 canvas 版完全一致，
+     只是视野裁掉边缘），只有视口超过 1920×990 的大屏才等比放大。
+     ⚠️ 不要退回 width/height:100% + cover：那在小屏会把视频缩小（粒子跟着变小），
+        正是「金箔变小了」的根因。 */
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  height: 100%;
+  min-width: 1920px;
+  min-height: 990px;
+  max-width: none;
+  max-height: none;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+  display: block;
+  object-fit: cover;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.26s ease 0.02s;
+  /* 入场：从上往下揭开，模拟 Canvas 版金屑从上方飘落铺满，而非一打开就满屏。
+     mask-size 是标准可动画属性（自定义属性默认不能过渡）；纯黑 mask 从上往下展开。
+     mask 只盖视频层，不影响卡片与遮罩；展开完成后停在 100%，不占额外合成。 */
+  -webkit-mask-image: linear-gradient(#000, #000);
+  mask-image: linear-gradient(#000, #000);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: top;
+  mask-position: top;
+  -webkit-mask-size: 100% 0%;
+  mask-size: 100% 0%;
+}
+.member-badge.is-open.is-gold.is-foil-video .member-badge-foil-video {
+  opacity: 1;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  transition: opacity 0.26s ease 0.02s, -webkit-mask-size 1.35s cubic-bezier(.22, .68, .3, 1) 0.04s,
+    mask-size 1.35s cubic-bezier(.22, .68, .3, 1) 0.04s;
+}
+.member-badge.is-foil-video .member-badge-foil { display: none; }
+/* 入场揭开结束就把 mask 摘掉：带 mask 的图层每来一帧视频都要重做一次遮罩混合，
+   拖动时这笔开销全部压在合成线程上（用户反馈「拖动有点掉帧」）。
+   1.45s 后（揭开 1.35s + 余量）由 JS 挂上 is-foil-ready，视频层回归普通图层。 */
+.member-badge.is-foil-ready .member-badge-foil-video {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .member-badge-foil-video { display: none; }
+}
 /* 系统要求减少动效时整层不出现：canvas 里虽然也不跑，但留一块不透明画布反而更脏 */
 @media (prefers-reduced-motion: reduce) {
   .member-badge-foil { display: none; }
 }
 
-/* 黑金卡（is-gold）专用：遮罩压到近黑。
-   金箔靠暗底才有反光，0.78 的黑叠在浅色页面上是「中灰」，碎屑的暗片在灰底上
-   会变成一粒粒脏点 —— 这是这一层唯一的观感风险，金卡时必须给足暗底。 */
+/* 黑金卡（is-gold）专用：径向遮罩——中心（工牌背后）留暗底给金箔反光，
+   四周放开透出成员公示页，避免整屏死黑、像盖了块黑布。
+   screen 混合的金箔在纯黑上看不出层次，需要底下隐约透出页面才有通透感。 */
 #memberBadge.is-gold .member-badge-shade {
-  background: rgba(9, 8, 7, 0.9);
+  background: radial-gradient(ellipse 85% 75% at 50% 46%,
+    rgba(11, 9, 8, 0.985) 0%,
+    rgba(13, 11, 10, 0.96) 44%,
+    rgba(16, 13, 12, 0.92) 76%,
+    rgba(18, 15, 14, 0.88) 100%);
+  /* 全屏 backdrop 每帧重算是拖动卡顿主因，金卡档直接关掉。 */
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 /* 底色黑下去以后金屑要跟着「更有金属味」，而不是更亮：
    原来 brightness(1.12) 把贝壳金推成了白色，一屏白点正是雪花感的来源。
@@ -3607,6 +3723,16 @@ html.member-badge-open body {
 }
 .member-badge-save:hover { filter: brightness(1.08); }
 .member-badge-save:active { transform: translateY(1px); }
+/* 邮件里的「点击获取工作证分享图」落地后，给「保存工作证」点一圈呼吸光：
+   引导用户点这里出图，比页面加载就替用户渲染分享图安全得多（低端机会卡主线程）。 */
+.member-badge-save.is-hint { animation: badge-save-hint 1.8s ease-in-out infinite; }
+@keyframes badge-save-hint {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(226, 178, 74, 0.55); }
+  55% { box-shadow: 0 0 0 8px rgba(226, 178, 74, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .member-badge-save.is-hint { animation: none; box-shadow: 0 0 0 3px rgba(226, 178, 74, 0.55); }
+}
 .member-badge-save:disabled { cursor: progress; filter: saturate(0.7); }
 .member-badge-save:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .member-badge-save svg { width: 16px; height: 16px; }
@@ -7643,6 +7769,48 @@ h1, h2, h3, h4, h5, h6,
 
 /* ===== 申请下架弹窗 ===== */
 .withdraw-modal-box { max-width: 440px; }
+
+/* 图形验证码二层弹窗：点「发送验证码」才出现，填对后才真的发信。
+   用 fixed 而不是 absolute —— 手机端 .claim-modal-box 是可滚动容器，
+   absolute 的遮罩会随内容一起滚，遮住一半就不对味了。 */
+.withdraw-captcha-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.2rem;
+  background: rgba(12, 9, 8, 0.55);
+  -webkit-backdrop-filter: blur(3px);
+  backdrop-filter: blur(3px);
+}
+.withdraw-captcha-sheet[hidden] { display: none; }
+.withdraw-captcha-card {
+  width: min(340px, 100%);
+  padding: 1.1rem 1.1rem 0.9rem;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+  box-shadow: var(--shadow-lg);
+}
+.withdraw-captcha-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+.withdraw-captcha-desc {
+  margin: 0.35rem 0 0.85rem;
+  font-size: 0.8rem;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+.withdraw-captcha-card .withdraw-error { margin-top: 0.55rem; }
+.withdraw-captcha-card .claim-modal-actions { margin-top: 1rem; }
+@media (max-width: 640px) {
+  .withdraw-captcha-card { width: 100%; }
+}
 /* 申请对象：一眼看清「我在申请下架谁」，避免点错卡片 */
 .withdraw-target {
   display: flex;
@@ -10698,4 +10866,20 @@ html.ns-open { overflow: hidden; }
   .cat-reveal-nm, .cat-reveal::after { transition-duration: 0.01ms !important; }
   .cat-edge:hover, .cat-press:hover, .cat-sheet:hover, .cat-reveal:hover .cat-reveal-nm { transform: none; }
   .cat-press:active { transform: none; }
+}
+
+/* iOS 的规矩：输入框计算字号小于 16px 时，一聚焦就自动放大整页，而且不会自己缩回来。
+   弹窗里的 .input / .textarea / .claim-modal-input 都是 0.875rem(14px)，
+   所以点「申请加入」「回收站」这类带输入框的弹层时页面会突然被顶大。
+   移动端统一抬到 16px —— 视觉上只差 2px，换来不缩放。 */
+@media (max-width: 1023px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="range"]):not([type="color"]),
+  textarea,
+  select,
+  .input,
+  .textarea,
+  .select,
+  .claim-modal-input {
+    font-size: 16px;
+  }
 }
