@@ -415,7 +415,15 @@
        用 transform-origin 0 0，这样变换串里能显式写出绕支点/绕卡心的两级缩放。 */
     if (claspWrap) claspWrap.style.transformOrigin = '0 0';
 
-    var DPR = Math.min(1.5, window.devicePixelRatio || 1);
+    /* 织带画布是最贵的一层：它铺满 .err404-main 还要 +680px 的余量（卡片最远能拖到 3.15·L0），
+       每帧整层重绘。实测（390×844、CPU 降频 6 倍）把它的后备像素缩到 1px，主线程帧间隔
+       立刻从 33.3ms 回到 16.7ms —— 换句话说卡片光效本身几乎不花钱，开销全在这张画布上。
+       所以窄屏后备像素封 1（1:1），桌面维持 1.5：织带是柔和的布面纹理，降采样肉眼看不出来，
+       省下的却是每帧一次整层合成。 */
+    var SMALL_SCREEN = window.matchMedia
+      ? window.matchMedia('(max-width: 1023px)').matches
+      : (window.innerWidth || 0) < 1024;
+    var DPR = SMALL_SCREEN ? 1 : Math.min(1.5, window.devicePixelRatio || 1);
     /* 画布不能只盖住场景：卡片最多能拖到 3.15·L0 处（远超 scene 宽度），
        而画布原来只到 scene+340 ⇒ 绳子在那一列之外整段消失，看上去就是一道
        从上到下贯穿的「隐形墙」。改成让画布等于整个 .err404-main 的盒子，
@@ -433,6 +441,39 @@
     var L0 = 208, EXT = 178;
     var PIV_G = 17, END_G = 17.3, vSX = 1, vSY = 1, bandW = 26;
     var swiv = 0, radQ = 0;                     /* 夹片绕横杆的摆角 / 量化后的卡面角 */
+    /* 卡面光照：世界光源固定在卡左上方，卡片摆动时把这只光源换算到卡的局部坐标。
+       11-16 第二版：正反两面共用 .badge-flip 上的同一组变量，受光是一整片连续光场，
+       不再给上下半各画一个封闭光斑；落点走得更远、亮度也随角度轻微变化，
+       才不会像贴了一块固定大小的灯斑。 */
+    /* 正反两面各有一层光，但共享同一组数值。变量直接写在这两层自己身上，
+       不写父节点 —— 写在 .badge-flip 会让整张卡的子树每帧都做样式继承重算。 */
+    var sheenEls = badge && badge.querySelectorAll ? badge.querySelectorAll('.badge-sheen') : null;
+    var sheenLast = '';
+    function updateSheen(deg) {
+      if (!sheenEls || !sheenEls.length) return;
+      if (reduced && sheenLast) return;   /* 减少动效：只写一次静态受光位，之后不再跟随 */
+      var eff = deg * 1.8;                       /* 钟摆 ±20° 放大成光在卡面上的明显位移 */
+      var a = eff * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a);
+      var lx = -0.62 * cs + -0.78 * sn;          /* 世界光源方向 (-.62,-.78) 逆旋转到卡局部 */
+      var ly = 0.62 * sn + -0.78 * cs;
+      var sx = 50 + 52 * lx, sy = 50 + 52 * ly;   /* 落点推到左上边缘，头像避开最亮的核心 */
+      var power = Math.max(.68, Math.min(1, .68 + .32 * Math.cos(a * 1.4)));
+      /* 位移写 px、旋转写 deg；渐变的 at 位置不动，浏览器只需移动合成层，不必重画渐变。
+         量化到 0.5px / 0.5°：进一步压掉微抖带来的无谓写入。 */
+      var tx = Math.round(((sx - 50) / 100 * W) * 2) / 2;
+      var ty = Math.round(((sy - 50) / 100 * CH) * 2) / 2;
+      var rot = Math.round(deg * 2) / 2;
+      var sig = tx + ',' + ty + ',' + rot + ',' + power.toFixed(2);
+      if (sig === sheenLast) return;
+      sheenLast = sig;
+      for (var i = 0; i < sheenEls.length; i++) {
+        var st = sheenEls[i].style;
+        st.setProperty('--sheen-tx', tx + 'px');
+        st.setProperty('--sheen-ty', ty + 'px');
+        st.setProperty('--sheen-rot', rot + 'deg');
+        st.setProperty('--sheen-op', power.toFixed(2));
+      }
+    }
     var ax = 0, ay = -4, th = 0.05, om = 0, r = L0, vr = 0;
     var dragging = false, px = 0, py = 0, moved = 0, downT = 0;
     var last = performance.now();
@@ -1120,7 +1161,13 @@
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flipCard(); }
     });
 
+    /* 物理循环休眠开关（11-16 电脑卡顿优化）：
+       成员页弹层模式里，卡片藏起来时物理+织带每帧照算（笔记本集显上白烧一个核）。
+       关闭弹层后 __badgeSleep() 停掉 rAF，打开时 __badgeWake() 重新起 —— 404 整页
+       不暴露这两个接口给外部调用，循环照常永跑。 */
+    var physPaused = false, physRaf = 0;
     function loop(now) {
+      if (physPaused) { physRaf = 0; return; }
       /* dt 必须严格落在 (0, 32ms]：rAF 时间戳回退（后台标签页复活、虚拟时钟、
          系统改时间）会给负数，而下面全是 1-e^(-k·dt) 形式的低通 —— dt<0 时系数变负，
          低通立刻反过来变成放大，卡片会被甩到 -200°、夹片乱转。 */
@@ -1250,6 +1297,7 @@
         lastCx = qx; lastCy = qy; lastDeg = qd;
       }
       radQ = qd * Math.PI / 180;
+      updateSheen(qd);   /* 卡面受光区随角度平移（光源固定在世界坐标） */
       /* 夹片绕横杆微摆：让夹口始终对着织带的来向。真挂扣的转轴就是这个作用，
          不摆的话卡片一转，夹口方向就和布面差 30°+，布面只能从夹片侧面穿出去 → 露白缝。
          限幅 ±0.62rad，避免金属甩到卡面外。 */
@@ -1363,7 +1411,7 @@
           py = ay + 200 + Math.sin(ee * Math.PI) * 30;
         } else if (t >= 2.1) { dragging = false; demo = false; }
       }
-      requestAnimationFrame(loop);
+      physRaf = requestAnimationFrame(loop);
     }
     /* ================= 入场：吊带被拉长 → 弹回 → 慢慢晃，永不「定住」================= */
     /* 用户 2026-11-01 反馈：「有一次还是触底反弹，都改成绳子那种上下弹跳，有点左右摇摆，
@@ -1723,6 +1771,29 @@
     /* 成员页弹层复用：重播入场 / 重新量尺寸（打开时滚动条消失会改变视口宽度） */
     window.__badgeDrop = startDrop;
     window.__badgeMeasure = measure;
+    /* 「按住工作证往下拖」引导的排期单独暴露：11-16 修 iPhone 首帧闪烁时，
+       __badgeDrop() 被迫挪到 is-open 之前调用（卡片要先停在画外起手位），
+       而引导排期要求 .member-badge.is-open 已存在 —— 直接导致引导再也不启动。
+       所以把「排期」从 startDrop 里拆出来，由 members.js 在加上 is-open 之后调用。
+       404 整页没有 OVERLAY，hintHostOpen() 恒真，仍走 startDrop 里那条原排期。 */
+    window.__badgeHintArm = function () {
+      if (dropFreeze === null && hintHostOpen() && !hintAt && !userDragged && !hintOff) {
+        hintAt = performance.now() + 3100;
+      }
+    };
+    /* 物理循环休眠（只在成员页弹层模式有意义）：弹层关闭时停掉每帧物理+织带计算，
+       打开时唤醒。同步唤醒保证 __badgeDrop() 起手位第一帧就能算，不会闪一帧终态。 */
+    window.__badgeWake = function () {
+      if (!physPaused) return;
+      physPaused = false;
+      last = performance.now();
+      if (!physRaf) physRaf = requestAnimationFrame(loop);
+    };
+    window.__badgeSleep = function () {
+      if (physPaused) return;
+      physPaused = true;
+      if (physRaf) { cancelAnimationFrame(physRaf); physRaf = 0; }
+    };
 
     window.__badgeDebug = function () {
       return JSON.stringify({ dragging: dragging, th: +th.toFixed(3), r: +r.toFixed(1), L0: L0,
@@ -1751,7 +1822,7 @@
       }
       return JSON.stringify({ dev: +best.toFixed(1), at: bi / N, chord: +L.toFixed(1), total: +TOTAL.toFixed(1) });
     };
-    requestAnimationFrame(loop);
+    physRaf = requestAnimationFrame(loop);
 
     /* 深链：#d=1 演示拉拽；#hold=th,r 冻结；#f=1 背面；#fp=0..1 冻结翻转进度 */
     var hsh = location.search + location.hash;

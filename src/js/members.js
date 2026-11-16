@@ -112,6 +112,11 @@ import { createFoil } from './modules/foil.js';
     if (!triggers.length || !overlay) return;
     if (!document.getElementById('badge') || typeof window.__badgeSetMember !== 'function') return;
 
+    /* 电脑卡顿优化：弹层没打开时物理+织带循环纯属空转（笔记本集显每帧白烧一个核）。
+       默认让它休眠，open() 同步唤醒，close() 淡出后再睡回去。404 整页不走 members.js，
+       那边循环照常运行，不受影响。 */
+    if (typeof window.__badgeSleep === 'function') window.__badgeSleep();
+
     var closeButton = overlay.querySelector('.member-badge-back');
     var saveButton = overlay.querySelector('[data-member-badge-save]');
     var saveLabel = overlay.querySelector('[data-member-badge-save-label]');
@@ -129,12 +134,91 @@ import { createFoil } from './modules/foil.js';
     /* 金箔氛围层：黑金工牌弹层背景上的碎屑飘落（src/js/modules/foil.js）。
        只在弹层打开期间跑，关掉就停 —— 这个层铺满全屏、几百个粒子，
        挂在页面上一路空跑是最容易被忽略的耗电点。
-       参数按「全屏深色底」给：密度宽 ÷ 6（比 banner 稀，别抢工牌）、碎片放大 1.25。 */
+       11-16 按用户要求「照 B 站 banner 的效果」重做：小而密的小方亮片铺满全屏。
+       density 2.8 → 1.5（密度近翻倍）、scale 1.6 → 1.2（单片收小）、alpha 0.95 保持亮。 */
     var foilCanvas = overlay.querySelector('.member-badge-foil');
-    /* density 3.2 → 2.7：碎片放大之后数量必须跟上，否则右下角会空出一大片
-       （粒子有 62% 的配额还排在屏幕上方的重生区里，屏内实际只有六成）；
-       alpha 0.95 → 0.88：整层压暗一档，浅金片不再是一颗颗白亮点（雪感的一大来源）。 */
-    var foil = foilCanvas ? createFoil(foilCanvas, { density: 2.8, scale: 1.6, alpha: 0.95 }) : null;
+    var foil = foilCanvas ? createFoil(foilCanvas, { density: 1.5, scale: 1.55, alpha: 0.95 }) : null;
+
+    /* 11-16 性能方案：同一版金箔原画质预录成 10s 透明循环片（VP9 + alpha、无损封装），
+       浏览器硬解码，主线程不再逐帧画几百片碎屑，帧预算全留给卡片光源与吊带物理。
+       canvas 先照常建好（只建不跑），WebM 不可用/自动播放被拒时原样回退。
+       ⚠️ 视频不随拖动暂停 —— 用户 11-16 明确：「拖动工作证不要停止后面的金箔」。 */
+    var foilVideo = overlay.querySelector('.member-badge-foil-video');
+    var reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    /* 金箔实现方式由后台决定（主题设置 → 成员页）：电脑、手机各一项，取值 video｜canvas｜none。
+       窄屏（<1024px）或触摸设备走「手机」那项。11-16 用户口径：手机上 32MB 的片子对流量
+       用户太重，弱网还会缓冲卡顿，所以手机默认 Canvas（0 请求）；电脑默认视频（主线程零开销）。 */
+    var FOIL_MODES = { video: 1, canvas: 1, none: 1 };
+    function foilSetting(attr, fallback) {
+      var v = (overlay.getAttribute(attr) || '').trim();
+      return FOIL_MODES[v] ? v : fallback;
+    }
+    var mqNarrow = window.matchMedia ? window.matchMedia('(max-width: 1023px)') : null;
+    var mqCoarse = window.matchMedia ? window.matchMedia('(pointer: coarse)') : null;
+    function isSmallScreen() {
+      return !!((mqNarrow && mqNarrow.matches) ||
+        (mqCoarse && mqCoarse.matches && (window.innerWidth || 0) < 1024));
+    }
+    var foilMode = 'none';        /* 打开弹层时才判定，见 resolveFoilMode */
+    var videoMode = false;
+    var videoArmed = false;
+    var videoBroken = false;      /* 解码/自动播放被拒后永久退 canvas，别再反复试 */
+    function canPlayWebm() {
+      return !videoBroken && !!foilVideo && typeof foilVideo.canPlayType === 'function' &&
+        !!foilVideo.canPlayType('video/webm; codecs="vp9"');
+    }
+    /* 设备兜底：后台设置是「上限」，这段逻辑只能把它往低调，绝不往高抬。
+       原因很具体 —— 屏幕大不等于网好、机器强，笔记本插手机热点时按 1920 判成「电脑」
+       就会静悄悄吃掉 33MB 流量。所以只在「明显不该给视频」时改成现场绘制的 Canvas：
+         · 省流量模式（saveData）：用户已经明说要省，33MB 直接免谈；
+         · 2G/3G：实测 8Mbps 下视频播 3.4s 就缓冲见底，反复停顿比 Canvas 掉帧更难看；
+         · 4 核及以下：VP9 解码常回退软件解码，同时还要跑吊带/光源物理，容易长卡顿。
+       三层都拿不到数据（老浏览器/隐私模式）就当设备正常，不做任何降级。 */
+    var WEAK_NET = { 'slow-2g': 1, '2g': 1, '3g': 1 };
+    function leanDevice() {
+      try {
+        var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+        if (conn) {
+          if (conn.saveData === true) return true;
+          if (conn.effectiveType && WEAK_NET[conn.effectiveType]) return true;
+        }
+        var cores = navigator.hardwareConcurrency;
+        if (cores && cores <= 4) return true;
+      } catch (e) {}
+      return false;
+    }
+    /* 每次打开都重算：后台改设置、旋屏、缩放窗口之后不需要重载页面 */
+    function resolveFoilMode() {
+      /* 系统「减少动效」优先于后台设置：整层飘落就是纯装饰动画 */
+      if (reduceMotion) return 'none';
+      var mode = isSmallScreen()
+        ? foilSetting('data-foil-mobile', 'canvas')
+        : foilSetting('data-foil-desktop', 'video');
+      /* 管理员明确选「关闭」是最终决定，不许被自动逻辑改回 Canvas */
+      if (mode === 'none') return 'none';
+      if (mode === 'video' && leanDevice()) return 'canvas';
+      return mode;
+    }
+    /* 懒赋 src：模板里刻意不写 src。选 Canvas / 关闭时，页面连元数据都不请求。 */
+    function armVideo() {
+      if (!videoMode || !foilVideo) return;
+      if (videoArmed) return;
+      var url = foilVideo.getAttribute('data-src');
+      if (!url) { fallbackToFoilCanvas(); return; }
+      videoArmed = true;
+      foilVideo.src = url;
+      foilVideo.load();
+    }
+    function fallbackToFoilCanvas() {
+      if (!videoMode) return;
+      videoMode = false;
+      videoBroken = true;
+      foilMode = 'canvas';
+      overlay.classList.remove('is-foil-video');
+      if (foilVideo) foilVideo.pause();
+      if (foil && overlay.classList.contains('is-open') && overlay.classList.contains('is-gold')) foil.start();
+    }
+    if (foilVideo) foilVideo.addEventListener('error', fallbackToFoilCanvas);
 
     /* 分享图预览层：点「保存工作证」先出图，不直接下载 */
     var preview = document.getElementById('badgePreview');
@@ -224,6 +308,8 @@ import { createFoil } from './modules/foil.js';
       resetSave();
       var mid = trigger.getAttribute('data-member-id') || '';
       var idx = Object.prototype.hasOwnProperty.call(poolIndex, mid) ? poolIndex[mid] : 0;
+      /* 必须先唤醒物理循环再摆起手位：休眠时 last 是旧时间戳，直接 drop 第一帧 dt 会跳 */
+      if (typeof window.__badgeWake === 'function') window.__badgeWake();
       window.__badgeSetMember(idx);
 
       /* 弹层里的按钮跟着卡色走：金卡时「保存工作证 / 返回」一起换金色皮肤（见 main.css
@@ -250,13 +336,48 @@ import { createFoil } from './modules/foil.js';
       }
 
       if (typeof window.__badgeRest === 'function') window.__badgeRest();
+      /* ⚠️ 必须在 is-open 之前就把物理放到「画外起手位」：
+         __badgeRest() 把 r 设回静息位（= 卡片已经落好），而入场原本排在两层 rAF 之后，
+         这中间 overlay 已经可见 —— iPhone 上就表现为「先闪一帧掉落完毕的画面，再从头掉」。
+         __badgeDrop() 自带 140ms 起手延迟，这段时间卡片停在屏幕上方之外，肉眼看到的是空场。 */
+      if (typeof window.__badgeMeasure === 'function') window.__badgeMeasure();
+      if (typeof window.__badgeDrop === 'function') window.__badgeDrop();
       overlay.removeAttribute('inert');
       overlay.classList.add('is-open');
+      /* 拖拽引导要等 is-open 才能排期（err404.js 的 hintHostOpen 以此为判据）。
+         __badgeDrop() 为了修 iPhone 首帧闪烁挪到了 is-open 之前，引导排期因此被跳过，
+         这里补上 —— 404 整页不走这条，它由 startDrop 自己排。 */
+      if (typeof window.__badgeHintArm === 'function') window.__badgeHintArm();
       /* 金箔层跟着开场一起亮起来；放在 is-open 之后，此时容器已有可视尺寸。
          ⚠️ 只有黑金卡（is-gold）才飘 —— 用户 11-15 口径「只有黑金工作证才飘金箔」。
          普通卡（.member-badge-shade 是 0.78 的深底）也能看见金絮，但那套配色下金箔只是
          无来由的噪声；动画该不该跑由这里定，CSS 的 .is-open.is-gold 只负责兜样式。 */
-      if (foil && overlay.classList.contains('is-gold')) foil.start();
+      if (overlay.classList.contains('is-gold')) {
+        foilMode = resolveFoilMode();
+        videoMode = foilMode === 'video' && canPlayWebm();
+        if (!videoMode && foilMode === 'video') foilMode = 'canvas';   /* 不支持 WebM 就直接 Canvas */
+        if (videoMode) {
+          armVideo();
+          overlay.classList.remove('is-foil-ready');   /* 重开时重新走一遍「从上往下揭开」 */
+          overlay.classList.add('is-foil-video');
+          try { foilVideo.currentTime = 0; } catch (e) {}
+          var playPromise = foilVideo.play();
+          if (playPromise && typeof playPromise.catch === 'function') playPromise.catch(fallbackToFoilCanvas);
+          /* 揭开动画（1.35s）跑完就摘 mask：带 mask 的图层每一帧视频都要重做遮罩混合，
+             拖动时等于白烧一份合成预算。摘掉后视频层就是普通图层。 */
+          window.setTimeout(function() {
+            if (overlay.classList.contains('is-open') && overlay.classList.contains('is-foil-video')) {
+              overlay.classList.add('is-foil-ready');
+            }
+          }, 1450);
+        } else if (foilMode === 'canvas' && foil) {
+          /* 万一上一次是用视频打开的（后台刚改成 Canvas），把视频层撤掉再起 canvas */
+          overlay.classList.remove('is-foil-video');
+          if (foilVideo) foilVideo.pause();
+          foil.start();
+        }
+        /* foilMode === 'none'：什么都不起，只留 .member-badge-shade 的暗底 */
+      }
       /* 先记下当前滚动量，再加 member-badge-open（该 class 会让 body 变 fixed、scrollY 归零），
          否则后读 scrollY 恒为 0，header 冻结位置就错了。 */
       bodyScrollY = window.scrollY || document.documentElement.scrollTop || 0;
@@ -272,22 +393,23 @@ import { createFoil } from './modules/foil.js';
         (silentFocus ? overlay : closeButton).focus({ preventScroll: true });
       }
       focusInside();
-      /* 打开后滚动条消失、视口变宽，先重量尺寸再播入场 */
+      /* 打开后滚动条消失、视口变宽：重量一次尺寸。
+         ⚠️ 只量不重播 —— 入场已经在 is-open 之前起跑了，这里再调 __badgeDrop()
+            会把 r 拽回画外、入场重新计时，卡片白闪一下（比原来的问题更难看）。 */
       requestAnimationFrame(function() {
         /* 首帧兜底：样式刚切到可见时 focus() 可能落空，焦点必须在弹层里 */
         if (!overlay.contains(document.activeElement)) focusInside();
         if (typeof window.__badgeMeasure === 'function') window.__badgeMeasure();
-        requestAnimationFrame(function() {
-          if (typeof window.__badgeDrop === 'function') window.__badgeDrop();
-        });
       });
     }
 
     function close() {
       if (!overlay.classList.contains('is-open')) return;
+      if (saveButton) saveButton.classList.remove('is-hint');
       if (previewOpen) closePreview();
       overlay.classList.remove('is-open');
       overlay.classList.remove('is-previewing');   /* 关弹层时别把操作条留在透明态 */
+      overlay.classList.remove('is-foil-ready');   /* 下次打开重新从 mask 揭开开始 */
       overlay.setAttribute('inert', '');
       document.documentElement.classList.remove('member-badge-open');
       /* 金箔层等淡出跑完再停：立刻 cancel 会让满屏彩带「定格」一下再消失，
@@ -297,6 +419,20 @@ import { createFoil } from './modules/foil.js';
           if (!overlay.classList.contains('is-open')) foil.stop();
         }, 560);
       }
+      if (videoMode) {
+        window.setTimeout(function() {
+          if (!overlay.classList.contains('is-open')) {
+            foilVideo.pause();
+            overlay.classList.remove('is-foil-video');
+          }
+        }, 560);
+      }
+      /* 金箔淡出后把物理循环也睡回去：此时卡片已不可见，没必要继续每帧算钟摆+织带 */
+      window.setTimeout(function() {
+        if (!overlay.classList.contains('is-open') && typeof window.__badgeSleep === 'function') {
+          window.__badgeSleep();
+        }
+      }, 560);
       /* 还原背景滚动：先清掉 body 的 fixed 与 top，等重排完成后再回到原滚动位置
          （body 从 fixed 变回 relative 需要一帧，否则 scrollTo 落在 fixed 状态上不生效）。 */
       document.body.style.top = '';
@@ -441,6 +577,7 @@ import { createFoil } from './modules/foil.js';
     if (saveButton) {
       saveButton.addEventListener('click', function() {
         if (saving || !currentCard) return;
+        saveButton.classList.remove('is-hint');   /* 用户已经点到，呼吸光收工 */
         saving = true;
         clearTimeout(saveTimer);
         saveButton.disabled = true;
@@ -613,6 +750,15 @@ import { createFoil } from './modules/foil.js';
     if (options.filters) options.filters.revealAll();
     pendingScroll = targetSlot;
     requestAnimationFrame(function() { open(targetCard, target, { silentFocus: true }); });
+    /* 邮件按钮带 share=1：落地先把工牌打开，等入场跑完再给「保存工作证」点一圈呼吸光，
+       告诉用户下一步点哪里。
+       ⚠️ 不要在这里替用户点保存 —— 页面刚加载就同步渲染 1080×1920 的分享图会在低端机上卡死主线程
+       （实测 390 宽下 evaluate 直接超时，桌面正常）。引导点击比自动执行安全。 */
+    if (deepLinkShare) {
+      window.setTimeout(function() {
+        if (saveButton) saveButton.classList.add('is-hint');
+      }, 2600);
+    }
   }
 
   function initMemberFilters(cards, onFilterChange) {
@@ -883,7 +1029,11 @@ import { createFoil } from './modules/foil.js';
   function initMemberQrPopups() {
     var canvases = Array.from(document.querySelectorAll('[data-member-qr]'));
     if (!canvases.length) return;
-    var desktopMedia = window.matchMedia('(min-width: 901px) and (hover: hover)');
+    /* ⚠️ 必须带 pointer: fine：iPad 的 Safari / 夸克会把 hover 报成 hover（尤其接了触控板时），
+       但那些设备上没有真正的鼠标悬停，一次触摸就会被浏览器留在 :hover 上 ——
+       浮层显示了、画布却因为别的原因没生成，卡片中间永远挂着一块「生成中」。
+       断点与 CSS 里 .member-qr-popup 的显示条件保持一致。 */
+    var desktopMedia = window.matchMedia('(min-width: 901px) and (hover: hover) and (pointer: fine)');
 
     // 成员卡数量可能上百：退让位置统一走一个 resize 监听 + rAF 合帧，
     // 避免每张卡各挂一个监听、每次 resize 触发上百次 getBoundingClientRect。
@@ -1114,7 +1264,13 @@ import { createFoil } from './modules/foil.js';
       schoolInput.value = btn ? btn.getAttribute('data-claim-school') || '' : '';
       // 头像只读：统一展示 QQ 头像，忽略成员资料里可能残留的自定义头像
       setAvatarPreview(defaultAvatarUrl);
-      linkInput.focus();
+      // 桌面端替用户落光标；触屏不聚焦输入框（一打开就顶键盘），把焦点收到弹窗容器上
+      if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        linkInput.focus();
+      } else {
+        modal.setAttribute('tabindex', '-1');
+        modal.focus({ preventScroll: true });
+      }
     }
 
     /* 关闭先播退场再真正 close()：原生 dialog 一 close 就整块消失，没有退场会跟入场不对称。
@@ -1423,6 +1579,10 @@ import { createFoil } from './modules/foil.js';
     var captchaLoading = modal.querySelector('[data-withdraw-captcha-loading]');
     var captchaHint = modal.querySelector('[data-withdraw-captcha-hint]');
     var captchaRefresh = modal.querySelector('[data-withdraw-captcha-refresh]');
+    var captchaSheet = modal.querySelector('[data-withdraw-captcha-sheet]');
+    var captchaOk = modal.querySelector('[data-withdraw-captcha-ok]');
+    var captchaCancel = modal.querySelector('[data-withdraw-captcha-cancel]');
+    var captchaError = modal.querySelector('[data-withdraw-captcha-error]');
     var codeInput = modal.querySelector('#withdrawCode');
     var codeHint = modal.querySelector('[data-withdraw-code-hint]');
     var sendBtn = modal.querySelector('[data-withdraw-send-code]');
@@ -1455,6 +1615,38 @@ import { createFoil } from './modules/foil.js';
         errorEl.hidden = true;
         errorEl.textContent = '';
       }
+    }
+
+    /* 图形验证码二层弹窗：错误只显示在它自己那一层，别让「图形码错了」
+       跑到表单底部去 —— 那儿离输入框隔了大半屏，用户会以为是邮箱码错了。 */
+    function setCaptchaError(message) {
+      if (!captchaError) return;
+      if (message) {
+        captchaError.textContent = message;
+        captchaError.hidden = false;
+      } else {
+        captchaError.hidden = true;
+        captchaError.textContent = '';
+      }
+    }
+
+    function openCaptchaSheet() {
+      if (!captchaSheet) return;
+      setCaptchaError('');
+      captchaSheet.hidden = false;
+      if (captchaOk) captchaOk.disabled = false;
+      loadCaptcha();
+      if (captchaInput) {
+        captchaInput.value = '';
+        window.setTimeout(function() { captchaInput.focus(); }, 30);
+      }
+    }
+
+    function closeCaptchaSheet() {
+      if (!captchaSheet) return;
+      captchaSheet.hidden = true;
+      setCaptchaError('');
+      if (captchaOk) captchaOk.disabled = false;
     }
 
     function setStep(name) {
@@ -1523,6 +1715,7 @@ import { createFoil } from './modules/foil.js';
     function resetForm() {
       setStep('form');
       setError('');
+      closeCaptchaSheet();
       if (reasonInput) reasonInput.value = '';
       if (reasonCount) reasonCount.textContent = '0 / 200';
       if (codeInput) codeInput.value = '';
@@ -1584,8 +1777,15 @@ import { createFoil } from './modules/foil.js';
       } else {
         modal.setAttribute('open', '');
       }
-      loadCaptcha();
-      if (reasonInput) reasonInput.focus();
+      /* 图形验证码不再预取：用户点「发送验证码」时才拉第一张（见 openCaptchaSheet） */
+      // showModal() 会把焦点丢给弹窗里第一个可聚焦控件（下架理由），手机上等于一打开就顶键盘；
+      // 桌面替用户落光标，触屏把焦点收到弹窗容器本身，用户点哪个再进哪个
+      if (window.matchMedia('(hover: hover) and (pointer: fine)').matches) {
+        if (reasonInput) reasonInput.focus();
+      } else {
+        modal.setAttribute('tabindex', '-1');
+        modal.focus({ preventScroll: true });
+      }
     }
 
     /* 与「补全链接」弹窗同一套：先播退场再真正 close()（200ms > 160ms 动画，别在残余透明度上收尾），
@@ -1608,24 +1808,29 @@ import { createFoil } from './modules/foil.js';
     modal.addEventListener('cancel', function(event) {
       if (closingTimer) return;
       event.preventDefault();
+      /* ESC 先关最上面那层：二层验证码开着时，别一下把整个下架弹窗关掉 */
+      if (captchaSheet && !captchaSheet.hidden) { closeCaptchaSheet(); return; }
       closeModal();
     });
 
     /* 发码前必须先有图形验证码：这是需求里「图形验证码通过后才允许发邮箱验证码」的
-       前端一侧（后端同样会拒），所以这里拦下来就不用白跑一次请求。 */
+       前端一侧（后端同样会拒），所以这里拦下来就不用白跑一次请求。
+       图形码与发码合成一步：用户在二层弹窗里填对 → 直接发信 → 关掉弹窗。
+       后端在这一步把图形码消费掉（一次性），失败后必须换一张再试。 */
     function sendCode() {
       if (!targetMember && !targetQq) return;
       if (!hasMailbox) {
-        setError(t('members.withdrawNoMailbox'));
+        setCaptchaError(t('members.withdrawNoMailbox'));
         return;
       }
       var captchaCode = captchaInput ? captchaInput.value.trim() : '';
       if (!captchaCode) {
-        setError(t('members.withdrawCaptchaRequired'));
+        setCaptchaError(t('members.withdrawCaptchaRequired'));
         if (captchaInput) captchaInput.focus();
         return;
       }
-      setError('');
+      setCaptchaError('');
+      if (captchaOk) captchaOk.disabled = true;
       sendBtn.disabled = true;
       if (sendText) sendText.hidden = true;
       if (sendLoading) sendLoading.hidden = false;
@@ -1654,19 +1859,25 @@ import { createFoil } from './modules/foil.js';
             codeHint.classList.remove('text-error');
             codeHint.textContent = (data && data.message) || t('members.withdrawMailTo', mailAddress);
           }
+          closeCaptchaSheet();
+          setError('');
           if (codeInput) codeInput.focus();
           startCountdown(60);
         })
         .catch(function(err) {
-          setError(err && err.message ? err.message : t('members.sendFailedRetry'));
+          setCaptchaError(err && err.message ? err.message : t('members.sendFailedRetry'));
           // 图形验证码已随请求消费，失败后必须换一张再试
           loadCaptcha();
-          if (captchaInput) captchaInput.value = '';
+          if (captchaInput) {
+            captchaInput.value = '';
+            captchaInput.focus();
+          }
           sendBtn.disabled = false;
         })
         .then(function() {
           if (sendText) sendText.hidden = false;
           if (sendLoading) sendLoading.hidden = true;
+          if (captchaOk) captchaOk.disabled = false;
         });
     }
 
@@ -1732,7 +1943,16 @@ import { createFoil } from './modules/foil.js';
     });
     closeBtns.forEach(function(btn) { btn.addEventListener('click', closeModal); });
     if (captchaRefresh) captchaRefresh.addEventListener('click', loadCaptcha);
-    if (sendBtn) sendBtn.addEventListener('click', sendCode);
+    /* 「发送验证码」不再直接发信：先弹二层验证码弹窗，填对才真的发 */
+    if (sendBtn) sendBtn.addEventListener('click', openCaptchaSheet);
+    if (captchaOk) captchaOk.addEventListener('click', sendCode);
+    if (captchaCancel) captchaCancel.addEventListener('click', closeCaptchaSheet);
+    /* 点遮罩空白处关掉这一层（不关整个下架弹窗） */
+    if (captchaSheet) {
+      captchaSheet.addEventListener('click', function(event) {
+        if (event.target === captchaSheet) closeCaptchaSheet();
+      });
+    }
     if (submitBtn) submitBtn.addEventListener('click', goConfirm);
     if (backBtn) backBtn.addEventListener('click', function() { setStep('form'); });
     if (confirmBtn) confirmBtn.addEventListener('click', submit);
@@ -1741,7 +1961,8 @@ import { createFoil } from './modules/foil.js';
         reasonCount.textContent = reasonInput.value.length + ' / 200';
       });
     }
-    // 输入验证码时按回车 = 提交申请（不要直接提交，仍走二次确认）
+    // 输入验证码时按回车 = 提交申请（不要直接提交，仍走二次确认）；
+    // 二层弹窗里的图形码回车 = 验证并发送
     [captchaInput, codeInput].forEach(function(input) {
       if (!input) return;
       input.addEventListener('keydown', function(event) {
@@ -1755,11 +1976,16 @@ import { createFoil } from './modules/foil.js';
   }
 
   /** 工牌深链参数读一次就用 replaceState 抹掉，刷新或转发都不会再弹一次。 */
+  /* ?badge=<id>&share=1：邮件里「点击获取工作证分享图」的落地。
+     打开工作证之后替用户按一次「保存工作证」，直接落在分享图预览上。 */
+  var deepLinkShare = false;
   function badgeDeepLink() {
     var params = new URLSearchParams(window.location.search);
     var badgeId = params.get('badge') || '';
     if (!badgeId) return '';
+    deepLinkShare = params.get('share') === '1';
     params.delete('badge');
+    params.delete('share');
     var query = params.toString();
     window.history.replaceState({}, '', window.location.pathname +
       (query ? '?' + query : '') + window.location.hash);

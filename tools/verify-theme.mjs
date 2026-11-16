@@ -1236,7 +1236,7 @@ if (built) {
     if (!existsSync(join(root, path))) fail(`构建产物不存在：${path}`);
   }
   // 404 专用资源：模板按文件名引用，缺一个页面就整块失效
-  for (const path of ['templates/assets/err404/err404.css', 'templates/assets/err404/err404.js', 'templates/assets/err404/qrcode.js', 'templates/assets/err404/duck.png']) {
+  for (const path of ['templates/assets/err404/err404.css', 'templates/assets/err404/err404.js', 'templates/assets/err404/qrcode.js', 'templates/assets/err404/duck.png', 'templates/assets/err404/foil-loop.webm']) {
     if (!existsSync(join(root, path))) fail(`404 资源未构建：${path}`);
   }
   // 页脚样式一 / 样式三：模板按固定文件名引用，缺文件只会静默少样式，必须显式检查

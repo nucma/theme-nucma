@@ -118,8 +118,10 @@
     0 0 0 .7px rgba(70,6,8,.2);
 }
 /* ---------- 上半：身份 ---------- */
+/* z-index 5：上半身份区（含头像、金字）整体压在 .badge-sheen(z4) 之上，
+   卡片背景照常受光，头像/文字不被 screen 光层洗白；下半票根留在 z3 继续受光。 */
 .bp-body{
-  position:relative;z-index:3;flex:1 1 auto;min-height:0;overflow:hidden;
+  position:relative;z-index:5;flex:1 1 auto;min-height:0;overflow:hidden;
   padding:20px 22px 8px;display:flex;flex-direction:column;align-items:center;
   justify-content:center;text-align:center;
 }
@@ -297,7 +299,7 @@
   background:radial-gradient(96% 54% at 10% 4%,rgba(255,255,255,.5),transparent 60%);
 }
 .bk-body{
-  position:relative;z-index:3;flex:1 1 auto;min-height:0;overflow:hidden;
+  position:relative;z-index:5;flex:1 1 auto;min-height:0;overflow:hidden;
   padding:24px 22px 0;display:flex;flex-direction:column;
 }
 .bk-head{
@@ -461,9 +463,9 @@
     linear-gradient(180deg,rgba(232,192,122,.32) 0,rgba(232,192,122,0) 8%),
     /* ③ 底缘反光 */
     linear-gradient(0deg,rgba(232,192,122,.14) 0,rgba(232,192,122,0) 7%),
-    /* ④ 窄镜面斜光：一条金带斜切过卡面 = 抛光金属的关键，没有它就是一块黑卡纸 */
-    linear-gradient(118deg,rgba(240,206,146,0) 26%,rgba(240,206,146,.3) 41%,rgba(232,192,122,.06) 52%,rgba(240,206,146,0) 62%),
-    /* ⑤ 底色：炭黑，亮区带一点暖褐（纯中性灰会显得像塑料） */
+    /* ④ 底色：炭黑，亮区带一点暖褐（纯中性灰会显得像塑料）。
+       原先这里还有一条固定的 118° 镜面金带，与 .badge-sheen 的实时光源叠在一起
+       会读成「卡面蒙了一层」；11-16 按用户口径删掉，反光只由那一只光源负责。 */
     linear-gradient(166deg,#0f0d0a 0%,#1a1711 18%,#2b2317 40%,#35291a 52%,#211b12 74%,#0d0b08 100%);
   box-shadow:
     inset 0 0 0 1.2px rgba(240,214,160,.34),
@@ -485,9 +487,52 @@
 }
 /* 中段空心大字的描边：白描边在黑卡上会过于刺眼，压成淡金 */
 .idcard.is-gold .bp-ghost{-webkit-text-stroke-color:rgba(236,203,139,.32)}
-/* 玻璃斜光本来是给亚克力卡面（红卡）做的两道白多边形：黑卡上会变成两道白刷子，
-   抛光金属也不需要玻璃反光 —— 压到三成，只留一点点走向。 */
-.idcard.is-gold .badge-front .face-in::before{opacity:.3}
+/* 红卡那两道白色玻璃斜光是静态的；黑金卡已有 .badge-sheen 这只随角度变化的真实光源，
+   保留静态斜光会像蒙了一层白雾 —— 前脸 / 背面整组去掉，只留材质（拉丝）与边缘收口。 */
+.idcard.is-gold .badge-front .face-in::before,
+.idcard.is-gold .badge-front .face-in::after{background:none}
+
+/* ---------- 工作证光源：正反两面 + 上下两段共用同一片连续光场 ----------
+   世界光源固定，卡片摆动时只改变光在卡面局部的落点与角度（JS 写在各自 .badge-sheen 上）。
+   11-16 第二版按用户反馈改成「一整片」：不再有 62%×48% 那种边缘收得很死的椭圆，
+   半径放到整卡之外，衰减拖到 100%，光源中心允许走到卡外 —— 画面里看不到光斑的边界，
+   只有从一侧缓缓漫到另一侧的明暗，像视频里灯照在实物上。
+   z-index 4：在卡面底色与下半票根(z3)之上、上半身份区(z5)之下 —— 光贯穿整卡，
+   但头像与金字不会被光层洗白；孔壁(6)与卡扣仍在最上。
+
+   性能（11-16 拖动卡顿）：不再每帧改渐变的 at 位置 —— 那会让浏览器重栅格化整片渐变。
+   改成一张固定大小的渐变图，JS 只写 transform 的 px 位移与旋转，走合成层；
+   同时去掉 mix-blend-mode:screen（大面积 backdrop 混合很贵），用普通半透明叠加。 */
+.badge-sheen{
+  position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden;
+  opacity:0;  /* 默认不亮：金卡才显形 */
+  --sheen-tx:0px;
+  --sheen-ty:0px;
+  --sheen-rot:0deg;
+  --sheen-op:1;
+  transition:opacity .28s ease;
+}
+.badge-sheen::before{
+  content:"";position:absolute;left:0;top:0;
+  width:252%;height:224%;margin-left:-126%;margin-top:-112%;
+  background:
+    radial-gradient(closest-side,
+      rgba(255,247,220,.21) 0%,
+      rgba(255,236,182,.12) 40%,
+      rgba(255,228,168,.045) 70%,
+      transparent 100%),
+    linear-gradient(118deg,
+      rgba(255,250,226,.06) 0%,
+      rgba(255,250,226,.028) 34%,
+      transparent 72%);
+  transform:translate3d(var(--sheen-tx),var(--sheen-ty),0) rotate(var(--sheen-rot));
+  will-change:transform;
+}
+.idcard.is-gold .badge-sheen{opacity:var(--sheen-op)}
+/* 减少动效：保留静态受光（那是材质，不是动画），只是不再随角度移动（JS 不写变量） */
+@media (prefers-reduced-motion:reduce){
+  .badge-sheen{transition:none}
+}
 /* 头像圈：白圈 → 金圈（黑底上白圈太抢，像贴了张白纸） */
 .idcard.is-gold .badge-avatar-wrap{
   border-color:rgba(226,190,124,.66);
@@ -521,9 +566,9 @@
     inset 0 2px 0 rgba(240,214,160,.3),
     inset 0 -2px 0 rgba(0,0,0,.6);
 }
-/* 背面的两道白色玻璃光：黑底上就是两道白刷子，压到两成 */
-.idcard.is-gold .badge-back .face-in::before{opacity:.2}
-.idcard.is-gold .badge-back .face-in::after{opacity:.16}
+/* 背面同上：静态玻璃光整组去掉，黑卡只要材质与边框，光交给光源 */
+.idcard.is-gold .badge-back .face-in::before,
+.idcard.is-gold .badge-back .face-in::after{background:none}
 .idcard.is-gold .bk-head span{color:#e6c78f}
 .idcard.is-gold .bk-head em{color:rgba(226,190,124,.45)}
 .idcard.is-gold .bk-head::after{background:linear-gradient(90deg,rgba(226,190,124,.22),transparent)}
@@ -554,6 +599,7 @@
   background:linear-gradient(180deg,#14120e 0px,#100e0b 100%);
   box-shadow:0 -5px 12px -16px rgba(0,0,0,.72);
 }
+/* 票根不再自带光斑：上下由 .badge-sheen 一层贯穿，避免出现两圈各自的边界 */
 .idcard.is-gold .bp-stub::before{
   background-image:repeating-linear-gradient(90deg,rgba(226,190,124,.5) 0 5px,transparent 5px 11px);
 }
