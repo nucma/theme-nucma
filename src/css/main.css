@@ -186,6 +186,15 @@ html.theme-transitioning [data-theme-toggle] * {
   transition-timing-function: cubic-bezier(0.34, 1.3, 0.42, 1), ease !important;
 }
 
+/* html 自己的背景也要跟着渐变：关系网沉浸态把整页底色写死在 html 上
+   （#06070c），它不在上面的 body 通配里，进出星图时底色会硬切一下。
+   这条只在切换瞬间生效，平时 html 没有 transition。 */
+html.theme-transitioning {
+  transition-property: background-color;
+  transition-duration: var(--theme-transition-duration);
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
 /* 圆形揭示：新主题从按钮位置向外扩散，盖住旧画面（View Transitions 生效时）。
    半径由 main.js 按「圆心到最远那个角」算好写进 --theme-reveal-r，
    不再用固定百分比 —— 弹出式百分比在超宽屏或竖屏上会算不够，角落留一圈旧主题。
@@ -2552,6 +2561,10 @@ html.is-touch .member-card-slot .member-withdraw-trigger { touch-action: manipul
 
 html.is-network-immersive {
   background: #06070c;
+  /* 全屏星图是 position:fixed，横向一能滚就会露出左边那截偏移。
+     页头汉堡按钮在 390 宽会溢出视口（38px，既有问题，不在此修），
+     这里把滚动整个锁在 html 上，星图内不能再左右拖 */
+  overflow: hidden;
 }
 
 html.is-network-immersive body {
@@ -2656,6 +2669,16 @@ html.is-network-immersive .member-view-toggle {
   right: 20px;
   z-index: 80;
   margin-left: 0;
+}
+
+/* 星图只有夜色这一套皮肤，没有可切的明暗：沉浸期间收起主题切换按钮。
+   留着比隐藏更糟——点下去页面不会变（沉浸态背景是硬编码深空色，压过 data-theme），
+   却会把用户原有的亮/暗偏好写进 localStorage，退出后回不去。
+   用 visibility 而不是 display：搜索与头像按钮保持原位，页头不跳动。 */
+html.is-network-immersive #themeToggle,
+html.is-network-immersive [data-theme-toggle] {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 /* 星图抬头（「成员关系星图」标题 + 计数 + 说明 + 聚焦提示）整块去掉：
