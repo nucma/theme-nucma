@@ -1014,7 +1014,6 @@ import { createFoil } from './modules/foil.js';
     var sendCodeText = modal.querySelector('[data-send-code-text]');
     var sendCodeLoading = modal.querySelector('[data-send-code-loading]');
     var codeHint = modal.querySelector('#claimCodeHint');
-    var emailField = modal.querySelector('[data-claim-email-field]');
     var captchaField = modal.querySelector('[data-claim-captcha]');
     var captchaInput = modal.querySelector('#claimCaptchaCode');
     var captchaImg = modal.querySelector('[data-claim-captcha-img]');
@@ -1028,15 +1027,21 @@ import { createFoil } from './modules/foil.js';
     // 本次弹窗是从哪张卡片的补全按钮打开的，提交成功后回写该按钮状态
     var currentButton = null;
     var claimed = false;
-    // 认领验证方式：captcha / email / none，由插件设置决定
-    var verifyMode = 'email';
+    // 发码前是否先做图形验证码（后台开关）。它只负责限流防刷，
+    // 认领本身的凭据始终是发到 QQ 邮箱的验证码。
+    var sendCaptchaRequired = true;
     var captchaChallengeId = '';
 
-    function fetchVerifyMode() {
+    function fetchClaimConfig() {
       return fetch(VERIFY_MODE_ENDPOINT, { headers: { 'Accept': 'application/json' } })
-        .then(function(resp) { return resp.ok ? resp.json() : { mode: 'email' }; })
-        .then(function(data) { return data && data.mode ? data.mode : 'email'; })
-        .catch(function() { return 'email'; });
+        .then(function(resp) { return resp.ok ? resp.json() : {}; })
+        .then(function(data) {
+          // 取不到配置时按「需要图形验证码」处理：宁可多拦一道，也不放开无限发码
+          return { sendCaptcha: !(data && data.sendCaptcha === false) };
+        })
+        .catch(function() {
+          return { sendCaptcha: true };
+        });
     }
 
     function loadCaptcha() {
@@ -1056,7 +1061,10 @@ import { createFoil } from './modules/foil.js';
         .then(function(data) {
           captchaChallengeId = data.challengeId || '';
           if (data.image) captchaImg.src = data.image;
-          captchaHint.textContent = t('members.claimCaptchaHint');
+          // 用「发码闸门」那句说明，而不是通用的「看不清点图片」：
+          // 用户需要知道这张图是发验证码的前提，不是另一种认领方式
+          captchaHint.textContent = t('members.claimCaptchaSendHint');
+          captchaHint.classList.remove('text-error');
         })
         .catch(function() {
           captchaChallengeId = '';
@@ -1065,11 +1073,17 @@ import { createFoil } from './modules/foil.js';
         });
     }
 
-    function applyVerifyMode(mode) {
-      verifyMode = mode === 'captcha' || mode === 'none' ? mode : 'email';
-      if (emailField) emailField.hidden = verifyMode !== 'email';
-      if (captchaField) captchaField.hidden = verifyMode !== 'captcha';
-      if (verifyMode === 'captcha') loadCaptcha();
+    /**
+     * 按后台开关决定「发码前是否要图形验证码」。
+     *
+     * <p>图形验证码只是发码前的限流闸门：认领凭据始终是邮箱验证码，
+     * 这里隐藏它并不等于降低认领门槛。
+     */
+    function applyClaimConfig(config) {
+      var cfg = config || {};
+      sendCaptchaRequired = cfg.sendCaptcha !== false;
+      if (captchaField) captchaField.hidden = !sendCaptchaRequired;
+      if (sendCaptchaRequired) loadCaptcha();
     }
 
     if (captchaRefresh) {
@@ -1103,7 +1117,7 @@ import { createFoil } from './modules/foil.js';
       resetForm();
       currentButton = btn || null;
       claimed = false;
-      fetchVerifyMode().then(applyVerifyMode);
+      fetchClaimConfig().then(applyClaimConfig);
 
       var claimQq = btn ? btn.getAttribute('data-claim-qq') || '' : '';
       defaultAvatarUrl = defaultQqAvatar(claimQq);
@@ -1191,7 +1205,7 @@ import { createFoil } from './modules/foil.js';
       sendCodeBtn.disabled = false;
       sendCodeText.hidden = false;
       sendCodeLoading.hidden = true;
-      if (verifyMode === 'captcha') loadCaptcha();
+      if (sendCaptchaRequired) loadCaptcha();
     }
 
     function startCountdown(seconds) {
@@ -1217,16 +1231,29 @@ import { createFoil } from './modules/foil.js';
         linkInput.focus();
         return;
       }
+      // 图形验证码是发码闸门：没过这一关就不发请求，省得白占一次限流额度
+      var captchaCode = captchaInput ? captchaInput.value.trim() : '';
+      if (sendCaptchaRequired && !captchaCode) {
+        if (captchaInput) captchaInput.focus();
+        codeHint.textContent = t('members.captchaRequired');
+        codeHint.classList.add('text-error');
+        return;
+      }
 
       sendCodeBtn.disabled = true;
       sendCodeText.hidden = true;
       sendCodeLoading.hidden = false;
 
       try {
+        var codePayload = { qq: qq };
+        if (sendCaptchaRequired) {
+          codePayload.captchaChallengeId = captchaChallengeId;
+          codePayload.captchaCode = captchaCode;
+        }
         var resp = await fetch(SEND_CODE_ENDPOINT, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ qq: qq })
+          body: JSON.stringify(codePayload)
         });
 
         var data = await resp.json();
@@ -1246,6 +1273,8 @@ import { createFoil } from './modules/foil.js';
       } finally {
         sendCodeText.hidden = false;
         sendCodeLoading.hidden = true;
+        // 图形验证码一次性：无论成功失败都已消费，必须换一张才能再发
+        if (sendCaptchaRequired) loadCaptcha();
       }
     }
 
@@ -1255,7 +1284,6 @@ import { createFoil } from './modules/foil.js';
       var school = schoolInput.value.trim();
       var link = normalizeQqLink(linkInput.value);
       var code = codeInput.value.trim();
-      var captchaCode = captchaInput ? captchaInput.value.trim() : '';
 
       if (!qq) { linkInput.focus(); return; }
       if (!name) { nameInput.focus(); return; }
@@ -1269,8 +1297,8 @@ import { createFoil } from './modules/foil.js';
       }
       // 归一化后再回填，用户看到的就是最终会存进数据库的那一条
       linkInput.value = link;
-      if (verifyMode === 'email' && !code) { codeInput.focus(); return; }
-      if (verifyMode === 'captcha' && !captchaCode) { if (captchaInput) captchaInput.focus(); return; }
+      // 认领凭据始终是邮箱验证码，没有其它分支
+      if (!code) { codeInput.focus(); return; }
 
       submitBtn.disabled = true;
       submitText.hidden = true;
@@ -1280,14 +1308,10 @@ import { createFoil } from './modules/foil.js';
         var payload = {
           qq: qq,
           qqFriendLink: link,
+          code: code,
           displayName: name,
           school: school
         };
-        if (verifyMode === 'email') payload.code = code;
-        if (verifyMode === 'captcha') {
-          payload.captchaChallengeId = captchaChallengeId;
-          payload.captchaCode = captchaCode;
-        }
 
         var resp = await fetch(CLAIM_ENDPOINT, {
           method: 'POST',
@@ -1325,8 +1349,6 @@ import { createFoil } from './modules/foil.js';
         errorBox.hidden = false;
         errorMsg.textContent = err.message || t('claim.submitFailedRetry');
         retryBtn.hidden = false;
-        // 图形验证码一次性有效，失败后必须换一张
-        if (verifyMode === 'captcha') loadCaptcha();
       } finally {
         submitBtn.disabled = false;
         submitText.hidden = false;

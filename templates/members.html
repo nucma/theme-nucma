@@ -114,7 +114,8 @@
 
       <!-- 显示方式切换：与分组筛选共用一行，避免页头为它单独腾出一排 -->
       <div class="member-view-toggle" role="group" aria-label="成员显示方式" th:aria-label="#{members.viewAria}" data-member-view-toggle>
-        <button type="button" class="member-view-btn is-active" data-member-view="grid" aria-pressed="true">
+        <button type="button" class="member-view-btn is-active" data-member-view="grid" aria-pressed="true"
+                title="网格视图" th:title="#{members.viewGrid}" th:aria-label="#{members.viewGrid}">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
             <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
@@ -123,7 +124,8 @@
           </svg>
           <span class="member-view-btn-text" th:text="#{members.viewGrid}">网格</span>
         </button>
-        <button type="button" class="member-view-btn" data-member-view="network" aria-pressed="false">
+        <button type="button" class="member-view-btn" data-member-view="network" aria-pressed="false"
+                title="关系网视图" th:title="#{members.viewNetwork}" th:aria-label="#{members.viewNetwork}">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
             <circle cx="6" cy="7" r="2.4"></circle>
             <circle cx="18" cy="6" r="2.4"></circle>
