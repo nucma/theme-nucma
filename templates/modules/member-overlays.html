@@ -78,6 +78,19 @@
               <span class="claim-modal-inline-status" data-qr-status></span>
             </div>
           </div>
+          <!-- 图形验证码排在「发送验证码」之前：它是发码闸门，不是另一种认领方式 -->
+          <div class="claim-modal-field" data-claim-captcha hidden>
+            <label class="claim-modal-label" for="claimCaptchaCode" th:text="#{members.claimCaptcha}">图形验证码</label>
+            <div class="claim-modal-code-row">
+              <input type="text" id="claimCaptchaCode" class="input input-bordered claim-modal-input claim-modal-code-input"
+                     placeholder="输入图中字符" th:placeholder="#{members.claimCaptchaPlaceholder}" autocomplete="off" maxlength="8" />
+              <button type="button" class="claim-mini-btn" data-claim-captcha-refresh
+                      title="点击刷新验证码" th:title="#{members.claimCaptchaRefresh}" aria-label="刷新验证码" th:aria-label="#{links.captchaRefresh}">
+                <img data-claim-captcha-img alt="图形验证码" th:alt="#{members.claimCaptcha}" width="112" height="38" style="height:38px;width:auto;display:block" />
+              </button>
+            </div>
+            <p class="claim-modal-hint" data-claim-captcha-hint th:text="#{members.claimCaptchaSendHint}">发送验证码前需先填这项，用于限制发送频率、防止被恶意刷邮件</p>
+          </div>
           <div class="claim-modal-field" data-claim-email-field>
             <label class="claim-modal-label" for="claimCode" th:text="#{members.claimCode}">邮箱验证码</label>
             <div class="claim-modal-code-row">
@@ -90,18 +103,6 @@
               </button>
             </div>
             <p class="claim-modal-hint" id="claimCodeHint" th:text="#{members.claimCodeHint}">验证码将发送至你的 QQ 邮箱（QQ号@qq.com）</p>
-          </div>
-          <div class="claim-modal-field" data-claim-captcha hidden>
-            <label class="claim-modal-label" for="claimCaptchaCode" th:text="#{members.claimCaptcha}">图形验证码</label>
-            <div class="claim-modal-code-row">
-              <input type="text" id="claimCaptchaCode" class="input input-bordered claim-modal-input claim-modal-code-input"
-                     placeholder="输入图中字符" th:placeholder="#{members.claimCaptchaPlaceholder}" autocomplete="off" maxlength="8" />
-              <button type="button" class="claim-mini-btn" data-claim-captcha-refresh
-                      title="点击刷新验证码" th:title="#{members.claimCaptchaRefresh}" aria-label="刷新验证码" th:aria-label="#{links.captchaRefresh}">
-                <img data-claim-captcha-img alt="图形验证码" th:alt="#{members.claimCaptcha}" width="112" height="38" style="height:38px;width:auto;display:block" />
-              </button>
-            </div>
-            <p class="claim-modal-hint" data-claim-captcha-hint th:text="#{members.claimCaptchaHint}">看不清？点击图片刷新</p>
           </div>
         </div>
         <p class="claim-modal-hint claim-modal-hint--review" style="margin-top:-4px;" th:text="#{members.claimReviewHint}">提交后需管理员审核，审核通过后方可在成员列表中显示。</p>

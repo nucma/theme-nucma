@@ -2507,8 +2507,8 @@ html.is-touch .member-card-slot .member-withdraw-trigger { touch-action: manipul
   flex: 0 0 auto;
   /* 靠右对齐：分组筛选隐藏（沉浸态）时仍保持原位，不被 space-between 顶到最左 */
   margin-left: auto;
-  gap: 2px;
-  padding: 2px;
+  gap: 1px;
+  padding: 1px;
   border: 1px solid var(--border-color);
   border-radius: 999px;
   background: var(--bg-secondary);
@@ -2516,9 +2516,13 @@ html.is-touch .member-card-slot .member-withdraw-trigger { touch-action: manipul
 .member-view-btn {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  height: 26px;
-  padding: 0 9px;
+  justify-content: center;
+  gap: 0;
+  /* 只留图标：带文字的胶囊在成员页头部太占宽，尤其是和分组筛选并排时，
+     390 宽会被挤成两行。按钮的可读名交给 aria-label + title。 */
+  width: 26px;
+  height: 22px;
+  padding: 0;
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -2529,6 +2533,7 @@ html.is-touch .member-card-slot .member-withdraw-trigger { touch-action: manipul
   transition: color var(--transition-fast), background-color var(--transition-fast),
     box-shadow var(--transition-fast);
 }
+.member-view-btn-text { display: none; }
 .member-view-btn:hover { color: var(--text-primary); }
 .member-view-btn.is-active {
   color: #fff;
@@ -2933,8 +2938,6 @@ html.is-network-immersive body {
   cursor: pointer;
 }
 @media (max-width: 640px) {
-  .member-view-btn { padding: 0 8px; }
-  .member-view-btn-text { display: none; }
   .member-network canvas { height: clamp(380px, 56vh, 480px); min-height: 380px; }
   .mn-hud { top: 14px; left: 14px; }
   .mn-title { font-size: .88rem; }
@@ -7373,6 +7376,8 @@ h1, h2, h3, h4, h5, h6,
 .claim-avatar-img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .claim-avatar-fallback { display: flex; }
 .claim-avatar-side { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.claim-avatar-upload-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.claim-avatar-upload-row[hidden] { display: none; }
 /* 头像旁 QQ 号：只读展示，比下方提示更醒目，与提示文字形成两行 */
 .claim-qq-display {
   font-size: 0.95rem;
