@@ -263,7 +263,14 @@
     <div class="withdraw-captcha-sheet" data-withdraw-captcha-sheet hidden>
       <div class="withdraw-captcha-card" role="dialog" aria-modal="true"
            th:aria-label="#{members.withdrawCaptchaTitle}">
-        <h4 class="withdraw-captcha-title" th:text="#{members.withdrawCaptchaTitle}">安全验证</h4>
+        <h4 class="withdraw-captcha-title">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+               stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+            <path d="M9 12l2 2 4-4"></path>
+          </svg>
+          <span th:text="#{members.withdrawCaptchaTitle}">安全验证</span>
+        </h4>
         <p class="withdraw-captcha-desc" th:text="#{members.withdrawCaptchaDesc}">
           请输入图中的字符，验证通过后我们会把验证码发送到成员邮箱。
         </p>

@@ -102,7 +102,7 @@
         <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/>
       </svg>
     </div>
-    <div class="member-info" th:classappend="${member.spec.qq != null and !#strings.isEmpty(member.spec.qq)} ? ' member-info-with-claim' : ''">
+    <div class="member-info" th:classappend="compact != true ? ' member-info-with-claim' : ''">
       <!-- 同已认证分支：徽章跟着名字走，右下角留给垃圾桶和补全链接 -->
       <div class="member-name-row">
         <h3 class="member-name" th:classappend="${!showName} ? 'member-name-hidden' : ''" th:text="${member.spec.displayName}">名称</h3>
@@ -117,7 +117,11 @@
            th:text="${schoolLabel}">学校</div>
       <div class="member-school member-school-empty"
            th:unless="${schoolLabel != null and !#strings.isEmpty(schoolLabel)}" th:text="#{members.noBio}">暂无简介</div>
-      <button th:if="${member.spec.qq != null and !#strings.isEmpty(member.spec.qq) and compact != true}"
+      <!-- 补全链接：所有「尚未补全好友链接」的卡都给入口（compact 首页卡除外）。
+           是否登记过 QQ 只决定验证码发往哪个邮箱，不该决定成员有没有补全入口：
+           后台可直接建只有名称/学校的成员，本人点这里补链接 + 邮箱验证码认领。
+           弹窗内 QQ 只读、不可改，邮箱也不填，只补好友链接。 -->
+      <button th:if="${compact != true}"
               type="button" class="member-claim-btn" data-claim-modal-open
               th:attr="data-claim-qq=${member.spec.qq},
                        data-claim-name=${member.spec.displayName},

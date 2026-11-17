@@ -952,9 +952,10 @@ for (const [feature, source, markers] of [
   // 头像主色发光：跨域头像走插件同源代理才读得到像素
   ['成员星图头像主色', networkScript,
     ['sampleAvatarColor', 'AVATAR_PROXY', 'hslToRgb', 'getImageData']],
-  // 关系分析：先问成员级大模型接口，退回学校级，再退回同校同组
+  // 关系分析：只读后台落盘的校际关联（学校级）并继承 schools[] 字典，再退回同校同组；
+  // 成员级接口已下线，前端不得再探测（打了也只会多一次 404）
   ['成员关系分析数据源', networkScript,
-    ['member-affinity', 'school-affinity', 'applyAiRelations', 'buildLocalRelations']],
+    ['school-affinity', 'applyAiRelations', 'buildLocalRelations', 'data.schools']],
   ['QQ 加好友链接校验', membersScript + claimScript + qqLinkScript,
     ['normalizeQqLink', 'qm.qq.com', 'cgi-bin/qm/qr', 'decodeQrFromFile']],
   // /cgi-bin/qm/qr 的 path 恰好等于前缀，token 在 k 参数里：不能再拿"路径比前缀长"当判据，
