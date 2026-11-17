@@ -2685,20 +2685,6 @@ html.is-network-immersive .mn-toolbar {
   top: 132px;
 }
 
-/* 关系分析（查看全部关系）浮到屏幕底部居中，盖在星图上而非脱离文档流 */
-html.is-network-immersive .member-network-all {
-  position: fixed;
-  left: 50%;
-  bottom: 16px;
-  z-index: 80;
-  width: min(1060px, calc(100vw - 32px));
-  transform: translateX(-50%);
-  border-color: rgba(255, 255, 255, .12);
-  background: rgba(10, 13, 22, .9);
-  box-shadow: 0 16px 44px rgba(0, 0, 0, .5);
-  backdrop-filter: blur(10px);
-}
-
 /* 沉浸态隐藏评论区分隔线与整块评论区：全屏星图期间不再显示评论输入框 */
 html.is-network-immersive .post-comments {
   display: none;
@@ -2738,6 +2724,13 @@ html.is-network-immersive body {
   /* N22：放开纵向手势。none 会把整个画布变成移动端滚动死区，
      用户手指落在画布上就滑不动页面；pan-y 保留纵向滚动、横向拖拽仍归画布。 */
   touch-action: pan-y;
+}
+/* 桌面：关系卡要按「视口减掉站点抬头与重置按钮」给高度，画布本身得先有那么高，
+   否则卡片再高也会被 .member-network 的 overflow:hidden 裁掉。 */
+@media (min-width: 641px) {
+  .member-network canvas {
+    height: clamp(460px, calc(100vh - 150px), 900px);
+  }
 }
 .member-network canvas:focus-visible {
   outline: 2px solid rgba(255, 255, 255, .45);
@@ -2799,7 +2792,8 @@ html.is-network-immersive body {
 }
 .member-network-meta [data-member-network-count] { color: rgba(230, 236, 250, .8); }
 
-/* 星图工具条：暂停自转 / 重置视角，胶囊按钮贴着右上角 */
+/* 星图工具条：暂停自转 / 搜索成员，胶囊按钮贴着右上角 */
+.mn-toolbar .mn-btn { display: inline-flex; align-items: center; gap: 6px; }
 .mn-toolbar {
   position: absolute;
   top: 16px;
@@ -2832,6 +2826,107 @@ html.is-network-immersive body {
   outline-offset: 2px;
 }
 
+/* 本页搜索：挂在工具条下方，输入即高亮星图里匹配的头像 */
+.mn-search {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 6;
+  width: 268px;
+  max-width: calc(100vw - 32px);
+  padding: 8px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 14px;
+  background: rgba(10, 13, 22, .95);
+  box-shadow: 0 18px 42px -16px rgba(0, 0, 0, .8);
+  backdrop-filter: blur(12px);
+}
+.mn-search[hidden] { display: none; }
+.mn-search-field {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 8px 0 11px;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .06);
+  color: rgba(226, 232, 246, .5);
+}
+.mn-search-field input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 7px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: #f2f5fc;
+  outline: none;
+}
+.mn-search-field input::-webkit-search-cancel-button { display: none; }
+/* 全局 input:focus-visible 有一圈主题朱红 box-shadow，落在这个胶囊输入框上
+   就是截图里刺眼的红框；搜成员时焦点本来就该在输入上，这里覆盖掉即可。 */
+.mn-search-field input:focus,
+.mn-search-field input:focus-visible {
+  outline: none;
+  box-shadow: none;
+}
+.mn-search-close {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .07);
+  color: rgba(233, 238, 250, .72);
+  cursor: pointer;
+}
+.mn-search-close:hover { background: rgba(255, 255, 255, .16); color: #fff; }
+.mn-search-results {
+  max-height: min(46vh, 320px);
+  margin: 6px 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.mn-search-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: rgba(238, 241, 248, .9);
+  text-align: left;
+  cursor: pointer;
+}
+.mn-search-item:hover,
+.mn-search-item:focus-visible { background: rgba(255, 255, 255, .09); outline: none; }
+.mn-search-item.is-current { background: rgba(209, 62, 67, .18); }
+.mn-search-avatar {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .1);
+  font-size: 10px;
+}
+.mn-search-empty {
+  margin: 0;
+  padding: 10px 8px 6px;
+  font-size: 11px;
+  color: rgba(226, 232, 246, .5);
+}
+
 /* 聚焦提示：当前中心成员 + 关联数，显示在抬头下方 */
 .mn-focus {
   margin: 6px 0 0;
@@ -2843,6 +2938,30 @@ html.is-network-immersive body {
 }
 .mn-focus[hidden] { display: none; }
 
+/* 无连线的原因说明：比聚焦提示低一级，只做解释不做强调。
+   挂在 .member-network 上而不是 .mn-hud 里 —— 沉浸模式会把 .mn-hud 整块隐藏；
+   用顶部居中的独立浮层，沉浸与否都能看见。 */
+.mn-note {
+  position: absolute;
+  z-index: 3;
+  top: 78px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  max-width: min(38ch, calc(100% - 32px));
+  padding: 7px 13px;
+  border: 1px solid rgba(255, 255, 255, .1);
+  border-radius: 999px;
+  background: rgba(12, 10, 12, .58);
+  font-size: .7rem;
+  line-height: 1.5;
+  text-align: center;
+  color: rgba(255, 255, 255, .72);
+  letter-spacing: .01em;
+  pointer-events: none;
+}
+.mn-note[hidden] { display: none; }
+
 /* 提示气泡位置由脚本按节点坐标直接写入 left/top，这里不能再叠加位移。
    内容分两层：第一行「名字 + 类别·强度」，需要时再加一行判断依据；
    原来的单行 pill 装不下理由，改成小卡片（宽度仍收着，别盖住头像）。 */
@@ -2851,7 +2970,7 @@ html.is-network-immersive body {
   z-index: 5;
   pointer-events: none;
   max-width: min(260px, calc(100% - 20px));
-  padding: 7px 10px;
+  padding: 8px 12px;
   font-size: .75rem;
   line-height: 1.55;
   color: #f3f5fb;
@@ -2862,6 +2981,28 @@ html.is-network-immersive body {
   backdrop-filter: blur(8px);
 }
 .member-network-tip[hidden] { display: none; }
+
+/* 卡片整体跟着强度换色：强=金 / 中=绿 / 弱=朱红。胶囊和强度条只是局部，
+   整张卡片的底色与描边跟着一起换，扫一眼就知道这条关系有多近。 */
+.member-network-tip.is-strong {
+  background: linear-gradient(180deg, rgba(44, 36, 21, .97), rgba(21, 18, 13, .97));
+  border-color: rgba(226, 190, 124, .48);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .55), 0 0 0 1px rgba(226, 190, 124, .14),
+    0 0 22px rgba(226, 190, 124, .12);
+}
+.member-network-tip.is-strong .member-network-tip-name {
+  color: #ffeec8;
+}
+.member-network-tip.is-medium {
+  background: linear-gradient(180deg, rgba(19, 32, 26, .96), rgba(14, 20, 17, .96));
+  border-color: rgba(120, 214, 160, .34);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .52), 0 0 0 1px rgba(120, 214, 160, .08);
+}
+.member-network-tip.is-weak {
+  background: rgba(19, 14, 15, .95);
+  border-color: rgba(255, 120, 96, .26);
+}
+
 .member-network-tip-row {
   display: flex;
   flex-wrap: wrap;
@@ -2877,24 +3018,135 @@ html.is-network-immersive body {
   font-weight: 600;
   color: #fff;
 }
-/* 有直接关联 → 朱红系；「未发现关联」这类否定信息走灰，别抢注意力 */
+/* 强度胶囊三档配色：强=金、中=绿、弱=朱红。以前强和弱都在朱红里调深浅，
+   扫一眼分不出来；「中等关联」也不该是红色（红在旁边太像警示）。 */
 .member-network-tip-meta {
   font-style: normal;
   padding: 1px 7px;
+  border: 1px solid rgba(120, 214, 160, .42);
   border-radius: 999px;
-  background: rgba(255, 120, 96, .18);
-  color: #ffb3a8;
+  background: rgba(120, 214, 160, .14);
+  color: #a9e9c6;
   font-size: .68rem;
   white-space: nowrap;
 }
 .member-network-tip-meta.is-muted {
+  border-color: transparent;
   background: rgba(255, 255, 255, .1);
   color: rgba(226, 232, 246, .72);
 }
+/* 强关联亮金：同圈层的兄弟校（七龙珠一类）本来就比「同在一个区」铁，
+   以前一律红底「中等关联」把它说轻了 */
+.member-network-tip-meta.is-strong {
+  border-color: rgba(226, 190, 124, .46);
+  background: rgba(226, 190, 124, .22);
+  color: #f9e9c6;
+}
+.member-network-tip-meta.is-weak {
+  border-color: rgba(255, 120, 96, .26);
+  background: rgba(255, 120, 96, .1);
+  color: #d69f96;
+}
 .member-network-tip-reason {
-  margin: 4px 0 0;
+  margin: 5px 0 0;
   font-size: .7rem;
+  line-height: 1.6;
   color: rgba(226, 232, 246, .74);
+}
+/* 共同点标签（规范 §3.1 第 2 行）：统一灰底描边、不加颜色 ——
+   颜色留给连线本身表达「层」，标签只负责说「凭什么是同一类」。 */
+.member-network-tip-points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 5px;
+  margin: 6px 0 0;
+}
+.member-network-tip-tag {
+  padding: 1px 6px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .06);
+  color: rgba(226, 232, 246, .8);
+  font-size: .64rem;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.member-network-tip-tag.is-more { opacity: .72; }
+/* 圈层标签（七龙珠这类）是全站最强的一类地缘：比同区县铁得多，所以单独亮金，
+   其余标签仍是灰底，避免满屏都是重点。 */
+.member-network-tip-tag.is-circle {
+  border-color: rgba(226, 190, 124, .5);
+  background: rgba(226, 190, 124, .16);
+  color: #f6e6c2;
+}
+/* 结构关系的关系名（规范 §3.1 第 2 行）：集团校挂牌 / 云校班共建 / 托管帮扶。
+   这一类是全站唯一"谁带着谁"的硬关系，所以给它金色描边高亮。 */
+.member-network-tip-kind {
+  display: inline-block;
+  margin: 6px 0 0;
+  padding: 1px 9px;
+  border: 1px solid rgba(226, 190, 124, .55);
+  border-radius: 999px;
+  background: rgba(226, 190, 124, .16);
+  color: #f0e3c6;
+  font-size: .66rem;
+  line-height: 1.6;
+  letter-spacing: .02em;
+  white-space: nowrap;
+}
+/* 关系名下面那行：挂牌 xx 学校 / 成员校 xx —— 写明关联到哪一所 */
+.member-network-tip-school {
+  margin: 5px 0 0;
+  font-size: .68rem;
+  line-height: 1.5;
+  color: rgba(240, 227, 198, .82);
+}
+/* 来源行（规范 §3.1 第 4 行）：已核实 · 域名 / 模型推断 / 未提供来源 */
+.member-network-tip-src {
+  margin: 6px 0 0;
+  font-size: .62rem;
+  letter-spacing: .02em;
+  color: rgba(226, 232, 246, .5);
+}
+/* 带公开来源时整行变成可点链接：结构关系的说服力全在这一个入口上 */
+.member-network-tip-src.is-link {
+  display: inline-block;
+  pointer-events: auto;
+  color: rgba(226, 232, 246, .62);
+  text-decoration: none;
+  border-bottom: 1px dotted rgba(226, 232, 246, .34);
+}
+.member-network-tip-src.is-link:hover,
+.member-network-tip-src.is-link:focus-visible {
+  color: #f3d79a;
+  border-bottom-color: rgba(226, 190, 124, .6);
+}
+/* 强度条（规范 §3.1 第 1 行）：3 格，格数随强度 3 / 2 / 1 */
+.member-network-tip-bar {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: 6px;
+  vertical-align: middle;
+}
+.member-network-tip-bar i {
+  display: block;
+  width: 3px;
+  height: 9px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, .18);
+}
+.member-network-tip-bar i.is-on {
+  background: rgba(255, 255, 255, .66);
+}
+/* 强度条跟胶囊同色：强金、中绿、弱朱红，三档一眼分得开 */
+.member-network-tip-bar.is-strong i.is-on {
+  background: rgba(226, 190, 124, .95);
+}
+.member-network-tip-bar.is-medium i.is-on {
+  background: rgba(140, 224, 178, .9);
+}
+.member-network-tip-bar.is-weak i.is-on {
+  background: rgba(255, 140, 124, .8);
 }
 
 /* 关联线提示：鼠标落在连线上时显示「谁和谁 / 哪类关联 / 多强 / 为什么」。
@@ -2964,6 +3216,7 @@ html.is-network-immersive body {
   .mn-toolbar { top: 12px; right: 12px; gap: 6px; }
   .mn-btn { padding: 4px 10px; font-size: 11px; }
   .mn-focus { font-size: .68rem; max-width: 74%; }
+  .mn-note { top: 92px; max-width: calc(100% - 24px); padding: 6px 10px; font-size: .66rem; }
 }
 
 /* 网格 / 关系网切换的过渡：进入的一方淡入并轻微上浮，避免硬切造成的位置跳动。
@@ -2984,412 +3237,470 @@ html.is-network-immersive body {
   .directory-content--members.is-grid-entering [data-member-single-list] { animation: none; }
 }
 
-/* 成员关系网：学校关联分析依据
-   让连线「有据可查」：谁和谁、属于哪类关联、强度如何、模型给出的判断理由。
-   底色用中性半透明，明暗主题共用一套，不额外写暗色覆盖。 */
-/* 分析依据面板叠在星图左下角（浮层），不再占星图下方一整条通栏，避免卡片过长（2026-11-05） */
-.member-network-affinity {
+
+/* ======================= 关系卡（星图里唯一的关系详情入口） =======================
+   旧版是两块：左上竖排胶囊列表 + 底部「查看全部关系」通栏，内容几乎完全重复，
+   手机上还各占一块地方。现在合并成一张贴底卡片：
+   收起 = 一枚窄条（谁 · 几组关系），展开 = 关系行（类型 / 挂牌校 / 强度 / 来源）。
+   桌面靠画布左侧竖排（原先贴底居中会挡住中心连线和头像），星图中心同步右移；
+   ≤640px 变底部抽屉（贴安全区、内部滚动、抬头可拖）。 */
+.mn-rel {
   position: absolute;
+  z-index: 4;
   left: 16px;
-  top: 112px;
-  bottom: 14px;
-  z-index: 3;
-  width: 148px;
-  max-width: calc(100% - 32px);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  padding: 10px 12px;
-  border: 1px solid rgba(255, 255, 255, .12);
-  border-radius: 14px;
-  background: rgba(10, 13, 22, .78);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, .6);
+  top: 50%;
+  bottom: auto;
+  transform: translateY(-50%);
+  width: min(420px, 40%);
+  min-width: 280px;
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 16px;
+  background: rgba(10, 13, 22, .84);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 18px 44px -18px rgba(0, 0, 0, .72), inset 0 1px 0 rgba(255, 255, 255, .06);
   font-size: 12.5px;
-  line-height: 1.7;
-  color: rgba(226, 232, 246, .66);
+  line-height: 1.55;
+  color: rgba(226, 232, 246, .68);
+}
+.mn-rel[hidden] { display: none; }
+/* 入场只淡入，不做整块位移：位置是固定的，挪来挪去反而晃眼。
+   真正的「动」交给下方 body 的高度过渡和星图让位。 */
+.mn-rel:not([hidden]) {
+  animation: mnRelFade .26s ease both;
+}
+@keyframes mnRelFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
 }
 
-.member-network .member-network-affinity-head strong { color: #eef1f8; }
-.member-network .member-network-affinity-pair { color: #eef1f8; }
-.member-network .member-network-affinity-tag {
-  background: rgba(255, 90, 78, .16);
-  color: #ff9a92;
-}
+.mn-rel-grip { display: none; }
 
-/* 抬头：头像 + 名字同一水平线，整体居中 */
-.member-network-affinity-head {
+.mn-rel-head {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
+  padding: 5px 6px 5px 8px;
 }
 
-.member-network-affinity-who {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  max-width: 100%;
-}
-
-.member-network-affinity-avatar {
+/* 返回上一层：只在从关系行钻进去过之后出现 */
+.mn-rel-back {
   flex: 0 0 auto;
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, .06);
+  color: rgba(233, 238, 250, .8);
+  cursor: pointer;
+  transition: background-color .18s ease, color .18s ease;
+}
+.mn-rel-back:hover,
+.mn-rel-back:focus-visible {
+  background: rgba(255, 255, 255, .14);
+  color: #fff;
+}
+.mn-rel-back[hidden] { display: none; }
+
+/* 整条抬头就是开合按钮：命中面积大，手机上不用瞄准 */
+.mn-rel-toggle {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color .18s ease;
+}
+.mn-rel-toggle:hover,
+.mn-rel-toggle:focus-visible {
+  background: rgba(255, 255, 255, .06);
+}
+.mn-rel-toggle:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, .4);
+  outline-offset: -2px;
+}
+
+.mn-rel-summary {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.mn-rel-avatar {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
   overflow: hidden;
   border-radius: 50%;
   background: rgba(255, 255, 255, .08);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18);
-  font-size: 10.5px;
+  font-size: 11.5px;
   font-weight: 600;
   color: rgba(238, 241, 248, .9);
 }
-
-.member-network-affinity-avatar img {
+.mn-rel-avatar img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
+.mn-rel-summary .mn-rel-avatar {
+  width: 22px;
+  height: 22px;
+  font-size: 10.5px;
+}
 
-.member-network-affinity-name {
-  max-width: 100%;
+.mn-rel-who {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 600;
   letter-spacing: .01em;
   color: #eef1f8;
 }
 
-/* 聚焦提示：第一行「几组关系」，换行「参与分析几所学校」 */
-.member-network-affinity-focus {
-  margin: 9px 0 10px;
-  font-size: 11px;
-  line-height: 1.55;
-  text-align: center;
-  color: rgba(226, 232, 246, .62);
-  white-space: pre-line;
-  word-break: break-word;
-}
-
-.member-network-affinity-meta {
-  max-width: 100%;
-  margin-left: 28px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 10.5px;
-  line-height: 1.4;
+.mn-rel-count {
+  flex: 0 0 auto;
+  padding-left: 8px;
+  border-left: 1px solid rgba(255, 255, 255, .12);
+  font-size: 11.5px;
   color: rgba(226, 232, 246, .5);
 }
 
-.member-network-affinity-list {
-  display: block;
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.member-network-affinity-list li {
-  display: block;
-  margin: 0 0 8px;
-}
-
-/* 关联成员胶囊：等长通栏，头像 + 名字左对齐，名称超长省略号 */
-.member-network-affinity-chip-btn {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  width: 100%;
-  padding: 6px 12px 6px 6px;
-  border: 1px solid rgba(255, 255, 255, .12);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, .05);
-  cursor: pointer;
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  transition: border-color .18s ease, background-color .18s ease;
-}
-
-/* .is-hover 由脚本写入：鼠标在星图上悬停某位关联成员时，列表里对应那一条同步亮起
-   （顺着这条对应关系，用户才知道星图上那个头像就是列表里的哪一行） */
-.member-network-affinity-chip-btn:hover,
-.member-network-affinity-chip-btn:focus-visible,
-.member-network-affinity-chip-btn.is-hover {
-  border-color: rgba(255, 255, 255, .28);
-  background: rgba(255, 255, 255, .1);
-}
-
-.member-network-affinity-chip-name {
-  flex: 0 1 auto;
-  min-width: 0;
-  max-width: 5.6em;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 12.5px;
-  font-weight: 600;
-  color: #eef1f8;
-}
-
-/* 原来这里有一个「关联揭示浮层」（.member-network-affinity-pop）：绝对定位到胶囊右侧。
-   但胶囊处在 .member-network-affinity-scroll 里，那层为了走马灯设了 overflow:hidden
-   和上下渐隐 mask，浮层一出界就被裁掉 —— 实际上从来没显示过。
-   现在关联内容统一由星图上的 .member-network-tip 承担，这段样式随之删除。 */
-
-.member-network-affinity-pair {
-  font-weight: 600;
-  color: var(--text-primary);
-}
-
-.member-network-affinity-tag {
-  font-style: normal;
-  font-size: 10.5px;
-  line-height: 1.6;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: rgba(127, 127, 127, .16);
-  color: var(--primary);
-}
-
-.member-network-affinity-reason {
-  flex-basis: 100%;
-  font-size: 11.5px;
-  opacity: .9;
-}
-
-@media (max-width: 640px) {
-  .member-network-affinity-list { gap: 7px; }
-}
-
-/* 关系胶囊走马灯：竖向滚动容器，撑满弹窗剩余高度，超出时内容从下往上循环渐出渐隐 */
-.member-network-affinity-scroll {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: hidden;
-  margin-top: 4px;
-  /* 上下渐隐遮罩 */
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 16px, #000 calc(100% - 16px), transparent 100%);
-}
-
-/* 走马灯状态：原列表 + 复制列表，各自向上平移自身高度实现无缝循环。
-   时长由 JS 按内容高度写入 --affinity-marquee-duration（每 30px 约 1s），成员越多越慢。 */
-.member-network-affinity-scroll.is-marquee .member-network-affinity-list {
-  margin-top: 0;
-  animation: affinityMarquee var(--affinity-marquee-duration, 5s) linear infinite;
-}
-
-/* 复制列表紧贴原列表下方，去掉顶部间距，保证 -100% 位移首尾无缝 */
-.member-network-affinity-scroll.is-marquee .member-network-affinity-list-clone {
-  margin-top: 0;
-}
-
-.member-network-affinity-scroll:hover .member-network-affinity-list,
-.member-network-affinity-scroll.is-marquee .member-network-affinity-list:hover {
-  animation-play-state: paused;
-}
-
-@keyframes affinityMarquee {
-  0% { transform: translateY(0); }
-  100% { transform: translateY(-100%); }
-}
-
-/* 关掉动效偏好时不滚动，改成面板内手动滚动，内容照样全部可达 */
-@media (prefers-reduced-motion: reduce) {
-  .member-network-affinity-scroll.is-marquee .member-network-affinity-list {
-    animation: none;
-  }
-  .member-network-affinity-scroll.is-marquee {
-    -webkit-mask-image: none;
-    mask-image: none;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
-}
-
-/* 「查看全部关系」按钮：面板底部整宽 */
-.member-network-affinity-viewall {
-  display: block;
-  width: 100%;
-  margin-top: 10px;
-  padding: 7px 0;
-  border: 1px solid rgba(255, 255, 255, .14);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, .06);
-  font-size: 12px;
-  font-weight: 600;
-  color: #eef1f8;
-  cursor: pointer;
-  transition: background-color .18s ease, border-color .18s ease;
-}
-
-.member-network-affinity-viewall:hover,
-.member-network-affinity-viewall:focus-visible {
-  background: rgba(255, 255, 255, .12);
-  border-color: rgba(255, 255, 255, .28);
-}
-
-/* 「查看全部关系」展开面板：星图下方通栏卡片，与星图同夜色 */
-.member-network-all {
-  margin: 14px 0 0;
-  padding: 16px 18px;
-  border: 1px solid rgba(255, 255, 255, .1);
-  border-radius: 14px;
-  background: #0a0d16;
-  color: rgba(226, 232, 246, .7);
-}
-
-.member-network-all[hidden] { display: none; }
-
-.member-network-all-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-
-.member-network-all-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  font-size: 14px;
-  font-weight: 600;
-  color: #eef1f8;
-}
-
-.member-network-all-title .member-network-affinity-avatar {
+/* 收起时箭头朝上（点了往上长），展开后翻下来（点了收回去） */
+.mn-rel-chevron {
   flex: 0 0 auto;
-  width: 24px;
-  height: 24px;
-  font-size: 12px;
+  color: rgba(226, 232, 246, .5);
+  transition: transform .28s cubic-bezier(.22, 1, .36, 1), color .18s ease;
 }
+.mn-rel-toggle:hover .mn-rel-chevron { color: rgba(233, 238, 250, .9); }
+.mn-rel.is-open .mn-rel-chevron { transform: rotate(180deg); }
 
-.member-network-all-title-text {
+/* 高度由 JS 写成像素（auto 无法过渡）；收起后 visibility:hidden，
+   里面的链接与按钮就不会留在 Tab 序列里。
+   关联一多，高度到上限就改成内部滚动（overflow-y 由 JS 按内容切换）。 */
+.mn-rel-body {
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  height: 0;
+  opacity: 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, .22) transparent;
+  transition: height .3s cubic-bezier(.22, 1, .36, 1), opacity .2s ease;
+  overscroll-behavior: contain;
 }
-
-.member-network-all-close {
-  flex: 0 0 auto;
-  padding: 5px 12px;
-  border: 1px solid rgba(255, 255, 255, .14);
-  border-radius: 999px;
-  background: rgba(255, 255, 255, .06);
-  font-size: 12px;
-  color: rgba(226, 232, 246, .8);
-  cursor: pointer;
+.mn-rel-body::-webkit-scrollbar { width: 6px; }
+.mn-rel-body::-webkit-scrollbar-track { background: transparent; }
+.mn-rel-body::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: rgba(255, 255, 255, .18);
 }
-
-.member-network-all-close:hover,
-.member-network-all-close:focus-visible {
-  background: rgba(255, 255, 255, .12);
+.mn-rel:not(.is-open) .mn-rel-body { visibility: hidden; }
+/* 还有内容没露出来时，底边淡出一点，提示「可以往下滑」；滑到底就取消，别把最后一行吃掉 */
+.mn-rel.is-scrollable:not(.is-at-end) .mn-rel-body {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 22px), transparent);
 }
+.mn-rel-inner { padding: 2px 8px 8px; }
 
-.member-network-all-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 10px;
+.mn-rel-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.member-network-all-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 10px 12px;
-  border: 1px solid rgba(255, 255, 255, .1);
+/* 关系行：整行底色 + 同粗细描边跟着强度换（强金 / 中绿 / 弱朱红）。
+   原先左侧另有 3px 竖条，和 1px 描边并排显得一边粗一边细，现在四边统一 1px，
+   颜色仍在，手机上没有悬停也能一眼分清远近。 */
+.mn-rel-item {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, .09);
   border-radius: 12px;
-  background: rgba(255, 255, 255, .04);
+  background: rgba(255, 255, 255, .035);
+  transition: border-color .18s ease, box-shadow .18s ease;
+  animation: mnRelRow .3s cubic-bezier(.22, 1, .36, 1) both;
+  animation-delay: calc(var(--i, 0) * 28ms);
+}
+@keyframes mnRelRow {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.mn-rel-item.is-strong {
+  border-color: rgba(226, 190, 124, .62);
+  background: linear-gradient(180deg, rgba(226, 190, 124, .16), rgba(226, 190, 124, .055));
+}
+.mn-rel-item.is-medium {
+  border-color: rgba(120, 214, 160, .55);
+  background: linear-gradient(180deg, rgba(120, 214, 160, .14), rgba(120, 214, 160, .045));
+}
+.mn-rel-item.is-weak {
+  border-color: rgba(255, 120, 110, .44);
+  background: linear-gradient(180deg, rgba(255, 120, 96, .1), rgba(255, 120, 96, .035));
+}
+.mn-rel-item.is-strong .mn-rel-row-name { color: #ffeec8; }
+.mn-rel-item.is-medium .mn-rel-row-name { color: #dcf6e7; }
+.mn-rel-item.is-weak .mn-rel-row-name { color: #ffe7e1; }
+
+/* 灰列（规范 §2.4 / §2.5）：关系成立但没画线 —— 置信度不足，或被本人 12 条上限挤掉。
+   视觉上必须明显退到主列表之后（虚线描边、去掉金色、整行压暗），
+   只保留「这一点关系是真的存在，只是我们不敢画成线」这层意思。 */
+.mn-rel-item.is-muted {
+  border-style: dashed;
+  border-color: rgba(255, 255, 255, .08);
+  background: rgba(255, 255, 255, .016);
+  box-shadow: none;
+  opacity: .66;
+}
+.mn-rel-item.is-muted .mn-rel-row-name { color: rgba(238, 241, 248, .72); }
+
+/* 灰列抬头：说清下面这几条为什么在星图上找不到 */
+.mn-rel-more-title {
+  margin: 12px 2px 6px;
+  color: rgba(255, 255, 255, .4);
+  font-size: .68rem;
+  letter-spacing: .04em;
 }
 
-/* 列表项头像放大，与「名字 + 关系统计」两行字高度协调，垂直居中 */
-.member-network-all-item .member-network-affinity-avatar {
-  flex: 0 0 auto;
-  width: 36px;
-  height: 36px;
-  font-size: 16px;
-  border-radius: 50%;
+/* 悬停 / 脚本联动：整块（含行下的来源链接）一起提亮，不再只选中上半截 */
+.mn-rel-item::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  background: rgba(255, 255, 255, .07);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .18s ease;
+}
+.mn-rel-item:hover::after,
+.mn-rel-item.is-hover::after { opacity: 1; }
+
+.mn-rel-row {
+  display: flex;
+  /* 关系行可能是两行（名字 + 挂牌说明）：头像按整行高度垂直居中，别贴顶 */
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  padding: 9px 11px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mn-rel-row:focus-visible {
+  outline: 2px solid rgba(255, 255, 255, .38);
+  outline-offset: -2px;
 }
 
-.member-network-all-body {
+.mn-rel-row-body {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   min-width: 0;
 }
 
-.member-network-all-name {
+/* 名字行允许换行：窄屏放不下时把胶囊挪到下一行，而不是把名字压成省略号 */
+.mn-rel-row-line1 {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  min-width: 0;
+}
+
+.mn-rel-row-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 13px;
   font-weight: 600;
   color: #eef1f8;
 }
 
-.member-network-all-meta {
-  font-size: 11px;
+/* 关系类型名（集团校挂牌 / 云校班共建 / 托管帮扶）：整张卡里最该被一眼看到的东西 */
+.mn-rel-row-kind {
+  flex: 0 0 auto;
+  padding: 0 7px;
+  border: 1px solid rgba(226, 190, 124, .55);
+  border-radius: 999px;
+  background: rgba(226, 190, 124, .16);
+  color: #f0e3c6;
+  font-size: .62rem;
+  font-style: normal;
+  line-height: 1.75;
+  white-space: nowrap;
+}
+
+/* 灰列行尾：「置信度较低 / 超出连线数上限」——星图上没有这条线的原因 */
+.mn-rel-row-why {
+  flex: 0 0 auto;
+  margin-left: auto;
+  color: rgba(255, 255, 255, .45);
+  font-size: .64rem;
+  white-space: nowrap;
+}
+
+.mn-rel-item.is-muted .mn-rel-row-kind {
+  border-color: rgba(255, 255, 255, .16);
+  background: rgba(255, 255, 255, .05);
+  color: rgba(255, 255, 255, .62);
+}
+
+/* 行尾一组：共同点胶囊 + 强度条靠右。名字短的时候正好把右边那块空白填掉，
+   名字长了就整体折到下一行，不抢名字的位置。 */
+.mn-rel-row-side {
+  flex: 0 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+  margin-left: auto;
+  min-width: 0;
+}
+.mn-rel-row-tags {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  min-width: 0;
+}
+.mn-rel-row-tags .member-network-tip-tag {
+  padding: 0 6px;
+  font-size: .6rem;
+  line-height: 1.6;
+}
+/* 强关联整行已经是金底，圈层胶囊再亮金就糊成一片：压深一档留住层次 */
+.mn-rel-item.is-strong .mn-rel-row-tags .member-network-tip-tag.is-circle {
+  border-color: rgba(255, 236, 200, .5);
+  background: rgba(255, 226, 172, .18);
+  color: #ffeec8;
+}
+.mn-rel-row-side .member-network-tip-bar { margin-left: 0; }
+
+.mn-rel-row-sub {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11.5px;
+  color: rgba(226, 232, 246, .55);
+}
+/* 结构关系的第二行是「挂牌 xx 学校」，跟着关系名一起变金 */
+.mn-rel-row-sub.is-kind { color: rgba(240, 227, 198, .82); }
+.mn-rel-item.is-strong .mn-rel-row-sub { color: rgba(255, 240, 214, .78); }
+.mn-rel-item.is-medium .mn-rel-row-sub { color: rgba(216, 245, 229, .66); }
+.mn-rel-item.is-weak .mn-rel-row-sub { color: rgba(255, 226, 220, .62); }
+
+/* 来源：只有真能跳转时才渲染，靠右收在行下方，像一条脚注。
+   没有链接就整块不存在 —— 「已核实」单独占一行信息量太低。 */
+.mn-rel-src {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 11px 8px;
+}
+.mn-rel-src .member-network-tip-src {
+  margin: 0;
+  font-size: .6rem;
+}
+
+.mn-rel-empty {
+  margin: 2px 2px 6px;
+  font-size: 11.5px;
+  line-height: 1.6;
   color: rgba(226, 232, 246, .55);
 }
 
-.member-network-all-reason {
-  font-size: 11px;
-  line-height: 1.55;
-  color: rgba(226, 232, 246, .5);
+/* 全网口径的「参与分析几所学校」：放进抬头（头像那一列）的空白处，
+   不再独占卡片底部一行；窄屏放不下就省略号截断。 */
+.mn-rel-schools {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 11em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: .64rem;
+  color: rgba(226, 232, 246, .44);
+}
+.mn-rel-schools[hidden] { display: none; }
+
+/* 关掉动效偏好：高度与行入场都不做动画，内容照样全部可达 */
+@media (prefers-reduced-motion: reduce) {
+  .mn-rel:not([hidden]),
+  .mn-rel-item { animation: none; }
+  .mn-rel-body,
+  .mn-rel-chevron { transition: none; }
 }
 
-/* 说明句：降到次级灰并限宽约 34 个汉字，别让 1060px 面板里出现一条 80 字的横线 */
-.member-network-affinity-empty {
-  margin: 6px 0 0;
-  max-width: 34em;
-  font-size: 11px;
-  line-height: 1.65;
-  color: rgba(226, 232, 246, .5);
-}
-
-/* 手机端：左侧竖排浮层会把星图挡掉大半（宽 148 + 贴左 16，等于吃掉近半个屏），
-   改成贴底通栏。列表本身不动 —— 仍是竖向单列 + 走马灯：成员只会越来越多，
-   靠无限滚动一个个过，而不是赌「一屏塞得下几个」。这里只限可视高度，
-   露出两行半，第三行半截正好是「下面还有」的提示。 */
+/* ===== 手机：底部抽屉 =====
+   贴底、留安全区、内部滚动；抬头可上下拖，也能直接点开合。
+   不再做「无限走马灯」——自动滚动的列表在触屏上既点不准也读不完。 */
 @media (max-width: 640px) {
-  .member-network-affinity {
+  .mn-rel {
     left: 8px;
     right: 8px;
     top: auto;
-    bottom: 8px;
+    bottom: max(8px, env(safe-area-inset-bottom));
     width: auto;
-    max-width: none;
-    max-height: 46%;
-    padding: 9px 12px 8px;
-    border-radius: 12px;
+    min-width: 0;
+    transform: none;
+    border-radius: 18px;
+    background: rgba(10, 13, 22, .93);
   }
-  /* 抬头与两行统计压紧，省下的高度全给胶囊列表 */
-  .member-network-affinity-head { gap: 4px; }
-  .member-network-affinity-focus { margin: 5px 0 7px; }
-  .member-network-affinity-scroll { max-height: 118px; }
-  .member-network-affinity-list { margin-top: 10px; }
-  .member-network-affinity-viewall { margin-top: 6px; }
-  /* 贴底之后，右下角「申请加入」浮钮会和面板抢同一块地方：
-     抬到面板正上方。面板高度写不死（胶囊会换行、统计可能多一行），
-     由 network.js 实测后写入 --mn-fab-bottom；没有值时退回插件自己的 5rem。 */
+  .mn-rel-grip {
+    display: block;
+    width: 34px;
+    height: 4px;
+    margin: 8px auto 0;
+    border-radius: 2px;
+    background: rgba(255, 255, 255, .2);
+  }
+  .mn-rel-head { padding: 4px 6px 6px; touch-action: none; }
+  .mn-rel-body {
+    max-height: 46vh;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+  .mn-rel.is-dragging .mn-rel-body { transition: none; }
+  .mn-rel-row { padding: 10px 11px; }
+  /* 窄屏放不下一行：挂牌校名允许折行，别硬截成省略号 */
+  .mn-rel-row-sub { white-space: normal; }
+  /* 贴底之后，右下角「申请加入」浮钮会和抽屉抢同一块地方：
+     抬到抽屉正上方，高度由 network.js 实测后写进 --mn-fab-bottom；
+     没有值时退回插件自己的 5rem。 */
   html .member-apply-widget-floating-trigger {
     bottom: var(--mn-fab-bottom, 5rem);
     transition: bottom .24s ease;
   }
 }
-
 
 /* ===== 分批加载提示 ===== */
 .member-feed-sentinel {
@@ -7744,7 +8055,10 @@ h1, h2, h3, h4, h5, h6,
 
 /* 图形验证码二层弹窗：点「发送验证码」才出现，填对后才真的发信。
    用 fixed 而不是 absolute —— 手机端 .claim-modal-box 是可滚动容器，
-   absolute 的遮罩会随内容一起滚，遮住一半就不对味了。 */
+   absolute 的遮罩会随内容一起滚，遮住一半就不对味了。
+   ⚠️ 不再叠深色 + backdrop-filter 模糊：下层已经是模态弹窗，再糊一层
+   把下架表单整个雾化，观感像「页面突然蒙灰」。这里只用一层很淡的暗，
+   靠卡片自身的阴影和描边把层级拉开，下面的表单仍然看得清。 */
 .withdraw-captcha-sheet {
   position: fixed;
   inset: 0;
@@ -7753,33 +8067,68 @@ h1, h2, h3, h4, h5, h6,
   align-items: center;
   justify-content: center;
   padding: 1.2rem;
-  background: rgba(12, 9, 8, 0.55);
-  -webkit-backdrop-filter: blur(3px);
-  backdrop-filter: blur(3px);
+  background: rgba(0, 0, 0, 0.26);
+  animation: captcha-sheet-in 200ms ease-out both;
 }
 .withdraw-captcha-sheet[hidden] { display: none; }
+/* 退场：JS 先加 .is-closing 播 160ms 再置 hidden，和主弹窗节奏一致。 */
+.withdraw-captcha-sheet.is-closing { animation: captcha-sheet-out 160ms ease-in both; }
 .withdraw-captcha-card {
-  width: min(340px, 100%);
-  padding: 1.1rem 1.1rem 0.9rem;
+  width: min(360px, 100%);
+  padding: 1.35rem 1.35rem 1.1rem;
   border: 1px solid var(--border-color);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg, var(--radius-md));
   background: var(--bg-primary);
-  box-shadow: var(--shadow-lg);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.28), 0 2px 10px rgba(0, 0, 0, 0.08);
+  animation: captcha-card-in 300ms cubic-bezier(0.22, 0.68, 0.3, 1) both;
+}
+.withdraw-captcha-sheet.is-closing .withdraw-captcha-card {
+  animation: captcha-card-out 160ms ease-in both;
 }
 .withdraw-captcha-title {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
   margin: 0;
-  font-size: 1rem;
+  font-size: 1.0625rem;
   font-weight: 700;
   color: var(--text-primary);
 }
+.withdraw-captcha-title svg { flex: 0 0 auto; color: var(--primary); }
 .withdraw-captcha-desc {
-  margin: 0.35rem 0 0.85rem;
-  font-size: 0.8rem;
-  line-height: 1.55;
+  margin: 0.5rem 0 1rem;
+  font-size: 0.8125rem;
+  line-height: 1.6;
   color: var(--text-secondary);
 }
 .withdraw-captcha-card .withdraw-error { margin-top: 0.55rem; }
-.withdraw-captcha-card .claim-modal-actions { margin-top: 1rem; }
+.withdraw-captcha-card .claim-modal-actions { margin-top: 1.1rem; }
+@keyframes captcha-sheet-in {
+  from { background: rgba(0, 0, 0, 0); }
+  to { background: rgba(0, 0, 0, 0.26); }
+}
+@keyframes captcha-sheet-out {
+  from { background: rgba(0, 0, 0, 0.26); }
+  to { background: rgba(0, 0, 0, 0); }
+}
+@keyframes captcha-card-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes captcha-card-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(8px) scale(0.98); }
+}
+/* 系统开了「减少动态效果」：卡片不位移不缩放，遮罩只快速淡入。 */
+@media (prefers-reduced-motion: reduce) {
+  .withdraw-captcha-sheet,
+  .withdraw-captcha-sheet.is-closing { animation-duration: 120ms; }
+  .withdraw-captcha-card,
+  .withdraw-captcha-sheet.is-closing .withdraw-captcha-card {
+    animation: none;
+    transform: none;
+  }
+}
 @media (max-width: 640px) {
   .withdraw-captcha-card { width: 100%; }
 }

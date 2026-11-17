@@ -2887,9 +2887,9 @@ spec:
                           name: globe_affinity_enabled
                           id: globe_affinity_enabled
                           key: pages-globe_affinity_enabled
-                          label: 显示学校关联连线
+                          label: 显示 AI 分析连线
                           value: true
-                          help: 需与插件「学校关联分析」的开关同时打开；任一处关闭都不会发起 AI 分析请求。
+                          help: 只控制 AI 判定出来的连线。后台「关联配置」里手动填的关系不受此开关影响、始终显示；AI 连线需与插件「关系网分析」的开关同时打开，任一处关闭都不会发起 AI 分析请求。
                     - $el: div
                       key: pages-cell-globe_affinity_min_strength
                       attrs:
@@ -2908,7 +2908,7 @@ spec:
                               value: '0.35'
                             - label: 仅强关联
                               value: '0.7'
-                          help: 阈值越高连线越少；线宽按最强关联等比归一。
+                          help: 阈值越高 AI 连线越少；手动配置的关联不受阈值影响。线宽按最强关联等比归一。
                           if: $get('globe_affinity_enabled').value != false
                     - $el: div
                       key: pages-cell-globe_affinity_show_reason

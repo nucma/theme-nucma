@@ -1630,8 +1630,14 @@ import { createFoil } from './modules/foil.js';
       }
     }
 
+    /* 退场计时器：closeCaptchaSheet 先播 160ms 动画再置 hidden。
+       快速「取消→再点发送」时要能抢回来，否则会卡在 is-closing 的透明态。 */
+    var captchaCloseTimer = null;
+
     function openCaptchaSheet() {
       if (!captchaSheet) return;
+      if (captchaCloseTimer) { clearTimeout(captchaCloseTimer); captchaCloseTimer = null; }
+      captchaSheet.classList.remove('is-closing');
       setCaptchaError('');
       captchaSheet.hidden = false;
       if (captchaOk) captchaOk.disabled = false;
@@ -1643,10 +1649,16 @@ import { createFoil } from './modules/foil.js';
     }
 
     function closeCaptchaSheet() {
-      if (!captchaSheet) return;
-      captchaSheet.hidden = true;
-      setCaptchaError('');
-      if (captchaOk) captchaOk.disabled = false;
+      if (!captchaSheet || captchaSheet.hidden) return;
+      if (captchaCloseTimer) return; // 退场中，不重复排定时器
+      captchaSheet.classList.add('is-closing');
+      captchaCloseTimer = window.setTimeout(function() {
+        captchaCloseTimer = null;
+        captchaSheet.hidden = true;
+        captchaSheet.classList.remove('is-closing');
+        setCaptchaError('');
+        if (captchaOk) captchaOk.disabled = false;
+      }, 160);
     }
 
     function setStep(name) {

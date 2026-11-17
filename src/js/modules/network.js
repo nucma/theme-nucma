@@ -1,4 +1,5 @@
 import { t } from './i18n.js';
+import { schoolOf, sharedCircles, normalize as normalizeSchool } from './schools.js';
 /**
  * 成员关系星图（3D 星云关系网）。
  *
@@ -16,9 +17,10 @@ import { t } from './i18n.js';
  * - 拖动 = 旋转视角（不是平移）；滚轮 = 缩放；方向键 = 旋转；回车 = 同点击。
  *
  * 关系数据（按优先级，前一层不可用才退到下一层）：
- * 1. 插件的大模型成员关系接口 member-affinity（若插件提供）；
- * 2. 插件的 school-affinity（AI 分析学校关联），把学校关联映射到成员之间；
- * 3. 本地结构关系：同校 → 同组。这一层只保证图不空，界面上会标明来源。
+ * 1. 插件的 school-affinity（后台按成员变化预先算好的校际关联 + 学校字典），
+ *    把学校关联映射到成员之间。接口只做校际，成员级探测已删除——
+ *    多问一次接口只是多一次 404，省不下任何算力。
+ * 2. 本地结构关系：同校 → 同组。这一层只保证图不空，界面上会标明来源。
  *
  * 性能约束：
  * - 每帧复用投影结果，不在渲染循环里新建大量对象；
@@ -32,7 +34,10 @@ var GOLDEN = 2.399963229728653;
 
 var MAX_NODES = 140;
 var AVATAR_LIMIT = 160;
-var MAX_RELATIONS = 260;
+// 规范 §2.5：全局边数上限 220
+var MAX_RELATIONS = 220;
+// 同一成员最多 12 条线，超出按 优先级 → 强度 截断，落选的进「查看全部关系」灰列
+var MAX_EDGES_PER_MEMBER = 12;
 
 // 相机与投影：焦距按视口短边取比例，保证不同尺寸下星图占比一致
 var CAM_Z = 4.2;
@@ -41,11 +46,16 @@ var MIN_ZOOM = 0.55;
 var MAX_ZOOM = 2.4;
 
 // 布局半径（世界单位，1 ≈ 视野短边的一半）
-var OVERVIEW_RADIUS = 0.62;
+// 全员视图要"满天星"：成员散得很开，把半径撑到接近视野，避免全挤在中间一小团。
+// 球半径随成员数自适应放大（见 layoutOverview 里的 spread 计算）。
+var OVERVIEW_RADIUS = 1.18;
 var ORBIT_RADIUS = 0.50;
 var PARK_RADIUS = 1.22;
+// 节点基础尺寸：实际渲染时再按成员数缩小（见 fitNodeScale），这里只是参照值
 var MEMBER_WORLD_R = 0.092;
 var FOCUS_WORLD_R = 0.126;
+// 成员数越大，节点越小——几千人也别让头像糊成一片
+var NODE_SCALE_MIN = 0.4;
 
 // 自转角速度（弧度/毫秒），约 2.5°/s，比参考视频再慢一点
 var AUTO_SPIN = 0.000042;
@@ -56,8 +66,7 @@ var REVEAL_STAGGER = 40;
 
 var DEFAULT_ACCENT = '209,62,67';
 
-// 关系数据：优先成员级（大模型逐对分析），退回学校级（大模型分析学校关联）
-var MEMBER_AFFINITY_ENDPOINT = '/apis/api.plugin.halo.run/v1alpha1/plugins/PluginMembers/member-affinity';
+// 关系数据：后台只在成员变化时算一次并落盘，前端读的就是这一份（不触发模型调用）
 var SCHOOL_AFFINITY_ENDPOINT = '/apis/api.plugin.halo.run/v1alpha1/plugins/PluginMembers/school-affinity';
 
 // 头像代理：QQ 头像 CDN 不返回 CORS 头，画布读不到像素，取主色必须走同源代理
@@ -113,6 +122,14 @@ function clamp(value, min, max) {
   return value < min ? min : (value > max ? max : value);
 }
 
+// 俯仰和左右旋转一样可以无限翻：把角度折回 (-π, π]，数学上完全等价，
+// 只是避免无限累加后浮点精度变差。翻过头顶时星图会自然倒过来。
+function wrapAngle(angle) {
+  var a = angle + Math.PI;
+  a = a - TAU * Math.floor(a / TAU);
+  return a - Math.PI;
+}
+
 // 带一点回弹的出场曲线，星点"亮起来"的手感更接近系统动画
 function easeOutBack(t) {
   var c1 = 1.70158;
@@ -146,11 +163,15 @@ export function createMemberNetwork(options) {
   var buttons = options.buttons || [];
   var affinityEl = options.affinityEl || null;
   var linkTipEl = options.linkTipEl || null;
-  // 「查看全部关系」面板在 section 之外（星图下方），从 document 查，不能 section.querySelector
-  var allEl = document.querySelector('[data-member-network-all]') || null;
   var focusEl = section.querySelector('[data-member-network-focus]');
+  var noteEl = section.querySelector('[data-member-network-note]');
   var rotateBtn = section.querySelector('[data-member-network-rotate]');
   var resetBtn = section.querySelector('[data-member-network-reset]');
+  var searchBtn = section.querySelector('[data-member-network-search]');
+  var searchBox = section.querySelector('[data-member-network-search-box]');
+  var searchInput = section.querySelector('[data-member-network-search-input]');
+  var searchResults = section.querySelector('[data-member-network-search-results]');
+  var searchClose = section.querySelector('[data-member-network-search-close]');
 
   var affinityConf = options.affinity || {};
   var affinityEnabled = affinityConf.enabled !== false;
@@ -170,6 +191,12 @@ export function createMemberNetwork(options) {
   var nodes = [];            // 全部是成员，没有学校 / 分组节点
   var edges = [];            // 由 relations 派生，供渲染用
   var relations = [];        // { a, b, strength, category, reason, source }
+  /* 规范 §2.4/§2.5：有些关系「成立但不该画线」——置信度不足、或被每成员 12 条上限
+     挤了出去。悄悄丢掉等于对访客说「你和他没关系」，而真相是「有一条我们不敢确定」，
+     所以它们留在「查看全部关系」里灰着列出来。 */
+  var omitted = [];          // 置信度不足等不成线的关系
+  var notDrawn = {};         // 成员名 → 灰列条目（omitted + 被上限挤掉的），rebuildEdges 重建
+  var dictBySchool = {};     // 后台下发的学校字典（规范化校名 → 条目）
   var aiLoaded = false;
   var aiState = { status: 'idle', reason: '', meta: null, source: 'none' };
   var linkPaths = [];        // 参与悬停命中的连线
@@ -210,11 +237,50 @@ export function createMemberNetwork(options) {
   var immersivePrevTheme = 'light';
   var suppressThemeWatch = false;
   var themeTransitionTimer = null;
-  // 关系分析面板的 resize 监听解绑器：面板每次重建都要换新，避免监听堆积
-  var affinityResizeOff = null;
+  // 关系卡浮层的 resize 监听解绑器：卡片形态与尺寸随断点变化，重启时要换新
+  var relResizeOff = null;
+
+  // —— 关系卡状态 ——
+  // relOpen = 展开还是只留窄条；relStack = 聚焦浏览的历史（行点进去还能退回来）；
+  // dockShift / dockShiftX = 星图为关系卡让出的纵 / 横向位移（平滑量，画在投影里）。
+  // 手机卡片贴底 → 只上移；桌面卡片靠左 → 只右移，两边互不叠加。
+  var relOpen = true;
+  var relStack = [];
+  var relBackJump = false;
+  var dockShift = 0;
+  var dockShiftTarget = 0;
+  var dockShiftX = 0;
+  var dockShiftXTarget = 0;
+  // 本页搜索：query 为空时全部照常显示，有值时非匹配成员淡出、匹配成员亮起
+  var searchQuery = '';
+  var searchHits = [];
 
   function now() {
     return window.performance && window.performance.now ? window.performance.now() : Date.now();
+  }
+
+  /* 本页搜索：只按成员名做子串匹配（不跳页、不改筛选器），
+     命中者在星图里保持亮度，其余淡出，点结果即 setFocus。 */
+  function matchesSearch(node) {
+    if (!searchQuery || !node) {
+      return false;
+    }
+    return String(node.name || '').toLowerCase().indexOf(searchQuery) >= 0;
+  }
+
+  function searchFade(node) {
+    return searchQuery && !matchesSearch(node) ? 0.12 : 1;
+  }
+
+  function searchRank(node) {
+    var name = String(node.name || '').toLowerCase();
+    if (name === searchQuery) {
+      return 0;
+    }
+    if (name.indexOf(searchQuery) === 0) {
+      return 1;
+    }
+    return 2;
   }
 
   function readAccent() {
@@ -454,6 +520,9 @@ export function createMemberNetwork(options) {
     };
   }
 
+  // 当前全员视图的节点基准半径（由 overviewSpread 按成员数算出，聚焦时复用）
+  var baseNodeR = MEMBER_WORLD_R;
+
   function makeNode(name, x, y, z, worldR, fallbackColor) {
     return {
       kind: 'member',
@@ -538,6 +607,8 @@ export function createMemberNetwork(options) {
     nodes = [];
     edges = [];
     relations = [];
+    omitted = [];
+    notDrawn = {};
     linkPaths.length = 0;
     hovered = null;
     focused = null;
@@ -548,7 +619,7 @@ export function createMemberNetwork(options) {
     hideTip();
     hideLinkTip();
     renderFocusLine();
-    renderAffinityPanel(null);
+    renderRelationDock(null);
 
     for (var i = 0; i < list.length; i++) {
       var card = list[i];
@@ -577,6 +648,8 @@ export function createMemberNetwork(options) {
 
     // 初始位置先落在球面上，聚焦动画从真实位置开始，不会有"从原点炸开"的跳变
     layoutOverview(nodes);
+    // 全员节点基准半径随数量变化：聚焦动画从真实尺寸起跳，不会"从大炸小"
+    baseNodeR = nodes.length ? (nodes[0].targetR || MEMBER_WORLD_R) : MEMBER_WORLD_R;
     for (var n = 0; n < nodes.length; n++) {
       nodes[n].x = nodes[n].tx;
       nodes[n].y = nodes[n].ty;
@@ -599,20 +672,40 @@ export function createMemberNetwork(options) {
 
   // ======================= 关系数据 =======================
 
-  function addRelation(a, b, strength, category, reason, source) {
+  /**
+   * 加一条边。同一对成员只留一条：**优先级高者胜**（结构 > 地缘 > 行为 > 组织），
+   * 同层取强度高者 —— 规范 §2.1 的唯一性规则。
+   * meta 携带规范里的可选字段：points（共同点标签）、direction（主办校名字）、
+   * verified / evidence / confidence；缺省值按规范 §1 的缺省口径。
+   */
+  function addRelation(a, b, strength, category, reason, source, meta) {
     if (!a || !b || a === b || relations.length >= MAX_RELATIONS) {
       return null;
     }
+    var extra = meta || {};
+    var prio = priorityOf(category, extra.layer);
     var lo = a.name < b.name ? a : b;
     var hi = a.name < b.name ? b : a;
     for (var i = 0; i < relations.length; i++) {
       var existing = relations[i];
       if (existing.a === lo && existing.b === hi) {
-        if (strength > existing.strength) {
-          existing.strength = strength;
+        var better = prio < existing.prio || (prio === existing.prio && strength > existing.strength);
+        if (better) {
+          /* 一对一如果只是「同区县」，踩到 AI 给的结构关系时会被顶掉。AI 常常不给来源，
+             但本地字典那条有备案出处 —— 顶掉的时候别把唯一的核实入口一起丢了。 */
+          var keptEvidence = (extra.evidence && extra.evidence.length)
+            ? extra.evidence : existing.evidence;
+          existing.strength = clamp(strength, 0, 1);
           existing.category = category;
-          existing.reason = reason;
+          existing.layer = extra.layer || styleOf(category).layer;
+          existing.prio = prio;
+          existing.reason = reason || '';
           existing.source = source;
+          existing.points = extra.points || [];
+          existing.direction = extra.direction || '';
+          existing.verified = extra.verified === true;
+          existing.evidence = keptEvidence || [];
+          existing.confidence = typeof extra.confidence === 'number' ? extra.confidence : 0.6;
         }
         return existing;
       }
@@ -622,27 +715,260 @@ export function createMemberNetwork(options) {
       b: hi,
       strength: clamp(strength, 0, 1),
       category: category,
+      layer: extra.layer || styleOf(category).layer,
+      prio: prio,
       reason: reason || '',
-      source: source
+      source: source,
+      points: extra.points || [],
+      direction: extra.direction || '',
+      verified: extra.verified === true,
+      evidence: extra.evidence || [],
+      confidence: typeof extra.confidence === 'number' ? extra.confidence : 0.6
     };
     relations.push(link);
     return link;
   }
 
   /**
-   * 本地结构关系：同校一条（强），同组一条（弱）。
-   * 同校成员很多时只连成一条链，避免 n² 条线把画面糊死。
+   * 记一条「成立但不画线」的关系（规范 §2.4：置信度 < 0.5）。
+   * 星图上没有线，但关系卡展开时要在灰列里点名，并说清为什么没画 ——
+   * 悄悄丢掉会让访客以为这两人毫无关系，那是假信息。
    */
+  function addOmitted(a, b, strength, category, reason, source, meta) {
+    if (!a || !b || a === b || omitted.length >= MAX_RELATIONS) {
+      return;
+    }
+    var lo = a.name < b.name ? a : b;
+    var hi = a.name < b.name ? b : a;
+    for (var i = 0; i < omitted.length; i++) {
+      if (omitted[i].a === lo && omitted[i].b === hi) {
+        return;
+      }
+    }
+    var extra = meta || {};
+    omitted.push({
+      a: lo,
+      b: hi,
+      strength: clamp(strength, 0, 1),
+      category: category,
+      layer: extra.layer || styleOf(category).layer,
+      prio: priorityOf(category, extra.layer),
+      reason: reason || '',
+      source: source,
+      points: extra.points || [],
+      confidence: typeof extra.confidence === 'number' ? extra.confidence : 0.6,
+      note: extra.note || 'low'
+    });
+  }
+
+  /** 「疑似…」档案标签：结构关系没核实到，就只在两端成员身上挂这一句（规范 §2.3） */
+  function pushSuspect(one, other, text) {
+    var tag = t('network.suspectTag', text);
+    var both = [one, other];
+    for (var i = 0; i < 2; i++) {
+      var node = both[i];
+      if (node && node.archive && node.archive.indexOf(tag) < 0) {
+        node.archive.push(tag);
+      }
+    }
+  }
+
+  /** 规范化后的校名比对：联盟里同一所学校常写成「南开中学 / 南开中学校」两种 */
+  function sameSchoolName(one, other) {
+    if (!one || !other) {
+      return false;
+    }
+    var key = String(one).replace(/[\s\u3000]/g, '');
+    var alt = String(other).replace(/[\s\u3000]/g, '');
+    if (key === alt) {
+      return true;
+    }
+    return key + '\u5b66\u6821' === alt || key === alt + '\u5b66\u6821';
+  }
+
+  function nodeBySchool(school) {
+    for (var i = 0; i < nodes.length; i++) {
+      if (sameSchoolName(nodes[i].school, school)) {
+        return nodes[i];
+      }
+    }
+    return null;
+  }
+
+  /**
+   * 把一个引用名解析成节点数组（成员名优先精确匹配，其次校名容错）。
+   * AI 关联和后台手动关联共用这一套：手输的「南开中学」也能匹配到校名写
+   * 「重庆市南开中学校」的成员。返回数组是因为一所学校可能对应多个成员墙。
+   */
+  function resolveNodeRef(ref) {
+    if (!ref) {
+      return null;
+    }
+    var byName = {};
+    for (var n = 0; n < nodes.length; n++) {
+      byName[nodes[n].name] = nodes[n];
+    }
+    if (byName[ref]) {
+      return [byName[ref]];
+    }
+    var out = [];
+    for (var i = 0; i < nodes.length; i++) {
+      if (sameSchoolName(nodes[i].school, ref)) {
+        out.push(nodes[i]);
+      }
+    }
+    return out.length ? out : null;
+  }
+
+  /**
+   * 共同点标签（规范 §3.3）：先区县，再圈层，再主管单位；都没有才退「同市」。
+   * 最多 3 个，第 4 个起由调用方折叠成 +N。
+   */
+  /* 标签带 tone：圈层是「同一批人、同一套玩法」，比同区县铁得多，卡片上要单独亮金；
+     其余标签仍是灰底，避免满屏都是重点。 */
+  function tagItem(text, tone) {
+    return { text: text, tone: tone || '' };
+  }
+
+  function pointText(item) {
+    if (typeof item === 'string') {
+      return item;
+    }
+    return (item && item.text) || '';
+  }
+
+  function tagsFor(a, b, opts) {
+    var out = [];
+    var da = a && a.dict;
+    var db = b && b.dict;
+    var district = opts && opts.district;
+    if (!district && da && db && da.district && da.district === db.district) {
+      district = da.district;
+    }
+    /* 圈层（七龙珠这类）比「同在一个区」有说服力得多，所以排第一位；
+       区县退第二，主管单位第三。 */
+    var circles = sharedCircles(da, db);
+    for (var i = 0; i < circles.length && out.length < 3; i++) {
+      out.push(tagItem(t('network.tagCircle', circles[i]), 'circle'));
+    }
+    if (district && out.length < 3) {
+      out.push(tagItem(t('network.tagDistrict', district), 'district'));
+    }
+    if (da && db && da.authority && da.authority === db.authority && out.length < 3) {
+      out.push(tagItem(t('network.tagAuthority', da.authority), 'authority'));
+    }
+    if (!out.length && da && db && da.city && da.city === db.city) {
+      out.push(tagItem(t('network.tagCity', da.city), 'city'));
+    }
+    return out.slice(0, 3);
+  }
+
+  /**
+   * 地缘关系的强度不能只看「同不同区」：两所同在七龙珠的学校，哪怕不在一个区，
+   * 实际交集也远比同区里两所不相干的学校深。所以按共同圈层 / 同一主管单位加权，
+   * 最高 0.92（留一点给结构层，别把集团校压下去）。
+   */
+  function geoBoost(one, other, base) {
+    var da = one && one.dict;
+    var db = other && other.dict;
+    var extra = 0;
+    if (sharedCircles(da, db).length) {
+      extra += 0.2;
+    }
+    if (da && db && da.authority && da.authority === db.authority) {
+      extra += 0.06;
+    }
+    return clamp(base + extra, 0, 0.92);
+  }
+
+  /**
+   * 本地关系（规范 §5 的降级层：AI 不可用时至少要有 P1 结构 + P2 地缘，不能空白）。
+   * 1. 同校 → geo / same-school
+   * 2. 同组 → organization
+   * 3. 同区县 → geo / same-district（校名查学校字典，查不到就不参与）
+   * 4. 集团校 / 云校班 → structure（有向）；**主办校必须是成员**才成边，
+   *    否则只在成员身上挂一张档案标签（规范 §2.6，例：大足一中「承办 巴蜀云校班」）。
+   *    字典条目若来自后台 AI 补全（未经人工核实），同样不成线，只挂「疑似」标签。
+   */
+
+  /** 这条字典资料算不算「人工核实过」：后台 AI 补的一律不算（规范 §2.3 的红线） */
+  function dictVerified(dict) {
+    return !!dict && dict.verified !== false && dict.source !== 'ai';
+  }
+
+  /** 校名 → 字典条目：后台下发且人工核实过者可纠正本地，其余由 schools.js 兜底 */
+  function dictFor(school) {
+    var key = normalizeSchool(school);
+    var remote = key ? dictBySchool[key] : null;
+    var local = schoolOf(school);
+    if (remote && (dictVerified(remote) || !local)) {
+      return remote;
+    }
+    return local;
+  }
+
   function buildLocalRelations() {
     var bySchool = {};
     var byGroup = {};
+    var byDistrict = {};
     for (var i = 0; i < nodes.length; i++) {
       var node = nodes[i];
+      node.dict = dictFor(node.school);
+      node.archive = [];
       if (node.school) {
         (bySchool[node.school] = bySchool[node.school] || []).push(node);
       }
       if (node.group) {
         (byGroup[node.group] = byGroup[node.group] || []).push(node);
+      }
+      if (node.dict && node.dict.district) {
+        (byDistrict[node.dict.district] = byDistrict[node.dict.district] || []).push(node);
+      }
+    }
+
+    // 结构层：集团校 / 云校班（有向，主持校 → 承办校）
+    // tag 必须是 t('…') 字面量调用：i18n 字典只扫 t() 里的键，写成键名字符串就漏词典。
+    var STRUCT = {
+      'group-school': { weight: 0.9, reason: function(host) { return t('network.groupReason', host); } },
+      'cloud-class': { weight: 0.85, reason: function(host) { return t('network.cloudReason', host); } },
+      trusteeship: { weight: 0.68, reason: function(host) { return t('network.trusteeReason', host); } }
+    };
+    for (var s = 0; s < nodes.length; s++) {
+      var child = nodes[s];
+      var dict = child.dict;
+      if (!dict) {
+        continue;
+      }
+      var ops = [];
+      if (dict.group) {
+        ops.push(dict.group);
+      }
+      if (dict.operator) {
+        ops.push(dict.operator);
+      }
+      for (var o = 0; o < ops.length; o++) {
+        var op = ops[o];
+        var rule = STRUCT[op.kind] || STRUCT['group-school'];
+        var host = nodeBySchool(op.host);
+        if (!host || host === child) {
+          // 主办校不是联盟成员：不成边，只留档案标签（{kind, host} 由卡片渲染成高亮关系名）
+          child.archive.push({ kind: op.kind, host: op.host });
+          continue;
+        }
+        var reason = rule.reason(op.host);
+        if (!dictVerified(dict) || !dictVerified(host.dict)) {
+          // 字典里这组结构关系还是后台 AI 补的、没人工核过：不画实线，只挂「疑似」
+          pushSuspect(child, host, reason);
+          continue;
+        }
+        addRelation(host, child, rule.weight, op.kind, reason, 'local-dict', {
+          layer: 'structure',
+          direction: host.name,
+          points: tagsFor(host, child),
+          verified: true,
+          evidence: [{ title: dict.src }],
+          confidence: 0.9
+        });
       }
     }
 
@@ -654,15 +980,45 @@ export function createMemberNetwork(options) {
       if (bucket.length <= 6) {
         for (var m = 0; m < bucket.length; m++) {
           for (var k = m + 1; k < bucket.length; k++) {
-            addRelation(bucket[m], bucket[k], 0.62, 'school', t('network.sameSchoolReason'), 'local');
+            addRelation(bucket[m], bucket[k], 0.62, 'same-school', '',
+              'local', { layer: 'geo', points: [t('network.sameSchool')] });
           }
         }
         return;
       }
       // 人数多时连成环：每人只连左右各一位，线少但仍成网
       for (var r = 0; r < bucket.length; r++) {
-        addRelation(bucket[r], bucket[(r + 1) % bucket.length], 0.5, 'school',
-          t('network.sameSchoolReason'), 'local');
+        addRelation(bucket[r], bucket[(r + 1) % bucket.length], 0.5, 'same-school',
+          '', 'local', { layer: 'geo' });
+      }
+    });
+
+    // 地缘层：同区县（同城 / 同省按规范只做标签，不画线）
+    Object.keys(byDistrict).forEach(function(district) {
+      var bucket = byDistrict[district];
+      if (bucket.length < 2) {
+        return;
+      }
+      var pair = function(one, other) {
+        addRelation(one, other, geoBoost(one, other, 0.52), 'same-district',
+          '',
+          'local-dict', {
+            layer: 'geo',
+            points: tagsFor(one, other, { district: district }),
+            verified: true,
+            evidence: [one.dict && one.dict.src ? { title: one.dict.src } : {}]
+          });
+      };
+      if (bucket.length <= 6) {
+        for (var m = 0; m < bucket.length; m++) {
+          for (var k = m + 1; k < bucket.length; k++) {
+            pair(bucket[m], bucket[k]);
+          }
+        }
+        return;
+      }
+      for (var r = 0; r < bucket.length; r++) {
+        pair(bucket[r], bucket[(r + 1) % bucket.length]);
       }
     });
 
@@ -671,72 +1027,158 @@ export function createMemberNetwork(options) {
       if (bucket.length < 2 || bucket.length > 12) {
         return;
       }
+      /* 组织型分组（重庆校墙联这类）的同组关系【只认后台手动配置】：
+         本地兜底不再自动连成环，否则没配名单时也会冒出一圈「组织关联」。 */
+      if (isOrgMember({ name: group, school: '' })) {
+        return;
+      }
       for (var r = 0; r < bucket.length; r++) {
-        addRelation(bucket[r], bucket[(r + 1) % bucket.length], 0.38, 'group',
-          t('network.sameGroupReason'), 'local');
+        addRelation(bucket[r], bucket[(r + 1) % bucket.length], 0.38,
+          'organization', '', 'local', { layer: 'organization' });
       }
     });
   }
 
   /**
-   * 把 AI 关联落到成员上：
-   * - 成员级接口（member-affinity）直接用；
-   * - 学校级接口（school-affinity）按两成员所属学校的关联推导，
-   *   强度略降，理由沿用模型给出的原话。
+   * 把后台算好的校际关联落到成员上（规范 §1 的字段口径）：
+   * - 接口只给校际（school-affinity），按两成员所属学校推导，**校名做「学校」二字的容错**
+   *   （后台常给「重庆市南开中学校」，成员档案里写「重庆市南开中学」，以前严格比对会整条丢掉）；
+   * - 背景层（同市 / 同省 / 同圈层 / 同主管）不画线，规范 §2 末行；
+   * - confidence < 0.5 不画线，进关系卡灰列（规范 §2.4）；
+   * - structure 层 verified !== true 不画线，改为档案标签「疑似…」（规范 §2.3）。
    */
+  /* 组织型成员：像「重庆校墙联」这种本身就是组织的账号，和旗下墙之间不是平级的
+     「合作 / 同组」，而是隶属 / 加盟关系 —— 单列一类「组织关联」。识别按名字关键词，
+     覆盖「校墙联 / 联盟 / 总会 / 联合会」，两端有一端命中即改写类别。 */
+  // i18n-ignore：组织名称识别词是数据匹配口径，不是界面文案
+  var ORG_NAME_WORDS = ['校墙联', '联盟', '总会', '联合会'];
+  function isOrgMember(node) {
+    if (!node) {
+      return false;
+    }
+    var name = node.name || '';
+    var school = node.school || '';
+    for (var i = 0; i < ORG_NAME_WORDS.length; i++) {
+      if (name.indexOf(ORG_NAME_WORDS[i]) >= 0 || school.indexOf(ORG_NAME_WORDS[i]) >= 0) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   function applyAiRelations(data) {
     if (!data || !Array.isArray(data.links) || !data.links.length) {
       return 0;
     }
     var byName = {};
-    var bySchool = {};
     for (var i = 0; i < nodes.length; i++) {
       byName[nodes[i].name] = nodes[i];
-      if (nodes[i].school) {
-        (bySchool[nodes[i].school] = bySchool[nodes[i].school] || []).push(nodes[i]);
+    }
+
+    var added = 0;
+
+    /** 把库里给的校名或成员名解析成节点（成员名优先，其次校名容错匹配） */
+    function resolve(ref) {
+      return resolveNodeRef(ref);
+    }
+
+    function hostNameOf(link, left, right) {
+      var dir = link.direction;
+      if (!dir || typeof dir !== 'string') {
+        return '';
+      }
+      var parts = dir.split('->');
+      if (parts.length !== 2) {
+        return '';
+      }
+      var from = parts[0].trim();
+      var hostNodes = resolve(from);
+      if (!hostNodes || !hostNodes.length) {
+        return '';
+      }
+      // 方向里写的那一端才是主办校，落成成员名，绘制时在另一端画箭头
+      return hostNodes[0].name;
+    }
+
+    function push(left, right, link, strength) {
+      var category = link.category || 'link';
+      var layer = link.layer || styleOf(category).layer;
+      if (BACKGROUND_ONLY[category] || layer === 'background') {
+        // 规范 §2 末行：同市 / 同省 / 同圈层 / 同主管只是背景，只出标签，永远不画线
+        return;
+      }
+      var reason = link.reason || '';
+      /* 一端是组织型成员（重庆校墙联之类）：这类关系【只认后台手动配置】。
+         AI 从公开网页推断的隶属 / 加盟并不可靠（有的只是往来），全部丢弃，
+         由 applyManualRelations 用后台名单补齐。没有手动配置就没有这类关系。 */
+      if (isOrgMember(left) || isOrgMember(right)) {
+        return;
+      }
+      /* 模型只看「同区」时容易把七龙珠兄弟校判成中等，这里按共同圈层补回权重，
+         本地兜底和 AI 两条路走同一套算法，同一对成员的强度不会前后跳。 */
+      if (category === 'same-district') {
+        strength = geoBoost(left, right, strength);
+      }
+      var confidence = typeof link.confidence === 'number' ? link.confidence : 0.6;
+      // 组织关联的旧 points（"联合转发 / 联名活动"）已不再表达隶属，整组丢掉：
+      // points 留空，胶囊才会回退到类别名「组织关联」，说明行则由 reason 写"旗下成员 / 加盟"。
+      // 其余类别照原样取水，取不到再按共同点字典补。
+      var pts = category === 'affiliation'
+        ? []
+        : (Array.isArray(link.points) && link.points.length
+          ? link.points.slice(0, 3)
+          : tagsFor(left, right));
+      if (confidence < 0.5) {
+        // 规范 §2.4：不画线，但在关系卡灰列里点名，并说清是「置信度较低」
+        addOmitted(left, right, strength, category, reason, 'ai', {
+          layer: layer, points: pts, confidence: confidence, note: 'low'
+        });
+        return;
+      }
+      if (layer === 'structure' && link.verified !== true) {
+        // 未核实的结构关系不画线，只在两端挂「疑似」档案标签
+        pushSuspect(left, right, reason || (CATEGORY_LABELS[category] || ''));
+        return;
+      }
+      if (addRelation(left, right, strength, category, reason, 'ai', {
+        layer: layer,
+        direction: hostNameOf(link, left, right),
+        points: pts,
+        verified: link.verified === true,
+        evidence: Array.isArray(link.evidence) ? link.evidence : [],
+        confidence: confidence
+      })) {
+        added++;
       }
     }
 
-    var memberLevel = data.links.some(function(link) {
-      return link && byName[link.a] && byName[link.b];
-    });
-
-    var added = 0;
-    if (memberLevel) {
-      aiState.source = 'member';
-      data.links.forEach(function(link) {
-        var a = byName[link.a];
-        var b = byName[link.b];
-        if (!a || !b) {
-          return;
-        }
-        var strength = typeof link.strength === 'number' ? link.strength : 0.3;
-        if (strength < affinityMinStrength) {
-          return;
-        }
-        if (addRelation(a, b, strength, link.category || 'link', link.reason || '', 'ai')) {
-          added++;
-        }
+    /* 后台「最多连线数」是 AI 结果的上限：正常由后端裁好再落盘，但改了上限或沿用旧缓存时
+       缓存里可能还多于新上限，这里按强度降序兜底裁一次，保证改完立刻生效。
+       手动关联走 applyManualRelations，不占这个额度、不会被这里裁掉。 */
+    var incoming = data.links.slice();
+    var linkCap = aiState.meta && typeof aiState.meta.maxLinks === 'number' ? aiState.meta.maxLinks : 0;
+    if (linkCap > 0 && incoming.length > linkCap) {
+      incoming.sort(function(a, b) {
+        return (typeof b.strength === 'number' ? b.strength : 0) -
+          (typeof a.strength === 'number' ? a.strength : 0);
       });
-      return added;
+      incoming = incoming.slice(0, linkCap);
     }
 
-    aiState.source = 'school';
-    data.links.forEach(function(link) {
-      var left = bySchool[link.a];
-      var right = bySchool[link.b];
+    incoming.forEach(function(link) {
+      var left = resolve(link.a);
+      var right = resolve(link.b);
       if (!left || !right) {
         return;
       }
-      var strength = (typeof link.strength === 'number' ? link.strength : 0.3) * 0.85;
+      var strength = typeof link.strength === 'number' ? link.strength : 0.3;
       if (strength < affinityMinStrength) {
         return;
       }
       for (var m = 0; m < left.length; m++) {
         for (var k = 0; k < right.length; k++) {
-          if (addRelation(left[m], right[k], strength, link.category || 'link',
-            link.reason || '', 'ai')) {
-            added++;
+          if (left[m] !== right[k]) {
+            push(left[m], right[k], link, strength);
           }
         }
       }
@@ -745,43 +1187,126 @@ export function createMemberNetwork(options) {
   }
 
   /**
-   * 拉取关系数据。先问成员级接口，404 / 空结果再退学校级；
-   * 两层都不可用就只剩本地同校同组，界面上会写明"AI 不可用"。
+   * 落库后台「成员 → 关联配置」里手动填的关系。
+   *
+   * 口径（用户 2026-11-17 定）：
+   * - 涉及组织型成员（重庆校墙联之类）的关系【只认这里】：AI 判的那些全部不画，
+   *   applyAiRelations 已经把它们拦掉了；这里把名单里的补回来，胶囊「组织关联」、
+   *   说明「旗下成员 / 加盟」，强度按后台选的档位。
+   * - 其他成员之间：AI 结果照常保留（applyAiRelations 落的），这里再并上手动配的，
+   *   同一对成员由 addRelation 按「强度高者胜」取舍，不会重复。
+   *
+   * 两端都支持成员名或校名，走 resolveNodeRef 做容错匹配；匹配不到就跳过
+   * （后台手输的校名可能还没入库成成员，等入库后自然就生效了）。
    */
-  function loadAffinity() {
-    if (!affinityEnabled) {
-      aiState.status = 'disabled';
-      aiLoaded = true;
-      applyAiRelations(null);
-      rebuildEdges();
-      renderAffinityPanel(focusNode);
-      renderFocusLine();
+  function applyManualRelations(manualLinks) {
+    if (!Array.isArray(manualLinks) || !manualLinks.length) {
+      return 0;
+    }
+    var added = 0;
+    manualLinks.forEach(function(link) {
+      if (!link) {
+        return;
+      }
+      var left = resolveNodeRef(link.a);
+      var right = resolveNodeRef(link.b);
+      if (!left || !right) {
+        return;
+      }
+      var strength = typeof link.strength === 'number' ? clamp(link.strength, 0, 1) : 0.6;
+      /* 后台手填的关系说明（如「开展学校合作」）：优先显示在关系卡的说明行。
+         留空时按类别回退到默认文案，保持旧配置不变。 */
+      var note = typeof link.note === 'string' ? link.note.trim() : '';
+      var orgRelated = false;
+      for (var li = 0; li < left.length; li++) {
+        orgRelated = orgRelated || isOrgMember(left[li]);
+      }
+      for (var ri = 0; ri < right.length; ri++) {
+        orgRelated = orgRelated || isOrgMember(right[ri]);
+      }
+      for (var m = 0; m < left.length; m++) {
+        for (var k = 0; k < right.length; k++) {
+          if (left[m] === right[k]) {
+            continue;
+          }
+          if (orgRelated) {
+            // 校墙联相关：组织关联。手填说明优先，没填才用默认的隶属口径
+            if (addRelation(left[m], right[k], strength, 'affiliation',
+              note || t('network.orgAffiliationReason'), 'manual', {
+                layer: 'organization', points: [], verified: true, confidence: 1
+              })) {
+              added++;
+            }
+          } else {
+            // 其他成员：AI 之外并上手动配的这一条；类别用 manual 让胶囊写「手动关联」
+            if (addRelation(left[m], right[k], strength, 'manual', note, 'manual', {
+              layer: 'activity', confidence: 1
+            })) {
+              added++;
+            }
+          }
+        }
+      }
+    });
+    return added;
+  }
+
+  /**
+   * 收下后台随关联一起下发的学校字典（规范 §四 schools[]）。
+   * 只补「本地 schools.js 里查无此校」的空位，不覆盖人工核实过的条目；
+   * 字典只是让卡片能写出区县 / 圈层，画不画线仍由关联数据本身说了算。
+   */
+  function applySchoolDict(list) {
+    if (!Array.isArray(list) || !list.length) {
       return;
     }
+    for (var i = 0; i < list.length; i++) {
+      var entry = list[i];
+      if (!entry || !entry.name) {
+        continue;
+      }
+      var keys = [entry.name].concat(entry.alias || []);
+      for (var k = 0; k < keys.length; k++) {
+        var key = normalizeSchool(keys[k]);
+        if (key && !dictBySchool[key]) {
+          dictBySchool[key] = entry;
+        }
+      }
+    }
+    for (var n = 0; n < nodes.length; n++) {
+      if (!nodes[n].dict) {
+        nodes[n].dict = dictFor(nodes[n].school);
+      }
+    }
+  }
+
+  /**
+   * 拉取关系数据：后台只在成员变化时算一次并落盘，这里读的就是那一份结果。
+   * 接口不可用就只剩本地同校同组，界面上会写明"AI 不可用"。
+   */
+  function loadAffinity() {
     if (aiLoaded) {
       rebuildEdges();
       return;
     }
     aiLoaded = true;
-    aiState.status = 'loading';
+    aiState.status = affinityEnabled ? 'loading' : 'disabled';
 
-    fetchJson(MEMBER_AFFINITY_ENDPOINT)
+    /* 即便主题侧关掉了 AI，也要拉一次接口：后台「关联配置」的手动名单独立于 AI 开关，
+       接口在 enabled=false 时仍会带上 manualLinks，关掉 AI 不该让用户配的关系消失。 */
+    fetchJson(SCHOOL_AFFINITY_ENDPOINT)
       .then(function(data) {
-        if (data && Array.isArray(data.links) && data.links.length) {
-          return data;
-        }
-        return fetchJson(SCHOOL_AFFINITY_ENDPOINT);
-      })
-      .then(function(data) {
-        aiState.status = data ? 'ready' : 'failed';
+        aiState.status = data ? (data.enabled === false ? 'disabled' : 'ready') : (affinityEnabled ? 'failed' : 'disabled');
         aiState.reason = data && data.reason ? data.reason : '';
         aiState.meta = data && data.meta ? data.meta : null;
-        if (data && data.enabled === false) {
-          aiState.status = 'disabled';
-        }
-        applyAiRelations(data);
+        // 字典要先进节点、再算关系：卡片上的「同区县 / 同圈层」标签读的就是这份资料
+        applySchoolDict(data && data.schools);
+        // AI 判的关联：AI 关闭时不下发 links；校墙联相关的边在 applyAiRelations 里已被拦掉
+        applyAiRelations(affinityEnabled ? data : null);
+        // 后台手动关联：独立于 AI 开关，始终生效
+        applyManualRelations(data && data.manualLinks);
         rebuildEdges();
-        renderAffinityPanel(focusNode);
+        renderRelationDock(focusNode);
         renderFocusLine();
         requestDraw();
         makeSureAnimating();
@@ -790,7 +1315,7 @@ export function createMemberNetwork(options) {
         aiState.status = 'failed';
         aiState.reason = 'ai-unavailable';
         rebuildEdges();
-        renderAffinityPanel(focusNode);
+        renderRelationDock(focusNode);
         renderFocusLine();
       });
   }
@@ -821,12 +1346,95 @@ export function createMemberNetwork(options) {
     edges = [];
     linkPaths.length = 0;
     hoveredLink = null;
+    notDrawn = {};
+    var drawn = withinMemberCap();
     for (var i = 0; i < relations.length; i++) {
       var relation = relations[i];
+      if (!drawn[i]) {
+        // 规范 §2.5：被那位成员的 12 条上限挤出去的，转进关系卡灰列
+        fileNotDrawn(relation, 'cap');
+        continue;
+      }
       var edge = makeEdge(relation.a, relation.b, relation.strength, relation);
       edges.push(edge);
       linkPaths.push(edge);
     }
+    for (var o = 0; o < omitted.length; o++) {
+      fileNotDrawn(omitted[o], omitted[o].note);
+    }
+    renderNote();
+  }
+
+  /* 灰列按人归堆：一条边没画，两位成员各自的关系卡里都要能看到它和没画的原因 */
+  function fileNotDrawn(relation, note) {
+    var ends = [relation.a, relation.b];
+    for (var i = 0; i < 2; i++) {
+      if (!ends[i]) {
+        continue;
+      }
+      var bucket = notDrawn[ends[i].name] = notDrawn[ends[i].name] || [];
+      bucket.push({ relation: relation, note: note });
+    }
+  }
+
+  /**
+   * 规范 §2.5：每位成员最多 12 条线，超出按 优先级 → 强度 截断。
+   * 一条边只要有一端把它挤出了 12 强就不画，否则那一端的连线数还是超限。
+   */
+  function withinMemberCap() {
+    var byNode = {};
+    var kept = [];
+    var drawn = [];
+    for (var i = 0; i < relations.length; i++) {
+      (byNode[relations[i].a.name] = byNode[relations[i].a.name] || []).push(i);
+      (byNode[relations[i].b.name] = byNode[relations[i].b.name] || []).push(i);
+    }
+    Object.keys(byNode).forEach(function(name) {
+      var idx = byNode[name];
+      idx.sort(function(x, y) {
+        var one = relations[x];
+        var other = relations[y];
+        if (one.prio !== other.prio) {
+          return one.prio - other.prio;
+        }
+        return other.strength - one.strength;
+      });
+      for (var k = 0; k < idx.length && k < MAX_EDGES_PER_MEMBER; k++) {
+        kept[idx[k]] = (kept[idx[k]] || 0) + 1;
+      }
+    });
+    for (var n = 0; n < relations.length; n++) {
+      drawn[n] = kept[n] === 2;
+    }
+    return drawn;
+  }
+
+  /* 一条线都没有的时候别让访客对着空星图猜原因：把后台给的状态翻成人话。
+     旧版这里什么都不说，于是「后台开关没开」「模型没配好」「正在分析」看起来
+     全都是「星图坏了」——排查一次要翻三层日志。
+     注意 key 必须写在 t(...) 里：i18n 字典是扫 t('key') 字面量生成的，
+     换成对象表（NOTE_KEYS[...]）这几个 key 就进不了字典，前端会原样吐 key。 */
+  function renderNote() {
+    if (!noteEl) {
+      return;
+    }
+    if (relations.length) {
+      noteEl.hidden = true;
+      noteEl.textContent = '';
+      return;
+    }
+    var text = '';
+    if (aiState.reason === 'disabled-by-admin') {
+      text = t('network.noteDisabled');
+    } else if (aiState.reason === 'ai-unavailable') {
+      text = t('network.noteAiDown');
+    } else if (aiState.reason === 'pending') {
+      text = t('network.notePending');
+    } else if (aiState.reason === 'not-enough-schools') {
+      text = t('network.noteNotEnough');
+    }
+    noteEl.textContent = text;
+    noteEl.hidden = !text;
   }
 
   /** 与指定成员有关的关系，按强度排序 */
@@ -850,15 +1458,28 @@ export function createMemberNetwork(options) {
    */
   function makeEdge(a, b, weight, link) {
     var seed = hash01(a.name + '>' + b.name);
+    var style = styleOf(link && link.category, link && link.layer);
+    // 股数：结构层按规范写死（集团校 5 / 云校班 5 / 托管 4），其余层随强度 3~5
+    var strands = style.layer === 'structure'
+      ? style.strands
+      : (weight >= 0.6 ? 5 : (weight >= 0.4 ? 4 : 3));
+    // 虚线只画一股：多股 dash 必然互相错位，叠出来是满屏散落的短点（截图里那种
+    // 扎眼红点就是这么来的），单股才是一条干净整齐的虚线。弱关系本就该退到背景。
+    if (style.dash) {
+      strands = 1;
+    }
     return {
       a: a,
       b: b,
       weight: weight,
       link: link,
+      style: style,
       // 弯曲量按当前长度比例算，控制点在绘制时求值：聚焦重排后弧线不会脱节
       bendRatio: (0.12 + seed * 0.1) * (seed > 0.5 ? 1 : -1),
-      strands: weight >= 0.6 ? 5 : (weight >= 0.4 ? 4 : 3),
-      particles: seed > 0.35 ? [{ t: seed, speed: 0.00012 + seed * 0.00018 }] : [],
+      strands: strands,
+      particles: style.particle && seed > 0.25
+        ? [{ t: seed, speed: 0.00012 + seed * 0.00018 }]
+        : [],
       ctrl: { x: 0, y: 0, z: 0 },
       points: []
     };
@@ -886,19 +1507,154 @@ export function createMemberNetwork(options) {
   // ======================= 关系分析面板 =======================
 
   var CATEGORY_LABELS = {
+    'group-school': t('network.groupSchool'),
+    'cloud-class': t('network.cloudClass'),
+    'trusteeship': t('network.trusteeship'),
+    'same-school': t('network.sameSchool'),
+    'same-district': t('network.sameDistrict'),
     cooperation: t('network.partner'),
-    region: t('network.region'),
     organization: t('network.smallOrg'),
+    affiliation: t('network.orgAffiliation'),
+    // 旧接口的四个 category，后台还没改成规范键时仍要能显示
+    region: t('network.region'),
     school: t('network.sameSchool'),
     group: t('network.sameGroup'),
-    link: t('network.linkFallback')
+    link: t('network.linkFallback'),
+    // 后台「关联配置」页手填的普通成员关系：胶囊单独写「手动关联」，
+    // 跟 AI 判的通用「关联」区分开，让人一眼看出哪些是人工确认过的。
+    manual: t('network.manual')
   };
 
-  function strengthLabel(value) {
+  /* 结构关系的三张嘴：`kind` 是卡片上高亮的关系名，`line` 是它下一行
+     「挂牌到哪一所」的说法（集团校挂牌 / 云校班 / 托管帮扶 三种动词不一样）。
+     line 在这里就取到带 {0} 的模板，渲染时再填学校名 —— 键必须写成 t('…') 字面量，
+     tools/gen-i18n-dict.mjs 只从 t() 调用里收集键，写成裸字符串会漏进字典。 */
+  var STRUCT_KIND = {
+    'group-school': { kind: t('network.kindGroupSchool'), line: t('network.brandedBy') },
+    'cloud-class': { kind: t('network.kindCloudClass'), line: t('network.cloudClassOf') },
+    trusteeship: { kind: t('network.kindTrusteeship'), line: t('network.trusteeReason') }
+  };
+
+  /** 卡片上写「哪所学校」：有备案校名就用校名，没录学校才退回墙上挂的名字 */
+  function schoolLabelOf(node) {
+    return (node && (node.school || node.name)) || '';
+  }
+
+  /** 档案标签里混着两种东西：结构关系（{kind, host}）和普通文字标签（「疑似：xx」） */
+  function archiveEntry(item) {
+    if (!item || typeof item !== 'object' || !item.host) {
+      return null;
+    }
+    var spec = STRUCT_KIND[item.kind] || STRUCT_KIND['group-school'];
+    return { kind: spec.kind, line: spec.line.replace('{0}', item.host) };
+  }
+
+  /** 关系名胶囊 + 下面一行写清关联到哪一所（两处调用共用，间距也一起统一） */
+  function appendKind(host, label, line) {
+    var kindEl = document.createElement('span');
+    kindEl.className = 'member-network-tip-kind';
+    kindEl.textContent = label;
+    host.appendChild(kindEl);
+
+    var schoolEl = document.createElement('p');
+    schoolEl.className = 'member-network-tip-school';
+    schoolEl.textContent = line;
+    host.appendChild(schoolEl);
+  }
+
+  /**
+   * 线的画法（《成员关系网-前台渲染规范》§2 与 §4）：
+   * layer 决定线型 / 线宽 / 颜色，category 只是同一层里的细分。
+   * `arrow` = 有向边，`particle` = 沿线的流动光点，`dash` = 虚线节奏（null = 实线）。
+   * 颜色取规范给的四组 token，不再按两端头像色做渐变 —— 一条线的含义应当由层决定，
+   * 两端头像色混出来的颜色读不出「这是集团校还是同区县」。
+   */
+  /* 背景层四类（规范 §2 表格最后一行 + §3.3）：信息是真的，但它们不足以成为一条线——
+     全重庆的学校都「同市」，画出来是一张人人相连的网，等于没有信息。
+     后台已不会下发这些 category，这里再兜一层，防止旧缓存或误配置把线画出来。 */
+  var BACKGROUND_ONLY = {
+    'same-city': true,
+    'same-province': true,
+    'same-circle': true,
+    'same-authority': true
+  };
+
+  var EDGE_STYLE = {
+    'group-school': { layer: 'structure', prio: 1, dash: null, width: 2.4, strands: 5,
+      arrow: true, particle: true, rgb: '226,190,124', alpha: 0.72 },
+    'cloud-class': { layer: 'structure', prio: 1, dash: null, width: 2.2, strands: 5,
+      arrow: true, particle: true, rgb: '226,190,124', alpha: 0.72 },
+    trusteeship: { layer: 'structure', prio: 1, dash: null, width: 2.0, strands: 4,
+      arrow: true, particle: true, rgb: '226,190,124', alpha: 0.72 },
+    'same-school': { layer: 'geo', prio: 2, dash: null, width: 1.7, strands: 4,
+      arrow: false, particle: false, rgb: '255,255,255', alpha: 0.44 },
+    'same-district': { layer: 'geo', prio: 2, dash: null, width: 1.6, strands: 3,
+      arrow: false, particle: false, rgb: '255,255,255', alpha: 0.4 },
+    // 活动/地缘层＝弱关系，退到背景：虚线节奏放缓（点更短、间距更大）、颜色压暗、
+    // 透明度调低，别和结构层的金色实线抢视线。柔光层对虚线关闭（见 drawEdge）。
+    cooperation: { layer: 'activity', prio: 3, dash: [3, 8], width: 1.5, strands: 4,
+      arrow: false, particle: true, rgb: '214,116,110', alpha: 0.4 },
+    region: { layer: 'activity', prio: 3, dash: [3, 8], width: 1.5, strands: 3,
+      arrow: false, particle: true, rgb: '214,116,110', alpha: 0.36 },
+    organization: { layer: 'organization', prio: 4, dash: [3, 6], width: 1.35, strands: 3,
+      arrow: false, particle: false, rgb: '255,255,255', alpha: 0.3 },
+    // 组织关联（旗下 / 加盟）：语义上属于组织层，用同一套点状虚线退在背景，
+    // 但类别单独列出，胶囊写「组织关联」而非平级的「同组 / 合作」。
+    affiliation: { layer: 'organization', prio: 4, dash: [3, 6], width: 1.35, strands: 3,
+      arrow: false, particle: false, rgb: '255,255,255', alpha: 0.3 },
+    // 旧键映射（规范 §1.2）
+    school: { layer: 'geo', prio: 2, dash: null, width: 1.7, strands: 4,
+      arrow: false, particle: false, rgb: '255,255,255', alpha: 0.44 },
+    group: { layer: 'organization', prio: 4, dash: [3, 6], width: 1.35, strands: 3,
+      arrow: false, particle: false, rgb: '255,255,255', alpha: 0.3 },
+    link: { layer: 'activity', prio: 3, dash: [3, 8], width: 1.5, strands: 3,
+      arrow: false, particle: true, rgb: '214,116,110', alpha: 0.36 },
+    // 手动关联线型沿用通用 link（活动层），只是类别名不同
+    manual: { layer: 'activity', prio: 3, dash: [3, 8], width: 1.5, strands: 3,
+      arrow: false, particle: true, rgb: '214,116,110', alpha: 0.36 }
+  };
+
+  var DEFAULT_STYLE = EDGE_STYLE.link;
+
+  /** category 没登记时按层兜底，绝不因为写错一个键就不画 */
+  function styleOf(category, layer) {
+    if (category && EDGE_STYLE[category]) {
+      return EDGE_STYLE[category];
+    }
+    if (layer === 'structure') {
+      return EDGE_STYLE['group-school'];
+    }
+    if (layer === 'geo') {
+      return EDGE_STYLE['same-district'];
+    }
+    if (layer === 'organization') {
+      return EDGE_STYLE.organization;
+    }
+    return DEFAULT_STYLE;
+  }
+
+  /** 优先级：结构 > 地缘 > 行为 > 组织（同一对成员只留一条边时要靠它取舍） */
+  function priorityOf(category, layer) {
+    return styleOf(category, layer).prio;
+  }
+
+  /** 强度分档：文案、胶囊配色、强度条都从这里取，三处不会各判各的 */
+  function strengthLevel(value) {
     if (value >= 0.7) {
-      return t('network.strong');
+      return 'strong';
     }
     if (value >= 0.45) {
+      return 'medium';
+    }
+    return 'weak';
+  }
+
+  function strengthLabel(value) {
+    var level = strengthLevel(value);
+    if (level === 'strong') {
+      return t('network.strong');
+    }
+    if (level === 'medium') {
       return t('network.medium');
     }
     return t('network.weak');
@@ -909,36 +1665,112 @@ export function createMemberNetwork(options) {
     return clamp(value, 0, 1);
   }
 
-  /**
-   * 关系分析面板：默认收起，点开某位成员后才出现，且只讲「以他为中心」的关联。
-   * focus 为 null 表示当前是全员视图，面板直接隐藏。
-   */
-  // 面板抬头的头像：先显首字，图到了再换，避免头像未就绪时留一个空圈
-  function buildAffinityAvatar(node) {
-    var box = document.createElement('span');
-    box.className = 'member-network-affinity-avatar';
-    var fallback = node && node.initial ? node.initial : '·';
-    var src = node && node.avatar && node.avatar.source ? avatarSource(node.avatar.source) : '';
-    box.textContent = fallback;
-    if (!src) {
-      return box;
-    }
-    var img = new Image();
-    img.alt = '';
-    img.onload = function() {
-      if (img.naturalWidth > 0) {
-        box.textContent = '';
-        box.appendChild(img);
-      }
-    };
-    img.src = src;
-    return box;
+  /* ======================= 关系卡（星图上唯一的关系详情浮层） =======================
+     2026-11-17 合并：原来是两块 —— 左上竖排的胶囊列表（一排名字 + 一个「查看全部关系」
+     按钮）和底部「关系分析」通栏（同一批名字再看一遍，类别·强度一模一样）。
+     信息量没有增加，却各占一块地方；手机上那条竖栏还会变成贴底半屏，把星图压掉一半。
+     现在只剩一张卡：收起时是一枚窄条（谁 · 几组关系），展开后每一行把
+     「关系类型 / 挂牌到哪一所 / 强度 / 权威来源」一次讲完 —— 这些内容原来只藏在
+     悬停卡片里，触屏根本读不到，那才是真正该被搬到明面上的东西。 */
+
+  function relBody() {
+    return affinityEl ? affinityEl.querySelector('[data-mn-rel-body]') : null;
   }
 
-  /* 手机端分析面板贴底，右下角「申请加入」浮钮得让到它正上方。
-     高度写不死：胶囊会换行、统计会多一行，所以每次渲染后实测面板高度，写成浮钮的
-     bottom 值（注意是绝对底距，不是「在 5rem 上加多少」—— 加算会把插件默认的 5rem 再加一遍）。
-     桌面端把变量删掉，浮钮回到插件自己的定位。 */
+  function relInner() {
+    return affinityEl ? affinityEl.querySelector('[data-mn-rel-inner]') : null;
+  }
+
+  /* 关联一多，卡片不能一直往上长到把星图吃掉：给一个上限，超出就在卡片内部滚动；
+     关联少时仍按内容自适应（syncRelBodyHeight 里取 Math.min(full, limit)）。
+     桌面上限按「视口高度 − 站点抬头 − 底部重置按钮」来算，同时受画布高度约束，
+     别让卡片顶到抬头或盖住左下角的重置钮。手机端维持原来的抽屉比例。 */
+  function relMaxHeight() {
+    var vh = window.innerHeight || 720;
+    var narrow = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
+    if (narrow) {
+      return Math.round(Math.min(vh * 0.46, 380));
+    }
+    var host = affinityEl && affinityEl.parentElement;
+    var hostH = host ? host.clientHeight : Math.round(vh * 0.62);
+    var header = document.querySelector('.site-header');
+    var headerH = header && header.offsetHeight ? header.offsetHeight : 64;
+    // 重置钮 34px 高 + bottom:16px + 12px 呼吸；抬头侧也在画布内留同样多
+    var chrome = 62;
+    var viewportAvail = vh - headerH - chrome;
+    var headEl = affinityEl && affinityEl.querySelector('.mn-rel-head');
+    var headH = headEl ? headEl.offsetHeight : 52;
+    var cardAvail = Math.min(viewportAvail, hostH - 140);
+    return Math.max(220, Math.round(cardAvail - headH));
+  }
+
+  /* 可滚 / 滚到底：CSS 用这两个类决定要不要在底部做渐隐，提示「下面还有」 */
+  function syncRelScroll() {
+    var body = relBody();
+    if (!body || !affinityEl) {
+      return;
+    }
+    var can = relOpen && body.scrollHeight - body.clientHeight > 2;
+    affinityEl.classList.toggle('is-scrollable', can);
+    affinityEl.classList.toggle('is-at-end', can
+      && body.scrollTop + body.clientHeight >= body.scrollHeight - 2);
+  }
+
+  /* 收起 / 展开的高度过渡：body 是 overflow:hidden，高度得写成像素才能做动画（auto 不可过渡）。
+     换人时内容重排、inner 高度变了，这里同步重算，卡片会自己长回去。 */
+  function syncRelBodyHeight(animate) {
+    var body = relBody();
+    var inner = relInner();
+    if (!body || !inner) {
+      return;
+    }
+    var full = inner.offsetHeight;
+    var limit = relMaxHeight();
+    var target = relOpen ? Math.min(full, limit) : 0;
+    // 撑到上限才允许内部滚动；没超就锁死，免得手机上划出橡皮筋
+    body.style.overflowY = relOpen && full > limit + 1 ? 'auto' : 'hidden';
+    if (!animate || prefersReducedMotion()) {
+      body.style.transition = 'none';
+      body.style.height = target + 'px';
+      // 强制回流后再把过渡交回去，否则「立即生效」这一次会被过渡吃掉
+      void body.offsetHeight;
+      body.style.transition = '';
+    } else {
+      body.style.height = target + 'px';
+    }
+    body.style.opacity = relOpen ? '1' : '0';
+    body.setAttribute('aria-hidden', relOpen ? 'false' : 'true');
+    syncRelScroll();
+  }
+
+  /* 星图给关系卡让位：手机卡片贴底 → 焦点上移；桌面卡片靠左 → 焦点右移。
+     位移写进投影而不是挪 DOM，连线和头像才能一起跟着走，不会各走各的。 */
+  function updateDockShift() {
+    var visible = affinityEl && !affinityEl.hidden && affinityEl.offsetHeight;
+    var narrow = window.matchMedia && window.matchMedia('(max-width: 640px)').matches;
+    if (narrow) {
+      dockShiftTarget = visible
+        ? Math.round(Math.min(affinityEl.offsetHeight * 0.58, 190))
+        : 0;
+      dockShiftXTarget = 0;
+    } else {
+      dockShiftTarget = 0;
+      // 卡片宽度的一半再多一点：星图中心移到卡片右侧，焦点不会被压住
+      dockShiftXTarget = visible
+        ? Math.round(Math.min(affinityEl.offsetWidth * 0.54, width * 0.24))
+        : 0;
+    }
+    if (prefersReducedMotion()) {
+      dockShift = dockShiftTarget;
+      dockShiftX = dockShiftXTarget;
+    }
+    requestDraw();
+    makeSureAnimating();
+  }
+
+  /* 手机端关系卡贴底，右下角「申请加入」浮钮得让到它上面。
+     高度写不死（关系行会换行），所以每次渲染后实测，写成浮钮的绝对底距 ——
+     注意是绝对底距，不是在插件默认的 5rem 上再加一遍。 */
   function syncDockLift() {
     var root = document.documentElement;
     if (!root || !root.style) {
@@ -955,329 +1787,536 @@ export function createMemberNetwork(options) {
     }
   }
 
-  /* 胶囊的交互统一走面板上的事件委托。原因：列表超出一屏时走马灯会 cloneNode 复制
-     一份做无缝循环，克隆体不带任何监听 —— 逐条绑的话，成员一多，复制出来的那一半
-     就成了「看得见、点不动」。委托在原列表和克隆体上一视同仁，成员再多也不会有死角。 */
-  var affinityBound = false;
+  function storeRelOpen(open) {
+    try {
+      window.sessionStorage.setItem('nucma:members:rel', open ? 'open' : 'peek');
+    } catch (error) {
+      // 隐私模式写不进去，只影响下次进页面时的默认形态
+    }
+  }
 
-  function bindAffinityChips() {
-    if (affinityBound || !affinityEl) {
+  function applyRelOpen(animate) {
+    if (!affinityEl) {
       return;
     }
-    affinityBound = true;
-    var canHover = hasHover();
-
-    function hitOf(event) {
-      var target = event.target;
-      var chip = target && target.closest ? target.closest('.member-network-affinity-chip-btn') : null;
-      if (!chip) {
-        return null;
-      }
-      return { chip: chip, node: nodeByName(chip.getAttribute('data-member-name')) };
+    var toggle = affinityEl.querySelector('[data-mn-rel-toggle]');
+    affinityEl.classList.toggle('is-open', relOpen);
+    if (toggle) {
+      toggle.setAttribute('aria-expanded', relOpen ? 'true' : 'false');
     }
-
-    function reveal(node) {
-      if (!node) {
-        return;
-      }
-      hovered = node;
-      renderTip();
-      requestDraw();
-    }
-
-    function conceal(node) {
-      if (!node || hovered !== node) {
-        return;
-      }
-      hovered = null;
-      hideTip();
-      requestDraw();
-    }
-
-    affinityEl.addEventListener('focusin', function(event) {
-      var hit = hitOf(event);
-      if (hit) {
-        reveal(hit.node);
-      }
+    syncRelBodyHeight(animate);
+    // 高度要等这一帧排完才量得准（关系行可能换行）
+    requestAnimationFrame(function() {
+      syncRelOpenHeight();
+      syncDockLift();
+      updateDockShift();
     });
-    affinityEl.addEventListener('focusout', function(event) {
-      var hit = hitOf(event);
-      if (hit) {
-        conceal(hit.node);
+  }
+
+  /* 展开态在断点变化 / 字体加载后会变高：再量一次，别让卡片留一条空白或裁掉半行 */
+  function syncRelOpenHeight() {
+    if (!relOpen) {
+      return;
+    }
+    var body = relBody();
+    var inner = relInner();
+    if (!body || !inner) {
+      return;
+    }
+    var full = inner.offsetHeight;
+    var limit = relMaxHeight();
+    body.style.overflowY = full > limit + 1 ? 'auto' : 'hidden';
+    body.style.height = Math.min(full, limit) + 'px';
+    syncRelScroll();
+  }
+
+  /* 关系行：整行底色跟着强度走（金 / 绿 / 朱红，和悬停卡片同一套），左边那道竖线只当强调。
+     右侧原来空着一大片，现在放共同点胶囊；一条胶囊都没有才退回分类名，
+     这样「凭什么算有关联」在名字同一行就说完了，不必再多一行「小组织 · 弱关联」。 */
+  /** 规范 §3.4 的排序：结构 > 地缘 > 行为 > 组织，同层再按强度 */
+  function byImportance(x, y) {
+    var px = priorityOf(x.category, x.layer);
+    var py = priorityOf(y.category, y.layer);
+    if (px !== py) {
+      return px - py;
+    }
+    return y.strength - x.strength;
+  }
+
+  /* 关系卡按关联强度从强到弱排（强 → 中 → 弱）；强度相同才退回去按类别重要性。
+     星图连线仍按 结构>地缘>行为>组织 截断，但左侧关系卡是给人读的，先看谁最亲。 */
+  function byStrength(x, y) {
+    var d = y.strength - x.strength;
+    return d !== 0 ? d : byImportance(x, y);
+  }
+
+  function hiddenIndexOf(hidden, relation) {
+    for (var i = 0; i < hidden.length; i++) {
+      if (hidden[i].relation === relation) {
+        return i;
+      }
+    }
+    return -1;
+  }
+
+  /* 灰列的一行：头像 + 名字 + 关系名，右侧写明「为什么星图上找不到这条线」。
+     不配强度条 —— 强度条会让人以为线只是画得细，而事实是它没被画。 */
+  function buildGrayRow(focus, entry) {
+    var relation = entry.relation;
+    var other = relation.a === focus ? relation.b : relation.a;
+
+    var item = document.createElement('li');
+    item.className = 'mn-rel-item is-muted';
+
+    var row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'mn-rel-row';
+    row.setAttribute('data-member-name', other.name);
+    row.appendChild(buildRelAvatar(other));
+
+    var body = document.createElement('span');
+    body.className = 'mn-rel-row-body';
+
+    var line1 = document.createElement('span');
+    line1.className = 'mn-rel-row-line1';
+    var nm = document.createElement('b');
+    nm.className = 'mn-rel-row-name';
+    nm.textContent = other.name;
+    line1.appendChild(nm);
+    var kindEl = document.createElement('em');
+    kindEl.className = 'mn-rel-row-kind';
+    kindEl.textContent = CATEGORY_LABELS[relation.category] || t('network.linkFallback');
+    line1.appendChild(kindEl);
+    var why = document.createElement('span');
+    why.className = 'mn-rel-row-why';
+    why.textContent = entry.note === 'cap' ? t('network.overCap') : t('network.lowConfidence');
+    line1.appendChild(why);
+    body.appendChild(line1);
+
+    if (relation.reason) {
+      var sub = document.createElement('span');
+      sub.className = 'mn-rel-row-sub';
+      sub.textContent = relation.reason;
+      body.appendChild(sub);
+    }
+    row.appendChild(body);
+    item.appendChild(row);
+    return item;
+  }
+
+  function buildRelRow(focus, relation) {
+    var other = relation.a === focus ? relation.b : relation.a;
+    var facts = describeRelation(relation, other);
+    var level = strengthLevel(relation.strength);
+
+    var item = document.createElement('li');
+    item.className = 'mn-rel-item is-' + level;
+
+    var row = document.createElement('button');
+    row.type = 'button';
+    row.className = 'mn-rel-row';
+    row.setAttribute('data-member-name', other.name);
+    row.appendChild(buildRelAvatar(other));
+
+    var body = document.createElement('span');
+    body.className = 'mn-rel-row-body';
+
+    var line1 = document.createElement('span');
+    line1.className = 'mn-rel-row-line1';
+    var nm = document.createElement('b');
+    nm.className = 'mn-rel-row-name';
+    nm.textContent = other.name;
+    line1.appendChild(nm);
+    if (facts.kind) {
+      var kindEl = document.createElement('em');
+      kindEl.className = 'mn-rel-row-kind';
+      kindEl.textContent = facts.kind.kind;
+      line1.appendChild(kindEl);
+    }
+
+    /* 行尾一组：共同点胶囊 + 强度条。胶囊说「凭什么」，强度条说「多近」，一起靠右。
+       结构关系已经有关联名胶囊了，不再重复挂共同点。 */
+    var chips = [];
+    if (!facts.kind) {
+      chips = relation.points && relation.points.length
+        ? relation.points
+        : [CATEGORY_LABELS[relation.category] || t('network.linkFallback')];
+    }
+    var side = document.createElement('span');
+    side.className = 'mn-rel-row-side';
+    if (chips.length) {
+      var tagBox = document.createElement('span');
+      tagBox.className = 'mn-rel-row-tags';
+      chips.slice(0, 3).forEach(function(point) {
+        var chip = document.createElement('span');
+        var tone = (point && point.tone) ? ' is-' + point.tone : '';
+        chip.className = 'member-network-tip-tag' + tone;
+        chip.textContent = pointText(point);
+        tagBox.appendChild(chip);
+      });
+      side.appendChild(tagBox);
+    }
+    side.appendChild(strengthBar(relation.strength));
+    line1.appendChild(side);
+    body.appendChild(line1);
+
+    var subText = facts.kind ? facts.kindLine : facts.reasonText;
+    if (subText) {
+      var sub = document.createElement('span');
+      sub.className = 'mn-rel-row-sub' + (facts.kind ? ' is-kind' : '');
+      sub.textContent = subText;
+      body.appendChild(sub);
+    }
+    row.appendChild(body);
+    item.appendChild(row);
+
+    /* 来源只在真能跳转时才出现：没有公开链接就整行省掉，
+       不再留一个「已核实」白占一行高度（规范里的「已核实」在悬停卡片里仍在）。
+       链接不能在 button 里（按钮里嵌链接是非法 HTML），所以放在行下方靠右，
+       点来源时也不会顺带把聚焦切到这个人。 */
+    var pick = bestEvidence(relation);
+    if (pick && pick.url) {
+      var wrap = document.createElement('div');
+      wrap.className = 'mn-rel-src';
+      wrap.appendChild(sourceAnchor(relation, pick));
+      item.appendChild(wrap);
+    }
+    return item;
+  }
+
+  function renderRelationDock(focus) {
+    if (!affinityEl) {
+      return;
+    }
+    if (!affinityEnabled || !focus) {
+      affinityEl.hidden = true;
+      relStack = [];
+      updateDockShift();
+      syncDockLift();
+      return;
+    }
+    affinityEl.hidden = false;
+    bindRelationDock();
+
+    /* 灰列只剩「置信度不足」（规范 §2.4）：这类关系确实没成立，才另起一段说明原因。
+       被每人 12 条上限挤掉的关系（note=cap）本身是成立的，只是星图不画那条线 ——
+       左侧关系卡是给人读全量的，照常显示、照常染色，不该让它凭空消失或挂个「超出上限」。 */
+    var notDrawnAll = notDrawn[focus.name] || [];
+    var hidden = notDrawnAll.filter(function(entry) {
+      return entry.note !== 'cap';
+    });
+    var mine = relations.filter(function(relation) {
+      if (relation.a !== focus && relation.b !== focus) {
+        return false;
+      }
+      return hiddenIndexOf(hidden, relation) < 0;
+    });
+
+    // 抬头：头像 + 名字 + 几组关系。收起态和展开态共用这一条，收起时不重建内容
+    var summary = affinityEl.querySelector('[data-mn-rel-summary]');
+    while (summary && summary.firstChild) {
+      summary.removeChild(summary.firstChild);
+    }
+    if (summary) {
+      summary.appendChild(buildRelAvatar(focus));
+      var who = document.createElement('b');
+      who.className = 'mn-rel-who';
+      who.textContent = focus.name;
+      summary.appendChild(who);
+      var count = document.createElement('span');
+      count.className = 'mn-rel-count';
+      // 「几组关联」是全部口径（画线的 + 灰列的），和星图上的线数不必相等
+      count.textContent = t('network.groups', mine.length + hidden.length);
+      summary.appendChild(count);
+    }
+    var back = affinityEl.querySelector('[data-mn-rel-back]');
+    if (back) {
+      back.hidden = !relStack.length;
+    }
+
+    var inner = relInner();
+    while (inner && inner.firstChild) {
+      inner.removeChild(inner.firstChild);
+    }
+    if (!inner) {
+      return;
+    }
+
+    if (!mine.length && !hidden.length) {
+      var empty = document.createElement('p');
+      empty.className = 'mn-rel-empty';
+      empty.textContent = t('network.memberNoPair', focus.name);
+      inner.appendChild(empty);
+    } else if (mine.length) {
+      // 关系卡按关联强度从强到弱排，强度相同再按类别重要性
+      var sorted = mine.slice().sort(byStrength);
+      var list = document.createElement('ul');
+      list.className = 'mn-rel-list';
+      sorted.forEach(function(relation, index) {
+        var item = buildRelRow(focus, relation);
+        // 逐行错开一点点入场，整块不像「啪」地一下出现
+        item.style.setProperty('--i', String(Math.min(index, 6)));
+        list.appendChild(item);
+      });
+      inner.appendChild(list);
+    }
+
+    if (hidden.length) {
+      var moreTitle = document.createElement('p');
+      moreTitle.className = 'mn-rel-more-title';
+      moreTitle.textContent = t('network.notDrawnTitle', hidden.length);
+      inner.appendChild(moreTitle);
+      var grayList = document.createElement('ul');
+      grayList.className = 'mn-rel-list';
+      hidden.slice().sort(function(x, y) {
+        return byStrength(x.relation, y.relation);
+      }).forEach(function(entry) {
+        grayList.appendChild(buildGrayRow(focus, entry));
+      });
+      inner.appendChild(grayList);
+    }
+
+    // 参与分析的学校数是全网口径：移到抬头（头像那一列）的空白处，不再独占底部一行
+    var meta = aiState.meta || {};
+    var schoolsEl = affinityEl.querySelector('[data-mn-rel-schools]');
+    if (schoolsEl) {
+      schoolsEl.hidden = !meta.schoolCount;
+      if (meta.schoolCount) {
+        schoolsEl.textContent = t('network.schools', meta.schoolCount);
+      }
+    }
+
+    // 换人 / 返回上一层都从头看，别停在上一个人的半截位置
+    var scrollBox = relBody();
+    if (scrollBox) {
+      scrollBox.scrollTop = 0;
+    }
+    applyRelOpen(false);
+  }
+
+  /* 关系卡的全部交互集中在一处（事件委托）：关系行每次换人都重建，
+     逐条绑会留下悬空监听。 */
+  var relBound = false;
+
+  function bindRelationDock() {
+    if (relBound || !affinityEl) {
+      return;
+    }
+    relBound = true;
+    var canHover = hasHover();
+    var drag = null;
+    var suppressClick = false;
+
+    affinityEl.addEventListener('click', function(event) {
+      var target = event.target;
+      if (!target || !target.closest) {
+        return;
+      }
+      if (suppressClick) {
+        // 刚拖过：这一下是「松手」，不该再当点击把卡片弹开
+        suppressClick = false;
+        return;
+      }
+      if (target.closest('[data-mn-rel-back]')) {
+        var prev = relStack.pop() || null;
+        relBackJump = true;
+        setFocus(prev);
+        relBackJump = false;
+        return;
+      }
+      if (target.closest('[data-mn-rel-toggle]')) {
+        relOpen = !relOpen;
+        storeRelOpen(relOpen);
+        applyRelOpen(true);
+        return;
+      }
+      var row = target.closest('.mn-rel-row');
+      if (row) {
+        var node = nodeByName(row.getAttribute('data-member-name'));
+        if (node && node !== focusNode) {
+          setFocus(node);
+        }
       }
     });
 
     if (canHover) {
-      /* pointerover/out 会冒泡（pointerenter/leave 不会），所以能委托；
-         从胶囊内部的名字移到头像也会触发 pointerout，用 relatedTarget 挡掉。 */
+      /* 桌面：悬停某一行 = 星图上对应的人亮起并弹出他的判断依据，
+         和直接悬停头像走同一条路，两边不会各说一套。 */
       affinityEl.addEventListener('pointerover', function(event) {
-        var hit = hitOf(event);
-        if (hit) {
-          reveal(hit.node);
-        }
-      });
-      affinityEl.addEventListener('pointerout', function(event) {
-        var hit = hitOf(event);
-        if (!hit || hit.chip.contains(event.relatedTarget)) {
+        var row = event.target && event.target.closest ? event.target.closest('.mn-rel-row') : null;
+        if (!row) {
           return;
         }
-        conceal(hit.node);
+        var node = nodeByName(row.getAttribute('data-member-name'));
+        if (!node) {
+          return;
+        }
+        hovered = node;
+        renderTip();
+        requestDraw();
       });
-      return;
-    }
-
-    /* iOS 点按钮既不给焦点也没有 hover：改成点一下开、再点同一行收起 */
-    affinityEl.addEventListener('click', function(event) {
-      var hit = hitOf(event);
-      if (!hit) {
-        return;
-      }
-      if (hovered === hit.node) {
-        conceal(hit.node);
-      } else {
-        reveal(hit.node);
-      }
-    });
-  }
-
-  function renderAffinityPanel(focus) {
-    if (!affinityEl || !affinityShowReason) {
-      return;
-    }
-    while (affinityEl.firstChild) {
-      affinityEl.removeChild(affinityEl.firstChild);
-    }
-    // 焦点变化时收起「查看全部关系」展开面板，避免残留上一个成员的关系
-    if (allEl) {
-      allEl.hidden = true;
-    }
-    if (!affinityEnabled || !focus) {
-      affinityEl.hidden = true;
-      syncDockLift();
-      return;
-    }
-
-    // 只取与当前成员直接相连的关系，其余一概不进面板
-    var mine = relations.filter(function(relation) {
-      return relation.a === focus || relation.b === focus;
-    });
-
-    affinityEl.hidden = false;
-
-    affinityEl.setAttribute('role', 'group');
-    affinityEl.setAttribute('aria-label', t('network.memberAnalysis', focus.name));
-    // 抬头只留「头像 + 名字」；关系统计已上移到聚焦行（hud），弹窗内不再重复显示
-    var head = document.createElement('div');
-    head.className = 'member-network-affinity-head';
-    var who = document.createElement('span');
-    who.className = 'member-network-affinity-who';
-    who.appendChild(buildAffinityAvatar(focus));
-    var title = document.createElement('strong');
-    title.className = 'member-network-affinity-name';
-    title.textContent = focus.name;
-    who.appendChild(title);
-    head.appendChild(who);
-    affinityEl.appendChild(head);
-
-    // 聚焦提示：去掉重复的名字，第一行只写「几组关系」，换行再写「参与分析几所学校」
-    var focusMeta = aiState.meta || {};
-    var focusLines = [t('network.memberAnalysisMeta', mine.length)];
-    if (focusMeta.schoolCount) {
-      focusLines.push(t('network.schools', focusMeta.schoolCount));
-    }
-    var focusLineEl = document.createElement('p');
-    focusLineEl.className = 'member-network-affinity-focus';
-    focusLineEl.textContent = focusLines.join('\n');
-    affinityEl.appendChild(focusLineEl);
-
-    if (!mine.length) {
-      var empty = document.createElement('p');
-      empty.className = 'member-network-affinity-empty';
-      empty.textContent = t('network.memberNoPair', focus.name);
-      affinityEl.appendChild(empty);
-      syncDockLift();
-      return;
-    }
-
-    var sorted = mine.slice().sort(function(x, y) {
-      return y.strength - x.strength;
-    });
-    // 关联成员：竖向单列胶囊，头像 + 名字占满浮层宽度。
-    // 全部列出、不截断：条目超出面板高度时由下面的走马灯自动滚动（悬停暂停），
-    // 「查看全部关系」按钮仍在星图下方展开完整通栏列表。
-    var scroll = document.createElement('div');
-    scroll.className = 'member-network-affinity-scroll';
-    var list = document.createElement('ul');
-    list.className = 'member-network-affinity-list';
-    sorted.forEach(function(relation) {
-      var other = relation.a === focus ? relation.b : relation.a;
-      var item = document.createElement('li');
-      item.className = 'member-network-affinity-chip';
-
-      var chip = document.createElement('button');
-      chip.type = 'button';
-      chip.className = 'member-network-affinity-chip-btn';
-      /* 星图那边按这个名字找回同一个人：悬停胶囊 → 头像发光 + 弹出关联卡片 */
-      chip.setAttribute('data-member-name', other.name);
-      chip.setAttribute('aria-label',
-        other.name + '：' + (CATEGORY_LABELS[relation.category] || t('network.linkFallback'))
-        + ' · ' + strengthLabel(relation.strength)
-        + (relation.reason && relation.source === 'ai' ? ' · ' + relation.reason : ''));
-      chip.appendChild(buildAffinityAvatar(other));
-      var name = document.createElement('span');
-      name.className = 'member-network-affinity-chip-name';
-      name.textContent = other.name;
-      chip.appendChild(name);
-
-      /* 「具体关联内容」统一交给星图上那张悬停卡片（名字 / 类别 · 强度 / 判断依据）。
-         这里原来挂的是一个 CSS 浮层（.member-network-affinity-pop），但胶囊处在
-         .member-network-affinity-scroll 里，那层为了走马灯设了 overflow:hidden 外加
-         上下渐隐 mask，浮层往右一开就被裁没，等于从来没显示过。
-         交互不在这里逐条绑：走马灯会用 cloneNode 复制一份列表，克隆体不带监听，
-         逐条绑的话成员一多、列表一滚，复制出来的那一半就点不动了。改走面板上的事件委托。 */
-
-      item.appendChild(chip);
-      list.appendChild(item);
-    });
-    scroll.appendChild(list);
-    affinityEl.appendChild(scroll);
-    bindAffinityChips();
-
-    // 胶囊超出可视高度时启动走马灯：复制一份内容，向上无缝循环滚动（无跳变卡顿）。
-    // 滚动速度按内容高度换算（每 30px 约 1s），成员越多滚得越慢，读得清。
-    var markMarquee = function() {
-      if (!scroll.isConnected || !list.isConnected) return;
-      /* 判溢出要比容器：早先比的是 list.scrollHeight，它不含列表的 margin-top，
-         于是「最后一条露出半截、但列表本身没超」的情况不算溢出 —— 半截那条既看不全、
-         也滚动不到，成员一多尤其容易踩（手机端贴底、可视高度只有两行半时最明显）。 */
-      var overflow = scroll.scrollHeight > scroll.clientHeight + 4;
-      var running = scroll.classList.contains('is-marquee');
-      if (overflow === running) return;
-      if (overflow) {
-        // 复制一份列表实现首尾无缝衔接
-        var clone = list.cloneNode(true);
-        clone.className = 'member-network-affinity-list member-network-affinity-list-clone';
-        clone.setAttribute('aria-hidden', 'true');
-        // 克隆体只做视觉循环，不能进 Tab 焦点顺序
-        Array.prototype.forEach.call(clone.querySelectorAll('button'), function(btn) {
-          btn.setAttribute('tabindex', '-1');
+      affinityEl.addEventListener('pointerout', function(event) {
+        var row = event.target && event.target.closest ? event.target.closest('.mn-rel-row') : null;
+        if (!row || row.contains(event.relatedTarget)) {
+          return;
+        }
+        if (hovered && hovered.name === row.getAttribute('data-member-name')) {
+          hovered = null;
+          hideTip();
+          requestDraw();
+        }
+      });
+    } else {
+      /* 手机：抽屉抬头按住往下拖 = 收起、往上拖 = 展开；轻点由 toggle 按钮负责。
+         阈值 34px 是「明显是拖，不是手抖」的量级。 */
+      affinityEl.addEventListener('pointerdown', function(event) {
+        var head = event.target && event.target.closest ? event.target.closest('.mn-rel-head') : null;
+        if (!head) {
+          return;
+        }
+        drag = { y: event.clientY, open: relOpen };
+        affinityEl.classList.add('is-dragging');
+      });
+      affinityEl.addEventListener('pointermove', function(event) {
+        if (!drag) {
+          return;
+        }
+        var dy = event.clientY - drag.y;
+        if (Math.abs(dy) > 10) {
+          suppressClick = true;
+        }
+        if (dy > 34 && drag.open) {
+          drag = null;
+          affinityEl.classList.remove('is-dragging');
+          relOpen = false;
+          storeRelOpen(false);
+          applyRelOpen(true);
+        } else if (dy < -34 && !drag.open) {
+          drag = null;
+          affinityEl.classList.remove('is-dragging');
+          relOpen = true;
+          storeRelOpen(true);
+          applyRelOpen(true);
+        }
+      });
+      ['pointerup', 'pointercancel'].forEach(function(name) {
+        affinityEl.addEventListener(name, function() {
+          affinityEl.classList.remove('is-dragging');
+          drag = null;
+          // suppressClick 留到随后的 click 里消费掉；没触发 click 时下次点击会吃掉一次，
+          // 但视觉上只是「第一次点不动」，比误触开合好
+          window.setTimeout(function() { suppressClick = false; }, 400);
         });
-        scroll.appendChild(clone);
-        scroll.classList.add('is-marquee');
-        scroll.style.setProperty('--affinity-marquee-duration',
-          Math.max(6, Math.round(list.scrollHeight / 30)) + 's');
-      } else {
-        var extra = scroll.querySelector('.member-network-affinity-list-clone');
-        if (extra) scroll.removeChild(extra);
-        scroll.classList.remove('is-marquee');
-      }
-    };
-    requestAnimationFrame(markMarquee);
-    // 面板重建后旧监听必须撤掉，否则每次点击成员都多挂一个 resize 监听
-    if (affinityResizeOff) affinityResizeOff();
-    window.addEventListener('resize', markMarquee, { passive: true });
-    affinityResizeOff = function() {
-      window.removeEventListener('resize', markMarquee);
-      affinityResizeOff = null;
-    };
-
-    // 主要关系人旁放「查看全部关系」：点开在星图下方通栏展示，无需悬浮
-    if (sorted.length > 0) {
-      var viewAll = document.createElement('button');
-      viewAll.type = 'button';
-      viewAll.className = 'member-network-affinity-viewall';
-      viewAll.textContent = t('network.viewAll');
-      viewAll.addEventListener('click', function() {
-        toggleAllPanel(focus);
       });
-      affinityEl.appendChild(viewAll);
     }
-    // 面板高度要等这一帧排完才算得准（胶囊可能换行）
-    requestAnimationFrame(syncDockLift);
+
+    /* 高度动画结束后再量一次：收起 / 展开过程中量到的都是中间态，
+       手机端「申请加入」浮钮和星图让位会停在半路。 */
+    var bodyEl = relBody();
+    if (bodyEl) {
+      bodyEl.addEventListener('scroll', syncRelScroll, { passive: true });
+      bodyEl.addEventListener('transitionend', function(event) {
+        if (event.propertyName !== 'height') {
+          return;
+        }
+        syncRelOpenHeight();
+        syncDockLift();
+        updateDockShift();
+      });
+    }
+
+    // 断点切换 / 旋屏会改变卡片形态与高度
+    if (relResizeOff) {
+      relResizeOff();
+    }
+    var onResize = function() {
+      syncRelOpenHeight();
+      syncRelScroll();
+      syncDockLift();
+      updateDockShift();
+    };
+    window.addEventListener('resize', onResize, { passive: true });
+    relResizeOff = function() {
+      window.removeEventListener('resize', onResize);
+      relResizeOff = null;
+    };
   }
 
-  // 展开「全部关系」：星图下方通栏面板，列出该成员全部关系（不截断、不悬浮）。
-  function renderAllPanel(focus) {
-    if (!allEl) {
-      return;
+  /**
+   * 一条关系的「说法」：谁挂牌给谁、怎么描述、强度叫什么、理由要不要留。
+   * 悬停卡片和关系行都从这里取，两处永远不会各说一套。
+   * 结构关系（集团校 / 云校班 / 托管）说明白「与哪所学校有关联」比列共同点有用得多，
+   * 所以这一类的第二行换成高亮的关系名 + 挂牌到哪一所。
+   */
+  function describeRelation(relation, target) {
+    var facts = {
+      relation: relation || null,
+      kind: null,
+      kindLine: '',
+      hostNode: null,
+      peerNode: null,
+      metaText: '',
+      reasonText: ''
+    };
+    if (!relation) {
+      return facts;
     }
-    while (allEl.firstChild) {
-      allEl.removeChild(allEl.firstChild);
-    }
-    if (!focus) {
-      allEl.hidden = true;
-      return;
-    }
-    var mine = relations.filter(function(relation) {
-      return relation.a === focus || relation.b === focus;
-    });
-    allEl.hidden = false;
-
-    var head = document.createElement('div');
-    head.className = 'member-network-all-head';
-    var title = document.createElement('span');
-    title.className = 'member-network-all-title';
-    title.appendChild(buildAffinityAvatar(focus));
-    var titleText = document.createElement('span');
-    titleText.className = 'member-network-all-title-text';
-    titleText.textContent = t('network.memberAnalysis', focus.name);
-    title.appendChild(titleText);
-    head.appendChild(title);
-    var close = document.createElement('button');
-    close.type = 'button';
-    close.className = 'member-network-all-close';
-    close.textContent = t('network.viewAllClose');
-    close.addEventListener('click', function() {
-      allEl.hidden = true;
-    });
-    head.appendChild(close);
-    allEl.appendChild(head);
-
-    if (!mine.length) {
-      var empty = document.createElement('p');
-      empty.className = 'member-network-affinity-empty';
-      empty.textContent = t('network.memberNoPair', focus.name);
-      allEl.appendChild(empty);
-      return;
-    }
-
-    var sorted = mine.slice().sort(function(x, y) { return y.strength - x.strength; });
-    var grid = document.createElement('ul');
-    grid.className = 'member-network-all-grid';
-    sorted.forEach(function(relation) {
-      var other = relation.a === focus ? relation.b : relation.a;
-      var item = document.createElement('li');
-      item.className = 'member-network-all-item';
-      item.appendChild(buildAffinityAvatar(other));
-      var body = document.createElement('span');
-      body.className = 'member-network-all-body';
-      var nm = document.createElement('span');
-      nm.className = 'member-network-all-name';
-      nm.textContent = other.name;
-      body.appendChild(nm);
-      var meta = document.createElement('span');
-      meta.className = 'member-network-all-meta';
-      meta.textContent = (CATEGORY_LABELS[relation.category] || t('network.linkFallback'))
-        + ' · ' + strengthLabel(relation.strength);
-      body.appendChild(meta);
-      if (relation.reason && relation.source === 'ai') {
-        var why = document.createElement('span');
-        why.className = 'member-network-all-reason';
-        why.textContent = relation.reason;
-        body.appendChild(why);
+    var kind = STRUCT_KIND[relation.category] || null;
+    var hostNode = null;
+    var peerNode = null;
+    if (kind && relation.direction) {
+      hostNode = relation.a.name === relation.direction ? relation.a
+        : (relation.b.name === relation.direction ? relation.b : null);
+      if (hostNode) {
+        peerNode = relation.a === target ? relation.b : relation.a;
+      } else {
+        kind = null;
       }
-      item.appendChild(body);
-      grid.appendChild(item);
-    });
-    allEl.appendChild(grid);
+    } else {
+      kind = null;
+    }
+    facts.kind = kind;
+    facts.hostNode = hostNode;
+    facts.peerNode = peerNode;
+    facts.reasonText = relation.reason || '';
+    if (kind) {
+      facts.metaText = strengthLabel(relation.strength);
+      facts.kindLine = hostNode === target
+        ? t('network.memberSchool', schoolLabelOf(peerNode))
+        : kind.line.replace('{0}', schoolLabelOf(hostNode));
+      /* 关系名和挂牌行已经把话说完：reason 再重复一遍只会把卡片撑高一行 */
+      var hostSchool = schoolLabelOf(hostNode);
+      if (facts.reasonText && ((hostSchool && facts.reasonText.indexOf(hostSchool) >= 0)
+        || facts.reasonText.indexOf(kind.kind) >= 0)) {
+        facts.reasonText = '';
+      }
+    } else {
+      facts.metaText = (CATEGORY_LABELS[relation.category] || t('network.linkFallback'))
+        + ' · ' + strengthLabel(relation.strength);
+    }
+    return facts;
   }
 
-  function toggleAllPanel(focus) {
-    if (allEl && !allEl.hidden) {
-      allEl.hidden = true;
-      return;
+  // 卡片抬头的头像：先显首字，图到了再换，避免头像未就绪时留一个空圈
+  function buildRelAvatar(node) {
+    var box = document.createElement('span');
+    box.className = 'mn-rel-avatar';
+    var fallback = node && node.initial ? node.initial : '\u00b7';
+    var src = node && node.avatar && node.avatar.source ? avatarSource(node.avatar.source) : '';
+    box.textContent = fallback;
+    if (!src) {
+      return box;
     }
-    renderAllPanel(focus);
+    var img = new Image();
+    img.alt = '';
+    img.onload = function() {
+      if (img.naturalWidth > 0) {
+        box.textContent = '';
+        box.appendChild(img);
+      }
+    };
+    img.src = src;
+    return box;
   }
 
   function buildFocusList() {
@@ -1336,9 +2375,22 @@ export function createMemberNetwork(options) {
     if (focusNode === node) {
       return;
     }
+    // 关系卡里点进下一层时记一条历史，「返回」能退回上一个人；
+    // 从「返回」上来的一步不再入栈，否则会自己套自己。
+    if (!relBackJump && node && focusNode) {
+      relStack.push(focusNode);
+      if (relStack.length > 8) {
+        relStack.shift();
+      }
+    }
     focusNode = node;
     hovered = null;
     hideTip();
+    // 点成员就是来看关系的：无论上次收起过没有，都从展开态开始
+    if (node && !relOpen) {
+      relOpen = true;
+      storeRelOpen(true);
+    }
     relatedStrength.clear();
     relatedList = [];
     if (node) {
@@ -1361,18 +2413,34 @@ export function createMemberNetwork(options) {
       stepMotion(400);
     }
     renderFocusLine();
-    renderAffinityPanel(node);
+    renderRelationDock(node);
     requestDraw();
     makeSureAnimating();
   }
 
+  /* 全员视图"满天星"：成员数越多，球半径越大、节点越小，整张星图始终铺满视野、
+     彼此不糊成一团。半径随数量对数增长（100 人 ≈ 1.0，1000 人 ≈ 1.7），
+     节点半径随数量平方根反比缩小，几千人也能看清单个头像。 */
+  function overviewSpread(count) {
+    var n = Math.max(1, count);
+    // 18 人 ≈0.98、140 人 ≈1.12、1000 人 ≈1.26：铺开但不越过视野边界
+    var radius = clamp(0.78 + Math.log10(n) * 0.16, 0.78, 1.32);
+    // 窄屏（手机竖屏）横向空间只有桌面三分之一，半径同步收紧，别让边缘头像被裁掉
+    var aspect = width / Math.max(1, height);
+    var fit = clamp(0.72 + aspect * 0.22, 0.72, 1);
+    radius *= fit;
+    var nodeR = MEMBER_WORLD_R * clamp(Math.sqrt(40 / n), NODE_SCALE_MIN, 1);
+    return { radius: radius, nodeR: nodeR };
+  }
+
   function layoutOverview(list) {
+    var spread = overviewSpread(list.length);
     for (var i = 0; i < list.length; i++) {
-      var point = spherePoint(i, list.length, OVERVIEW_RADIUS);
+      var point = spherePoint(i, list.length, spread.radius);
       list[i].tx = point.x;
       list[i].ty = point.y * 0.86;
       list[i].tz = point.z;
-      list[i].targetR = MEMBER_WORLD_R;
+      list[i].targetR = spread.nodeR;
       list[i].targetAlpha = 1;
     }
   }
@@ -1412,20 +2480,24 @@ export function createMemberNetwork(options) {
         node.tx = ox * Math.cos(tilt) - oy * Math.sin(tilt);
         node.ty = ox * Math.sin(tilt) + oy * Math.cos(tilt);
         node.tz = Math.sin(angle * 1.7) * 0.26;
-        node.targetR = MEMBER_WORLD_R * 0.95;
+        node.targetR = baseNodeR * 0.95;
         node.targetAlpha = 0.96;
       } else {
         parked.push(node);
       }
     }
+    var parkSpread = overviewSpread(nodes.length);
+    // 外圈随视野缩放：手机上别把无关成员甩到屏幕外（比例与全员视图一致）
+    var parkRadius = PARK_RADIUS * (parkSpread.radius / 0.98);
     for (var p = 0; p < parked.length; p++) {
-      var point = spherePoint(p, parked.length, PARK_RADIUS);
+      var point = spherePoint(p, parked.length, parkRadius);
       parked[p].tx = point.x;
       parked[p].ty = point.y * 0.8;
       parked[p].tz = point.z;
-      parked[p].targetR = MEMBER_WORLD_R * 0.62;
-      // 与聚焦无关的成员只留极淡的存在感，不参与视觉竞争
-      parked[p].targetAlpha = 0.07;
+      parked[p].targetR = baseNodeR * 0.62;
+      // 与聚焦无关的成员只留极淡的存在感，不参与视觉竞争；
+      // 人少时压到 0.07，人多时略微提亮，免得背景空得只剩两三个点
+      parked[p].targetAlpha = clamp(0.07 + nodes.length * 0.0001, 0.07, 0.26);
     }
   }
 
@@ -1473,8 +2545,9 @@ export function createMemberNetwork(options) {
       depth = 0.8;
     }
     var scale = focal / depth * view.zoom;
-    node.sx = width / 2 + x1 * scale * xStretch;
-    node.sy = height / 2 + 4 + y2 * scale;
+    node.sx = width / 2 + dockShiftX + x1 * scale * xStretch;
+    // dockShift / dockShiftX：关系卡贴底或靠左时，整张星图同步让位
+    node.sy = height / 2 + 4 - dockShift + y2 * scale;
     node.depth = depth;
     // 近大远小：以相机距离 4.2 为基准
     node.depthScale = clamp(1 + (CAM_Z - depth) * 0.16, 0.82, 1.18);
@@ -1585,8 +2658,8 @@ export function createMemberNetwork(options) {
         continue;
       }
       var scale = focal / depth * view.zoom;
-      var sx = width / 2 + x1 * scale * xStretch;
-      var sy2 = height / 2 + 4 + y2 * scale;
+      var sx = width / 2 + dockShiftX + x1 * scale * xStretch;
+      var sy2 = height / 2 + 4 - dockShift + y2 * scale;
       if (sx < -5 || sy2 < -5 || sx > width + 5 || sy2 > height + 5) {
         continue;
       }
@@ -1622,8 +2695,10 @@ export function createMemberNetwork(options) {
       }
       var scale = focal / depth * view.zoom;
       return {
-        x: width / 2 + x1 * scale * xStretch,
-        y: height / 2 + 4 + y2 * scale,
+        x: width / 2 + dockShiftX + x1 * scale * xStretch,
+        // 必须和 projectNode 同步减去 dockShift：此前连线没跟着卡片上移，
+        // 手机端一聚焦就出现"线断在半路"的问题
+        y: height / 2 + 4 - dockShift + y2 * scale,
         d: depth
       };
     }
@@ -1637,7 +2712,8 @@ export function createMemberNetwork(options) {
     var depth = (sa.d + sb.d) / 2;
     var depthAlpha = clamp((5.5 - depth) / 2.2, 0.18, 1);
     var visibility = Math.min(a.alpha, b.alpha);
-    var alpha = depthAlpha * (dim ? 0.14 : 1) * clamp(0.35 + visibility * 0.85, 0, 1);
+    var alpha = depthAlpha * (dim ? 0.14 : 1) * clamp(0.35 + visibility * 0.85, 0, 1)
+      * Math.min(searchFade(a), searchFade(b));
 
     if ((sa.x < -120 && sb.x < -120) || (sa.x > width + 120 && sb.x > width + 120)) {
       return;
@@ -1650,23 +2726,32 @@ export function createMemberNetwork(options) {
     var nx = -dy / len;
     var ny = dx / len;
 
-    var rgbA = nodeColor(a);
-    var rgbB = nodeColor(b);
+    var style = edge.style || DEFAULT_STYLE;
+    var rgb = style.rgb;
+    /* 线色按「层」定，不按两端头像色混（规范 §4）：一条线的含义是「集团校 / 同区县 /
+       活动合作」，混色之后读不出含义，只会变成一条说不清的彩线。 */
+    var front = style.alpha * (0.6 + edge.weight * 0.4);
     var grad = ctx.createLinearGradient(sa.x, sa.y, sb.x, sb.y);
-    var front = 0.28 + edge.weight * 0.62;
-    grad.addColorStop(0, 'rgba(' + rgbA + ',' + (front * alpha).toFixed(3) + ')');
-    grad.addColorStop(1, 'rgba(' + rgbB + ',' + (front * alpha * 0.78).toFixed(3) + ')');
+    grad.addColorStop(0, 'rgba(' + rgb + ',' + (front * alpha).toFixed(3) + ')');
+    grad.addColorStop(1, 'rgba(' + rgb + ',' + (front * alpha * 0.8).toFixed(3) + ')');
 
     ctx.save();
     ctx.strokeStyle = grad;
-    ctx.lineCap = 'round';
+    // 虚线必须 butt，round 会把 dash 的两端补成圆头，节奏就糊了
+    ctx.lineCap = style.dash ? 'butt' : 'round';
+    if (style.dash) {
+      ctx.setLineDash(style.dash);
+    }
     var strands = edge.strands;
-    var spread = 1.9;
+    var spread = style.layer === 'structure' ? 2.1 : 1.9;
     for (var i = 0; i < strands; i++) {
       var offset = (i - (strands - 1) / 2) * spread;
       var wobble = Math.sin(i * 2.1 + edge.weight * 6) * 1.1;
-      ctx.lineWidth = 0.55 + edge.weight * 1.05;
-      ctx.globalAlpha = (0.5 + (i === Math.floor(strands / 2) ? 0.35 : 0)) * alpha;
+      ctx.lineWidth = style.width * (0.72 + edge.weight * 0.38);
+      // 单股虚线不需要中间股那道额外高光，按基础透明度走即可
+      ctx.globalAlpha = (style.dash
+        ? 0.72
+        : (0.5 + (i === Math.floor(strands / 2) ? 0.35 : 0))) * alpha;
       ctx.beginPath();
       ctx.moveTo(sa.x + nx * offset, sa.y + ny * offset);
       ctx.quadraticCurveTo(
@@ -1677,18 +2762,55 @@ export function createMemberNetwork(options) {
       );
       ctx.stroke();
     }
-    // 柔光层：宽而淡，让纤维有"发光"而非"铅笔线"的质感
-    ctx.save();
-    ctx.globalCompositeOperation = 'lighter';
-    ctx.globalAlpha = (0.06 + edge.weight * 0.08) * alpha;
-    ctx.strokeStyle = 'rgba(' + rgbA + ',0.55)';
-    ctx.lineWidth = 3.2;
-    ctx.beginPath();
-    ctx.moveTo(sa.x, sa.y);
-    ctx.quadraticCurveTo(sc.x, sc.y, sb.x, sb.y);
-    ctx.stroke();
+    ctx.setLineDash([]);
+    // 柔光层只给实线纤维：虚线若也叠这层 lighter，断续的点会被连成一条亮带，
+    // 正是"扎眼"的来源之一。虚线保持干净的点状退在背景即可。
+    if (!style.dash) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.globalAlpha = (0.05 + edge.weight * 0.07) * alpha;
+      ctx.strokeStyle = 'rgba(' + rgb + ',0.6)';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(sa.x, sa.y);
+      ctx.quadraticCurveTo(sc.x, sc.y, sb.x, sb.y);
+      ctx.stroke();
+      ctx.restore();
+    }
     ctx.restore();
-    ctx.restore();
+
+    /* 有向关系（规范 §2.2）：箭头画在**承办方**那一端，主办校一端点一个 3px 实心点。
+       方向字段存的是主办校名字，所以先判断主办校是 a 还是 b。 */
+    if (style.arrow && edge.link && edge.link.direction) {
+      var hostIsA = edge.link.direction === a.name;
+      var head = hostIsA ? sb : sa;
+      var tail = hostIsA ? sa : sb;
+      var qx1 = (1 - 0.84) * (1 - 0.84) * tail.x + 2 * (1 - 0.84) * 0.84 * sc.x + 0.84 * 0.84 * head.x;
+      var qy1 = (1 - 0.84) * (1 - 0.84) * tail.y + 2 * (1 - 0.84) * 0.84 * sc.y + 0.84 * 0.84 * head.y;
+      var vx = head.x - qx1;
+      var vy = head.y - qy1;
+      var vlen = Math.hypot(vx, vy) || 1;
+      var ux = vx / vlen;
+      var uy = vy / vlen;
+      var tipX = head.x - ux * (a.radius || 8);
+      var tipY = head.y - uy * (a.radius || 8);
+      var size = 7;
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, (0.55 + edge.weight * 0.45) * alpha);
+      ctx.strokeStyle = 'rgba(' + rgb + ',0.92)';
+      ctx.lineWidth = 1.5;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(tipX - ux * size - uy * size * 0.55, tipY - uy * size + ux * size * 0.55);
+      ctx.lineTo(tipX, tipY);
+      ctx.lineTo(tipX - ux * size + uy * size * 0.55, tipY - uy * size - ux * size * 0.55);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(tail.x, tail.y, 3, 0, TAU);
+      ctx.fillStyle = 'rgba(' + rgb + ',0.9)';
+      ctx.fill();
+      ctx.restore();
+    }
 
     // 命中检测用的折线
     var points = edge.points;
@@ -1731,7 +2853,7 @@ export function createMemberNetwork(options) {
     }
     var color = nodeColor(node);
     var isFocus = node === focusNode;
-    var alpha = clamp(node.alpha * node.depthAlpha, 0, 1);
+    var alpha = clamp(node.alpha * node.depthAlpha * searchFade(node), 0, 1);
     if (alpha < 0.02) {
       return;
     }
@@ -1907,7 +3029,7 @@ export function createMemberNetwork(options) {
       }
       labelRects.push(rect);
 
-      var labelAlpha = clamp(node.alpha * (isFocus ? 1 : 0.88) + 0.1, 0, 1);
+      var labelAlpha = clamp(node.alpha * searchFade(node) * (isFocus ? 1 : 0.88) + 0.1 * searchFade(node), 0, 1);
       ctx.globalAlpha = labelAlpha;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
@@ -1938,6 +3060,8 @@ export function createMemberNetwork(options) {
       node.alpha += (node.targetAlpha - node.alpha) * k;
     }
     view.zoom += (zoomTarget - view.zoom) * k;
+    dockShift += (dockShiftTarget - dockShift) * k;
+    dockShiftX += (dockShiftXTarget - dockShiftX) * k;
   }
 
   function draw() {
@@ -2057,7 +3181,7 @@ export function createMemberNetwork(options) {
       if (autoSpin && !prefersReducedMotion()) {
         view.yaw += AUTO_SPIN * delta * (focusNode ? FOCUS_SPIN_RATIO : 1);
       }
-      view.pitch = clamp(view.pitch, -1.05, 1.05);
+      view.pitch = wrapAngle(view.pitch);
     }
 
     stepMotion(delta);
@@ -2090,10 +3214,30 @@ export function createMemberNetwork(options) {
   }
 
   function hideTip() {
+    cancelTipHide();
     if (tip) {
       tip.hidden = true;
     }
-    syncAffinityHover(null);
+    syncRelRow(null);
+  }
+
+  /* 指针从画布挪到卡片里的「来源链接」上，必然先触发一次 canvas 的 pointerleave。
+     立刻隐藏的话那条链接永远点不到，于是给 240ms 的宽限：期间指针落到卡片上就取消隐藏。 */
+  var tipHideTimer = 0;
+
+  function cancelTipHide() {
+    if (tipHideTimer) {
+      window.clearTimeout(tipHideTimer);
+      tipHideTimer = 0;
+    }
+  }
+
+  function hideTipSoon() {
+    cancelTipHide();
+    tipHideTimer = window.setTimeout(function() {
+      tipHideTimer = 0;
+      hideTip();
+    }, 240);
   }
 
   function hideLinkTip() {
@@ -2146,6 +3290,149 @@ export function createMemberNetwork(options) {
   }
 
   /** 连线提示：谁和谁、哪类关联、多强、模型为什么这么判断 */
+  /* 来源权威度：政府/教委网站 > 高校 > 其余。同一对关系可能挂着好几条依据，
+     卡片只放一条，那就得放最硬的那条 —— 随手排第一的公众号链接说服力远不如区教委名单。 */
+  var SOURCE_TIERS = ['.gov.cn', '.edu.cn', '.org.cn', '.org', '.com'];
+
+  function authorityRank(url) {
+    var host = '';
+    try {
+      host = new URL(url).host || '';
+    } catch (e) {
+      return SOURCE_TIERS.length + 1;
+    }
+    for (var i = 0; i < SOURCE_TIERS.length; i++) {
+      if (host.slice(-SOURCE_TIERS[i].length) === SOURCE_TIERS[i]) {
+        return i;
+      }
+    }
+    return SOURCE_TIERS.length;
+  }
+
+  /** 挑一条最权威、且带链接的依据；全都只有标题没有链接就返回 null（调用方只写「已核实」） */
+  function bestEvidence(relation) {
+    var list = evidenceOf(relation);
+    var best = null;
+    var bestRank = 99;
+    for (var i = 0; i < list.length; i++) {
+      var item = list[i];
+      if (!item || !item.url) {
+        continue;
+      }
+      var rank = authorityRank(item.url);
+      if (rank < bestRank) {
+        best = item;
+        bestRank = rank;
+      }
+    }
+    if (!best) {
+      return null;
+    }
+    var host = '';
+    try {
+      host = new URL(best.url).host;
+    } catch (e) {
+      host = '';
+    }
+    return { url: best.url, title: best.title || '', host: host };
+  }
+
+  /** 来源行（规范 §3.1 第四行）：已核实 · 权威域名 / 模型推断 / 未提供来源 */
+  function sourceText(link) {
+    if (!link) {
+      return '';
+    }
+    if (link.verified || link.source === 'local-dict' || link.source === 'local') {
+      var pick = bestEvidence(link);
+      return pick && pick.host ? t('network.verified') + ' \u00b7 ' + pick.host
+        : t('network.verified');
+    }
+    if (link.source === 'ai') {
+      return t('network.inferred');
+    }
+    return t('network.noSource');
+  }
+
+  /** 共同点标签（最多 3 个，第 4 个起折叠成 +N，title 里保留全量） */
+  function appendPoints(host, list) {
+    if (!list || !list.length) {
+      return;
+    }
+    var row = document.createElement('p');
+    row.className = 'member-network-tip-points';
+    var shown = list.slice(0, 3);
+    shown.forEach(function(item) {
+      var chip = document.createElement('span');
+      var tone = (item && item.tone) ? ' is-' + item.tone : '';
+      chip.className = 'member-network-tip-tag' + tone;
+      chip.textContent = pointText(item);
+      row.appendChild(chip);
+    });
+    if (list.length > 3) {
+      var more = document.createElement('span');
+      more.className = 'member-network-tip-tag is-more';
+      more.textContent = t('network.morePoints', list.length - 3);
+      more.setAttribute('title', list.map(pointText).join(' / '));
+      row.appendChild(more);
+    }
+    host.appendChild(row);
+  }
+
+  function evidenceOf(relation) {
+    return relation && Array.isArray(relation.evidence) ? relation.evidence : [];
+  }
+
+  /* 来源行：规范要求「可点新窗口」。之前整行是纯文本，等于把唯一的核实入口做成了死字：
+     结构关系本来就靠公开来源撑腰，不给链接这条线就只能是「模型说的」。 */
+  function sourceAnchor(relation, pick) {
+    var a = document.createElement('a');
+    a.className = 'member-network-tip-src is-link';
+    a.href = pick.url;
+    a.target = '_blank';
+    a.rel = 'noopener noreferrer';
+    // 一行只放得下域名：卡片里空间紧，写「已核实 · www.cq.gov.cn」会把行挤满
+    a.textContent = (pick.host || sourceText(relation)) + ' \u2197';
+    a.title = (pick.title ? t('network.verified') + ' \u00b7 ' + pick.title : sourceText(relation));
+    return a;
+  }
+
+  function sourceLine(relation) {
+    var text = sourceText(relation);
+    // 只在「已核实」时给链接：模型推断的条目挂个链接反而像背书
+    var pick = (relation && (relation.verified || relation.source === 'local-dict'
+      || relation.source === 'local')) ? bestEvidence(relation) : null;
+    if (!pick || !pick.url) {
+      var plain = document.createElement('p');
+      plain.className = 'member-network-tip-src';
+      plain.textContent = text;
+      /* 本地字典里的依据只有出处名（如「沙坪坝区政府部门预算」）没有链接，
+         那也留着当悬停提示，总比只写一个「已核实」强 */
+      var held = evidenceOf(relation)[0];
+      if (held && held.title) {
+        plain.title = held.title;
+      }
+      return plain;
+    }
+    return sourceAnchor(relation, pick);
+  }
+
+  /* 强度条（规范 §3.1 第 1 行）：3 格，≥0.7 三格、≥0.45 两格、其余一格 */
+  function strengthBar(strength) {
+    var bar = document.createElement('span');
+    var level = strengthLevel(strength);
+    bar.className = 'member-network-tip-bar is-' + level;
+    bar.setAttribute('aria-hidden', 'true');
+    var filled = level === 'strong' ? 3 : (level === 'medium' ? 2 : 1);
+    for (var i = 0; i < 3; i++) {
+      var cell = document.createElement('i');
+      if (i < filled) {
+        cell.className = 'is-on';
+      }
+      bar.appendChild(cell);
+    }
+    return bar;
+  }
+
   function renderLinkTip() {
     if (!linkTipEl) {
       return;
@@ -2163,20 +3450,34 @@ export function createMemberNetwork(options) {
     var head = document.createElement('div');
     head.className = 'member-network-link-tip-head';
     var pair = document.createElement('strong');
-    pair.textContent = link.a.name + ' ↔ ' + link.b.name;
+    /* 有向关系写「主办 → 承办」，无向写「A ↔ B」（规范 §3.2） */
+    if (link.direction) {
+      pair.textContent = link.direction === link.b.name
+        ? link.b.name + ' \u2192 ' + link.a.name
+        : link.a.name + ' \u2192 ' + link.b.name;
+    } else {
+      pair.textContent = link.a.name + ' \u2194 ' + link.b.name;
+    }
     head.appendChild(pair);
     var tag = document.createElement('em');
     tag.textContent = (CATEGORY_LABELS[link.category] || t('network.linkFallback'))
-      + ' · ' + strengthLabel(strength);
+      + ' \u00b7 ' + strengthLabel(strength);
     head.appendChild(tag);
     linkTipEl.appendChild(head);
 
-    var note = document.createElement('p');
-    note.className = 'member-network-link-tip-reason';
-    note.textContent = link.reason
-      ? link.reason
-      : (link.source === 'ai' ? t('network.noDetail') : t('network.sameSchoolReason'));
-    linkTipEl.appendChild(note);
+    /* 本地兜底那几类（同校 / 同区县 / 同组）本来就是标签说清的事，
+       再补一句「同一区县内的教研与活动常有交集」等于什么都没说，索性不写 */
+    if (link.reason) {
+      var note = document.createElement('p');
+      note.className = 'member-network-link-tip-reason';
+      note.textContent = link.reason;
+      linkTipEl.appendChild(note);
+    }
+
+    var src = document.createElement('p');
+    src.className = 'member-network-link-tip-src';
+    src.textContent = sourceText(link);
+    linkTipEl.appendChild(src);
 
     linkTipEl.hidden = false;
     positionFloating(linkTipEl);
@@ -2221,22 +3522,20 @@ export function createMemberNetwork(options) {
   }
 
   /**
-   * 星图与左侧分析面板指向同一个人：悬停头像 → 对应胶囊高亮，悬停胶囊 → 头像发光。
-   * 两边都靠 data-member-name 对号，不依赖 DOM 顺序（走马灯会复制一份列表，两份都要亮）。
+   * 星图与关系卡指向同一个人：悬停头像 → 卡片里对应那行亮起，悬停关系行 → 头像发光。
+   * 两边都按 data-member-name 对号，不依赖 DOM 顺序。
    */
-  function syncAffinityHover(node) {
+  function syncRelRow(node) {
     if (!affinityEl) {
       return;
     }
-    var chips = affinityEl.querySelectorAll('.member-network-affinity-chip-btn');
+    var rows = affinityEl.querySelectorAll('.mn-rel-row');
     var name = node && node.name ? node.name : '';
-    for (var i = 0; i < chips.length; i++) {
-      var hit = !!name && chips[i].getAttribute('data-member-name') === name;
-      if (hit) {
-        chips[i].classList.add('is-hover');
-      } else {
-        chips[i].classList.remove('is-hover');
-      }
+    for (var i = 0; i < rows.length; i++) {
+      var hit = !!name && rows[i].getAttribute('data-member-name') === name;
+      // 亮的是整行（含下方的来源链接），只亮上半截会像没选中
+      var item = rows[i].closest ? rows[i].closest('.mn-rel-item') : null;
+      (item || rows[i]).classList.toggle('is-hover', hit);
     }
   }
 
@@ -2245,7 +3544,7 @@ export function createMemberNetwork(options) {
    * 全员视图下没有「与谁」这个参照，退一步只写「几组关联」；
    * 有聚焦但这两人之间没有直接连线时直接说「未发现关联」——
    * 用户在星图上找不到线时，最想知道的正是这句。
-   * 星图上依旧不出现学校名：学校只写在左侧分析面板里。
+   * 星图上依旧不出现学校名：学校名统一写在关系卡里。
    */
   function renderTip() {
     if (!tip) {
@@ -2260,7 +3559,6 @@ export function createMemberNetwork(options) {
     while (tip.firstChild) {
       tip.removeChild(tip.firstChild);
     }
-
     var row = document.createElement('span');
     row.className = 'member-network-tip-row';
     var nameEl = document.createElement('strong');
@@ -2269,34 +3567,72 @@ export function createMemberNetwork(options) {
     row.appendChild(nameEl);
 
     var relation = relationBetween(target, focusNode);
-    var metaText = '';
-    var reasonText = '';
-    if (relation) {
-      metaText = (CATEGORY_LABELS[relation.category] || t('network.linkFallback'))
-        + ' · ' + strengthLabel(relation.strength);
-      reasonText = relation.reason
-        || (relation.source === 'ai' ? t('network.noDetail') : '');
-    } else if (focusNode && target !== focusNode) {
-      metaText = t('network.noLink');
-    } else {
-      var count = relationsOf(target).length;
-      if (count) {
-        metaText = t('network.groups', count);
+    var facts = describeRelation(relation, target);
+    var metaText = facts.metaText;
+    var reasonText = facts.reasonText;
+    if (!relation) {
+      if (focusNode && target !== focusNode) {
+        metaText = t('network.noLink');
+      } else {
+        var count = relationsOf(target).length;
+        metaText = count ? t('network.groups', count) : '';
       }
     }
     if (metaText) {
       var meta = document.createElement('em');
-      meta.className = 'member-network-tip-meta' + (relation ? '' : ' is-muted');
+      meta.className = 'member-network-tip-meta' + (relation
+        ? ' is-' + strengthLevel(relation.strength)
+        : ' is-muted');
       meta.textContent = metaText;
       row.appendChild(meta);
     }
+    if (relation) {
+      row.appendChild(strengthBar(relation.strength));
+      /* 整张卡片跟着强度换色：强=金、中=绿、弱=朱红，不用读文字也知道这条关系有多近 */
+      tip.className = 'member-network-tip is-' + strengthLevel(relation.strength);
+    } else {
+      tip.className = 'member-network-tip';
+    }
     tip.appendChild(row);
+
+    /* 没有两两关系时，成员自己的档案里也可能藏着一条结构关系 —— 比如大足一中承办巴蜀
+       云校班，但巴蜀中学不是联盟成员、画不出线。这种同样按关系名高亮，别埋成一行灰字。 */
+    var archiveKind = null;
+    var plainTags = [];
+    if (!relation) {
+      var archive = target.archive || [];
+      for (var ai = 0; ai < archive.length; ai++) {
+        var entry = archiveEntry(archive[ai]);
+        if (entry) {
+          if (!archiveKind) {
+            archiveKind = entry;
+          }
+        } else if (typeof archive[ai] === 'string') {
+          plainTags.push(archive[ai]);
+        }
+      }
+    }
+
+    /* 第 2 行：结构关系 = 高亮的关系名 + 挂牌到哪一所；
+       其余关系仍挂共同点标签，两样都没有就不写这一块 */
+    if (facts.kind) {
+      appendKind(tip, facts.kind.kind, facts.kindLine);
+    } else if (archiveKind) {
+      appendKind(tip, archiveKind.kind, archiveKind.line);
+    } else {
+      appendPoints(tip, relation ? relation.points : plainTags);
+    }
 
     if (reasonText) {
       var why = document.createElement('p');
       why.className = 'member-network-tip-reason';
       why.textContent = reasonText;
       tip.appendChild(why);
+    }
+
+    /* 末行：来源（已核实 / 模型推断 / 未提供来源），有公开链接就做成可点 */
+    if (relation) {
+      tip.appendChild(sourceLine(relation));
     }
 
     tip.hidden = false;
@@ -2309,7 +3645,7 @@ export function createMemberNetwork(options) {
     /* 卡片比原来的名字气泡高，贴近顶部的头像会把它顶出区块：改挂到头像下方 */
     var above = top - tip.offsetHeight - 12 - target.radius;
     tip.style.top = (above < 4 ? top + target.radius + 10 : above) + 'px';
-    syncAffinityHover(target);
+    syncRelRow(target);
   }
 
   /**
@@ -2355,8 +3691,14 @@ export function createMemberNetwork(options) {
     if (!stars.length || starSeed === 0) {
       initStars();
     }
-    // 断点切换（手机横竖屏 / 旋屏）会改变面板形态，浮钮让位高度跟着重算
+    // 旋屏 / 断点切换后画布宽高比变了，星图半径要跟着重排，否则边缘头像会被裁
+    if (nodes.length) {
+      layoutTargets();
+    }
+    // 断点切换（手机横竖屏 / 旋屏）会改变关系卡形态，展开高度与浮钮让位跟着重算
+    syncRelOpenHeight();
     syncDockLift();
+    updateDockShift();
     requestDraw();
   }
 
@@ -2463,6 +3805,8 @@ export function createMemberNetwork(options) {
       hoveredLink = null;
       hideTip();
       hideLinkTip();
+      // 回网格视图时把关系卡一起收起来：下次进关系网是全新的一张图，不该带着上个人
+      renderRelationDock(null);
       replayEnter(container, 'is-grid-entering');
       exitImmersive(true);
     }
@@ -2562,9 +3906,10 @@ export function createMemberNetwork(options) {
     pointer.lastY = event.clientY;
     pointer.moved += Math.abs(dx) + Math.abs(dy);
     view.yaw += dx * 0.006;
-    view.pitch = clamp(view.pitch + dy * 0.004, -1.05, 1.05);
+    // 与左右一致：向下拖画面就往下走（抓住画面跟着手），所以是减 dy
+    view.pitch = wrapAngle(view.pitch - dy * 0.004);
     spinVX = dx * 0.00028;
-    spinVY = dy * 0.0002;
+    spinVY = -dy * 0.0002;
     requestDraw();
   });
 
@@ -2620,11 +3965,21 @@ export function createMemberNetwork(options) {
     hovered = null;
     hoveredLink = null;
     canvas.style.cursor = 'grab';
-    hideTip();
+    hideTipSoon();
     hideLinkTip();
     requestDraw();
     makeSureAnimating();
   });
+
+  /* 卡片本身不挡画布（pointer-events:none），只有来源链接吃指针，
+     所以这里只处理「指针进到链接上」和「从链接离开」两件事。 */
+  if (tip) {
+    on(tip, 'pointerenter', cancelTipHide);
+    on(tip, 'pointerleave', function() {
+      cancelTipHide();
+      hideTip();
+    });
+  }
 
   on(canvas, 'wheel', function(event) {
     event.preventDefault();
@@ -2642,9 +3997,10 @@ export function createMemberNetwork(options) {
     } else if (event.key === 'ArrowRight') {
       view.yaw += step;
     } else if (event.key === 'ArrowUp') {
-      view.pitch = clamp(view.pitch - step * 0.6, -1.05, 1.05);
+      // 与「向上拖」同向：画面往上走
+      view.pitch = wrapAngle(view.pitch + step * 0.6);
     } else if (event.key === 'ArrowDown') {
-      view.pitch = clamp(view.pitch + step * 0.6, -1.05, 1.05);
+      view.pitch = wrapAngle(view.pitch - step * 0.6);
     } else if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
       activateNode(hovered || focused || nodes[0]);
@@ -2671,6 +4027,120 @@ export function createMemberNetwork(options) {
       setMode(button.getAttribute('data-member-view') || 'grid', true);
     });
   });
+
+  /* 本页搜索：不跳网格、不改筛选器。输入时星图里匹配成员保持亮起，其余淡出，
+     点结果或回车即以该成员为中心（关系卡同时展开）。 */
+  function closeNetworkSearch() {
+    if (!searchBox) {
+      return;
+    }
+    searchBox.hidden = true;
+    if (searchBtn) {
+      searchBtn.setAttribute('aria-expanded', 'false');
+    }
+    searchQuery = '';
+    searchHits = [];
+    if (searchInput) {
+      searchInput.value = '';
+    }
+    if (searchResults) {
+      while (searchResults.firstChild) {
+        searchResults.removeChild(searchResults.firstChild);
+      }
+    }
+    requestDraw();
+    makeSureAnimating();
+  }
+
+  function focusFromSearch(node) {
+    if (!node) {
+      return;
+    }
+    closeNetworkSearch();
+    setFocus(node);
+  }
+
+  function renderSearchResults() {
+    if (!searchResults) {
+      return;
+    }
+    while (searchResults.firstChild) {
+      searchResults.removeChild(searchResults.firstChild);
+    }
+    searchHits = searchQuery ? nodes.filter(matchesSearch) : [];
+    if (!searchQuery) {
+      return;
+    }
+    // 完全同名 > 名字以关键词开头 > 中间命中：输「八中」时先把八中万能墙排到前面
+    searchHits.sort(function(x, y) {
+      return searchRank(x) - searchRank(y);
+    });
+    if (!searchHits.length) {
+      var empty = document.createElement('li');
+      empty.className = 'mn-search-empty';
+      empty.textContent = t('network.noMatch');
+      searchResults.appendChild(empty);
+      return;
+    }
+    searchHits.slice(0, 8).forEach(function(node) {
+      var li = document.createElement('li');
+      var item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'mn-search-item' + (node === focusNode ? ' is-current' : '');
+      var avatar = document.createElement('span');
+      avatar.className = 'mn-search-avatar';
+      avatar.textContent = node.initial || '·';
+      var label = document.createElement('span');
+      label.textContent = node.name;
+      item.appendChild(avatar);
+      item.appendChild(label);
+      // 结果每次输入都重建，用原生监听即可，别堆进 destroy 的清理队列
+      item.addEventListener('click', function() {
+        focusFromSearch(node);
+      });
+      li.appendChild(item);
+      searchResults.appendChild(li);
+    });
+  }
+
+  if (searchBtn && searchBox && searchInput && searchResults) {
+    on(searchBtn, 'click', function() {
+      if (!searchBox.hidden) {
+        closeNetworkSearch();
+        return;
+      }
+      searchBox.hidden = false;
+      searchBtn.setAttribute('aria-expanded', 'true');
+      searchInput.value = '';
+      searchQuery = '';
+      renderSearchResults();
+      searchInput.focus();
+    });
+    on(searchInput, 'input', function() {
+      searchQuery = String(searchInput.value || '').trim().toLowerCase();
+      renderSearchResults();
+      requestDraw();
+      makeSureAnimating();
+    });
+    on(searchInput, 'keydown', function(event) {
+      if (event.key === 'Enter') {
+        event.preventDefault();
+        if (searchHits.length) {
+          focusFromSearch(searchHits[0]);
+        }
+      } else if (event.key === 'Escape') {
+        event.preventDefault();
+        closeNetworkSearch();
+        searchBtn.focus();
+      }
+    });
+    if (searchClose) {
+      on(searchClose, 'click', function() {
+        closeNetworkSearch();
+        searchBtn.focus();
+      });
+    }
+  }
 
   // 星图工具条：暂停/恢复自转、重置视角（同时退出聚焦）
   if (rotateBtn) {
@@ -2775,6 +4245,21 @@ export function createMemberNetwork(options) {
   // 初始显示方式：用户上次的选择优先，其次后台默认值
   setMode(readStoredMode() || defaultMode);
 
+  /* 开发期自查：打印当前节点与边（学校字典命中情况、优先级、方向、标签）。
+     生产构建 __DEV__ 折叠为 false，整段被 tree-shake 掉，不进包。 */
+  if (__DEV__) {
+    window.__netDump = function() {
+      return JSON.stringify({
+        nodes: nodes.map(function(n) {
+          return { name: n.name, school: n.school, dict: !!n.dict, district: n.dict ? n.dict.district : '', archive: n.archive || [] };
+        }),
+        relations: relations.map(function(r) {
+          return { a: r.a.name, b: r.b.name, cat: r.category, layer: r.layer, dir: r.direction || '', pts: r.points || [] };
+        })
+      });
+    };
+  }
+
   return {
     setCards: setCards,
     setMode: setMode,
@@ -2785,6 +4270,9 @@ export function createMemberNetwork(options) {
         off();
       });
       listeners = [];
+      if (relResizeOff) {
+        relResizeOff();
+      }
     }
   };
 }
