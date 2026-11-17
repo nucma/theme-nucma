@@ -162,29 +162,88 @@
         <p class="mn-focus" data-member-network-focus hidden></p>
       </div>
 
-      <!-- 星图工具条：暂停自转 / 重置视角 -->
+      <!-- 无连线时的原因说明：后台关闭 / 正在分析 / 分析暂不可用，由 network.js 填充。
+           不能挂在 .mn-hud 里：沉浸模式下 .mn-hud 整体 display:none，提示会一起消失。 -->
+      <p class="mn-note" data-member-network-note hidden></p>
+
+      <!-- 星图工具条：暂停自转 / 搜索成员。
+           沉浸模式会隐藏页头搜索框，这里做本页搜索：输入即高亮匹配成员，选中后以其为中心。 -->
       <div class="mn-toolbar">
         <button type="button" class="mn-btn" data-member-network-rotate aria-pressed="true"
                 th:text="#{members.networkRotateStop}">停止旋转</button>
         <button type="button" class="mn-btn" data-member-network-reset
-                th:text="#{members.networkReset}">重置视角</button>
-      </div>
+                title="重置视角" th:title="#{members.networkReset}">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M3 11a9 9 0 1 1 2.6 6.4"></path>
+            <path d="M3 4v7h7"></path>
+          </svg>
+          <span th:text="#{members.networkReset}">重置视角</span>
+        </button>
+        <button type="button" class="mn-btn" data-member-network-search
+                aria-expanded="false" aria-controls="mnSearchBox"
+                aria-label="搜索成员" th:aria-label="#{members.searchLabel}">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="M21 21l-4.3-4.3"></path>
+          </svg>
+          <span th:text="#{members.searchLabel}">搜索成员</span>
+        </button>
 
+        <!-- 本页搜索：不跳网格，输入时星图里匹配的头像亮起，点结果 / 回车即以该成员为中心 -->
+        <div class="mn-search" id="mnSearchBox" data-member-network-search-box hidden>
+          <div class="mn-search-field">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="M21 21l-4.3-4.3"></path>
+            </svg>
+            <input type="search" data-member-network-search-input autocomplete="off" spellcheck="false"
+                   placeholder="搜索成员" th:placeholder="#{members.searchLabel}"
+                   aria-label="搜索成员" th:aria-label="#{members.searchLabel}" />
+            <button type="button" class="mn-search-close" data-member-network-search-close
+                    aria-label="关闭" th:aria-label="#{common.close}">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <path d="M5 5l14 14M19 5L5 19"></path>
+              </svg>
+            </button>
+          </div>
+          <ul class="mn-search-results" data-member-network-search-results></ul>
+        </div>
+      </div>
       <!-- 图例已下线：星图只展示头像，不再按学校配色与分组 -->
 
       <div class="member-network-tip" data-member-network-tip hidden></div>
       <!-- 关联线提示：鼠标聚焦到某条关联线时显示判断依据，由 network.js 填充 -->
       <div class="member-network-link-tip" data-member-network-link-tip hidden aria-live="polite"></div>
-      <!-- 关系分析依据：由 network.js 在取得分析结果后填充，关闭「显示分析依据」时不出现 -->
-      <aside class="member-network-affinity" data-member-network-affinity hidden
-             aria-label="成员关系分析依据" th:aria-label="#{members.schoolBasisTitle}"></aside>
+      <!-- 关系卡：星图上唯一的关系详情入口。收起态是一枚贴底的窄条（谁 · 几组关系），
+           点开才展开成关系行；桌面贴画布底部居中，手机变底部抽屉。
+           整块由 network.js 填充与开合，模板只留骨架与无障碍属性。 -->
+      <aside class="mn-rel" data-member-network-affinity hidden
+             aria-label="成员关系分析" th:aria-label="#{members.schoolBasisTitle}">
+        <span class="mn-rel-grip" aria-hidden="true"></span>
+        <div class="mn-rel-head">
+          <button type="button" class="mn-rel-back" data-mn-rel-back hidden
+                  aria-label="返回上一层" th:aria-label="#{members.networkRelBack}">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+              <path d="M15 5l-7 7 7 7"></path>
+            </svg>
+          </button>
+          <button type="button" class="mn-rel-toggle" data-mn-rel-toggle aria-expanded="true"
+                  aria-controls="mnRelBody">
+            <span class="mn-rel-summary" data-mn-rel-summary></span>
+            <span class="mn-rel-schools" data-mn-rel-schools hidden></span>
+            <svg class="mn-rel-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none"
+                 stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M6 15l6-6 6 6"></path>
+            </svg>
+          </button>
+        </div>
+        <div class="mn-rel-body" id="mnRelBody" data-mn-rel-body>
+          <div class="mn-rel-inner" data-mn-rel-inner></div>
+        </div>
+      </aside>
       <!-- 关系网的键盘与读屏等价入口：视觉隐藏但可聚焦，焦点落上时同步高亮对应头像 -->
       <ul class="visually-hidden member-network-list" data-member-network-list></ul>
     </section>
-
-    <!-- 「查看全部关系」展开面板：星图下方通栏展示某成员的全部关系（无需悬浮），由 network.js 填充 -->
-    <aside class="member-network-all" data-member-network-all hidden
-           aria-label="成员全部关系" th:aria-label="#{members.networkAllTitle}"></aside>
 
     <!-- 全量视图：按分组分段展示 -->
     <div th:if="${isAllGroups}" class="members-list">
