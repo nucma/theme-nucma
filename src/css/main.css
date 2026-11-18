@@ -3265,6 +3265,18 @@ html.is-network-immersive body {
 .directory-content--members.is-grid-entering [data-member-single-list] {
   animation: memberViewIn .30s cubic-bezier(.22, .61, .36, 1) both;
 }
+/* 从关系网切回网格时，整页主题由暗恢复为亮，--border-color 随之从深色
+   过渡到浅色（卡片 border-color 自带 0.42s transition）。若放任这条过渡，
+   卡片会在入场动画里先闪一帧近黑的边框、约 0.5s 后才变回浅灰——正是
+   「先黑边再变样式」的闪烁。入场这 460ms 内让卡片边框直接取当前主题色、
+   不走过渡；动画结束 class 移除后过渡自然恢复，不影响日常 hover。 */
+html.theme-transitioning .directory-content--members.is-grid-entering .member-card,
+html.theme-transitioning .directory-content--members.is-grid-entering .link-card {
+  /* 必须 !important 才能压过上面 theme-transitioning body * 的 !important；
+     选择器多带 html + 两个类，特异性也更高。移除 border-color 后，边框直接
+     取已恢复的浅色变量，不再从深色渐变——黑边闪烁消失。 */
+  transition-property: transform, box-shadow, background-color !important;
+}
 .directory-content--members.is-grid-leaving .members-list,
 .directory-content--members.is-grid-leaving [data-member-single-list] {
   animation: memberViewOut .14s ease-in both;

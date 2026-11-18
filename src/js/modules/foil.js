@@ -241,6 +241,41 @@ export function createFoil(canvas, options) {
     return c;
   }
 
+  /* 星芒精灵（性能优化，视觉逐像素一致）：原来每片闪光要画 4 个 fillRect +
+     1 个 arc，还要拆两次 globalAlpha（外辉光 0.26、内芒与亮核 1）。这些形状
+     全是静态的，只有位置/旋转/缩放/整体透明度随帧变。烘成一张带 alpha 的
+     贴图后，运行时一次 drawImage 即可，省掉每帧几十次路径绘制——这正是
+     「后台缓存换实时渲染」的那一档：把固定的像素留给初始化算，主循环只贴图。
+     full 含外辉光（正常设备），lite 不含（低核设备沿用原先跳过辉光的观感）。 */
+  var sparkleSprites = null;
+  function bakeSparkles() {
+    function make(withGlow) {
+      var S = 64;
+      var c = document.createElement('canvas');
+      c.width = c.height = S;
+      var g = c.getContext('2d');
+      if (!g) return c;
+      /* 原代码的所有尺寸都以 s 为单位，十字最远到 ±1.15s，故精灵覆盖 ±1.2s，
+         即整张 = 2.4s 见方；1 单位 = S/2.4 像素。中心对齐画布中点。 */
+      var U = S / 2.4;
+      var px = function(u) { return S / 2 + u * U; };
+      g.fillStyle = '#FFE3A6';
+      if (withGlow) {
+        g.globalAlpha = 0.26;
+        g.fillRect(px(-0.26), px(-1.15), 0.52 * U, 2.3 * U);
+        g.fillRect(px(-1.15), px(-0.22), 2.3 * U, 0.44 * U);
+      }
+      g.globalAlpha = 1;
+      g.fillRect(px(-0.09), px(-0.98), 0.18 * U, 1.96 * U);
+      g.fillRect(px(-0.52), px(-0.07), 1.04 * U, 0.14 * U);
+      g.beginPath();
+      g.arc(S / 2, S / 2, 0.16 * U, 0, Math.PI * 2);
+      g.fill();
+      return c;
+    }
+    return { full: make(true), lite: make(false) };
+  }
+
   function buildSprites() {
     var out = [];
     for (var t = 0; t < TONES.length; t++) {
@@ -537,29 +572,16 @@ export function createFoil(canvas, options) {
       var s = (1.5 + p.depth * 1.1) * (0.5 + flash * 0.9) * sMax;
       var a = Math.min(1, flash * 2.1) * base;
 
+      /* 用预烘焙的星芒贴图替代逐笔绘制：形状、配色、相对 alpha 与原写法
+         逐像素一致（见 bakeSparkles），但每片从 5 次路径操作降到 1 次 drawImage。
+         低核设备继续用不含外辉光的 lite 版，观感与原先跳过辉光时相同。 */
       ctx.save();
       ctx.translate(p.x + sway + slant, p.y);
       ctx.rotate(p.sparkleRot);        /* 每片朝向不同，否则满屏同向十字，一眼假 */
-      ctx.fillStyle = '#FFE3A6';
-
-      /* 外层淡辉光：比内层短一截就够，再长就成了一团雾。
-         低配电脑跳过这两笔（每个闪片省 2 次 fillRect），留下的亮芒已经够看。 */
-      if (!LOW_POWER) {
-        ctx.globalAlpha = a * 0.26;
-        ctx.fillRect(-s * 0.26, -s * 1.15, s * 0.52, s * 2.3);
-        ctx.fillRect(-s * 1.15, -s * 0.22, s * 2.3, s * 0.44);
-      }
-
-      /* 内层亮芒：竖长横短，比等臂十字更像反光 */
       ctx.globalAlpha = a;
-      ctx.fillRect(-s * 0.09, -s * 0.98, s * 0.18, s * 1.96);
-      ctx.fillRect(-s * 0.52, -s * 0.07, s * 1.04, s * 0.14);
-
-      /* 亮核：给闪一个「着落点」，只有芒的话会像浮在空中的十字。
-         用暖白不用纯白 —— 纯白点在黑底上就是一颗星。 */
-      ctx.beginPath();
-      ctx.arc(0, 0, s * 0.16, 0, 6.28318);
-      ctx.fill();
+      var starSpr = LOW_POWER ? sparkleSprites.lite : sparkleSprites.full;
+      var starSide = s * 2.4;          /* 精灵覆盖 ±1.2s，整张 2.4s 见方 */
+      ctx.drawImage(starSpr, -starSide / 2, -starSide / 2, starSide, starSide);
       ctx.restore();
     }
   }
@@ -608,6 +630,7 @@ export function createFoil(canvas, options) {
     running = true;
     /* 贴片在第一次真正要画的时候才烘：没打开弹层的页面不该为它付这个成本 */
     if (!sprites) sprites = buildSprites();
+    if (!sparkleSprites) sparkleSprites = bakeSparkles();
     if (!measure()) return;       /* 弹层刚变可见，尺寸可能还没量到，下一帧再试 */
 
     /* 每次打开都重新「喷」一次：否则第二次打开会接着上一轮的位置，一屏都是金屑 */

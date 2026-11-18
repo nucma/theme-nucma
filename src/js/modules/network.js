@@ -3197,9 +3197,14 @@ export function createMemberNetwork(options) {
         chosenSlot = 0;
       }
       node.labelSlot = chosenSlot;
-      // 像素位置插值：槽位万一切换（撞到别的头像）也是滑动过去，不是瞬间跳字。
-      // 首帧或视图重进（hidden 后 resize）没有历史位置，直接落位避免从上一视图拖影。
-      if (node.labelX == null || node.labelY == null) {
+      /* 入场期间（头像还在 reveal 放大）名字直接贴着当前算出的目标位置落位，
+         不做帧间插值 —— 否则首帧会用上一视图残留的 labelX/labelY 当起点，
+         名字看起来就是「统一从左上滑到头像旁」，比头像慢半拍。
+         入场结束后才启用插值：那时槽位万一切换（撞到别的头像）仍是平滑滑动。 */
+      if (node.reveal < 1) {
+        node.labelX = x;
+        node.labelY = y;
+      } else if (node.labelX == null || node.labelY == null) {
         node.labelX = x;
         node.labelY = y;
       } else {
@@ -3218,7 +3223,15 @@ export function createMemberNetwork(options) {
       rect = { x: node.labelX - 3, y: node.labelY - size, w: textWidth + 6, h: size * 1.4 };
       labelRects.push(rect);
 
-      var labelAlpha = clamp(node.alpha * searchFade(node) * (isFocus ? 1 : 0.88) + 0.1 * searchFade(node), 0, 1);
+      /* 名字跟随头像的入场进度一起从无到有：node.reveal 是头像 scale 用的同一条
+         easeOutBack 进度。它在 revealT<=0 时是 0.001（几乎全透明），完成后到 1。
+         乘进来后名字不会再「先于头像满亮出现」，与头像同步。 */
+      var revealFade = clamp(node.reveal, 0, 1);
+      if (revealFade < 0.02) {
+        ctx.restore();
+        continue;
+      }
+      var labelAlpha = clamp(node.alpha * searchFade(node) * (isFocus ? 1 : 0.88) + 0.1 * searchFade(node), 0, 1) * revealFade;
       ctx.globalAlpha = labelAlpha;
       ctx.textAlign = 'left';
       ctx.textBaseline = 'alphabetic';
@@ -3276,6 +3289,10 @@ export function createMemberNetwork(options) {
         var revealT = clamp((time - revealAt - node.delay) / REVEAL_DURATION, 0, 1);
         appear = revealT <= 0 ? 0.001 : easeOutBack(revealT);
       }
+      /* 名字要与头像同步：把入场进度 appear 记到 node.reveal，drawLabels 据此淡入。
+         否则头像从 scale 0 长大，名字却一上来就是满不透明度，看着像名字「先到」、
+         再从左上滑到头像旁——名字必须跟着自己的头像一起从无到有。 */
+      node.reveal = appear;
       var hoverTarget = (node === hovered || node === focused || node === focusNode) ? 1 : 0;
       if (prefersReducedMotion()) {
         node.hoverEase = hoverTarget;
