@@ -554,7 +554,11 @@ export function createMemberNetwork(options) {
       scale: 1,
       hoverEase: 0,
       reveal: 0,
-      delay: 0
+      delay: 0,
+      // 标签布局状态：记住上帧选中的候选槽位与像素位置，避免自转时名字在四个方位间乱跳
+      labelSlot: -1,
+      labelX: null,
+      labelY: null
     };
   }
 
@@ -2934,6 +2938,13 @@ export function createMemberNetwork(options) {
   /**
    * 头像下方的小字：成员名称，不显示学校。
    * 名称比头像宽时优先放下方，其次上方、右侧、左侧；都被占就跳过（悬停时除外）。
+   *
+   * 名字乱跳的两个来源都在这里掐掉：
+   * 1. 排序键必须稳定。原来用 b.alpha - a.alpha，而 alpha 随自转 / 聚焦逐帧变化，
+   *    一旦两名成员 alpha 交叉就整组重排，标签选位顺序跟着翻转 → 名字乱跳。
+   *    现在除 focus / hover 两个特权节点外，一律按 name 固定顺序，自转不再影响次序。
+   * 2. 候选槽位有黏性。节点记住上帧选中的 slot，只要它还合法（不越界、不撞人 / 不撞其他标签）
+   *    就继续用；只有失效才另找。再对标签的像素位置做帧间插值，槽位万一切换也是平滑滑动。
    */
   var labelRects = [];
 
@@ -2942,9 +2953,10 @@ export function createMemberNetwork(options) {
     var ordered = nodes.slice().sort(function(a, b) {
       if (a === focusNode) return -1;
       if (b === focusNode) return 1;
-      if ((a === hovered || a === focused)) return -1;
-      if ((b === hovered || b === focused)) return 1;
-      return b.alpha - a.alpha;
+      if (a === hovered || a === focused) return -1;
+      if (b === hovered || b === focused) return 1;
+      // 稳定排序：名字固定次序，不再随 alpha 翻转
+      return a.name < b.name ? -1 : (a.name > b.name ? 1 : 0);
     });
 
     var occupied = [];
@@ -3005,8 +3017,17 @@ export function createMemberNetwork(options) {
         { x: node.sx + gap, y: node.sy + size * 0.34 },
         { x: node.sx - gap - textWidth, y: node.sy + size * 0.34 }
       ];
-      for (var c = 0; c < candidates.length; c++) {
-        var cand = candidates[c];
+      // 按「上帧槽位优先」重排候选：槽位不变时标签稳定停在原位，自转 / 深度变化
+      // 不再让它在下/上/右/左之间反复横跳。上帧槽位失效时才依次尝试其他三个。
+      var order = [0, 1, 2, 3];
+      if (node.labelSlot > 0 && node.labelSlot < 4) {
+        order.splice(node.labelSlot, 1);
+        order.unshift(node.labelSlot);
+      }
+      var chosenSlot = -1;
+      for (var oi = 0; oi < order.length; oi++) {
+        var ci = order[oi];
+        var cand = candidates[ci];
         if (cand.x < 10 || cand.x + textWidth > width - 10
           || cand.y < size + 8 || cand.y > height - 10) {
           continue;
@@ -3016,6 +3037,7 @@ export function createMemberNetwork(options) {
           rect = box;
           x = cand.x;
           y = cand.y;
+          chosenSlot = ci;
           break;
         }
       }
@@ -3026,8 +3048,28 @@ export function createMemberNetwork(options) {
         }
         x = clamp(node.sx - textWidth / 2, 10, Math.max(10, width - textWidth - 10));
         y = clamp(node.sy + gap + size, size + 8, height - 10);
-        rect = { x: x - 3, y: y - size, w: textWidth + 6, h: size * 1.4 };
+        chosenSlot = 0;
       }
+      node.labelSlot = chosenSlot;
+      // 像素位置插值：槽位万一切换（撞到别的头像）也是滑动过去，不是瞬间跳字。
+      // 首帧或视图重进（hidden 后 resize）没有历史位置，直接落位避免从上一视图拖影。
+      if (node.labelX == null || node.labelY == null) {
+        node.labelX = x;
+        node.labelY = y;
+      } else {
+        var dx = (x - node.labelX) * 0.26;
+        var dy = (y - node.labelY) * 0.26;
+        // 单帧位移上限：槽位失效被迫换边时（下方↔右侧可能差上百像素），
+        // 插值首帧仍会跳几十像素。限幅到 11px/帧，让标签滑过去而不是跳过去。
+        var dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist > 11) {
+          dx = dx / dist * 11;
+          dy = dy / dist * 11;
+        }
+        node.labelX += dx;
+        node.labelY += dy;
+      }
+      rect = { x: node.labelX - 3, y: node.labelY - size, w: textWidth + 6, h: size * 1.4 };
       labelRects.push(rect);
 
       var labelAlpha = clamp(node.alpha * searchFade(node) * (isFocus ? 1 : 0.88) + 0.1 * searchFade(node), 0, 1);
@@ -3040,7 +3082,7 @@ export function createMemberNetwork(options) {
       ctx.fillStyle = isFocus
         ? 'rgba(255,255,255,1)'
         : 'rgba(233,236,245,0.94)';
-      ctx.fillText(text, x, y);
+      ctx.fillText(text, node.labelX, node.labelY);
       ctx.restore();
     }
   }
@@ -3778,6 +3820,8 @@ export function createMemberNetwork(options) {
     });
   }
 
+  var viewSwitchTimer = null;
+
   function setMode(mode, persist) {
     var network = mode === 'network' || mode === 'globe';
     if (network === active) {
@@ -3787,41 +3831,64 @@ export function createMemberNetwork(options) {
     if (persist) {
       storeMode(network ? 'network' : 'grid');
     }
-    section.hidden = !network;
-    if (container) {
-      container.classList.toggle('is-network-view', network);
-    }
+    // 按钮按压态立即反馈，DOM 切换等退出动画播完再做
     buttons.forEach(function(button) {
       var selected = (button.getAttribute('data-member-view') === 'network') === network;
       button.classList.toggle('is-active', selected);
       button.setAttribute('aria-pressed', selected ? 'true' : 'false');
     });
-    if (network) {
-      canvas.setAttribute('aria-label', describeNetwork());
-      resize();
-      /* N21：补拉挂起的 AI 关系。数据先到、用户后切网格→网络时在这里触发；
-         aiLoaded 幂等，重复进入不会重复请求。nodes 为空说明数据还没来，
-         setCards 里 active 已是 true 会正常走 loadAffinity。 */
-      if (nodes.length) {
-        loadAffinity();
+
+    window.clearTimeout(viewSwitchTimer);
+    // 需要动画的旧视图：进星图时是网格列表，回网格时是全屏星图
+    var leavingEl = network ? container : section;
+    if (!prefersReducedMotion() && leavingEl) {
+      replayEnter(leavingEl, network ? 'is-grid-leaving' : 'is-leaving');
+    }
+
+    function commit() {
+      section.hidden = !network;
+      if (container) {
+        container.classList.toggle('is-network-view', network);
       }
-      replayEnter(section, 'is-entering');
-      if (!prefersReducedMotion()) {
-        revealAt = now();
-        schedule();
+      if (network) {
+        canvas.setAttribute('aria-label', describeNetwork());
+        // 重进星图：清掉上次的标签位置缓存，否则名字会从离开前的屏幕坐标滑过来（拖影）
+        for (var li = 0; li < nodes.length; li++) {
+          nodes[li].labelX = null;
+          nodes[li].labelY = null;
+          nodes[li].labelSlot = -1;
+        }
+        resize();
+        /* N21：补拉挂起的 AI 关系。数据先到、用户后切网格→网络时在这里触发；
+           aiLoaded 幂等，重复进入不会重复请求。nodes 为空说明数据还没来，
+           setCards 里 active 已是 true 会正常走 loadAffinity。 */
+        if (nodes.length) {
+          loadAffinity();
+        }
+        replayEnter(section, 'is-entering');
+        if (!prefersReducedMotion()) {
+          revealAt = now();
+          schedule();
+        }
+        enterImmersive();
+      } else {
+        stopLoop();
+        hovered = null;
+        focused = null;
+        hoveredLink = null;
+        hideTip();
+        hideLinkTip();
+        // 回网格视图时把关系卡一起收起来：下次进关系网是全新的一张图，不该带着上个人
+        renderRelationDock(null);
+        replayEnter(container, 'is-grid-entering');
+        exitImmersive(true);
       }
-      enterImmersive();
+    }
+
+    if (!prefersReducedMotion()) {
+      viewSwitchTimer = window.setTimeout(commit, 170);
     } else {
-      stopLoop();
-      hovered = null;
-      focused = null;
-      hoveredLink = null;
-      hideTip();
-      hideLinkTip();
-      // 回网格视图时把关系卡一起收起来：下次进关系网是全新的一张图，不该带着上个人
-      renderRelationDock(null);
-      replayEnter(container, 'is-grid-entering');
-      exitImmersive(true);
+      commit();
     }
   }
 
