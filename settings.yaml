@@ -639,6 +639,7 @@ spec:
                   key: nav-header_menu
                   label: 顶部菜单
                   clearable: true
+                  value: ''
                   help: 清空则不显示主菜单。
             - $el: div
               attrs:
@@ -951,10 +952,10 @@ spec:
                       value: ''
                       unit: 篇
                       label: 累计作品
-                    - source: groups
+                    - source: serviceUsers
                       value: ''
-                      unit: 个
-                      label: 覆盖区县
+                      unit: 人
+                      label: 覆盖在校生
                   children:
                     - $formkit: select
                       name: source
@@ -973,13 +974,15 @@ spec:
                           value: groups
                         - label: 成员学校数（真实数据）
                           value: schools
+                        - label: 覆盖在校生（按校去重累加，真实数据）
+                          value: serviceUsers
                     - $formkit: text
                       name: value
                       label: 数字
                       value: '0'
                       help: 取值方式选真实数据时这一格自动计算，手填无效。
                       key: hero-stat-value
-                      if: $value.source !== 'members' && $value.source !== 'posts' && $value.source !== 'links' && $value.source !== 'groups' && $value.source !== 'schools'
+                      if: $value.source !== 'members' && $value.source !== 'posts' && $value.source !== 'links' && $value.source !== 'groups' && $value.source !== 'schools' && $value.source !== 'serviceUsers'
                     - $formkit: text
                       name: unit
                       label: 单位
@@ -1804,6 +1807,7 @@ spec:
                   name: sidebar_menu
                   label: 侧边栏菜单
                   clearable: true
+                  value: ''
                   help: 选择文章页侧边栏显示的菜单，清空则不显示
                 - $formkit: array
                   name: section_blocks
@@ -2278,6 +2282,7 @@ spec:
                       name: menu
                       label: 菜单
                       clearable: true
+                      value: ''
                       validation: required
                       searchable: true
                       action: /api/v1alpha1/menus
