@@ -1260,8 +1260,9 @@ import { createFoil } from './modules/foil.js';
       claimEmailRequired = config.emailRequired !== false;
       claimCaptchaRequired = claimEmailRequired && config.captchaRequired !== false;
       if (emailField) emailField.hidden = !claimEmailRequired;
-      if (captchaField) captchaField.hidden = !claimCaptchaRequired;
-      if (claimCaptchaRequired) loadCaptcha();
+      // 图码字段默认收起：只有点「发送验证码」时才拉取并展开，它挡的是发信这一步。
+      // 这里只记下 claimCaptchaRequired，绝不在打开弹窗时预取图码。
+      if (captchaField) captchaField.hidden = true;
     }
 
     if (captchaRefresh) {
@@ -1359,11 +1360,12 @@ import { createFoil } from './modules/foil.js';
       sendCodeLoading.hidden = true;
       codeHint.textContent = t('members.claimCodeHint');
       codeHint.classList.remove('text-error');
-      // 每次打开先回到默认显示，异步配置到了再按后台开关收起，避免沿用上一次的隐藏态
+      // 邮箱区默认显示、异步配置到了再按后台开关收起；图码区一律默认收起，
+      // 无论开关如何都只在点「发送验证码」时才展开（见 sendCode）。
       claimEmailRequired = true;
       claimCaptchaRequired = true;
       if (emailField) emailField.hidden = false;
-      if (captchaField) captchaField.hidden = false;
+      if (captchaField) captchaField.hidden = true;
       if (captchaInput) captchaInput.value = '';
       captchaChallengeId = '';
       if (countdownTimer) {
@@ -1394,7 +1396,8 @@ import { createFoil } from './modules/foil.js';
       sendCodeBtn.disabled = false;
       sendCodeText.hidden = false;
       sendCodeLoading.hidden = true;
-      if (claimCaptchaRequired) loadCaptcha();
+      // 图码不预取：下次点「发送验证码」时再现场拉取
+      if (captchaField) captchaField.hidden = true;
     }
 
     function startCountdown(seconds) {
@@ -1419,6 +1422,16 @@ import { createFoil } from './modules/foil.js';
       var qq = qqInput.value.trim();
       if (!qq) {
         linkInput.focus();
+        return;
+      }
+      // 图码只在点「发送验证码」时现场拉取并展开：还没取过 challengeId 时先取图，
+      // 本次不发信，让用户输入图码后再点一次发送。它挡的是发邮件这一步。
+      if (claimCaptchaRequired && !captchaChallengeId) {
+        if (captchaField) captchaField.hidden = false;
+        loadCaptcha();
+        codeHint.textContent = t('members.captchaRequired');
+        codeHint.classList.add('text-error');
+        if (captchaInput) captchaInput.focus();
         return;
       }
       // 图形验证码是发码闸门：没过这一关就不发请求，省得白占一次限流额度
