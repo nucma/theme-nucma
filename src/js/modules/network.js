@@ -3858,19 +3858,22 @@ export function createMemberNetwork(options) {
           nodes[li].labelY = null;
           nodes[li].labelSlot = -1;
         }
-        resize();
-        /* N21：补拉挂起的 AI 关系。数据先到、用户后切网格→网络时在这里触发；
-           aiLoaded 幂等，重复进入不会重复请求。nodes 为空说明数据还没来，
-           setCards 里 active 已是 true 会正常走 loadAffinity。 */
-        if (nodes.length) {
-          loadAffinity();
-        }
+        // 先让入场动画与整页明暗在同一帧起步：replayEnter 里的 offsetWidth 会强制同步布局，
+        // 若排在 resize / loadAffinity / 画布循环之后，新视图首帧会被这些重活顶掉 ~200ms，
+        // 观感就是「旧视图淡出后空一段才见新视图」。DOM 状态 + class 先落，重活推到下一帧。
         replayEnter(section, 'is-entering');
-        if (!prefersReducedMotion()) {
+        enterImmersive();
+        window.requestAnimationFrame(function() {
+          resize();
+          /* N21：补拉挂起的 AI 关系。数据先到、用户后切网格→网络时在这里触发；
+             aiLoaded 幂等，重复进入不会重复请求。nodes 为空说明数据还没来，
+             setCards 里 active 已是 true 会正常走 loadAffinity。 */
+          if (nodes.length) {
+            loadAffinity();
+          }
           revealAt = now();
           schedule();
-        }
-        enterImmersive();
+        });
       } else {
         stopLoop();
         hovered = null;
@@ -3886,7 +3889,7 @@ export function createMemberNetwork(options) {
     }
 
     if (!prefersReducedMotion()) {
-      viewSwitchTimer = window.setTimeout(commit, 170);
+      viewSwitchTimer = window.setTimeout(commit, 140);
     } else {
       commit();
     }
