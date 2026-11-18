@@ -1138,7 +1138,9 @@ import { createFoil } from './modules/foil.js';
     var API_BASE = '/apis/api.plugin.halo.run/v1alpha1';
     var CLAIM_ENDPOINT = API_BASE + '/plugins/PluginMembers/claim';
     var SEND_CODE_ENDPOINT = API_BASE + '/plugins/PluginMembers/claim/send-code';
-    var VERIFY_MODE_ENDPOINT = API_BASE + '/plugins/PluginMembers/claim/verification-mode';
+    var VERIFY_CONFIG_ENDPOINT = API_BASE + '/plugins/PluginMembers/verification-config';
+    // 老插件只有认领那一支模式接口；新接口 404 时回退，避免主题先升、插件后升时表单全白
+    var LEGACY_VERIFY_MODE_ENDPOINT = API_BASE + '/plugins/PluginMembers/claim/verification-mode';
     // 图形验证码挂在 MemberEndpoint 的 groupVersion 下，与 claim 端点前缀不同
     var CAPTCHA_ENDPOINT = '/apis/api.member.plugin.halo.run/v1alpha1/membersubmits/-/captcha';
     var openBtns = document.querySelectorAll('[data-claim-modal-open]');
@@ -1160,6 +1162,7 @@ import { createFoil } from './modules/foil.js';
     var schoolInput = modal.querySelector('#claimSchool');
     var linkInput = modal.querySelector('#claimLink');
     var codeInput = modal.querySelector('#claimCode');
+    var emailField = modal.querySelector('[data-claim-email-field]');
     var sendCodeBtn = modal.querySelector('[data-send-code]');
     var sendCodeText = modal.querySelector('[data-send-code-text]');
     var sendCodeLoading = modal.querySelector('[data-send-code-loading]');
@@ -1177,20 +1180,43 @@ import { createFoil } from './modules/foil.js';
     // 本次弹窗是从哪张卡片的补全按钮打开的，提交成功后回写该按钮状态
     var currentButton = null;
     var claimed = false;
-    // 发码前是否先做图形验证码（后台开关）。它只负责限流防刷，
-    // 认领本身的凭据始终是发到 QQ 邮箱的验证码。
-    var sendCaptchaRequired = true;
+    // 邮箱验证码是认领凭据；图形验证码只在发码前限流，不参与认领凭据判断。
+    var claimEmailRequired = true;
+    var claimCaptchaRequired = true;
+    var claimConfigSeq = 0;
     var captchaChallengeId = '';
 
-    function fetchClaimConfig() {
-      return fetch(VERIFY_MODE_ENDPOINT, { headers: { 'Accept': 'application/json' } })
+    function legacyClaimConfig() {
+      return fetch(LEGACY_VERIFY_MODE_ENDPOINT, { headers: { 'Accept': 'application/json' } })
         .then(function(resp) { return resp.ok ? resp.json() : {}; })
         .then(function(data) {
-          // 取不到配置时按「需要图形验证码」处理：宁可多拦一道，也不放开无限发码
-          return { sendCaptcha: !(data && data.sendCaptcha === false) };
+          return {
+            emailRequired: !(data && data.emailRequired === false),
+            captchaRequired: !(data && data.sendCaptcha === false)
+          };
         })
-        .catch(function() {
-          return { sendCaptcha: true };
+        .catch(function() { return { emailRequired: true, captchaRequired: true }; });
+    }
+
+    function fetchClaimConfig() {
+      var seq = ++claimConfigSeq;
+      return fetch(VERIFY_CONFIG_ENDPOINT, { headers: { 'Accept': 'application/json' } })
+        .then(function(resp) {
+          if (!resp.ok) throw new Error('verification-config');
+          return resp.json();
+        })
+        .then(function(data) {
+          var flow = data && data.claim ? data.claim : {};
+          return {
+            emailRequired: !(flow.emailRequired === false),
+            captchaRequired: !(flow.captchaRequired === false)
+          };
+        })
+        .catch(legacyClaimConfig)
+        .then(function(config) {
+          // 上一轮弹窗还没拿到配置就又打开一次：旧响应不能盖掉新一轮的表单状态
+          if (seq !== claimConfigSeq) return null;
+          return config;
         });
     }
 
@@ -1224,16 +1250,18 @@ import { createFoil } from './modules/foil.js';
     }
 
     /**
-     * 按后台开关决定「发码前是否要图形验证码」。
+     * 按后台开关决定邮箱验证码区与发码图形码区是否出现。
      *
-     * <p>图形验证码只是发码前的限流闸门：认领凭据始终是邮箱验证码，
-     * 这里隐藏它并不等于降低认领门槛。
+     * <p>邮箱码关闭时整块收起，提交不再带码；图形码只挡发码这一步，
+     * 它随邮箱码开关一起联动，不会单独成为认领凭据。
      */
     function applyClaimConfig(config) {
-      var cfg = config || {};
-      sendCaptchaRequired = cfg.sendCaptcha !== false;
-      if (captchaField) captchaField.hidden = !sendCaptchaRequired;
-      if (sendCaptchaRequired) loadCaptcha();
+      if (!config) return;
+      claimEmailRequired = config.emailRequired !== false;
+      claimCaptchaRequired = claimEmailRequired && config.captchaRequired !== false;
+      if (emailField) emailField.hidden = !claimEmailRequired;
+      if (captchaField) captchaField.hidden = !claimCaptchaRequired;
+      if (claimCaptchaRequired) loadCaptcha();
     }
 
     if (captchaRefresh) {
@@ -1331,6 +1359,11 @@ import { createFoil } from './modules/foil.js';
       sendCodeLoading.hidden = true;
       codeHint.textContent = t('members.claimCodeHint');
       codeHint.classList.remove('text-error');
+      // 每次打开先回到默认显示，异步配置到了再按后台开关收起，避免沿用上一次的隐藏态
+      claimEmailRequired = true;
+      claimCaptchaRequired = true;
+      if (emailField) emailField.hidden = false;
+      if (captchaField) captchaField.hidden = false;
       if (captchaInput) captchaInput.value = '';
       captchaChallengeId = '';
       if (countdownTimer) {
@@ -1361,7 +1394,7 @@ import { createFoil } from './modules/foil.js';
       sendCodeBtn.disabled = false;
       sendCodeText.hidden = false;
       sendCodeLoading.hidden = true;
-      if (sendCaptchaRequired) loadCaptcha();
+      if (claimCaptchaRequired) loadCaptcha();
     }
 
     function startCountdown(seconds) {
@@ -1382,6 +1415,7 @@ import { createFoil } from './modules/foil.js';
     }
 
     async function sendCode() {
+      if (!claimEmailRequired) return;
       var qq = qqInput.value.trim();
       if (!qq) {
         linkInput.focus();
@@ -1389,7 +1423,7 @@ import { createFoil } from './modules/foil.js';
       }
       // 图形验证码是发码闸门：没过这一关就不发请求，省得白占一次限流额度
       var captchaCode = captchaInput ? captchaInput.value.trim() : '';
-      if (sendCaptchaRequired && !captchaCode) {
+      if (claimCaptchaRequired && !captchaCode) {
         if (captchaInput) captchaInput.focus();
         codeHint.textContent = t('members.captchaRequired');
         codeHint.classList.add('text-error');
@@ -1402,7 +1436,7 @@ import { createFoil } from './modules/foil.js';
 
       try {
         var codePayload = { qq: qq };
-        if (sendCaptchaRequired) {
+        if (claimCaptchaRequired) {
           codePayload.captchaChallengeId = captchaChallengeId;
           codePayload.captchaCode = captchaCode;
         }
@@ -1430,7 +1464,7 @@ import { createFoil } from './modules/foil.js';
         sendCodeText.hidden = false;
         sendCodeLoading.hidden = true;
         // 图形验证码一次性：无论成功失败都已消费，必须换一张才能再发
-        if (sendCaptchaRequired) loadCaptcha();
+        if (claimCaptchaRequired) loadCaptcha();
       }
     }
 
@@ -1453,8 +1487,8 @@ import { createFoil } from './modules/foil.js';
       }
       // 归一化后再回填，用户看到的就是最终会存进数据库的那一条
       linkInput.value = link;
-      // 认领凭据始终是邮箱验证码，没有其它分支
-      if (!code) { codeInput.focus(); return; }
+      // 邮箱验证码开启时它仍是唯一凭据；管理员关闭后不再要求输入
+      if (claimEmailRequired && !code) { codeInput.focus(); return; }
 
       submitBtn.disabled = true;
       submitText.hidden = true;
@@ -1464,10 +1498,10 @@ import { createFoil } from './modules/foil.js';
         var payload = {
           qq: qq,
           qqFriendLink: link,
-          code: code,
           displayName: name,
           school: school
         };
+        if (claimEmailRequired) payload.code = code;
 
         var resp = await fetch(CLAIM_ENDPOINT, {
           method: 'POST',
@@ -1589,6 +1623,7 @@ import { createFoil } from './modules/foil.js';
     var CAPTCHA_ENDPOINT = '/apis/api.member.plugin.halo.run/v1alpha1/membersubmits/-/captcha';
     var SEND_CODE_ENDPOINT = API_BASE + '/membersubmits/-/send-verification-code';
     var SUBMIT_ENDPOINT = API_BASE + '/membersubmits/-/withdraw';
+    var VERIFY_CONFIG_ENDPOINT = API_BASE + '/verification-config';
 
     var stepForm = modal.querySelector('[data-withdraw-step="form"]');
     var stepConfirm = modal.querySelector('[data-withdraw-step="confirm"]');
@@ -1606,6 +1641,7 @@ import { createFoil } from './modules/foil.js';
     var captchaCancel = modal.querySelector('[data-withdraw-captcha-cancel]');
     var captchaError = modal.querySelector('[data-withdraw-captcha-error]');
     var codeInput = modal.querySelector('#withdrawCode');
+    var emailField = modal.querySelector('[data-withdraw-email-field]');
     var codeHint = modal.querySelector('[data-withdraw-code-hint]');
     var sendBtn = modal.querySelector('[data-withdraw-send-code]');
     var sendText = modal.querySelector('[data-withdraw-send-text]');
@@ -1627,6 +1663,56 @@ import { createFoil } from './modules/foil.js';
     var challengeId = '';
     var countdownTimer = null;
     var submitting = false;
+    // 邮箱验证码是下架申请的凭据；图形验证码只在发码前限流，可独立关闭。
+    var withdrawEmailRequired = true;
+    var withdrawCaptchaRequired = true;
+    var withdrawConfigSeq = 0;
+
+    function fetchVerificationConfig() {
+      var seq = ++withdrawConfigSeq;
+      return fetch(VERIFY_CONFIG_ENDPOINT, { headers: { 'Accept': 'application/json' } })
+        .then(function(resp) {
+          if (!resp.ok) throw new Error('verification-config');
+          return resp.json();
+        })
+        .then(function(data) {
+          var flow = data && data.withdraw ? data.withdraw : {};
+          return {
+            emailRequired: !(flow.emailRequired === false),
+            captchaRequired: !(flow.captchaRequired === false)
+          };
+        })
+        .catch(function() { return { emailRequired: true, captchaRequired: true }; })
+        .then(function(config) {
+          if (seq !== withdrawConfigSeq) return null;
+          return config;
+        });
+    }
+
+    function applyEmailGate() {
+      if (emailField) emailField.hidden = !withdrawEmailRequired;
+      if (!withdrawEmailRequired) {
+        setError('');
+        if (codeHint) codeHint.hidden = true;
+        if (sendBtn) sendBtn.disabled = false;
+        if (submitBtn) submitBtn.disabled = false;
+        return;
+      }
+      if (codeHint) codeHint.hidden = false;
+      if (!hasMailbox) {
+        setError(t('members.withdrawNoMailbox'));
+        if (sendBtn) sendBtn.disabled = true;
+        if (submitBtn) submitBtn.disabled = true;
+        if (codeHint) codeHint.hidden = true;
+      }
+    }
+
+    function applyVerificationConfig(config) {
+      if (!config) return;
+      withdrawEmailRequired = config.emailRequired !== false;
+      withdrawCaptchaRequired = withdrawEmailRequired && config.captchaRequired !== false;
+      applyEmailGate();
+    }
 
     function setError(message) {
       if (!errorEl) return;
@@ -1657,6 +1743,9 @@ import { createFoil } from './modules/foil.js';
     var captchaCloseTimer = null;
 
     function openCaptchaSheet() {
+      if (!withdrawEmailRequired) return;
+      // 后台关掉发码图码时直接发信，不再弹一层空验证码给用户
+      if (!withdrawCaptchaRequired) { requestCode(''); return; }
       if (!captchaSheet) return;
       if (captchaCloseTimer) { clearTimeout(captchaCloseTimer); captchaCloseTimer = null; }
       captchaSheet.classList.remove('is-closing');
@@ -1754,6 +1843,10 @@ import { createFoil } from './modules/foil.js';
       if (reasonCount) reasonCount.textContent = '0 / 200';
       if (codeInput) codeInput.value = '';
       if (captchaInput) captchaInput.value = '';
+      // 先按默认「需要邮箱码」铺好，异步配置到了再按后台开关收起
+      withdrawEmailRequired = true;
+      withdrawCaptchaRequired = true;
+      if (emailField) emailField.hidden = false;
       if (codeHint) {
         codeHint.classList.remove('text-error');
         codeHint.hidden = false;
@@ -1779,6 +1872,8 @@ import { createFoil } from './modules/foil.js';
       mailAddress = targetQq ? targetQq + '@qq.com' : '';
 
       resetForm();
+      applyEmailGate();
+      fetchVerificationConfig().then(applyVerificationConfig);
       if (avatarEl) {
         if (avatar) avatarEl.src = avatar;
         else avatarEl.removeAttribute('src');
@@ -1787,18 +1882,6 @@ import { createFoil } from './modules/foil.js';
       }
       if (nameEl) nameEl.textContent = name;
       if (qqEl) qqEl.textContent = targetQq ? 'QQ ' + targetQq : '';
-
-      /* 没有收件邮箱：验证码发不出去，提交也就无从校验。
-         与其让人把理由和图形码都填完再撞一次「无法投递」，不如一开门就说明白，
-         并直接把发码/提交按钮禁掉。
-         提示只留下面那条红框：邮箱码下面那行小字同时改成同一句话会重复两遍，
-         那一行直接收起。 */
-      if (!hasMailbox) {
-        setError(t('members.withdrawNoMailbox'));
-        if (sendBtn) sendBtn.disabled = true;
-        if (submitBtn) submitBtn.disabled = true;
-        if (codeHint) codeHint.hidden = true;
-      }
 
       // 上一轮退场还没播完又被打开：取消收尾，按当前状态重新入场
       if (closingTimer) {
@@ -1847,20 +1930,24 @@ import { createFoil } from './modules/foil.js';
       closeModal();
     });
 
-    /* 发码前必须先有图形验证码：这是需求里「图形验证码通过后才允许发邮箱验证码」的
-       前端一侧（后端同样会拒），所以这里拦下来就不用白跑一次请求。
-       图形码与发码合成一步：用户在二层弹窗里填对 → 直接发信 → 关掉弹窗。
-       后端在这一步把图形码消费掉（一次性），失败后必须换一张再试。 */
+    /* 发码闸门可关：开着时先过图形码再发信（图形码一次性，失败必须换一张）；
+       关掉时直接走 requestCode('')，二层弹窗不会出现。 */
     function sendCode() {
-      if (!targetMember && !targetQq) return;
-      if (!hasMailbox) {
-        setCaptchaError(t('members.withdrawNoMailbox'));
-        return;
-      }
+      if (!withdrawCaptchaRequired) return;
       var captchaCode = captchaInput ? captchaInput.value.trim() : '';
       if (!captchaCode) {
         setCaptchaError(t('members.withdrawCaptchaRequired'));
         if (captchaInput) captchaInput.focus();
+        return;
+      }
+      requestCode(captchaCode);
+    }
+
+    function requestCode(captchaCode) {
+      if (!withdrawEmailRequired) return;
+      if (!targetMember && !targetQq) return;
+      if (!hasMailbox) {
+        setCaptchaError(t('members.withdrawNoMailbox'));
         return;
       }
       setCaptchaError('');
@@ -1869,15 +1956,16 @@ import { createFoil } from './modules/foil.js';
       if (sendText) sendText.hidden = true;
       if (sendLoading) sendLoading.hidden = false;
 
+      var payload = { member: targetMember, qq: targetQq };
+      if (withdrawCaptchaRequired) {
+        payload.captchaChallengeId = challengeId;
+        payload.captchaCode = captchaCode;
+      }
+
       fetch(SEND_CODE_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({
-          member: targetMember,
-          qq: targetQq,
-          captchaChallengeId: challengeId,
-          captchaCode: captchaCode
-        })
+        body: JSON.stringify(payload)
       })
         .then(function(resp) {
           return resp.json().catch(function() { return {}; }).then(function(data) {
@@ -1899,12 +1987,17 @@ import { createFoil } from './modules/foil.js';
           startCountdown(60);
         })
         .catch(function(err) {
-          setCaptchaError(err && err.message ? err.message : t('members.sendFailedRetry'));
-          // 图形验证码已随请求消费，失败后必须换一张再试
-          loadCaptcha();
-          if (captchaInput) {
-            captchaInput.value = '';
-            captchaInput.focus();
+          var message = err && err.message ? err.message : t('members.sendFailedRetry');
+          if (withdrawCaptchaRequired) {
+            setCaptchaError(message);
+            // 图形验证码已随请求消费，失败后必须换一张再试
+            loadCaptcha();
+            if (captchaInput) {
+              captchaInput.value = '';
+              captchaInput.focus();
+            }
+          } else {
+            setError(message);
           }
           sendBtn.disabled = false;
         })
@@ -1923,7 +2016,7 @@ import { createFoil } from './modules/foil.js';
         if (reasonInput) reasonInput.focus();
         return;
       }
-      if (!code) {
+      if (withdrawEmailRequired && !code) {
         setError(t('members.withdrawCodeRequired'));
         if (codeInput) codeInput.focus();
         return;
@@ -1941,10 +2034,12 @@ import { createFoil } from './modules/foil.js';
       submitting = true;
       if (confirmBtn) confirmBtn.disabled = true;
 
+      var payload = { member: targetMember, qq: targetQq, reason: reason };
+      if (withdrawEmailRequired) payload.code = code;
       fetch(SUBMIT_ENDPOINT, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-        body: JSON.stringify({ member: targetMember, qq: targetQq, code: code, reason: reason })
+        body: JSON.stringify(payload)
       })
         .then(function(resp) {
           return resp.json().catch(function() { return {}; }).then(function(data) {

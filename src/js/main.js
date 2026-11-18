@@ -782,6 +782,40 @@ import { initCategoryNumeral } from './modules/category-numeral.js';
     numbers.forEach(function(element) { observer.observe(element); });
   }
 
+  // ===== 覆盖在校生：从上次计算值滚到本次值 =====
+  // 数字本身只在后台真正算出新值时推进；每次加载/刷新只是重播这一段真实增长。
+  // 插件未安装或接口不可用时保留后台配置的静态值，不显示 NaN / 0 闪烁。
+  var STUDENT_STATS_ENDPOINT =
+    '/apis/api.plugin.halo.run/v1alpha1/plugins/PluginMembers/student-stats';
+
+  function initServiceUsers() {
+    var targets = document.querySelectorAll('.nh-service-users');
+    if (!targets.length || typeof fetch !== 'function') return;
+    fetch(STUDENT_STATS_ENDPOINT, { headers: { 'Accept': 'application/json' } })
+      .then(function(resp) { return resp.ok ? resp.json() : null; })
+      .then(function(data) {
+        if (!data || typeof data.total !== 'number' || data.total <= 0) return;
+        var from = typeof data.previousTotal === 'number' && data.previousTotal > 0
+          ? data.previousTotal : 0;
+        if (prefersReduced || from === data.total) {
+          targets.forEach(function(el) { el.textContent = String(data.total); });
+          return;
+        }
+        targets.forEach(function(el) { el.textContent = String(from); });
+        var startedAt = null;
+        function frame(timestamp) {
+          if (startedAt === null) startedAt = timestamp;
+          var progress = Math.min(1, (timestamp - startedAt) / 1600);
+          var eased = 1 - Math.pow(1 - progress, 3);
+          var value = Math.round(from + (data.total - from) * eased);
+          targets.forEach(function(el) { el.textContent = String(value); });
+          if (progress < 1) window.requestAnimationFrame(frame);
+        }
+        window.requestAnimationFrame(frame);
+      })
+      .catch(function() { /* 统计不可用时保留服务端渲染值 */ });
+  }
+
   // ===== Banner 入场动画（仅首次加载） =====
   function initBannerAnimation() {
     if (prefersReduced || !Element.prototype.animate) return;
@@ -1667,6 +1701,7 @@ import { initCategoryNumeral } from './modules/category-numeral.js';
     initHeroBgCarousel();
     initScrollReveal();
     initCountUp();
+    initServiceUsers();
   }
 
   if (document.readyState === 'loading') {

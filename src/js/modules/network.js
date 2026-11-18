@@ -976,6 +976,26 @@ export function createMemberNetwork(options) {
       }
     }
 
+    /* AI 补的字典：同集团但主办校不是成员时，兄弟校之间不画实线，只挂「疑似」标签。
+       人工集团归属表由 applyManualGroups 单独画实线，两条来源不会互相顶掉。 */
+    var byGroupHost = {};
+    for (var gi = 0; gi < nodes.length; gi++) {
+      var gd = nodes[gi].dict;
+      if (!gd || !gd.group || !gd.group.host || dictVerified(gd)) {
+        continue;
+      }
+      var gkey = normalizeSchool(gd.group.host);
+      (byGroupHost[gkey] = byGroupHost[gkey] || []).push(nodes[gi]);
+    }
+    Object.keys(byGroupHost).forEach(function(key) {
+      var bucket = byGroupHost[key];
+      for (var a = 0; a < bucket.length; a++) {
+        for (var b = a + 1; b < bucket.length; b++) {
+          pushSuspect(bucket[a], bucket[b], t('network.groupReason', bucket[a].dict.group.host));
+        }
+      }
+    });
+
     Object.keys(bySchool).forEach(function(school) {
       var bucket = bySchool[school];
       if (bucket.length < 2) {
@@ -1256,6 +1276,76 @@ export function createMemberNetwork(options) {
   }
 
   /**
+   * 后台人工维护的集团归属：这是集团关系的【可信来源】，画实线。
+   *
+   * 口径（用户 2026-11-18 定，双轨）：
+   * - 表里填了「学校 → 主办校」，主办校本身是成员时画 主办校 → 成员校 的有向结构边；
+   * - 主办校不是成员时，同属一个主办校的成员校之间画兄弟校结构边（方向仍然写主办校）；
+   * - AI 字典推断的集团关系仍走疑似标签，不在这里画实线。
+   */
+  function applyManualGroups(groups) {
+    if (!Array.isArray(groups) || !groups.length) {
+      return 0;
+    }
+    var byHost = {};
+    groups.forEach(function(group) {
+      if (!group || !group.school || !group.host) {
+        return;
+      }
+      var host = String(group.host).trim();
+      if (!host) {
+        return;
+      }
+      (byHost[host] = byHost[host] || []).push(String(group.school).trim());
+    });
+
+    var added = 0;
+    Object.keys(byHost).forEach(function(host) {
+      var memberNodes = [];
+      byHost[host].forEach(function(ref) {
+        (resolveNodeRef(ref) || []).forEach(function(node) {
+          if (memberNodes.indexOf(node) < 0) {
+            memberNodes.push(node);
+          }
+        });
+      });
+      if (memberNodes.length < 2) {
+        return;
+      }
+      var reason = t('network.groupReason', host);
+      var meta = {
+        layer: 'structure',
+        points: [host],
+        verified: true,
+        confidence: 0.9
+      };
+      // 主办校本身在联盟里：保持有向边（主持校 → 承办校）
+      var hostNodes = resolveNodeRef(host) || [];
+      if (hostNodes.length) {
+        hostNodes.forEach(function(h) {
+          memberNodes.forEach(function(child) {
+            if (h !== child && addRelation(h, child, 0.9, 'group-school', reason, 'manual-group',
+              Object.assign({}, meta, { direction: h.name }))) {
+              added++;
+            }
+          });
+        });
+        return;
+      }
+      // 主办校不在联盟里：同集团兄弟校之间连线
+      for (var i = 0; i < memberNodes.length; i++) {
+        for (var j = i + 1; j < memberNodes.length; j++) {
+          if (addRelation(memberNodes[i], memberNodes[j], 0.8, 'group-school', reason,
+            'manual-group', Object.assign({}, meta, { direction: host }))) {
+            added++;
+          }
+        }
+      }
+    });
+    return added;
+  }
+
+  /**
    * 收下后台随关联一起下发的学校字典（规范 §四 schools[]）。
    * 只补「本地 schools.js 里查无此校」的空位，不覆盖人工核实过的条目；
    * 字典只是让卡片能写出区县 / 圈层，画不画线仍由关联数据本身说了算。
@@ -1309,6 +1399,8 @@ export function createMemberNetwork(options) {
         applyAiRelations(affinityEnabled ? data : null);
         // 后台手动关联：独立于 AI 开关，始终生效
         applyManualRelations(data && data.manualLinks);
+        // 后台人工集团归属：可信结构边，独立于 AI 开关
+        applyManualGroups(data && data.manualGroups);
         rebuildEdges();
         renderRelationDock(focusNode);
         renderFocusLine();
