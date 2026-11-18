@@ -3257,16 +3257,17 @@ html.is-network-immersive body {
   from { opacity: 1; transform: none; }
   to { opacity: 0; transform: translateY(-6px) scale(.99); }
 }
-/* 入场 340ms；退出 170ms，与 network.js 的 commit 延迟一致——退出播完正好提交 DOM */
-.member-network.is-entering { animation: memberViewIn .34s cubic-bezier(.22, .61, .36, 1) both; }
-.member-network.is-leaving { animation: memberViewOut .17s ease-in both; }
+/* 入场 300ms、退出 140ms，与 network.js 的 commit 延迟一致——退出播完正好提交 DOM。
+   退出段比旧值短 30ms，减少切视图时的空档；入场同步收紧，观感更利落。 */
+.member-network.is-entering { animation: memberViewIn .30s cubic-bezier(.22, .61, .36, 1) both; }
+.member-network.is-leaving { animation: memberViewOut .14s ease-in both; }
 .directory-content--members.is-grid-entering .members-list,
 .directory-content--members.is-grid-entering [data-member-single-list] {
-  animation: memberViewIn .32s cubic-bezier(.22, .61, .36, 1) both;
+  animation: memberViewIn .30s cubic-bezier(.22, .61, .36, 1) both;
 }
 .directory-content--members.is-grid-leaving .members-list,
 .directory-content--members.is-grid-leaving [data-member-single-list] {
-  animation: memberViewOut .17s ease-in both;
+  animation: memberViewOut .14s ease-in both;
 }
 
 /* 布局变化靠退出淡出 + 入场淡入两段动画衔接：退出方带着位移 / 缩放在 170ms 内收走，
@@ -7873,21 +7874,25 @@ h1, h2, h3, h4, h5, h6,
   cursor: pointer;
 }
 .claim-avatar-reset:hover { color: var(--primary); }
+/* 「上传二维码 / 发送验证码」是行内次要操作：描边浅底、只占内容宽。
+   此前用主色实心 14px 内距，深色弹窗里像第二个主提交按钮，喧宾夺主；
+   窄屏若被 stretch 拉满整行更像一条红色大按钮。 */
 .claim-mini-btn {
   flex: 0 0 auto;
-  padding: 8px 14px;
-  border: 1px solid var(--primary);
+  padding: 6px 10px;
+  border: 1px solid var(--border-color);
   border-radius: var(--radius-sm);
-  background: var(--primary);
-  color: #fff;
-  font-size: 0.8125rem;
+  background: var(--bg-secondary, transparent);
+  color: var(--text-secondary);
+  font-size: 0.75rem;
   font-weight: 500;
   line-height: 1.2;
+  min-height: 30px;
   white-space: nowrap;
   cursor: pointer;
   transition: opacity var(--transition-fast);
 }
-.claim-mini-btn:hover { opacity: 0.88; }
+.claim-mini-btn:hover { color: var(--primary); border-color: var(--primary); opacity: 1; }
 .claim-mini-btn:disabled { opacity: 0.5; cursor: not-allowed; }
 .claim-mini-btn-ghost { background: transparent; color: var(--primary); }
 .claim-mini-btn-ghost:hover { background: var(--bg-secondary); opacity: 1; }
@@ -7895,10 +7900,16 @@ h1, h2, h3, h4, h5, h6,
   display: flex;
   align-items: stretch;
   gap: 8px;
+  flex-wrap: nowrap;
 }
 .claim-link-row > input {
   flex: 1 1 auto;
   min-width: 0;
+}
+/* 微信/内置 webview 窄屏下也要并排：按钮只占内容宽，输入框收缩，禁止折行占满 */
+@media (max-width: 400px) {
+  .claim-link-row { flex-wrap: nowrap; }
+  .claim-link-row > .claim-mini-btn { flex: 0 0 auto; align-self: center; }
 }
 .claim-file-input { display: none; }
 .claim-hint {
