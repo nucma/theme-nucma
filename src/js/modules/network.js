@@ -2656,6 +2656,14 @@ export function createMemberNetwork(options) {
 
   var stars = [];
   var dust3d = [];
+  var backdropCache = null;   // 光斑渐变精灵（尺寸/accent 变时重建）
+  var vignetteCache = null;   // 静态暗角渐变（尺寸变时重建）
+  var starBuckets = [];       // 星点按 alpha 分桶复用的扁平数组
+  var dustBuckets = [];       // 星尘按 alpha 分桶复用的扁平数组
+  for (var sb = 0; sb < 8; sb++) {
+    starBuckets.push([]);
+    dustBuckets.push([]);
+  }
 
   function initStars() {
     stars.length = 0;
@@ -2698,28 +2706,60 @@ export function createMemberNetwork(options) {
       { x: width * 0.74 - drift * 1.4, y: height * 0.72, r: Math.max(width, height) * 0.46, rgb: '86,70,180', a: 0.12 },
       { x: width * 0.16 - drift, y: height * 0.82, r: Math.max(width, height) * 0.38, rgb: '24,120,150', a: 0.07 }
     ];
+    /* 掉帧优化：光斑渐变此前每帧新建 3 个 createRadialGradient。配色/半径只在
+       尺寸或强调色变化时变，缓存成离屏精灵，每帧只 drawImage + 平移 drift。 */
+    var backdropKey = width + 'x' + height + ':' + accent;
+    if (!backdropCache || backdropCache.key !== backdropKey) {
+      backdropCache = { key: backdropKey, sprites: blobs.map(function(b) {
+        var size = Math.ceil(b.r * 2);
+        var off = document.createElement('canvas');
+        off.width = size;
+        off.height = size;
+        var g2 = off.getContext('2d');
+        var rg = g2.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+        rg.addColorStop(0, 'rgba(' + b.rgb + ',' + b.a + ')');
+        rg.addColorStop(0.55, 'rgba(' + b.rgb + ',' + (b.a * 0.32).toFixed(3) + ')');
+        rg.addColorStop(1, 'rgba(' + b.rgb + ',0)');
+        g2.fillStyle = rg;
+        g2.fillRect(0, 0, size, size);
+        return { canvas: off, r: b.r };
+      }) };
+    }
     for (var i = 0; i < blobs.length; i++) {
       var b = blobs[i];
-      var g = ctx.createRadialGradient(b.x, b.y, 0, b.x, b.y, b.r);
-      g.addColorStop(0, 'rgba(' + b.rgb + ',' + b.a + ')');
-      g.addColorStop(0.55, 'rgba(' + b.rgb + ',' + (b.a * 0.32).toFixed(3) + ')');
-      g.addColorStop(1, 'rgba(' + b.rgb + ',0)');
-      ctx.fillStyle = g;
-      ctx.beginPath();
-      ctx.arc(b.x, b.y, b.r, 0, TAU);
-      ctx.fill();
+      var sprite = backdropCache.sprites[i];
+      ctx.drawImage(sprite.canvas, b.x - sprite.r, b.y - sprite.r, sprite.r * 2, sprite.r * 2);
     }
 
+    /* 掉帧优化：140 颗背景星此前每颗一次 beginPath+arc+fill。按 alpha 量化到
+       8 档分桶，同档合成一条 path 一次 fill——fill 次数 140 → ≤8。 */
     ctx.save();
+    ctx.fillStyle = '#dfe6ff';
+    var buckets = starBuckets;
+    for (var bi = 0; bi < buckets.length; bi++) {
+      buckets[bi].length = 0;
+    }
     for (var s = 0; s < stars.length; s++) {
       var star = stars[s];
       var sx = ((star.x + view.yaw * 0.018 * star.depth) % 1 + 1) % 1 * width;
       var sy = star.y * height;
       var twinkle = 0.45 + 0.55 * Math.abs(Math.sin(time * 0.0006 + star.phase));
-      ctx.globalAlpha = 0.16 + twinkle * 0.42 * (0.5 + star.depth * 0.3);
-      ctx.fillStyle = '#dfe6ff';
+      var alpha = 0.16 + twinkle * 0.42 * (0.5 + star.depth * 0.3);
+      // alpha 实际范围约 0.25~0.5：量化到 8 档（每档 1/32），桶中心还原接近原值
+      var bucket = Math.min(7, Math.max(0, Math.round(alpha * 32) - 8));
+      buckets[bucket].push(sx, sy, star.size * (0.7 + star.depth * 0.25));
+    }
+    for (var bi2 = 0; bi2 < buckets.length; bi2++) {
+      var bucket2 = buckets[bi2];
+      if (!bucket2.length) {
+        continue;
+      }
+      ctx.globalAlpha = Math.min(1, (bi2 + 8) / 32);
       ctx.beginPath();
-      ctx.arc(sx, sy, star.size * (0.7 + star.depth * 0.25), 0, TAU);
+      for (var si = 0; si < bucket2.length; si += 3) {
+        ctx.moveTo(bucket2[si] + bucket2[si + 2], bucket2[si + 1]);
+        ctx.arc(bucket2[si], bucket2[si + 1], bucket2[si + 2], 0, TAU);
+      }
       ctx.fill();
     }
     ctx.restore();
@@ -2728,11 +2768,16 @@ export function createMemberNetwork(options) {
     if (immersive) {
       return;
     }
-    var vignette = ctx.createRadialGradient(width / 2, height / 2, Math.min(width, height) * 0.28,
-      width / 2, height / 2, Math.max(width, height) * 0.72);
-    vignette.addColorStop(0, 'rgba(0,0,0,0)');
-    vignette.addColorStop(1, 'rgba(0,0,0,0.55)');
-    ctx.fillStyle = vignette;
+    // 暗角渐变完全静态（只依赖尺寸），缓存对象，不再每帧新建
+    var vignetteKey = width + 'x' + height;
+    if (!vignetteCache || vignetteCache.key !== vignetteKey) {
+      var vg = ctx.createRadialGradient(width / 2, height / 2, Math.min(width, height) * 0.28,
+        width / 2, height / 2, Math.max(width, height) * 0.72);
+      vg.addColorStop(0, 'rgba(0,0,0,0)');
+      vg.addColorStop(1, 'rgba(0,0,0,0.55)');
+      vignetteCache = { key: vignetteKey, gradient: vg };
+    }
+    ctx.fillStyle = vignetteCache.gradient;
     ctx.fillRect(0, 0, width, height);
   }
 
@@ -2742,8 +2787,13 @@ export function createMemberNetwork(options) {
     var sy = Math.sin(view.yaw);
     var cp = Math.cos(view.pitch);
     var sp = Math.sin(view.pitch);
+    /* 掉帧优化：星尘同背景星，按 alpha 分桶合成 path 批绘，64 次 fill → ≤8。 */
     ctx.save();
     ctx.fillStyle = '#dfe6ff';
+    var dbuckets = dustBuckets;
+    for (var dbi = 0; dbi < dbuckets.length; dbi++) {
+      dbuckets[dbi].length = 0;
+    }
     for (var i = 0; i < dust3d.length; i++) {
       var d = dust3d[i];
       var x1 = d.x * cy + d.z * sy;
@@ -2761,9 +2811,21 @@ export function createMemberNetwork(options) {
         continue;
       }
       var twinkle = 0.65 + 0.35 * Math.sin(time * 0.0009 + d.phase);
-      ctx.globalAlpha = d.alpha * twinkle;
+      var dAlpha = d.alpha * twinkle;
+      var bucket = Math.min(7, Math.max(0, Math.round(dAlpha * 12)));
+      dbuckets[bucket].push(sx, sy2, d.size);
+    }
+    for (var db2 = 0; db2 < dbuckets.length; db2++) {
+      var arr = dbuckets[db2];
+      if (!arr.length) {
+        continue;
+      }
+      ctx.globalAlpha = Math.min(1, (db2 + 0.5) / 12);
       ctx.beginPath();
-      ctx.arc(sx, sy2, d.size, 0, TAU);
+      for (var di = 0; di < arr.length; di += 3) {
+        ctx.moveTo(arr[di] + arr[di + 2], arr[di + 1]);
+        ctx.arc(arr[di], arr[di + 1], arr[di + 2], 0, TAU);
+      }
       ctx.fill();
     }
     ctx.restore();
@@ -2806,6 +2868,11 @@ export function createMemberNetwork(options) {
     var sa = project(a.x, a.y, a.z);
     var sb = project(b.x, b.y, b.z);
     var sc = project(edge.ctrl.x, edge.ctrl.y, edge.ctrl.z);
+    /* 掉帧优化：命中检测用的折线点只在指针移动时生成，不再每帧为每条边
+       分配 13 个对象。这里缓存本帧屏幕坐标，findHoveredLink 按需重建 points。 */
+    edge.sa = sa;
+    edge.sb = sb;
+    edge.sc = sc;
     var depth = (sa.d + sb.d) / 2;
     var depthAlpha = clamp((5.5 - depth) / 2.2, 0.18, 1);
     var visibility = Math.min(a.alpha, b.alpha);
@@ -2828,12 +2895,11 @@ export function createMemberNetwork(options) {
     /* 线色按「层」定，不按两端头像色混（规范 §4）：一条线的含义是「集团校 / 同区县 /
        活动合作」，混色之后读不出含义，只会变成一条说不清的彩线。 */
     var front = style.alpha * (0.6 + edge.weight * 0.4);
-    var grad = ctx.createLinearGradient(sa.x, sa.y, sb.x, sb.y);
-    grad.addColorStop(0, 'rgba(' + rgb + ',' + (front * alpha).toFixed(3) + ')');
-    grad.addColorStop(1, 'rgba(' + rgb + ',' + (front * alpha * 0.8).toFixed(3) + ')');
-
+    /* 掉帧优化：原来每帧为每条边 createLinearGradient + 两次 addColorStop，
+       而渐变两端只差 20% 透明度（0.8 系数），肉眼几乎分辨不出。改为纯色 stroke，
+       省掉满屏连线每帧几十次渐变对象分配——Canvas 创建渐变是重操作。 */
     ctx.save();
-    ctx.strokeStyle = grad;
+    ctx.strokeStyle = 'rgba(' + rgb + ',' + (front * alpha * 0.9).toFixed(3) + ')';
     // 虚线必须 butt，round 会把 dash 的两端补成圆头，节奏就糊了
     ctx.lineCap = style.dash ? 'butt' : 'round';
     if (style.dash) {
@@ -2907,18 +2973,6 @@ export function createMemberNetwork(options) {
       ctx.fillStyle = 'rgba(' + rgb + ',0.9)';
       ctx.fill();
       ctx.restore();
-    }
-
-    // 命中检测用的折线
-    var points = edge.points;
-    points.length = 0;
-    for (var p = 0; p <= CURVE_SAMPLES; p++) {
-      var curveT = p / CURVE_SAMPLES;
-      var mt = 1 - curveT;
-      points.push({
-        x: mt * mt * sa.x + 2 * mt * curveT * sc.x + curveT * curveT * sb.x,
-        y: mt * mt * sa.y + 2 * mt * curveT * sc.y + curveT * curveT * sb.y
-      });
     }
 
     // 流动光点：沿纤维缓慢滑行，给静止画面一点生命
@@ -3394,7 +3448,22 @@ export function createMemberNetwork(options) {
       }
       var tolerance = 4 + item.weight * 4;
       var limit = tolerance * tolerance;
+      // 按需重建折线点（原来是每帧在 drawEdge 里为所有边生成，白做 390+ 次/帧）
+      if (!item.sa || !item.sb || !item.sc) {
+        continue;
+      }
       var points = item.points;
+      if (!points.length) {
+        for (var p = 0; p <= CURVE_SAMPLES; p++) {
+          points.push({ x: 0, y: 0 });
+        }
+      }
+      for (var p2 = 0; p2 <= CURVE_SAMPLES; p2++) {
+        var curveT = p2 / CURVE_SAMPLES;
+        var mt = 1 - curveT;
+        points[p2].x = mt * mt * item.sa.x + 2 * mt * curveT * item.sc.x + curveT * curveT * item.sb.x;
+        points[p2].y = mt * mt * item.sa.y + 2 * mt * curveT * item.sc.y + curveT * curveT * item.sb.y;
+      }
       for (var j = 1; j < points.length; j++) {
         var distance = pointSegmentDistance(
           pointer.x, pointer.y, points[j - 1].x, points[j - 1].y, points[j].x, points[j].y
