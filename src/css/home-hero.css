@@ -1407,6 +1407,11 @@
   .nh--hd-cover .nh-cta { margin-left: auto; }
   .nh--hd-p42 .nh-cta-group { margin-left: auto; }
   .nh--hd-p42r .nh-cta-group { margin-left: auto; }
+  /* plain（主题自有极简造型，p42/p42r 的 auto 回退到它）在 641–1023 档漏了右推：
+     此档 .nh-nav 被隐藏，而 plain 的 margin-left:auto 原本挂在 .nh-nav 上，
+     导致 CTA + 明暗 + 汉堡全挤在品牌右侧、右端留大片空白。
+     这里把右推补到 .nh-cta-group，与 p42/p42r 同口径。641 以下有独立兜底，不重叠。 */
+  .nh--hd-plain .nh-cta-group { margin-left: auto; }
   /* 样张 1023 退化：悬浮胶囊压成全宽贴边条、装饰线全部收掉，
      避免窄屏出现横贯全屏的轨道/红线。
      aurora / cover 的居中定位、圆角、宽度、外壳 padding 都写在文件靠后的「外壳」段

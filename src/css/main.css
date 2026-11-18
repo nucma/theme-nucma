@@ -2547,23 +2547,24 @@ html.is-touch .member-card-slot .member-withdraw-trigger { touch-action: manipul
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0;
-  /* 只留图标：带文字的胶囊在成员页头部太占宽，尤其是和分组筛选并排时，
-     390 宽会被挤成两行。按钮的可读名交给 aria-label + title。 */
-  width: 26px;
-  height: 22px;
-  padding: 0;
+  /* 文字恢复显示：图标 + 文案，不再压成纯图标。窄屏（≤640）整组仍可放进筛选栏：
+     两个按钮各约 64px，加容器内距 < 150px，与分组筛选同行不会挤出两行。 */
+  gap: 5px;
+  min-width: 0;
+  height: 24px;
+  padding: 0 9px;
   border: 0;
   border-radius: 999px;
   background: transparent;
   color: var(--text-tertiary);
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
   transition: color var(--transition-fast), background-color var(--transition-fast),
     box-shadow var(--transition-fast);
 }
-.member-view-btn-text { display: none; }
+.member-view-btn-text { display: inline; }
 .member-view-btn:hover { color: var(--text-primary); }
 .member-view-btn.is-active {
   color: #fff;
@@ -2574,7 +2575,7 @@ html.is-touch .member-card-slot .member-withdraw-trigger { touch-action: manipul
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
-.member-view-btn svg { width: 12px; height: 12px; flex: 0 0 auto; }
+.member-view-btn svg { width: 13px; height: 13px; flex: 0 0 auto; }
 
 /* ===== 关系网沉浸态 =====
    进入「关系网」视图后整页切夜色：深空底 + 星空闪烁，
@@ -3245,22 +3246,39 @@ html.is-network-immersive body {
   .mn-note { top: 92px; max-width: calc(100% - 24px); padding: 6px 10px; font-size: .66rem; }
 }
 
-/* 网格 / 关系网切换的过渡：进入的一方淡入并轻微上浮，避免硬切造成的位置跳动。
-   class 由 globe.js 在切换瞬间加上、动画结束即移除（否则第二次切换不会重播）。 */
+/* 网格 / 关系网切换的过渡：进入的一方淡入并轻微上浮，退出的一方先淡出再交出布局，
+   避免 hidden / display:none 瞬切造成的"啪"一下跳变。
+   class 由 network.js 在切换瞬间加上、动画结束即移除（否则第二次切换不会重播）。 */
 @keyframes memberViewIn {
   from { opacity: 0; transform: translateY(10px) scale(.988); }
   to { opacity: 1; transform: none; }
 }
+@keyframes memberViewOut {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateY(-6px) scale(.99); }
+}
+/* 入场 340ms；退出 170ms，与 network.js 的 commit 延迟一致——退出播完正好提交 DOM */
 .member-network.is-entering { animation: memberViewIn .34s cubic-bezier(.22, .61, .36, 1) both; }
+.member-network.is-leaving { animation: memberViewOut .17s ease-in both; }
 .directory-content--members.is-grid-entering .members-list,
 .directory-content--members.is-grid-entering [data-member-single-list] {
   animation: memberViewIn .32s cubic-bezier(.22, .61, .36, 1) both;
 }
+.directory-content--members.is-grid-leaving .members-list,
+.directory-content--members.is-grid-leaving [data-member-single-list] {
+  animation: memberViewOut .17s ease-in both;
+}
 
+/* 布局变化靠退出淡出 + 入场淡入两段动画衔接：退出方带着位移 / 缩放在 170ms 内收走，
+   新视图再用 340ms 淡入上浮，DOM 的 hidden / display 切换夹在两段之间（network.js），
+   因此不会看到布局"啪"一下跳变。星图沉浸态是 position:fixed，不参与文档流高度。 */
 @media (prefers-reduced-motion: reduce) {
   .member-network.is-entering,
+  .member-network.is-leaving,
   .directory-content--members.is-grid-entering .members-list,
-  .directory-content--members.is-grid-entering [data-member-single-list] { animation: none; }
+  .directory-content--members.is-grid-entering [data-member-single-list],
+  .directory-content--members.is-grid-leaving .members-list,
+  .directory-content--members.is-grid-leaving [data-member-single-list] { animation: none; }
 }
 
 

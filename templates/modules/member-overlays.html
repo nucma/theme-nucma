@@ -83,7 +83,7 @@
             <label class="claim-modal-label" for="claimCaptchaCode" th:text="#{members.claimCaptcha}">图形验证码</label>
             <div class="claim-modal-code-row">
               <input type="text" id="claimCaptchaCode" class="input input-bordered claim-modal-input claim-modal-code-input"
-                     placeholder="输入图中字符" th:placeholder="#{members.claimCaptchaPlaceholder}" autocomplete="off" maxlength="8" />
+                     placeholder="输入图中字符" th:placeholder="#{members.claimCaptchaPlaceholder}" autocomplete="off" maxlength="4" />
               <button type="button" class="claim-mini-btn" data-claim-captcha-refresh
                       title="点击刷新验证码" th:title="#{members.claimCaptchaRefresh}" aria-label="刷新验证码" th:aria-label="#{links.captchaRefresh}">
                 <img data-claim-captcha-img alt="图形验证码" th:alt="#{members.claimCaptcha}" width="112" height="38" style="height:38px;width:auto;display:block" />
@@ -276,7 +276,7 @@
         </p>
         <div class="claim-modal-code-row">
           <input type="text" id="withdrawCaptchaCode" class="input input-bordered claim-modal-input claim-modal-code-input"
-                 autocomplete="off" maxlength="8" inputmode="text"
+                 autocomplete="off" maxlength="4" inputmode="text"
                  th:placeholder="#{members.claimCaptchaPlaceholder}" placeholder="输入图中字符" />
           <button type="button" class="withdraw-captcha" data-withdraw-captcha-refresh
                   th:aria-label="#{members.claimCaptchaRefresh}" aria-label="点击刷新验证码"
