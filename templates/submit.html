@@ -114,41 +114,51 @@
           </div>
         </div>
         <div class="submit-field" data-submit-url-field hidden>
-          <label for="submitUrl" class="submit-field__label">
-            <span th:text="#{submit.web.formUrl}">推荐链接</span><i aria-hidden="true">*</i>
-          </label>
-          <input type="url" id="submitUrl" name="url" class="submit-field__input"
-                 th:placeholder="#{submit.web.formUrlPlaceholder}" maxlength="500" autocomplete="off" />
+          <div class="ff-field">
+            <input type="url" id="submitUrl" name="url" class="submit-field__input"
+                   th:placeholder="#{submit.web.formUrlPlaceholder}" placeholder="https://" maxlength="500" autocomplete="off" />
+            <label for="submitUrl" class="submit-field__label ff-label">
+              <span th:text="#{submit.web.formUrl}">推荐链接</span><i aria-hidden="true">*</i>
+            </label>
+          </div>
         </div>
         <div class="submit-field">
-          <label for="submitTitle" class="submit-field__label">
-            <span th:text="#{submit.web.formTitle}">稿件标题</span><i aria-hidden="true">*</i>
-          </label>
-          <input type="text" id="submitTitle" name="title" class="submit-field__input"
-                 th:placeholder="#{submit.web.formTitlePlaceholder}" maxlength="120" autocomplete="off" />
+          <div class="ff-field">
+            <input type="text" id="submitTitle" name="title" class="submit-field__input"
+                   th:placeholder="#{submit.web.formTitlePlaceholder}" placeholder=" " maxlength="120" autocomplete="off" />
+            <label for="submitTitle" class="submit-field__label ff-label">
+              <span th:text="#{submit.web.formTitle}">稿件标题</span><i aria-hidden="true">*</i>
+            </label>
+          </div>
         </div>
         <div class="submit-field submit-field--row">
           <div class="submit-field">
-            <label for="submitAuthor" class="submit-field__label">
-              <span th:text="#{submit.web.formAuthor}">署名</span><i aria-hidden="true">*</i>
-            </label>
-            <input type="text" id="submitAuthor" name="author" class="submit-field__input"
-                   th:placeholder="#{submit.web.formAuthorPlaceholder}" maxlength="80" autocomplete="off" />
+            <div class="ff-field">
+              <input type="text" id="submitAuthor" name="author" class="submit-field__input"
+                     th:placeholder="#{submit.web.formAuthorPlaceholder}" placeholder=" " maxlength="80" autocomplete="off" />
+              <label for="submitAuthor" class="submit-field__label ff-label">
+                <span th:text="#{submit.web.formAuthor}">署名</span><i aria-hidden="true">*</i>
+              </label>
+            </div>
           </div>
           <div class="submit-field">
-            <label for="submitContact" class="submit-field__label">
-              <span th:text="#{submit.web.formEmail}">联系邮箱</span><i aria-hidden="true">*</i>
-            </label>
-            <input type="email" id="submitContact" name="contact" class="submit-field__input"
-                   th:placeholder="#{submit.web.formEmailPlaceholder}" maxlength="200" autocomplete="email" />
+            <div class="ff-field">
+              <input type="email" id="submitContact" name="contact" class="submit-field__input"
+                     th:placeholder="#{submit.web.formEmailPlaceholder}" placeholder=" " maxlength="200" autocomplete="email" />
+              <label for="submitContact" class="submit-field__label ff-label">
+                <span th:text="#{submit.web.formEmail}">联系邮箱</span><i aria-hidden="true">*</i>
+              </label>
+            </div>
           </div>
         </div>
         <div class="submit-field">
-          <label for="submitContent" class="submit-field__label">
-            <span th:text="#{submit.web.formContent}">稿件正文</span><i aria-hidden="true">*</i>
-          </label>
-          <textarea id="submitContent" name="content" class="submit-field__input submit-field__textarea"
-                    th:placeholder="#{submit.web.formContentPlaceholder}" rows="9" maxlength="20000"></textarea>
+          <div class="ff-field ff-field--textarea">
+            <textarea id="submitContent" name="content" class="submit-field__input submit-field__textarea"
+                      th:placeholder="#{submit.web.formContentPlaceholder}" placeholder=" " rows="9" maxlength="20000"></textarea>
+            <label for="submitContent" class="submit-field__label ff-label">
+              <span th:text="#{submit.web.formContent}">稿件正文</span><i aria-hidden="true">*</i>
+            </label>
+          </div>
         </div>
 
         <div class="submit-form__actions">

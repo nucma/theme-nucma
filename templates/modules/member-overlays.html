@@ -53,21 +53,27 @@
           </div>
           <input type="text" id="claimQq" class="claim-qq-hidden" aria-hidden="true" tabindex="-1" />
           <div class="claim-modal-field">
-            <label class="claim-modal-label" for="claimName" th:text="#{members.claimName}">账号名称</label>
-            <input type="text" id="claimName" class="input input-bordered claim-modal-input"
-                   placeholder="例如：清华大学表白墙" th:placeholder="#{members.claimNamePlaceholder}" autocomplete="off" maxlength="100" />
+            <div class="ff-field">
+              <input type="text" id="claimName" class="input input-bordered claim-modal-input"
+                     placeholder="例如：清华大学表白墙" th:placeholder="#{members.claimNamePlaceholder}" autocomplete="off" maxlength="100" />
+              <label class="claim-modal-label ff-label" for="claimName" th:text="#{members.claimName}">账号名称</label>
+            </div>
           </div>
           <div class="claim-modal-field">
-            <label class="claim-modal-label" for="claimSchool" th:text="#{members.school}">学校</label>
-            <input type="text" id="claimSchool" class="input input-bordered claim-modal-input"
-                   placeholder="例如：清华大学" th:placeholder="#{members.claimSchoolPlaceholder}" autocomplete="off" maxlength="100" />
+            <div class="ff-field">
+              <input type="text" id="claimSchool" class="input input-bordered claim-modal-input"
+                     placeholder="例如：清华大学" th:placeholder="#{members.claimSchoolPlaceholder}" autocomplete="off" maxlength="100" />
+              <label class="claim-modal-label ff-label" for="claimSchool" th:text="#{members.school}">学校</label>
+            </div>
             <p class="claim-modal-hint" th:text="#{members.claimSchoolHint}">学校用于统计成员分布里的地区，修改后刷新页面生效</p>
           </div>
           <div class="claim-modal-field">
-            <label class="claim-modal-label" for="claimLink" th:text="#{members.claimLink}">QQ 加好友链接</label>
             <div class="claim-link-row">
-              <input type="url" id="claimLink" class="input input-bordered claim-modal-input"
-                     placeholder="https://qm.qq.com/q/xxxxx" autocomplete="off" />
+              <div class="ff-field">
+                <input type="url" id="claimLink" class="input input-bordered claim-modal-input"
+                       placeholder="https://qm.qq.com/q/xxxxx" autocomplete="off" />
+                <label class="claim-modal-label ff-label" for="claimLink" th:text="#{members.claimLink}">QQ 加好友链接</label>
+              </div>
               <button type="button" class="claim-mini-btn" data-qr-upload-btn th:text="#{members.claimUploadQr}">上传二维码</button>
             </div>
             <input type="file" accept="image/*" class="claim-file-input" data-qr-input />
@@ -80,10 +86,12 @@
           </div>
           <!-- 图形验证码排在「发送验证码」之前：它是发码闸门，不是另一种认领方式 -->
           <div class="claim-modal-field" data-claim-captcha hidden>
-            <label class="claim-modal-label" for="claimCaptchaCode" th:text="#{members.claimCaptcha}">图形验证码</label>
             <div class="claim-modal-code-row">
-              <input type="text" id="claimCaptchaCode" class="input input-bordered claim-modal-input claim-modal-code-input"
-                     placeholder="输入图中字符" th:placeholder="#{members.claimCaptchaPlaceholder}" autocomplete="off" maxlength="4" />
+              <div class="ff-field">
+                <input type="text" id="claimCaptchaCode" class="input input-bordered claim-modal-input claim-modal-code-input"
+                       placeholder="输入图中字符" th:placeholder="#{members.claimCaptchaPlaceholder}" autocomplete="off" maxlength="4" />
+                <label class="claim-modal-label ff-label" for="claimCaptchaCode" th:text="#{members.claimCaptcha}">图形验证码</label>
+              </div>
               <button type="button" class="claim-mini-btn" data-claim-captcha-refresh
                       title="点击刷新验证码" th:title="#{members.claimCaptchaRefresh}" aria-label="刷新验证码" th:aria-label="#{links.captchaRefresh}">
                 <img data-claim-captcha-img alt="图形验证码" th:alt="#{members.claimCaptcha}" width="112" height="38" style="height:38px;width:auto;display:block" />
@@ -92,10 +100,12 @@
             <p class="claim-modal-hint" data-claim-captcha-hint th:text="#{members.claimCaptchaSendHint}">发送验证码前需先填这项，用于限制发送频率、防止被恶意刷邮件</p>
           </div>
           <div class="claim-modal-field" data-claim-email-field>
-            <label class="claim-modal-label" for="claimCode" th:text="#{members.claimCode}">邮箱验证码</label>
             <div class="claim-modal-code-row">
-              <input type="text" id="claimCode" class="input input-bordered claim-modal-input claim-modal-code-input"
-                     placeholder="输入 6 位验证码" th:placeholder="#{members.claimCodePlaceholder}" autocomplete="off" inputmode="numeric" maxlength="6" />
+              <div class="ff-field">
+                <input type="text" id="claimCode" class="input input-bordered claim-modal-input claim-modal-code-input"
+                       placeholder="输入 6 位验证码" th:placeholder="#{members.claimCodePlaceholder}" autocomplete="off" inputmode="numeric" maxlength="6" />
+                <label class="claim-modal-label ff-label" for="claimCode" th:text="#{members.claimCode}">邮箱验证码</label>
+              </div>
               <button type="button" id="claimSendCodeBtn" class="btn btn-outline btn-sm claim-modal-send-code"
                       data-send-code>
                 <span data-send-code-text th:text="#{members.claimSendCode}">发送验证码</span>
@@ -190,11 +200,13 @@
 
       <div class="claim-modal-form">
         <div class="claim-modal-field">
-          <label class="claim-modal-label" for="withdrawReason" th:text="#{members.withdrawReason}">下架理由（必填）</label>
-          <textarea id="withdrawReason" class="textarea textarea-bordered claim-modal-input"
-                    rows="3" maxlength="200" autocomplete="off"
-                    th:placeholder="#{members.withdrawReasonPlaceholder}"
-                    placeholder="请说明申请下架的原因，例如：该账号已停更 / 信息有误 / 重复收录"></textarea>
+          <div class="ff-field ff-field--textarea">
+            <textarea id="withdrawReason" class="textarea textarea-bordered claim-modal-input"
+                      rows="3" maxlength="200" autocomplete="off"
+                      th:placeholder="#{members.withdrawReasonPlaceholder}"
+                      placeholder="请说明申请下架的原因，例如：该账号已停更 / 信息有误 / 重复收录"></textarea>
+            <label class="claim-modal-label ff-label" for="withdrawReason" th:text="#{members.withdrawReason}">下架理由（必填）</label>
+          </div>
           <div class="withdraw-reason-meta">
             <p class="claim-modal-hint" th:text="#{members.withdrawReasonHint}">管理员会依据理由审核，请如实填写</p>
             <span class="withdraw-reason-count" data-withdraw-count>0 / 200</span>
@@ -202,11 +214,13 @@
         </div>
 
         <div class="claim-modal-field" data-withdraw-email-field>
-          <label class="claim-modal-label" for="withdrawCode" th:text="#{members.claimCode}">邮箱验证码</label>
           <div class="claim-modal-code-row">
-            <input type="text" id="withdrawCode" class="input input-bordered claim-modal-input claim-modal-code-input"
-                   autocomplete="off" inputmode="numeric" maxlength="6"
-                   th:placeholder="#{members.claimCodePlaceholder}" placeholder="输入 6 位验证码" />
+            <div class="ff-field">
+              <input type="text" id="withdrawCode" class="input input-bordered claim-modal-input claim-modal-code-input"
+                     autocomplete="off" inputmode="numeric" maxlength="6"
+                     th:placeholder="#{members.claimCodePlaceholder}" placeholder="输入 6 位验证码" />
+              <label class="claim-modal-label ff-label" for="withdrawCode" th:text="#{members.claimCode}">邮箱验证码</label>
+            </div>
             <button type="button" class="btn btn-outline claim-modal-send-code" data-withdraw-send-code>
               <span data-withdraw-send-text th:text="#{members.claimSendCode}">发送验证码</span>
               <span class="loading loading-spinner loading-xs" data-withdraw-send-loading hidden></span>
@@ -275,9 +289,12 @@
           请输入图中的字符，验证通过后我们会把验证码发送到成员邮箱。
         </p>
         <div class="claim-modal-code-row">
-          <input type="text" id="withdrawCaptchaCode" class="input input-bordered claim-modal-input claim-modal-code-input"
-                 autocomplete="off" maxlength="4" inputmode="text"
-                 th:placeholder="#{members.claimCaptchaPlaceholder}" placeholder="输入图中字符" />
+          <div class="ff-field">
+            <input type="text" id="withdrawCaptchaCode" class="input input-bordered claim-modal-input claim-modal-code-input"
+                   autocomplete="off" maxlength="4" inputmode="text"
+                   th:placeholder="#{members.claimCaptchaPlaceholder}" placeholder="输入图中字符" />
+            <label class="claim-modal-label ff-label" for="withdrawCaptchaCode" th:text="#{members.claimCaptcha}">图形验证码</label>
+          </div>
           <button type="button" class="withdraw-captcha" data-withdraw-captcha-refresh
                   th:aria-label="#{members.claimCaptchaRefresh}" aria-label="点击刷新验证码"
                   th:title="#{members.claimCaptchaHint}" title="看不清？点击图片刷新">

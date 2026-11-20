@@ -339,8 +339,9 @@ import { t } from './modules/i18n.js';
   function errorSlotFor(input) {
     var field = input && input.closest ? input.closest('.submit-field') : null;
     if (!field) return null;
-    // 提示挂在「小标题」那一行后面（label 里只能放行内元素，所以用 span）
-    var host = field.querySelector('.submit-field__label') || field;
+    // 提示挂在字段末尾：label 现在是框内浮动标签（绝对定位），
+    // 把错误 span 塞进 label 会被绝对定位带飞，所以直接挂在字段容器下。
+    var host = field;
     var slot = host.querySelector('[data-field-error]');
     if (!slot) {
       slot = document.createElement('span');

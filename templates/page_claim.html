@@ -58,24 +58,27 @@
 
         <form id="claimFormElement" class="claim-input-group">
           <div class="form-group">
-            <label for="claimDisplayName" class="form-label" th:text="#{members.claimName}">账号名称</label>
-            <input type="text" id="claimDisplayName" name="displayName" class="input input-bordered"
-                   placeholder="例如：清华大学表白墙" th:placeholder="#{members.claimNamePlaceholder}" maxlength="100" required autocomplete="off" />
+            <div class="ff-field">
+              <input type="text" id="claimDisplayName" name="displayName" class="input input-bordered"
+                     placeholder="例如：清华大学表白墙" th:placeholder="#{members.claimNamePlaceholder}" maxlength="100" required autocomplete="off" />
+              <label for="claimDisplayName" class="form-label ff-label" th:text="#{members.claimName}">账号名称</label>
+            </div>
           </div>
           <div class="form-group">
-            <label for="claimSchool" class="form-label" th:text="#{members.school}">学校</label>
-            <input type="text" id="claimSchool" name="school" class="input input-bordered"
-                   placeholder="例如：清华大学" th:placeholder="#{members.claimSchoolPlaceholder}" maxlength="100" autocomplete="off" />
+            <div class="ff-field">
+              <input type="text" id="claimSchool" name="school" class="input input-bordered"
+                     placeholder="例如：清华大学" th:placeholder="#{members.claimSchoolPlaceholder}" maxlength="100" autocomplete="off" />
+              <label for="claimSchool" class="form-label ff-label" th:text="#{members.school}">学校</label>
+            </div>
             <p class="form-help" th:text="#{members.claimSchoolHint}">学校用于统计成员分布里的地区，修改后刷新页面生效</p>
           </div>
           <div class="form-group">
-            <label for="qqFriendLink" class="form-label" th:text="#{members.claimLink}">
-              QQ 加好友链接
-              <span class="form-label-hint" th:text="#{claim.required}">必填</span>
-            </label>
             <div class="claim-link-row">
-              <input type="url" id="qqFriendLink" name="qqFriendLink" class="input input-bordered"
-                     placeholder="例如：https://qm.qq.com/q/xxxxx" th:placeholder="#{claim.linkPlaceholder}" required autocomplete="off" />
+              <div class="ff-field">
+                <input type="url" id="qqFriendLink" name="qqFriendLink" class="input input-bordered"
+                       placeholder="例如：https://qm.qq.com/q/xxxxx" th:placeholder="#{claim.linkPlaceholder}" required autocomplete="off" />
+                <label for="qqFriendLink" class="form-label ff-label" th:text="#{members.claimLink}">QQ 加好友链接</label>
+              </div>
               <button type="button" class="claim-mini-btn" data-qr-upload-btn th:text="#{members.claimUploadQr}">上传二维码</button>
             </div>
             <input type="file" accept="image/*" class="claim-file-input" data-qr-input />
