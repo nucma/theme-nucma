@@ -21,6 +21,9 @@ spec:
       url: "https://gitee.com/nucma/theme-nucma/blob/main/LICENSE"
   customTemplates:
     page:
+      - name: 晚安计划报名
+        description: 晚安计划报名表单（跨年五封信）
+        file: page_goodnight.html
       - name: 关于页
         description: 站点介绍、统计与常见问题
         file: page_about.html
