@@ -19,3 +19,4 @@ dist/
 compile*.txt
 diag.txt
 .backup/
+.workbuddy/

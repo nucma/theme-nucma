@@ -93,41 +93,57 @@
       <p class="modal-description" th:text="#{links.applyDesc}">请填写站点资料，申请通过后会展示在友情链接页。</p>
       <p id="officialLinkApplyResult" class="alert link-application-result" role="status" aria-live="polite" hidden></p>
       <form id="officialLinkApplyForm" method="post" action="/apis/api.link.halo.run/v1alpha1/link-applications" class="modal-form link-application-form">
-        <label class="form-control">
-          <span class="label-text" th:text="#{links.siteUrl}">网站地址</span>
-          <input class="input input-bordered" name="url" type="url" required maxlength="2048" autocomplete="url">
-        </label>
-        <label class="form-control">
-          <span class="label-text" th:text="#{links.siteName}">网站名称</span>
-          <input class="input input-bordered" name="displayName" required maxlength="100" autocomplete="organization">
-        </label>
-        <label class="form-control">
-          <span class="label-text" th:text="#{links.logoUrl}">Logo 地址</span>
-          <input class="input input-bordered" name="logo" type="url" maxlength="2048" placeholder="https://">
-        </label>
-        <label class="form-control">
-          <span class="label-text" th:text="#{links.siteDescription}">网站描述</span>
-          <textarea class="textarea textarea-bordered" name="description" maxlength="500" rows="3"></textarea>
-        </label>
-        <label class="form-control">
-          <span class="label-text" th:text="#{links.contactEmail}">联系邮箱</span>
-          <input class="input input-bordered" name="email" type="email" maxlength="254" autocomplete="email">
-        </label>
-        <label class="form-control">
-          <span class="label-text" th:text="#{links.applyUrlHint}">本站友情链接页面</span>
-          <input class="input input-bordered" name="backlink" type="url" maxlength="2048" placeholder="https://">
-        </label>
-        <label class="form-control">
-          <span class="label-text" th:text="#{links.rssHint}">RSS/Atom 订阅地址</span>
-          <textarea class="textarea textarea-bordered" name="feedUrls" rows="2" placeholder="每行一个，可留空" th:placeholder="#{links.linesHint}"></textarea>
-        </label>
+        <div class="form-control">
+          <div class="ff-field">
+            <input class="input input-bordered" name="url" type="url" required maxlength="2048" autocomplete="url" placeholder="https://">
+            <span class="label-text ff-label" th:text="#{links.siteUrl}">网站地址</span>
+          </div>
+        </div>
+        <div class="form-control">
+          <div class="ff-field">
+            <input class="input input-bordered" name="displayName" required maxlength="100" autocomplete="organization" placeholder=" ">
+            <span class="label-text ff-label" th:text="#{links.siteName}">网站名称</span>
+          </div>
+        </div>
+        <div class="form-control">
+          <div class="ff-field">
+            <input class="input input-bordered" name="logo" type="url" maxlength="2048" placeholder="https://">
+            <span class="label-text ff-label" th:text="#{links.logoUrl}">Logo 地址</span>
+          </div>
+        </div>
+        <div class="form-control">
+          <div class="ff-field ff-field--textarea">
+            <textarea class="textarea textarea-bordered" name="description" maxlength="500" rows="3" placeholder=" "></textarea>
+            <span class="label-text ff-label" th:text="#{links.siteDescription}">网站描述</span>
+          </div>
+        </div>
+        <div class="form-control">
+          <div class="ff-field">
+            <input class="input input-bordered" name="email" type="email" maxlength="254" autocomplete="email" placeholder=" ">
+            <span class="label-text ff-label" th:text="#{links.contactEmail}">联系邮箱</span>
+          </div>
+        </div>
+        <div class="form-control">
+          <div class="ff-field">
+            <input class="input input-bordered" name="backlink" type="url" maxlength="2048" placeholder="https://">
+            <span class="label-text ff-label" th:text="#{links.applyUrlHint}">本站友情链接页面</span>
+          </div>
+        </div>
+        <div class="form-control">
+          <div class="ff-field ff-field--textarea">
+            <textarea class="textarea textarea-bordered" name="feedUrls" rows="2" placeholder="每行一个，可留空" th:placeholder="#{links.linesHint}"></textarea>
+            <span class="label-text ff-label" th:text="#{links.rssHint}">RSS/Atom 订阅地址</span>
+          </div>
+        </div>
         <div class="link-application-captcha-row">
           <img id="officialLinkApplyCaptcha" alt="友链申请验证码" th:alt="#{links.captchaTitle}" width="160" height="48">
           <button type="button" class="btn btn-ghost btn-sm" data-captcha-refresh th:text="#{links.captchaRefresh}">刷新验证码</button>
-          <label class="form-control link-application-captcha-input">
-            <span class="label-text" th:text="#{links.captchaLabel}">验证码</span>
-            <input class="input input-bordered" name="captchaCode" required minlength="5" maxlength="5" autocomplete="off">
-          </label>
+          <div class="form-control link-application-captcha-input">
+            <div class="ff-field">
+              <input class="input input-bordered" name="captchaCode" required minlength="5" maxlength="5" autocomplete="off" placeholder=" ">
+              <span class="label-text ff-label" th:text="#{links.captchaLabel}">验证码</span>
+            </div>
+          </div>
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-ghost" data-official-link-apply-close th:text="#{common.cancel}">取消</button>

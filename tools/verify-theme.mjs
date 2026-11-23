@@ -1150,7 +1150,12 @@ if (existsSync(join(root, 'i18n/default.properties'))) {
     source
       .replace(/<!--[\s\S]*?-->/g, (block) => block.replace(/[^\n]/g, ' '))
       .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, (block) => block.replace(/[^\n]/g, ' '));
+  /* 晚安计划是插件驱动的独立活动页：可见文案全部由插件后台 texts 下发
+     （data-gn / data-gn-html / data-gn-ph 覆盖），主题 i18n 里没有对应 key，
+     也不应该在这里再存一份；因此对该页整体豁免文本与属性检查。 */
+  const i18nExemptPages = new Set(['templates/page_goodnight.html']);
   for (const path of templates) {
+    if (i18nExemptPages.has(path.replaceAll('\\', '/'))) continue;
     const source = maskBlocks(read(path));
     const lineOf = (position) => source.slice(0, position).split('\n').length;
     const tagBefore = (position) => {
@@ -1299,7 +1304,10 @@ if (built) {
   }
   // members.legacy.js 是成员页的经典脚本兜底包（同一个入口打的 iife），
   // 模板里按需注入，属于合法产物，不是上一轮遗留的死分包。
-  const knownEntries = ['main.js', 'members.js', 'members.legacy.js', 'links.js', 'claim.js', 'submit.js', 'qr-encoder.js'];
+  // goodnight-sky.js / goodnight-foil.js 是晚安活动页直接引用的独立脚本（由 closeBundle 复制/生成），
+  // 不是打包入口，但模板里按文件名引用，属于合法产物。
+  const knownEntries = ['main.js', 'members.js', 'members.legacy.js', 'links.js', 'claim.js',
+    'submit.js', 'qr-encoder.js', 'goodnight-sky.js', 'goodnight-foil.js'];
   const strayScripts = readdirSync(join(root, 'templates/assets/js'), { withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith('.js') && !knownEntries.includes(entry.name))
     .map((entry) => entry.name);

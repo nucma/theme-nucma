@@ -1,7 +1,7 @@
 import { defineConfig } from 'vite'
 import { build as esbuild } from 'esbuild'
 import { resolve } from 'path'
-import { existsSync, copyFileSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'fs'
+import { existsSync, copyFileSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'fs'
 import packageJson from './package.json' with { type: 'json' }
 
 const rootDir = import.meta.dirname
@@ -48,6 +48,24 @@ export default defineConfig({
         const claimSrc = resolve(rootDir, 'src/js/claim.js')
         const submitSrc = resolve(rootDir, 'src/js/submit.js')
         const outDir = resolve(rootDir, 'templates/assets/js')
+        const skySrc = resolve(rootDir, 'src/js/modules/goodnight-sky.js')
+        if (existsSync(skySrc)) {
+          mkdirSync(outDir, { recursive: true })
+          copyFileSync(skySrc, resolve(outDir, 'goodnight-sky.js'))
+        }
+        // 晚安页成功庆祝层复用成员黑金卡的金箔粒子：把 ESM 模块转成经典脚本（挂 window.gnCreateFoil），
+        // 避免在模板内联几百行、也避免再维护一份实现。
+        const foilSrc = resolve(rootDir, 'src/js/modules/foil.js')
+        if (existsSync(foilSrc)) {
+          mkdirSync(outDir, { recursive: true })
+          const foilCode = readFileSync(foilSrc, 'utf8')
+            .replace('export function createFoil', 'function createFoil')
+          writeFileSync(
+            resolve(outDir, 'goodnight-foil.js'),
+            '/* generated from src/js/modules/foil.js */\n(function(){\n' + foilCode +
+              '\nwindow.gnCreateFoil = createFoil;\n})();\n',
+          )
+        }
         if (!existsSync(jsSrc)) return
         mkdirSync(outDir, { recursive: true })
         await esbuild({

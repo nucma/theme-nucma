@@ -11273,3 +11273,129 @@ html.ns-open { overflow: hidden; }
     font-size: 16px;
   }
 }
+
+/* ============================================================
+   浮动标签填写框（前台统一）
+   - 空值未聚焦：label 落在框内文字位，placeholder 文案隐藏
+   - 聚焦或有值：label 缩小上浮到框顶，placeholder 文案显现作示例
+   - 外框尺寸完全沿用各表单原有值（daisyUI 48px / 投稿 48.7px），
+     与同表单的下拉 trigger、按钮等高，不因浮动标签改变尺寸
+   ============================================================ */
+.ff-field {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ff-field > .input,
+.ff-field > .textarea,
+.ff-field > .submit-field__input {
+  width: 100%;
+  min-width: 0;
+  /* 单行 48px、多行保留原高度；顶部留白给上浮的 label */
+  padding-top: 1.35rem;
+  padding-bottom: 0.35rem;
+  line-height: 1.5;
+}
+.ff-field:not(.ff-field--textarea) > .input {
+  height: 48px;
+}
+/* 投稿输入框沿用原 48.7px，与同表单投稿类型下拉 trigger 精确等高 */
+.ff-field:not(.ff-field--textarea) > .submit-field__input {
+  height: 48.7px;
+}
+.ff-field--textarea > .textarea,
+.ff-field--textarea > .submit-field__textarea {
+  padding-top: 1.85rem;
+  height: auto;
+}
+
+/* 空值时占位文案让位给浮动 label；聚焦后显现为示例 */
+.ff-field > .input::placeholder,
+.ff-field > .textarea::placeholder,
+.ff-field > .submit-field__input::placeholder {
+  color: transparent;
+  transition: color 0.15s ease;
+}
+.ff-field:focus-within > .input::placeholder,
+.ff-field:focus-within > .textarea::placeholder,
+.ff-field:focus-within > .submit-field__input::placeholder {
+  color: var(--text-tertiary);
+}
+
+/* 浮动 label：默认落在框内文字位 */
+.ff-field > .ff-label {
+  position: absolute;
+  left: 0.9rem;
+  top: 50%;
+  transform: translateY(-50%);
+  transform-origin: left top;
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+  font-size: 0.9rem;
+  color: var(--text-tertiary);
+  transition: top 0.16s ease, transform 0.16s ease, font-size 0.16s ease, color 0.16s ease;
+}
+.ff-field--textarea > .ff-label { top: 1.5rem; }
+
+/* 聚焦或有值：缩小上浮到框顶 */
+.ff-field:focus-within > .ff-label,
+.ff-field > .input:not(:placeholder-shown) + .ff-label,
+.ff-field > .textarea:not(:placeholder-shown) + .ff-label,
+.ff-field > .submit-field__input:not(:placeholder-shown) + .ff-label {
+  top: 0.28rem;
+  transform: translateY(0) scale(0.78);
+  font-size: 0.78rem;
+  color: var(--primary);
+}
+.ff-field--textarea:focus-within > .ff-label,
+.ff-field--textarea > .textarea:not(:placeholder-shown) + .ff-label,
+.ff-field--textarea > .submit-field__input:not(:placeholder-shown) + .ff-label {
+  top: 0.5rem;
+}
+
+/* 必填星号：input/textarea 带 required 时由 CSS 补，避免写进 label 影响定位。
+   submit 表单的 label 自带 <i>*</i>，这里排除，避免双星号。 */
+.ff-field > .input[required] + .ff-label:not(.submit-field__label)::after,
+.ff-field > .textarea[required] + .ff-label:not(.submit-field__label)::after {
+  content: ' *';
+  color: var(--primary);
+}
+
+/* ============================================================
+   移动端输入框跟手放大镜（input-magnifier.js 驱动）
+   - 手指按住 input/textarea 滑动时，在手指上方浮出放大预览窗
+   - 只在 .is-visible 时可见；位置由 JS 用 transform 更新，不触发重排
+   - 圆角矩形 + 主题边框 + 阴影，深浅色随主题变量走
+   ============================================================ */
+.nucma-input-lens {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2147483000;
+  width: 264px;
+  height: 96px;
+  border: 2px solid var(--primary);
+  border-radius: 14px;
+  background: var(--bg-primary);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28), 0 2px 8px rgba(0, 0, 0, 0.14);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  overflow: hidden;
+  transform: translate3d(-9999px, -9999px, 0);
+  transition: opacity 0.1s ease, visibility 0.1s ease;
+  will-change: transform, opacity;
+}
+.nucma-input-lens.is-visible {
+  opacity: 1;
+  visibility: visible;
+}
+.nucma-input-lens > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
