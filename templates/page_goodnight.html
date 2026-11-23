@@ -292,6 +292,31 @@
       .gn-btn:hover .arr{transform:translateX(3px)}
       .gn-privacy{display:flex;align-items:center;justify-content:center;gap:6px;margin-top:16px;font-size:11px;color:#7d88a9}
       .gn-privacy svg{flex:0 0 auto}
+      .gn-privacy a{color:#ffd08a;text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+      /* 隐私说明弹层：整页可滚动长文，遮罩/Esc/关闭按钮三种方式收起 */
+      .gn-policy-mask{position:fixed;inset:0;z-index:400;display:none;align-items:center;justify-content:center;
+        padding:24px;background:rgba(8,10,24,.78);backdrop-filter:blur(6px)}
+      .gn-policy-mask.open{display:flex;animation:gnFadeIn .2s ease both}
+      .gn-policy{width:100%;max-width:680px;max-height:min(86vh,820px);display:flex;flex-direction:column;
+        background:linear-gradient(160deg,#22284a,#171b36);border:1px solid rgba(180,196,245,.22);
+        border-radius:18px;box-shadow:0 30px 90px rgba(0,0,0,.6);overflow:hidden}
+      .gn-policy-hd{flex:0 0 auto;position:relative;padding:22px 26px 16px;border-bottom:1px solid rgba(180,196,245,.14)}
+      .gn-policy-hd h3{font-family:var(--font-display);font-size:21px;color:#fff6e8;font-weight:400;margin:0 0 6px}
+      .gn-policy-meta{font-size:11.5px;color:#8794b7;line-height:1.6}
+      .gn-policy-x{position:absolute;right:18px;top:18px;width:32px;height:32px;border:none;border-radius:50%;
+        background:rgba(255,255,255,.07);color:#cbd5ef;font-size:20px;line-height:1;cursor:pointer;transition:.15s}
+      .gn-policy-x:hover{background:rgba(255,255,255,.16);color:#fff}
+      .gn-policy-bd{flex:1 1 auto;overflow-y:auto;padding:18px 26px 26px;color:#c3cbe2;font-size:13px;line-height:1.85;
+        scrollbar-width:thin;scrollbar-color:rgba(180,196,245,.35) transparent}
+      .gn-policy-bd h4{font-size:14px;color:#ffd08a;font-weight:600;margin:20px 0 8px}
+      .gn-policy-bd h4:first-child{margin-top:0}
+      .gn-policy-bd p{margin:0 0 12px}
+      .gn-policy-bd ul{margin:0 0 12px;padding-left:20px}
+      .gn-policy-bd li{margin:0 0 6px}
+      .gn-policy-bd b{color:#e8edfb;font-weight:600}
+      .gn-policy-ft{flex:0 0 auto;padding:14px 26px;border-top:1px solid rgba(180,196,245,.14);text-align:right}
+      .gn-policy-ok{border:none;border-radius:9px;padding:9px 22px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:600;
+        background:linear-gradient(135deg,#e85358,#c32f36);color:#fff}
       .gn-done{display:none;text-align:center;padding:60px 10px}
       .gn-done .ok{width:58px;height:58px;border-radius:50%;background:rgba(255,208,138,.12);
         color:#ffd08a;font-size:28px;display:flex;align-items:center;justify-content:center;margin:0 auto 18px}
@@ -488,7 +513,7 @@
                 </div>
                 <label class="gn-agree">
                   <input class="gn-checkbox" type="checkbox" id="gnConsent" name="consent">
-                  <span class="txt" data-gn="agree.text">我已阅读并同意《隐私说明》，同意接收晚安计划邮件，并知晓每封邮件均可一键退订。</span>
+                  <span class="txt" data-gn-html="agree.text">我已阅读并同意<a href="#" data-gn-open="privacy">《隐私说明》</a>，同意接收晚安计划邮件，并知晓每封邮件均可退订。</span>
                 </label>
                 <button class="gn-btn" type="submit">
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
@@ -498,6 +523,7 @@
                 <div class="gn-privacy">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>
                   <span data-gn="privacy.text">邮箱信息受保护 · 随时可退订</span>
+                  <a href="#" data-gn-open="privacy" data-gn="privacy.linktext">《隐私说明》</a>
                 </div>
               </form>
             </div>
@@ -547,6 +573,19 @@
     </div>
   </div>
 
+  <!-- 隐私说明弹层：文案由插件 texts 下发（privacy.title/meta/html/close），缺键回落下面的默认 -->
+  <div class="gn-policy-mask" id="gnPolicyMask" role="dialog" aria-modal="true" aria-labelledby="gnPolicyTitle">
+    <div class="gn-policy">
+      <div class="gn-policy-hd">
+        <button class="gn-policy-x" id="gnPolicyX" type="button" aria-label="关闭">×</button>
+        <h3 id="gnPolicyTitle" data-gn="privacy.title">隐私说明</h3>
+        <div class="gn-policy-meta" data-gn="privacy.meta">生效日期：2026 年 11 月 23 日 · 全国高校自媒体联盟（NUCMA）</div>
+      </div>
+      <div class="gn-policy-bd" id="gnPolicyBody" data-gn-html="privacy.html"></div>
+      <div class="gn-policy-ft"><button class="gn-policy-ok" id="gnPolicyOk" type="button" data-gn="privacy.close">我知道了</button></div>
+    </div>
+  </div>
+
   <script>
   (function(){
     var form=document.getElementById('gnSignup');
@@ -574,6 +613,36 @@
       Array.prototype.forEach.call(document.querySelectorAll('[data-gn-ph]'),function(el){el.setAttribute('placeholder',tx(el.getAttribute('data-gn-ph'),el.getAttribute('placeholder')||''));});
       var mt=document.getElementById('gnModalTitle');if(mt)mt.textContent=tx('modal.title',mt.textContent);
     }
+    /* ---- 隐私说明弹层：插件 texts 下发 privacy.*，缺键时用下方默认全文 ---- */
+    var PRIVACY_FALLBACK='<p>感谢你参与「晚安计划」。这份说明告诉你：报名时我们会收集哪些信息、用来做什么、保存多久，以及你可以怎样查询或删除它们。请在勾选同意前完整阅读。</p>'
+      +'<h4>一、我们收集哪些信息</h4><ul><li><b>报名信息</b>：邮箱地址、你希望被称呼的名字、所属校墙与学校、你写下的晚安内容。</li><li><b>验证记录</b>：邮箱验证码的发送与校验结果，仅用于确认邮箱真实有效。</li><li><b>防刷与统计信息</b>：提交时间、IP 地址、浏览器随机生成的设备标识，仅用于限流、名额统计与防止重复报名。</li></ul>'
+      +'<h4>二、我们如何使用这些信息</h4><ul><li>在跨年的夜晚，按活动安排向你发送晚安邮件。</li><li>核验邮箱归属，避免误投、冒用，以及他人邮箱被恶意提交。</li><li>统计各校墙报名人数与名额使用情况，向校墙反馈汇总数字（不包含个人邮箱）。</li><li>排查异常提交、保障活动稳定运行。</li></ul>'
+      +'<h4>三、内容交换与公开展示</h4><p>你写下的晚安内容可能参与活动的「内容交换」：与其他报名者随机配对，或以匿名形式出现在活动页面与邮件中。展示时我们不会附带你的邮箱；若你在晚安内容里自行写明了姓名、学校、联系方式，这些信息会随内容一并展示，请你自行斟酌。</p>'
+      +'<h4>四、邮件与退订</h4><p>我们只用你的邮箱发送本活动相关邮件，不发送广告，也不将邮箱提供给第三方用于营销。每封邮件底部均提供退订方式；你也可以通过下方联系方式要求退订或删除信息，我们会在核验后 7 个工作日内处理。退订后你仍可浏览活动页面，但不再收到晚安邮件。</p>'
+      +'<h4>五、保存期限与安全</h4><p>报名数据保存在本活动使用的服务器与数据库中，仅限活动运营人员因发信、统计、答疑而访问。我们通过账号权限控制、最小化授权与访问日志等方式保护数据。活动结束后 90 天内，我们将删除或匿名化处理报名数据；法律法规另有规定或你另行同意的除外。</p>'
+      +'<h4>六、共享与披露</h4><p>我们不会出售、出租你的个人信息。仅在以下情形进行必要共享：（1）为投递邮件，向邮件服务提供方传输收件地址；（2）取得你的单独同意；（3）法律法规要求，或应司法机关、监管部门的合法要求。</p>'
+      +'<h4>七、你的权利</h4><p>你可以要求查询、更正、删除你的报名信息，也可以撤回同意、退订邮件。请通过活动页面公布的联系邮箱联系我们，我们核验身份后处理；若你无法确认报名时使用的邮箱，可提供大致提交时间与校墙，协助我们定位。</p>'
+      +'<h4>八、未成年人</h4><p>若你未满 14 周岁，请在监护人同意与指导下报名。监护人可联系我们更正或删除相关信息。</p>'
+      +'<h4>九、本说明的更新</h4><p>活动调整时我们可能更新本说明，更新版本在本页面公布并自公布之日起生效；涉及收集范围、使用目的等重大变化时，我们会在报名页显著提示并重新征得同意。</p>'
+      +'<p>如对本说明有任何疑问，欢迎通过活动页面公布的联系邮箱（默认 hi@nucma.cn）与我们联系。</p>';
+    var policyMask=document.getElementById('gnPolicyMask');
+    function renderPrivacy(){
+      var body=document.getElementById('gnPolicyBody');
+      if(body){var t=tx('privacy.html',null);body.innerHTML=(t!==null&&t!=='')?t:PRIVACY_FALLBACK;}
+      var link=document.querySelector('[data-gn="privacy.linktext"]');
+      if(link)link.textContent=tx('privacy.linktext','《隐私说明》');
+      var ttl=document.getElementById('gnPolicyTitle');if(ttl)ttl.textContent=tx('privacy.title','隐私说明');
+      var meta=document.querySelector('.gn-policy-meta');if(meta)meta.textContent=tx('privacy.meta','生效日期：2026 年 11 月 23 日 · 全国高校自媒体联盟（NUCMA）');
+    }
+    function openPolicy(){if(!policyMask)return;policyMask.classList.add('open');document.body.style.overflow='hidden';}
+    function closePolicy(){if(!policyMask)return;policyMask.classList.remove('open');if(!document.getElementById('gnMask').classList.contains('open'))document.body.style.overflow='';}
+    /* 事件代理：点《隐私说明》链接只开弹层，不误勾选同意框 */
+    document.addEventListener('click',function(e){
+      var opener=e.target.closest?e.target.closest('[data-gn-open="privacy"]'):null;
+      if(opener){e.preventDefault();openPolicy();return;}
+      if(e.target.id==='gnPolicyMask'||e.target.id==='gnPolicyX'||e.target.id==='gnPolicyOk'){e.preventDefault();closePolicy();}
+    });
+    document.addEventListener('keydown',function(e){if(e.key==='Escape'&&policyMask&&policyMask.classList.contains('open'))closePolicy();});
     var GN_CONFIG_URL='/apis/api.plugin.halo.run/v1alpha1/plugins/PluginGoodnight/config';
     var GN_SIGNUP_URL='/apis/api.plugin.halo.run/v1alpha1/plugins/PluginGoodnight/signups';
     var GN_CODE_URL='/apis/api.plugin.halo.run/v1alpha1/plugins/PluginGoodnight/send-code';
@@ -714,11 +783,12 @@
       // 先读插件配置，再按白名单渲染校墙
       fetch(GN_CONFIG_URL,{credentials:'same-origin'})
         .then(function(r){return r.ok?r.json():null;})
-        .then(function(c){if(c)gnConfig=c;renderTexts();applyWindowState(gnConfig);return fetch(base+'?size=100',{credentials:'same-origin'});})
+        .then(function(c){if(c)gnConfig=c;renderTexts();renderPrivacy();applyWindowState(gnConfig);return fetch(base+'?size=100',{credentials:'same-origin'});})
         .then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();})
         .then(function(d){render(d&&d.items);})
         .catch(function(){
           applyWindowState(gnConfig);
+          renderPrivacy();
           wallItems=[{label:'其他 / 未列出',val:'其他',school:'',avatar:'',escLabel:'其他 / 未列出',escVal:'其他',escSchool:'',escAvatar:''}];
           school.innerHTML='<option value=""></option><option value="其他">其他 / 未列出</option>';
         });
