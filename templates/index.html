@@ -178,7 +178,7 @@
       <div class="category-cols-wrapper"
            th:classappend="${'category-cols--c' + catCols}">
         <th:block th:each="col : ${newsCategories}"
-                  th:with="catPostList = ${postFinder.list({page: 1, size: col.limit != null ? #conversions.convert(col.limit, 'java.lang.Integer') : 6, categoryName: col.category_name})},
+                  th:with="catItems = ${postFinder.list({page: 1, size: col.limit != null ? #conversions.convert(col.limit, 'java.lang.Integer') : 6, categoryName: col.category_name})?.items},
                            catInfo = ${categoryFinder.getByName(col.category_name)}">
           <div class="category-col">
             <div class="section-header-bar category-col-header">
