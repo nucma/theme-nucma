@@ -1023,7 +1023,7 @@
     function requestCode(silent){
       return fetch(GN_CODE_URL,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},
         body:JSON.stringify({email:email.value.trim(),school:school.value})})
-        .then(function(r){return r.json().then(function(d){return {ok:r.ok,data:d};});})
+        .then(function(r){return r.json().then(function(d){return {ok:r.ok,status:r.status,data:d};}).catch(function(){return {ok:r.ok,status:r.status,data:null};});})
         .then(function(res){
           if(!res.ok){
             var text=res.data&&res.data.message||tx('err.network','验证码发送失败，请稍后再试');
