@@ -5,6 +5,7 @@ import { initSiteSearch } from './modules/site-search.js';
 import { initCommentSkin } from './modules/comment-skin.js';
 import { initLinkLogoFallback } from './modules/link-logo-fallback.js';
 import { initCategoryNumeral } from './modules/category-numeral.js';
+import { initInputMagnifier } from './modules/input-magnifier.js';
 
 /**
  * NUCMA 国风主题 - 主脚本
@@ -1695,6 +1696,7 @@ import { initCategoryNumeral } from './modules/category-numeral.js';
     initCommentSkin();
     initLinkLogoFallback();
     initCategoryNumeral();
+    initInputMagnifier();
     initBannerAnimation();
     initHeroMembersMarquee();
     initHeaderLinksCarousel();

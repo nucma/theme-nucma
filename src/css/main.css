@@ -11364,3 +11364,38 @@ html.ns-open { overflow: hidden; }
   content: ' *';
   color: var(--primary);
 }
+
+/* ============================================================
+   移动端输入框跟手放大镜（input-magnifier.js 驱动）
+   - 手指按住 input/textarea 滑动时，在手指上方浮出放大预览窗
+   - 只在 .is-visible 时可见；位置由 JS 用 transform 更新，不触发重排
+   - 圆角矩形 + 主题边框 + 阴影，深浅色随主题变量走
+   ============================================================ */
+.nucma-input-lens {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2147483000;
+  width: 264px;
+  height: 96px;
+  border: 2px solid var(--primary);
+  border-radius: 14px;
+  background: var(--bg-primary);
+  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28), 0 2px 8px rgba(0, 0, 0, 0.14);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  overflow: hidden;
+  transform: translate3d(-9999px, -9999px, 0);
+  transition: opacity 0.1s ease, visibility 0.1s ease;
+  will-change: transform, opacity;
+}
+.nucma-input-lens.is-visible {
+  opacity: 1;
+  visibility: visible;
+}
+.nucma-input-lens > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
