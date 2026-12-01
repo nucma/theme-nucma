@@ -641,7 +641,7 @@ html[data-theme="dark"] .ht-privacy{color:#d2ccc1}
     function setWall(it){
       sel.value=it.value;input.value=it.label;wrap.classList.remove('err');closeMenu();syncClear();
       var initial=esc((it.label||'校').charAt(0));
-      var av=it.avatar?'<img src="'+it.escAvatar+'" alt="" onerror="this.style.display=\'none\'">':initial;
+      var av=it.avatar?'<img src="'+it.escAvatar+'" alt="" width="22" height="22" onerror="this.style.display=\'none\'">':initial;
       display.innerHTML='<span class="ht-wall-av">'+av+'</span><span class="nm">'+it.escLabel+(it.school?'<em>（'+it.escSchool+'）</em>':'')+'</span>';
       wrap.classList.add('has-sel');
       Array.prototype.forEach.call(optsBox.querySelectorAll('.ht-wall-opt'),function(o){o.classList.toggle('sel',o.getAttribute('data-val')===it.value)});
@@ -655,7 +655,7 @@ html[data-theme="dark"] .ht-privacy{color:#d2ccc1}
         var it=items[i];
         if(q&&it.label.toLowerCase().indexOf(q)<0&&it.school.toLowerCase().indexOf(q)<0)continue;
         var initial=esc(it.label.charAt(0));
-        var av=it.avatar?'<img src="'+it.escAvatar+'" alt="" onerror="this.style.display=\'none\'">':initial;
+        var av=it.avatar?'<img src="'+it.escAvatar+'" alt="" width="22" height="22" onerror="this.style.display=\'none\'">':initial;
         html+='<button type="button" class="ht-wall-opt'+(sel.value===it.value?' sel':'')+'" data-val="'+it.escValue+'" role="option">'
             +'<span class="ht-wall-av">'+av+'</span>'
             +'<span class="nm">'+it.escLabel+'<span class="sch">（'+it.escSchool+'）</span></span></button>';
