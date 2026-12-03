@@ -1156,7 +1156,6 @@ if (existsSync(join(root, 'i18n/default.properties'))) {
   const i18nExemptPages = new Set([
     'templates/page_goodnight.html',
     'templates/page_goodnight_heytea.html',
-    'templates/page_goodnight_starry.html',
   ]);
   for (const path of templates) {
     if (i18nExemptPages.has(path.replaceAll('\\', '/'))) continue;
