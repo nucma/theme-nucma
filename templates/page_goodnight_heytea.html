@@ -374,10 +374,77 @@ html[data-theme="dark"] .ht-privacy{color:#d2ccc1}
   .ht-moon-rise,.ht-intro-copy,.ht-intro-whisper,.ht-intro-star,.ht-intro-cloud{animation:none}
   .ht-hero::after{animation:none}
 }
+
+  /* ---------- 晚安音乐：右下角月牙唱片（heytea 手绘夜空风，交互与 gn 同一套） ---------- */
+  .gn-bgm{position:fixed;right:22px;bottom:22px;z-index:50;width:120px;height:120px;
+    padding:0;border:0;border-radius:50%;background:none;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;transition:transform .15s ease-out}
+  @media (hover:hover) and (pointer:fine){.gn-bgm:hover{transform:scale(1.06)}}
+  .gn-bgm:not(:disabled):active{transform:scale(.96)}
+  .gn-bgm svg{display:block;width:100%;height:100%;overflow:visible}
+  .gn-bgm-disc{transform-origin:50px 50px}
+  .gn-bgm.playing .gn-bgm-disc{will-change:transform}
+  .gn-bgm-arm{transform-box:view-box;transform-origin:90px 16px;
+    transform:rotate(-34deg);transition:transform .45s cubic-bezier(.2,0,0,1)}
+  .gn-bgm.playing .gn-bgm-arm{transform:rotate(0deg)}
+  @media(max-width:820px){.gn-bgm{right:12px;bottom:12px;width:96px;height:96px}}
+  @media(prefers-reduced-motion:reduce){.gn-bgm-arm{transition:none}}
 </style>
 </head>
 <body>
 <th:block th:fragment="content">
+
+  <!-- 晚安音乐：右下角月牙唱片，点一下暂停 / 继续（heytea 手绘夜空风） -->
+  <button class="gn-bgm" id="gnBgmDisc" type="button" aria-label="暂停晚安音乐" title="点击暂停 / 继续晚安音乐">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <defs>
+        <radialGradient id="htDiscBody" cx="42%" cy="34%" r="72%">
+          <stop offset="0" stop-color="#5a4a63"/><stop offset="55%" stop-color="#3a3048"/>
+          <stop offset="100%" stop-color="#211c30"/>
+        </radialGradient>
+        <linearGradient id="htDiscMoon" x1="20%" y1="0%" x2="80%" y2="100%">
+          <stop offset="0" stop-color="#fff6e6"/><stop offset="55%" stop-color="#f7e3b0"/>
+          <stop offset="100%" stop-color="#e7aeb8"/>
+        </linearGradient>
+        <linearGradient id="htNeedle" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0" stop-color="#fff6e8"/><stop offset="100%" stop-color="#e7aeb8"/>
+        </linearGradient>
+      </defs>
+      <!-- 外圈手绘描边 -->
+      <circle cx="50" cy="50" r="48" fill="none" stroke="rgba(247,230,233,.38)" stroke-width="1"/>
+      <g class="gn-bgm-disc">
+        <circle cx="50" cy="50" r="46" fill="url(#htDiscBody)"/>
+        <!-- 手绘唱片纹路：不规则细圈，模拟手画 -->
+        <g fill="none" stroke="#f7e6e9" stroke-opacity=".5" stroke-width=".9" stroke-linecap="round">
+          <path d="M50 16 C70 16 84 31 84 50 C84 70 69 84 50 84 C31 84 16 69 16 50 C16 31 31 16 50 16"/>
+          <path d="M50 23 C66 23 77 35 77 50 C77 66 65 77 50 77 C35 77 23 65 23 50 C23 35 35 23 50 23"/>
+          <path d="M50 30 C62 30 70 38 70 50 C70 62 62 70 50 70 C38 70 30 62 30 50 C30 38 38 30 50 30"/>
+        </g>
+        <!-- 中央月牙 -->
+        <path d="M56 34 A17 17 0 1 0 66 62 A14 14 0 1 1 56 34Z" fill="url(#htDiscMoon)"/>
+        <!-- 月牙旁星星 -->
+        <g fill="#fff6e6" opacity=".9">
+          <path d="M36 38 L37.3 42.7 L42 44 L37.3 45.3 L36 50 L34.7 45.3 L30 44 L34.7 42.7Z"/>
+          <path d="M64 38 L64.8 40.5 L67.3 41.3 L64.8 42.1 L64 44.6 L63.2 42.1 L60.7 41.3 L63.2 40.5Z"/>
+        </g>
+      </g>
+      <!-- 手绘唱针：播放时落盘、暂停时抬起 -->
+      <g class="gn-bgm-arm">
+        <line x1="90" y1="16" x2="90" y2="5" stroke="url(#htNeedle)" stroke-width="2.4" stroke-linecap="round"/>
+        <circle cx="90" cy="16" r="5.5" fill="#2b2b28" stroke="#f7e6e9" stroke-opacity=".6"/>
+        <circle cx="90" cy="16" r="2.6" fill="#e7aeb8"/>
+        <line x1="90" y1="16" x2="76" y2="58" stroke="url(#htNeedle)" stroke-width="2.6" stroke-linecap="round"/>
+        <g transform="rotate(140 76 58)">
+          <rect x="70" y="55" width="12" height="6" rx="1.6" fill="url(#htNeedle)"/>
+          <rect x="70" y="59" width="3.5" height="3" rx="1" fill="#2b2b28" opacity=".85"/>
+        </g>
+        <circle cx="74" cy="60" r="1" fill="#fff8f2"/>
+      </g>
+    </svg>
+  </button>
+
+  <audio id="gnBgm" src="/themes/theme-nucma/assets/audio/goodnight-bgm.mp3" loop muted autoplay playsinline preload="auto"></audio>
+
 
 <!-- 入场动画 -->
 <div class="ht-intro" id="htIntro" aria-label="晚安计划入场动画">
@@ -735,6 +802,180 @@ html[data-theme="dark"] .ht-privacy{color:#d2ccc1}
   });
 })();
 </script>
+  <script>
+  /* 晚安音乐：进页面静音自动播放（浏览器只允许静音自动播放），首次交互后出声。
+     iOS 的 audio.volume 是只读的，改 volume 无效——必须用 Web Audio 的 GainNode
+     才能做出真实的音量渐入渐出。 */
+  (function(){
+    var bgm=document.getElementById('gnBgm'), disc=document.getElementById('gnBgmDisc');
+    if(!bgm||!disc)return;
+    var want=true, unlocked=false, graph=false;
+    var TARGET=0.6, FADE_IN=1.6, FADE_OUT=0.5;
+    var actx=null, gain=null;
+    /* 黑胶转速：逐帧驱动角速度，起转和停转都带惯性。
+       CSS 动画只能靠 animation-play-state 硬停，按下暂停唱片会瞬间定住，
+       那一下就是"生硬"的来源；改成物理式的加减速才跟唱针落/抬对得上。 */
+    var vinyl=disc.querySelector('.gn-bgm-disc');
+    var spinA=0, spinV=0, spinRaf=0, spinLast=0;
+    var SPIN_MAX=360/4.2;   /* 4.2s 一圈 */
+    var spinStill=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function spinFrame(t){
+      if(!spinLast)spinLast=t;
+      var dt=Math.min(64,t-spinLast)/1000;spinLast=t;
+      var tgt=want?SPIN_MAX:0;
+      spinV+=(tgt-spinV)*(1-Math.exp(-dt/0.28));
+      if(!want&&spinV<1.2){spinV=0;spinRaf=0;spinLast=0;return;}
+      spinA=(spinA+spinV*dt)%360;
+      vinyl.style.transform='rotate('+spinA.toFixed(2)+'deg)';
+      spinRaf=requestAnimationFrame(spinFrame);
+    }
+    function setSpin(){
+      if(!vinyl)return;
+      if(spinStill){vinyl.style.transform='';return;}
+      if(spinRaf)return;
+      spinLast=0;spinRaf=requestAnimationFrame(spinFrame);
+    }
+    function paint(){
+      disc.classList.toggle('playing',want);
+      disc.setAttribute('aria-label',want?'暂停晚安音乐':'播放晚安音乐');
+      setSpin();
+    }
+    /* 只有在 AudioContext 已经 running 时才把 <audio> 接进图。
+       createMediaElementSource 不可逆——接进一个没跑起来的 context 会彻底没声，
+       所以宁可退回原生播放（有声、无渐变），也不能把音乐弄没。 */
+    function ensureGraph(){
+      if(graph)return true;
+      if(!actx||actx.state!=='running')return false;
+      try{
+        var src=actx.createMediaElementSource(bgm);
+        gain=actx.createGain();
+        gain.gain.value=0;
+        src.connect(gain);gain.connect(actx.destination);
+        graph=true;
+        return true;
+      }catch(e){graph=false;gain=null;return false;}
+    }
+    /* 在手势里唤醒 context；真的 running 了才回调，否则什么都不做（调用方退回原生播放） */
+    function wake(cb){
+      var AC=window.AudioContext||window.webkitAudioContext;
+      if(!AC)return;
+      try{ if(!actx)actx=new AC(); }catch(e){actx=null;return;}
+      if(actx.state==='running'){cb();return;}
+      try{
+        var r=actx.resume();
+        if(r&&r.then)r.then(function(){ if(actx&&actx.state==='running')cb(); }).catch(function(){});
+        else if(actx.state==='running')cb();
+      }catch(e){}
+    }
+    function rampTo(to,sec){
+      if(!gain||!actx||actx.state!=='running')return false;
+      try{
+        var t=actx.currentTime;
+        gain.gain.cancelScheduledValues(t);
+        gain.gain.setValueAtTime(gain.gain.value,t);
+        gain.gain.linearRampToValueAtTime(to,t+sec);
+        return true;
+      }catch(e){return false;}
+    }
+    function startMuted(){
+      bgm.muted=true;
+      var p=bgm.play();
+      if(p&&p.then)p.catch(function(){});
+    }
+    /* 进页面先争取直接出声：浏览器若放行（此前与本域有过交互）就直接播；
+       被拦下来就静音起播，等首次触摸再解锁出声。 */
+    function autoStart(){
+      var fallback=function(){ if(want)startMuted(); };
+      bgm.muted=false;
+      var p=bgm.play();
+      if(p&&p.then){
+        p.then(function(){
+          /* 取消静音可能当场触发自动播放拦截把音频pause掉，稍后再核一次 */
+          setTimeout(function(){ if(want&&bgm.paused)fallback(); },320);
+        }).catch(fallback);
+      }else{
+        setTimeout(function(){ if(want&&bgm.paused)fallback(); },320);
+      }
+      paint();
+    }
+    function unlock(){
+      if(unlocked)return;
+      unlocked=true;
+      want=true;
+      /* 已经在出声（浏览器放行了自动播放）就只是接图，不重播 */
+      var already=!bgm.paused&&!bgm.muted;
+      if(!already){
+        /* 静音试播可能已经跑了大半分钟，直接解锁会从"半截"开始，听起来像音乐乱了。
+           这里回到开头重起，同时让音频图在暂停态接管，接管瞬间也不会断音 */
+        try{bgm.pause();bgm.currentTime=0;}catch(e){}
+      }
+      wake(function(){
+        if(ensureGraph()){
+          bgm.muted=false;
+          gain.gain.value=already?TARGET:0;
+          var p=bgm.play();
+          if(p&&p.then)p.catch(function(){});
+          if(!already&&!rampTo(TARGET,FADE_IN))gain.gain.value=TARGET;
+        }else{
+          /* 建不了图（浏览器不给 running 的 context）→ 原生播放，有声、无渐变 */
+          bgm.muted=false;
+          var q=bgm.play();
+          if(q&&q.then)q.catch(function(){});
+        }
+      });
+      /* 兜底：700ms 还没建起图就直接出声，绝不留静音 */
+      setTimeout(function(){
+        if(!graph&&!already){bgm.muted=false;var p=bgm.play();if(p&&p.then)p.catch(function(){});}
+      },700);
+      /* 复核：渐变被系统打断、音量卡在 0 时补一次渐变（不硬跳，免得音量突兀） */
+      setTimeout(function(){ if(want&&graph&&gain&&gain.gain.value<.02)rampTo(TARGET,.5); },1600);
+      paint();
+    }
+    function toggle(){
+      if(!unlocked){unlock();return}
+      want=!want;
+      if(want){
+        bgm.muted=false;
+        if(actx&&actx.state!=='running'&&actx.resume){try{actx.resume();}catch(e){}}
+        var after=function(){
+          if(ensureGraph()){
+            gain.gain.value=0;
+            if(!rampTo(TARGET,FADE_IN))gain.gain.value=TARGET;
+          }
+        };
+        var p=bgm.play();
+        if(p&&p.then)p.then(after).catch(function(){}); else after();
+      }else{
+        /* 能渐变就渐隐再暂停；不能渐变就立即暂停，不留延迟 */
+        if(ensureGraph()&&rampTo(0,FADE_OUT)){
+          setTimeout(function(){if(!want)bgm.pause();},FADE_OUT*1000+60);
+        }else bgm.pause();
+      }
+      paint();
+    }
+    disc.addEventListener('click',toggle);
+    bgm.addEventListener('play',function(){paint()});
+    bgm.addEventListener('pause',function(){paint()});
+    paint(); autoStart();
+    function once(e){
+      /* 点在唱片上就交给 toggle 自己处理，否则会出现"点一下先响起再立刻暂停" */
+      if(e&&e.target&&e.target.closest&&e.target.closest('#gnBgmDisc'))return;
+      document.removeEventListener('pointerdown',once,true);
+      document.removeEventListener('touchstart',once,true);
+      document.removeEventListener('keydown',once,true);
+      if(want)unlock();
+    }
+    document.addEventListener('pointerdown',once,true);
+    document.addEventListener('touchstart',once,true);
+    document.addEventListener('keydown',once,true);
+    /* 系统把 context 挂起后回到页面要补一次 resume，否则会莫名静音 */
+    document.addEventListener('visibilitychange',function(){
+      if(document.visibilityState==='visible'&&want&&graph&&actx&&actx.state!=='running'&&actx.resume){
+        try{actx.resume();}catch(e){}
+      }
+    });
+  })();
+  </script>
 </th:block>
 </body>
 </html>

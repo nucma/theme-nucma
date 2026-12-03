@@ -1153,7 +1153,11 @@ if (existsSync(join(root, 'i18n/default.properties'))) {
   /* 晚安计划是插件驱动的独立活动页：可见文案全部由插件后台 texts 下发
      （data-gn / data-gn-html / data-gn-ph 覆盖），主题 i18n 里没有对应 key，
      也不应该在这里再存一份；因此对该页整体豁免文本与属性检查。 */
-  const i18nExemptPages = new Set(['templates/page_goodnight.html', 'templates/page_goodnight_heytea.html', 'templates/page_goodnight_starry.html']);
+  const i18nExemptPages = new Set([
+    'templates/page_goodnight.html',
+    'templates/page_goodnight_heytea.html',
+    'templates/page_goodnight_starry.html',
+  ]);
   for (const path of templates) {
     if (i18nExemptPages.has(path.replaceAll('\\', '/'))) continue;
     const source = maskBlocks(read(path));
