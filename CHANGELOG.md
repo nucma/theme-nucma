@@ -4,6 +4,17 @@
 
 ---
 
+## 0.2.11 · 2026-12-03
+
+合入 cqxql 第三十二批：晚安计划从单一报名页扩为三套可选模板，配套 plugin-goodnight 0.0.13 的后台模板切换。
+
+### 新增（中）
+
+- 新增两个自定义页面模板：`page_goodnight_heytea.html`（喜茶拙趣风，手绘稚笔浅色海报页 + 月亮升起平移落位）与 `page_goodnight_starry.html`（星夜手记，深空夜景融合手绘）。`theme.yaml` 登记为「晚安计划 · 喜茶拙趣风」「晚安计划 · 星夜手记」。
+- 新增 `src/fonts/GnWenKai.woff2` 手写体，构建时拷入产物，供新模板 `@font-face` 按需加载。
+- 三套模板（原版 / 喜茶拙趣风 / 星夜手记）可在插件后台「晚安计划 → 设置 → 页面模板」切换 `/goodnight` 单页的 `spec.template`；原版 `page_goodnight.html` 未改，可随时切回。
+- `tools/verify-theme.mjs` 把两个新页加入 i18n 豁免（文案由插件 `data-gn` 下发）。
+
 ## 0.2.10 · 2026-11-23
 
 自主迭代复盘修复：修正首页分类分栏变量笔误与晚安页额度已满提示。

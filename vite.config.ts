@@ -42,6 +42,12 @@ export default defineConfig({
         rmSync(resolve(rootDir, 'templates/assets/build-info.json'), { force: true })
       },
       closeBundle: async () => {
+        // 晚安页手写体：从 src 拷到产物目录（templates/assets/css 被 gitignore，必须对源负责）
+        const gnFontSrc = resolve(rootDir, 'src/fonts/GnWenKai.woff2')
+        if (existsSync(gnFontSrc)) {
+          mkdirSync(resolve(rootDir, 'templates/assets/css'), { recursive: true })
+          copyFileSync(gnFontSrc, resolve(rootDir, 'templates/assets/css/GnWenKai.woff2'))
+        }
         const jsSrc = resolve(rootDir, 'src/js/main.js')
         const membersSrc = resolve(rootDir, 'src/js/members.js')
         const linksSrc = resolve(rootDir, 'src/js/links.js')
