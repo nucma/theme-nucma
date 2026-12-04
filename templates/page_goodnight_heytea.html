@@ -92,6 +92,16 @@ body:has(.ht-page) .site-footer .l-wm{color:transparent!important;-webkit-text-s
 
 /* ---------- 入场：月亮缓缓升起 → 平移到首页位置 → 页面慢慢出现 ---------- */
 .ht-intro{position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;background:var(--ht-intro-bg);color:var(--ht-intro-ink);overflow:hidden;transition:opacity .9s ease,visibility .9s}
+/* 入场：白天 → 黄昏 → 黑夜。纯本页视觉层，不写 theme-mode / localStorage，
+   所以离开晚安页后仍保持进入前的明暗模式。 */
+.ht-intro::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,#bcd3f2 0%,#dfe6f5 42%,#f6e2d2 74%,#f0d6c0 100%);
+  animation:htDayToNight 3.1s ease-in-out forwards}
+@keyframes htDayToNight{
+  0%{opacity:1}
+  42%{opacity:.92}
+  100%{opacity:0}
+}
 .ht-intro.is-out{opacity:0;visibility:hidden;pointer-events:none}
 .ht-skip{position:absolute;right:24px;top:16px;z-index:3;padding:8px 16px;font-family:'Zhibi',sans-serif;font-size:15px;letter-spacing:.08em;color:var(--ht-intro-soft);background:none;border:1px solid var(--ht-intro-soft);border-radius:999px;cursor:pointer}
 .ht-skip:hover{color:var(--ht-intro-ink);border-color:var(--ht-intro-ink)}
@@ -556,7 +566,7 @@ html[data-theme="dark"] .ht-privacy{color:#d2ccc1}
             <span class="ht-select-menu" id="schoolMenu" role="listbox"><span id="wallOpts"></span></span>
             <select id="school" required aria-hidden="true"><option value=""></option></select>
           </span></div>
-        <div class="ht-field ht-field--wide"><label><span class="ht-idx">04</span>写一句晚安 <span class="ht-req">*</span><span class="ht-tip">至少 20 字 · 也许会成为某封信的开头</span></label>
+        <div class="ht-field ht-field--wide"><label><span class="ht-idx">04</span>写一句晚安 <span class="ht-req">*</span></label>
           <div class="ht-field-ctrl"><textarea id="wish" rows="2" placeholder="想说的话，都写在这里…"></textarea><span class="ht-count"><b>还差 20 字</b></span></div></div>
       </div>
       <label class="ht-agree"><input type="checkbox" id="consent">

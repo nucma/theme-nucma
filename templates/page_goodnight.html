@@ -42,6 +42,12 @@
       /* 用 clip 代替 hidden：clip 只裁剪不创建滚动容器，
          移动浏览器聚焦输入框时不会再把它提升成错位的原生浮层（白框） */
       .gn-stage{position:relative;overflow:hidden;overflow:clip;background:#0b1330}
+      /* 入场白天→黑夜：固定层盖住全屏后淡出，不触碰 theme-mode / localStorage */
+      .gn-daynight{position:fixed;inset:0;z-index:998;pointer-events:none;
+        background:linear-gradient(180deg,#bcd3f2 0%,#dfe6f5 42%,#f6e2d2 74%,#f0d6c0 100%);
+        opacity:1;transition:opacity 1.1s ease,visibility 1.1s}
+      .gn-daynight.is-out{opacity:0;visibility:hidden}
+      @media(prefers-reduced-motion:reduce){.gn-daynight{display:none}}
 
       /* ---------- 夜空 ---------- */
       .gn-hero{position:relative;overflow:hidden;overflow:clip;padding:158px 6vw 350px;color:#fff;isolation:isolate;background:#2b2a5e}
@@ -494,6 +500,8 @@
 <body>
 <th:block th:fragment="content">
   <article class="gn-page">
+    <!-- 入场：白天 → 黑夜（纯本页视觉层，不写明暗偏好，离开后恢复原模式） -->
+    <div class="gn-daynight" id="gnDayNight" aria-hidden="true"></div>
     <section class="gn-stage">
       <div class="gn-hero">
         <div class="gn-halo" aria-hidden="true"></div>
@@ -570,7 +578,7 @@
                     <select id="gnSchool" name="school" hidden></select>
                   </div>
                   <div class="gn-field gn-field--wide">
-                    <label class="lbl" for="gnWish"><span class="gn-lbl-row"><span class="gn-idx">04</span><span data-gn="field.wish.title">写一句晚安</span><span class="req">*</span></span><span class="gn-tip" data-gn="field.wish.tip">你的这句话，也许会成为某封信的开头</span></label>
+                    <label class="lbl" for="gnWish"><span class="gn-lbl-row"><span class="gn-idx">04</span><span data-gn="field.wish.title">写一句晚安</span><span class="req">*</span></span><span class="gn-tip" data-gn="field.wish.tip" hidden></span></label>
                     <div class="gn-ctrl">
                       <svg class="gn-ico gn-ico--ta" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
                       <textarea class="gn-textarea" id="gnWish" name="wish" rows="3" data-gn-ph="field.wish.ph" placeholder="想说的话，都写在这里…"></textarea>
@@ -710,6 +718,9 @@
     Array.prototype.forEach.call(document.querySelectorAll('meta[name=viewport]'),function(m){
       m.setAttribute('content','width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');
     });
+    /* 入场白天→黑夜：加载完成后淡出遮罩；不写任何明暗偏好，离开本页恢复原模式。 */
+    var dayNight=document.getElementById('gnDayNight');
+    if(dayNight) window.setTimeout(function(){dayNight.classList.add('is-out');},260);
     var form=document.getElementById('gnSignup');
     if(!form) return;
 

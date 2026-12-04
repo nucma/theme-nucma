@@ -64,7 +64,7 @@
     </th:block>
     <th:block th:unless="${useMenu}">
       <th:block th:if="${hasNavItems}">
-        <a th:each="item, st : ${navItems}"
+        <a class="nh-nav-custom" th:each="item, st : ${navItems}"
            th:if="${item.text != null and !#strings.isEmpty(item.text) and item.url != null and !#strings.isEmpty(item.url)}"
            th:href="@{${item.url}}"><span th:text="${item.text}">链接</span><i th:text="${st.count < 10 ? '0' + st.count : '' + st.count}">01</i></a>
       </th:block>

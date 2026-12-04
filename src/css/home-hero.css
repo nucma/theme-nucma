@@ -70,6 +70,10 @@
 .nh-mark { display: grid; place-items: center; flex: 0 0 auto; }
 .nh-nav { display: flex; align-items: center; }
 .nh-nav a { text-decoration: none; color: inherit; cursor: pointer; }
+/* 自定义链接与菜单项字体色保持一致（继承，不单独设 color）；
+   用淡色背景胶囊作轻微区分，菜单项保持无背景。 */
+.nh-nav a.nh-nav-custom { padding: 6px 12px; border-radius: 999px; background: color-mix(in srgb, currentColor 10%, transparent); }
+.nh-nav a.nh-nav-custom:hover { background: color-mix(in srgb, currentColor 18%, transparent); }
 /* 11 · 红线穿过 的线下序号：模板统一给每条菜单输出 <i>，只有该造型显示 */
 .nh-nav a i { display: none; font-style: normal; }
 .nh-cta { text-decoration: none; white-space: nowrap; }
