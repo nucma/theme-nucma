@@ -283,13 +283,28 @@ html[data-theme="dark"] .ht-note p{color:var(--ht-card-ink);opacity:.82}
 .ht-select-menu::-webkit-scrollbar-thumb{background:var(--ht-pink);border-radius:5px}
 .ht-select-menu::-webkit-scrollbar-button{display:none;width:0;height:0}
 .ht-select-menu::-webkit-scrollbar-corner{display:none}
-.ht-field textarea{min-height:58px;line-height:1.7}
+/* 触摸设备：手指滑过输入框不接管手势，轻点字段容器才聚焦（避免原生大白框） */
+@media (hover:none) and (pointer:coarse){
+  .ht-field input,.ht-field textarea{pointer-events:none}
+  .ht-field.ht-lit input,.ht-field.ht-lit textarea{pointer-events:auto}
+  .ht-select .ht-wall-input,.ht-select .ht-wall-display{pointer-events:none}
+  .ht-select.ht-lit .ht-wall-input,.ht-select.ht-lit .ht-wall-display{pointer-events:auto}
+}
+.ht-field-ctrl{position:relative}
+.ht-field .ht-count{position:absolute;right:12px;bottom:8px;z-index:1;pointer-events:none;
+  font-size:11px;color:var(--ht-soft);letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.ht-field .ht-count b{font-weight:500;color:var(--ht-pink)}
+.ht-field .ht-count.enough{color:var(--ht-green)}
+.ht-field .ht-count.enough b{color:var(--ht-green)}
+.ht-field textarea{min-height:58px;line-height:1.7;padding-bottom:24px}
 .ht-agree{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ht-soft);margin:24px 0 16px;cursor:pointer}
 .ht-agree input{width:19px;height:19px;accent-color:var(--ht-pink);border-radius:50%}
 .ht-agree a{color:var(--ht-pink);text-decoration:underline;text-underline-offset:3px}
 .ht-btn{position:relative;display:block;width:100%;padding:12px 16px;font-family:'Zhibi',sans-serif!important;
   font-size:19px;color:var(--ht-ink);background:var(--ht-pink-soft);border:none;cursor:pointer;letter-spacing:.08em;transition:.18s}
 .ht-btn svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.ht-btn-mobile{display:none}
+@media(max-width:820px){.ht-btn-desktop{display:none}.ht-btn-mobile{display:inline}}
 .ht-btn:hover{background:var(--ht-pink-bg)}.ht-btn:active{transform:translateY(2px)}
 .ht-privacy{text-align:center;font-size:11px;color:var(--ht-soft);margin-top:16px}
 .ht-privacy a{color:var(--ht-pink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
@@ -311,7 +326,11 @@ html[data-theme="dark"] .ht-privacy{color:#d2ccc1}
 .ht-policy::-webkit-scrollbar-thumb{background:var(--ht-pink);border:2px solid var(--ht-card);border-radius:8px}
 .ht-policy{scrollbar-width:thin;scrollbar-color:var(--ht-pink) transparent}
 .ht-policy svg.ht-pbox{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100vw - 48px));height:82vh;overflow:visible;pointer-events:none}
-.ht-policy h3{font-family:'Zhibi',sans-serif!important;font-weight:400!important;font-size:30px;margin:0 0 8px;letter-spacing:.06em;text-align:center}
+.ht-policy h3{font-family:'Zhibi',sans-serif!important;font-weight:400!important;font-size:30px;margin:0 0 8px;letter-spacing:.06em;text-align:center;white-space:nowrap}
+.ht-policy-body p{margin:0 0 16px}
+.ht-policy-body ul{margin:0 0 16px;padding-left:24px;list-style:disc}
+.ht-policy-body li{margin:0 0 8px;padding-left:4px;line-height:1.9}
+.ht-policy-body h4{margin:24px 0 8px}
 .ht-policy .ht-meta{font-size:12px;color:var(--ht-soft);text-align:center;margin:0 0 16px}
 .ht-policy .ht-lead{font-size:14px;line-height:1.85;color:var(--ht-ink);margin:0 0 16px;padding-bottom:16px;border-bottom:1px solid var(--ht-line-soft)}
 .ht-policy h4{font-size:15px;font-weight:400;color:var(--ht-pink);margin:24px 0 8px}
@@ -538,13 +557,13 @@ html[data-theme="dark"] .ht-privacy{color:#d2ccc1}
             <select id="school" required aria-hidden="true"><option value=""></option></select>
           </span></div>
         <div class="ht-field ht-field--wide"><label><span class="ht-idx">04</span>写一句晚安 <span class="ht-req">*</span><span class="ht-tip">至少 20 字 · 也许会成为某封信的开头</span></label>
-          <textarea id="wish" rows="2" placeholder="想说的话，都写在这里…"></textarea></div>
+          <div class="ht-field-ctrl"><textarea id="wish" rows="2" placeholder="想说的话，都写在这里…"></textarea><span class="ht-count"><b>还差 20 字</b></span></div></div>
       </div>
       <label class="ht-agree"><input type="checkbox" id="consent">
         <span>我已阅读并同意 <a href="#" id="policyOpen">《隐私说明》</a>，同意接收晚安计划邮件。</span></label>
       <button class="ht-btn" type="submit">
         <svg viewBox="0 0 400 62" preserveAspectRatio="none"><path class="ht-line" stroke-width="2.2" d="M6 8 C120 2 280 12 394 6 C398 24 394 44 396 58 C260 62 130 54 8 60 C4 42 10 24 6 8"/></svg>
-        报名晚安计划 · 收下第一封信 →
+        <span class="ht-btn-desktop">报名晚安计划 · 收下第一封信 →</span><span class="ht-btn-mobile">报名晚安计划</span>
       </button>
       <p class="ht-privacy">邮箱信息受保护 · 随时可退订 · <a href="#" id="policyOpen2">《隐私说明》</a></p>
     </form>
@@ -562,20 +581,10 @@ html[data-theme="dark"] .ht-privacy{color:#d2ccc1}
   <div class="ht-policy">
     <button class="ht-x" id="px" aria-label="关闭">×</button>
     <svg class="ht-pbox" viewBox="0 0 600 700" preserveAspectRatio="none"><path class="ht-line" stroke-width="2.4" d="M14 18 C200 8 410 20 588 12 C596 220 584 480 592 688 C400 696 190 682 16 690 C8 470 20 220 14 18"/></svg>
-    <h3>晚安计划 · 隐私说明</h3>
-    <p class="ht-meta">生效日期：2026 年 11 月 23 日 · 全国高校自媒体联盟</p>
-    <p class="ht-lead">我们只收集完成这五封信所必需的信息，不会把你的邮箱用于活动以外的用途。</p>
-    <h4>一、我们收集哪些信息</h4>
-    <ul><li>报名信息：邮箱、称呼、所属校墙与学校、写下的晚安。</li><li>验证记录：验证码发送与校验结果，仅用于确认邮箱真实有效。</li><li>防刷与统计：提交时间、IP、设备标识，仅用于限流与防止重复报名。</li></ul>
-    <h4>二、我们如何使用</h4><p>在跨年的夜晚按活动安排向你发送晚安邮件；核验邮箱归属；统计各校墙报名人数（不含个人邮箱）；排查异常提交。</p>
-    <h4>三、内容交换与公开展示</h4><p>你写下的晚安内容可能参与活动的「内容交换」，或以匿名形式出现在活动页面与邮件中。展示时不附带你的邮箱。</p>
-    <h4>四、邮件与退订</h4><p>每封邮件底部均提供退订方式；也可通过页面公布的联系邮箱要求退订或删除信息，我们会在核验后 7 个工作日内处理。</p>
-    <h4>五、保存期限与安全</h4><p>报名数据仅活动运营人员因发信、统计、答疑而访问。活动结束后 90 天内删除或匿名化处理。</p>
-    <h4>六、共享与披露</h4><p>我们不出售、出租你的个人信息。仅为投递邮件向邮件服务方传输收件地址，或依法律要求披露。</p>
-    <h4>七、你的权利</h4><p>你可以要求查询、更正、删除报名信息，撤回同意或退订邮件。</p>
-    <h4>八、未成年人</h4><p>若未满 14 周岁，请在监护人同意与指导下报名。</p>
-    <h4>九、本说明的更新</h4><p>活动调整时可能更新本说明，更新版本在本页面公布并自公布之日起生效。</p>
-    <button class="ht-ok" id="pok"><svg viewBox="0 0 180 52" preserveAspectRatio="none"><path class="ht-line" stroke-width="2" d="M6 8 C58 3 122 12 174 6 C178 22 174 40 176 48 C118 52 58 44 8 50 C4 36 10 20 6 8"/></svg>我知道了</button>
+    <h3 data-ht="privacy.title">晚安计划 · 隐私说明</h3>
+    <p class="ht-meta" data-ht="privacy.meta">生效日期：2026 年 11 月 23 日 · 全国高校自媒体联盟</p>
+    <div class="ht-policy-body" data-ht="privacy.html"></div>
+    <button class="ht-ok" id="pok"><svg viewBox="0 0 180 52" preserveAspectRatio="none"><path class="ht-line" stroke-width="2" d="M6 8 C58 3 122 12 174 6 C178 22 174 40 176 48 C118 52 58 44 8 50 C4 36 10 20 6 8"/></svg><span data-ht="privacy.close">我知道了</span></button>
   </div>
 </div>
 
@@ -789,6 +798,79 @@ html[data-theme="dark"] .ht-privacy{color:#d2ccc1}
     document.addEventListener('click',function(e){if(!wrap.contains(e.target))closeMenu()});
     document.addEventListener('keydown',function(e){if(e.key==='Escape')closeMenu()});
     loadItems([]); // 先给「其他」兜底，成员 API 回来后覆盖
+  })();
+
+  /* 晚安字数实时提示 */
+  (function(){
+    var ta=document.getElementById('wish');
+    if(!ta)return;
+    var box=ta.parentNode.querySelector('.ht-count');
+    function upd(){
+      if(!box)return;
+      var n=(ta.value||'').replace(/\s/g,'').length,left=20-n;
+      box.querySelector('b').textContent=left>0?('还差 '+left+' 字'):'已满足';
+      box.classList.toggle('enough',left<=0);
+    }
+    ta.addEventListener('input',upd);
+    upd();
+  })();
+
+  /* 后台文案：从插件 /config 的 texts 覆盖隐私说明，失败时用内置 FALLBACK */
+  (function(){
+    var FALLBACK="<p>感谢你参与「晚安计划」。这份说明告诉你：报名时我们会收集哪些信息、用来做什么、保存多久，以及你可以怎样查询、更正或删除它们。</p>\n<h4>一、我们收集哪些信息</h4>\n<ul>\n<li><b>报名信息</b>：邮箱地址、你希望被称呼的名字、所属校墙与学校、你写下的晚安内容。</li>\n<li><b>验证记录</b>：邮箱验证码的发送与校验结果，仅用于确认邮箱真实有效。</li>\n<li><b>设备与网络信息</b>：提交时间、IP 地址及其归属地（省 / 市）、浏览器随机生成的设备标识，用于限流、防止重复报名、名额统计，以及为晚安来信标注「来自 xx 省市的 xx 来信」。</li>\n</ul>\n<h4>二、我们如何使用这些信息</h4>\n<ul>\n<li>按活动安排向你发送晚安邮件；每天可能发出多封不同的信，我们会把适合的信件分配给报名者，运营也可能为特定邮箱或学校指定某一封。</li>\n<li>核验邮箱归属，避免误投、冒用，以及他人邮箱被恶意提交。</li>\n<li>统计每日发信数量、各校墙报名人数与每位报名者参与的次数，用于活动复盘与向校墙反馈汇总数字（不包含个人邮箱明细）。</li>\n<li>排查异常提交、保障活动稳定运行。</li>\n</ul>\n<h4>三、内容交换与公开展示</h4>\n<p>你写下的晚安内容可能经运营整理、排版后作为「晚安来信」分发给其他报名者，署名格式为「来自 xx 省市的 xx 来信」，其中省市取自报名时的 IP 归属地、昵称取自你填写的称呼。我们不会在信件中附带你的邮箱。若你在晚安内容里自行写明了姓名、学校、联系方式等信息，这些内容可能随信件一并展示，请你自行斟酌后再提交。</p>\n<h4>四、邮件与退订</h4>\n<p>我们只用你的邮箱发送本活动相关邮件，不发送广告，也不将邮箱提供给第三方用于营销。每封邮件底部都有退订链接；点击后需二次确认，确认后该邮箱会从发信名单中移除，不再收到晚安邮件。你也可以通过下方联系邮箱要求退订或删除信息，我们会核验后处理。退订记录（邮箱、退订时间、来源）会被保存，用于确保退订持续生效。</p>\n<h4>五、保存期限与安全</h4>\n<p>报名数据保存在本活动使用的服务器与数据库中，仅限活动运营人员因发信、统计、答疑而访问。我们通过账号权限控制、最小化授权与访问日志等方式保护数据。活动结束后 90 天内，我们将删除或匿名化处理报名数据；法律法规另有规定或你另行同意的除外。</p>\n<h4>六、共享与披露</h4>\n<p>我们不会出售、出租你的个人信息。仅在以下情形进行必要共享：</p>\n<ul>\n<li>（1）为投递邮件，向邮件服务提供方传输收件地址；</li>\n<li>（2）取得你的单独同意；</li>\n<li>（3）法律法规要求，或应司法机关、监管部门的合法要求。</li>\n</ul>\n<h4>七、你的权利</h4>\n<p>你可以要求查询、更正、删除你的报名信息（包括邮箱填错后的修正），也可以撤回同意、退订邮件。请通过活动页面公布的联系邮箱联系我们，我们核验身份后处理；若你无法确认报名时使用的邮箱，可提供大致提交时间与校墙，协助我们定位。</p>\n<h4>八、未成年人</h4>\n<p>若你未满 14 周岁，请在监护人同意与指导下报名。监护人可联系我们更正或删除相关信息。</p>\n<h4>九、本说明的更新</h4>\n<p>活动调整时我们可能更新本说明，更新版本在本页面公布并自公布之日起生效；涉及收集范围、使用目的等重大变化时，我们会在报名页显著提示并重新征得同意。</p>\n<p>如对本说明有任何疑问，欢迎通过活动页面公布的联系邮箱（默认 hi@nucma.cn）与我们联系。</p>";
+    function applyTexts(t){
+      t=t||{};
+      var body=document.querySelector('.ht-policy-body');
+      if(body)body.innerHTML=(t['privacy.html']&&t['privacy.html']!=='')?t['privacy.html']:FALLBACK;
+      var title=document.querySelector('[data-ht="privacy.title"]');
+      if(title&&t['privacy.title'])title.textContent=t['privacy.title'];
+      var meta=document.querySelector('[data-ht="privacy.meta"]');
+      if(meta&&t['privacy.meta'])meta.textContent=t['privacy.meta'];
+      var close=document.querySelector('[data-ht="privacy.close"]');
+      if(close&&t['privacy.close'])close.textContent=t['privacy.close'];
+    }
+    applyTexts(null);
+    fetch('/apis/api.plugin.halo.run/v1alpha1/plugins/PluginGoodnight/config',{credentials:'same-origin'})
+      .then(function(r){return r.json()})
+      .then(function(d){applyTexts(d&&d.texts)})
+      .catch(function(){});
+  })();
+
+  /* 触摸防误触：轻点字段容器才聚焦，滑动经过不接管手势 */
+  (function(){
+    var f=document.getElementById('gnForm');
+    if(!f)return;
+    Array.prototype.forEach.call(f.querySelectorAll('.ht-field'),function(fld){
+      var field=fld.querySelector('input:not([type=checkbox]),textarea');
+      if(!field)return;
+      fld.addEventListener('click',function(e){
+        if(e.target.closest('button,a,select,.ht-select'))return;
+        fld.classList.add('ht-lit');
+        field.focus();
+      });
+      field.addEventListener('blur',function(){fld.classList.remove('ht-lit');});
+    });
+    var sel=document.getElementById('schoolSelect');
+    if(sel){
+      var input=document.getElementById('wallInput');
+      sel.addEventListener('click',function(e){
+        if(e.target.closest('button'))return;
+        sel.classList.add('ht-lit');
+        if(input&&!sel.classList.contains('has-sel'))input.focus();
+      });
+      if(input)input.addEventListener('blur',function(){sel.classList.remove('ht-lit');});
+    }
+    var touchY0=0;
+    f.addEventListener('touchstart',function(e){touchY0=e.touches[0]?e.touches[0].clientY:0;},{passive:true});
+    f.addEventListener('touchmove',function(e){
+      var t=e.target;
+      if(t&&t.closest&&t.closest('.ht-select-menu'))return;
+      var y=e.touches[0]?e.touches[0].clientY:0;
+      if(Math.abs(y-touchY0)>6){
+        var a=document.activeElement;
+        if(a&&a.blur&&(a.tagName==='INPUT'||a.tagName==='TEXTAREA'))a.blur();
+      }
+    },{passive:true});
   })();
 
   var form=document.getElementById('gnForm');
