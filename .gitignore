@@ -1,5 +1,6 @@
 node_modules/
 templates/assets/css/
+templates/assets/audio/
 templates/assets/js/
 templates/assets/data/
 templates/assets/err404/

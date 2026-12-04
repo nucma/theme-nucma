@@ -79,6 +79,14 @@
     }
     x += bw + ri(4, 12);
   }
+  /* 主楼栋复制一份到前景层，盖在烟花 canvas 之上：烟花从楼后升起 */
+  var front = document.querySelector('.gn-city-front');
+  if (front) {
+    front.setAttribute('viewBox', '0 0 1200 ' + H);
+    var cp = city.cloneNode(true);
+    cp.removeAttribute('id');
+    front.appendChild(cp);
+  }
 
   // river with animated ripple and mirrored skyline
   var clip = E('clipPath', { id: 'gnRclip' }, defs);
@@ -93,7 +101,7 @@
   E('stop', { offset: '1', 'stop-color': '#000' }, fg);
   var rm = E('mask', { id: 'gnRmask' }, defs);
   E('rect', { x: 0, y: base, width: 1200, height: riverH, fill: 'url(#gnRfade)' }, rm);
-  E('rect', { x: 0, y: base, width: 1200, height: riverH, fill: 'url(#gnRiverG)' }, svg);
+  var riverRect = E('rect', { x: 0, y: base, width: 1200, height: riverH, fill: 'url(#gnRiverG)' }, svg);
   var ref = E('g', { 'clip-path': 'url(#gnRclip)', mask: 'url(#gnRmask)', opacity: '.72' }, svg);
   E('use', { href: '#gnDuskCity', 'xlink:href': '#gnDuskCity', transform: 'translate(0,' + (2 * base) + ') scale(1,-1)', filter: 'url(#gnRwave)' }, ref);
 
@@ -120,5 +128,13 @@
         ';animation-duration:' + rnd(9, 20).toFixed(1) + 's;animation-delay:-' + rnd(0, 16).toFixed(1) + 's';
       box.appendChild(el);
     }
+  }
+  /* 江面和倒影也补到前景层，遮住楼下方的火箭尾迹 */
+  if (front) {
+    front.appendChild(riverRect.cloneNode(true));
+    var refCp = ref.cloneNode(true);
+    refCp.removeAttribute('opacity');
+    refCp.setAttribute('opacity', '.72');
+    front.appendChild(refCp);
   }
 })();

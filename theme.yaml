@@ -12,7 +12,7 @@ spec:
   homepage: https://nucma.cn
   repo: https://gitee.com/nucma/theme-nucma
   issues: https://qm.qq.com/q/YEqkx4fa0M
-  version: "0.2.11"
+  version: "0.2.12"
   requires: ">=2.27.0"
   settingName: theme-nucma-setting
   configMapName: theme-nucma-config
@@ -24,9 +24,6 @@ spec:
       - name: 晚安计划 · 喜茶拙趣风
         description: 纯白手绘风晚安计划报名页（稚笔手写体）
         file: page_goodnight_heytea.html
-      - name: 晚安计划 · 星夜手记
-        description: gn深空夜景融合heytea手绘稚笔的晚安计划报名页
-        file: page_goodnight_starry.html
       - name: 晚安计划报名
         description: 晚安计划报名表单（跨年五封信）
         file: page_goodnight.html

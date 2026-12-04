@@ -48,6 +48,18 @@ export default defineConfig({
           mkdirSync(resolve(rootDir, 'templates/assets/css'), { recursive: true })
           copyFileSync(gnFontSrc, resolve(rootDir, 'templates/assets/css/GnWenKai.woff2'))
         }
+        // 晚安页真实月面图：cqxql 引用了该文件但漏推，本地补齐并随构建复制
+        const moonSrc = resolve(rootDir, 'src/css/gn-moon-real.png')
+        if (existsSync(moonSrc)) {
+          mkdirSync(resolve(rootDir, 'templates/assets/css'), { recursive: true })
+          copyFileSync(moonSrc, resolve(rootDir, 'templates/assets/css/gn-moon-real.png'))
+        }
+        // 晚安计划背景音乐：外置成本地文件，避免网易云外链的 302 跳转和时效签名
+        const bgmSrc = resolve(rootDir, 'src/audio/goodnight-bgm.mp3')
+        if (existsSync(bgmSrc)) {
+          mkdirSync(resolve(rootDir, 'templates/assets/audio'), { recursive: true })
+          copyFileSync(bgmSrc, resolve(rootDir, 'templates/assets/audio/goodnight-bgm.mp3'))
+        }
         const jsSrc = resolve(rootDir, 'src/js/main.js')
         const membersSrc = resolve(rootDir, 'src/js/members.js')
         const linksSrc = resolve(rootDir, 'src/js/links.js')
