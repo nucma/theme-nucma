@@ -95,21 +95,13 @@
       </div>
     </div>
     <div class="nh42-ph" th:if="${hasBlocks}">
-      <a class="nh42-t nh-book" th:each="b, st : ${blocks}" th:if="${st.index < 3}"
+      <a class="nh42-t" th:each="b, st : ${blocks}" th:if="${st.index < 3}"
          th:classappend="${' nh42-t' + st.count}"
          th:with="nhHref=${b.post != null and !#strings.isEmpty(b.post) ? b.post : (b.category != null and !#strings.isEmpty(b.category) ? b.category : (b.url != null and !#strings.isEmpty(b.url) ? b.url : null))}"
          th:attr="href=${nhHref}"
          th:style="${'--b:' + (b.color != null and !#strings.isEmpty(b.color) ? b.color : '#f4c09c') + (b.image != null and !#strings.isEmpty(b.image) ? ';background-image:url(' + b.image + ')' : '')}">
-        <!-- 书页层：静止时被封面完全盖住，hover/focus 时像书一样层层翻开 -->
-        <span class="book-page" aria-hidden="true" data-n="1"></span>
-        <span class="book-page" aria-hidden="true" data-n="2"></span>
-        <span class="book-page" aria-hidden="true" data-n="3"></span>
-        <span class="book-page" aria-hidden="true" data-n="4"></span>
-        <span class="book-back" aria-hidden="true"></span>
-        <span class="book-cover">
-          <span class="nh42-idx" th:if="${!#strings.isEmpty(b.meta)}" th:text="${b.meta}"></span>
-          <span class="nh42-tag"><s></s><span th:text="${b.title}"></span></span>
-        </span>
+        <span class="nh42-idx" th:if="${!#strings.isEmpty(b.meta)}" th:text="${b.meta}"></span>
+        <span class="nh42-tag"><s></s><span th:text="${b.title}"></span></span>
       </a>
     </div>
   </div>

@@ -48,6 +48,12 @@ export default defineConfig({
           mkdirSync(resolve(rootDir, 'templates/assets/css'), { recursive: true })
           copyFileSync(gnFontSrc, resolve(rootDir, 'templates/assets/css/GnWenKai.woff2'))
         }
+        // 喜茶风晚安页稚笔字体：按实际用字子集化后外置，避免 2.39MB base64 内嵌拖慢首屏
+        const zhibiSrc = resolve(rootDir, 'src/fonts/Zhibi-subset.woff2')
+        if (existsSync(zhibiSrc)) {
+          mkdirSync(resolve(rootDir, 'templates/assets/fonts'), { recursive: true })
+          copyFileSync(zhibiSrc, resolve(rootDir, 'templates/assets/fonts/Zhibi-subset.woff2'))
+        }
         // 晚安页真实月面图：cqxql 引用了该文件但漏推，本地补齐并随构建复制
         const moonSrc = resolve(rootDir, 'src/css/gn-moon-real.png')
         if (existsSync(moonSrc)) {
