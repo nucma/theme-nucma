@@ -295,6 +295,17 @@ button { font-family: inherit; line-height: 1.4; }
   --z-preview: 1300;  /* 工牌预览 */
   --z-toast: 9999;    /* 全局通知 */
 }
+/* 2K/4K 适配：版心/画框随视口阶梯放大，设上限避免 4K 下拉伸到 3000px 失控。
+   1920 以下维持 1200/1440；≥1920 提到 1440/1664；≥2560 提到 1664/1920；≥3200 封顶 1792/2048。 */
+@media (min-width: 1920px) {
+  :root { --content-max: 1440px; --frame-max: 1664px; }
+}
+@media (min-width: 2560px) {
+  :root { --content-max: 1664px; --frame-max: 1920px; }
+}
+@media (min-width: 3200px) {
+  :root { --content-max: 1792px; --frame-max: 2048px; }
+}
 
 .container { max-width: var(--content-max); margin-left: auto !important; margin-right: auto !important; padding: 0 var(--content-gutter); width: auto; display: block; box-sizing: border-box; }
 .site-main { flex: 1 1 auto; padding: 0; width: 100%; max-width: 100%; box-sizing: border-box; overflow: visible; }
