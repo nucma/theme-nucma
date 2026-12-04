@@ -788,13 +788,15 @@
   background-position: center;
   transition: transform .3s cubic-bezier(.2, .7, .1, 1);
 }
-.nh42-t .book-cover::before {
+.nh42-t::before {
+  z-index: 1;
   content: "";
   position: absolute; inset: 0;
   background: radial-gradient(44% 40% at 76% 18%, rgba(255, 244, 226, .55), transparent 64%);
   pointer-events: none;
 }
-.nh42-t .book-cover::after {
+.nh42-t::after {
+  z-index: 1;
   content: "";
   position: absolute; inset: 0;
   opacity: .14;
@@ -830,121 +832,6 @@
   letter-spacing: .14em;
   color: rgba(255, 255, 255, .9);
   backdrop-filter: blur(6px);
-}
-
-/* ============================================================
-   Book hover cards (kubai-book-cards) — 作用于 p42r 首屏三卡
-   Style: Match my product — 静止时封面与原卡片像素级一致。
-   Options: book(42°) / 4 pages / left hinge / hover+focus+press /
-            lines-of-text pages / default spring / tiny-lift reduced motion.
-   ============================================================ */
-.nh42-t.nh-book {
-  overflow: visible;
-  perspective: 1100px;
-  perspective-origin: 30% 50%;
-  transform-style: preserve-3d;
-  /* 底纸：书翻开后露出的最里层，颜色跟原卡片同色系 */
-  background-color: var(--b, #f4c09c);
-  background-image: linear-gradient(156deg,
-    color-mix(in srgb, var(--b, #f4c09c) 24%, #fff) 0%,
-    var(--b, #f4c09c) 52%,
-    color-mix(in srgb, var(--b, #f4c09c) 72%, #2b1518) 100%);
-}
-.nh42-t.nh-book .book-cover,
-.nh42-t.nh-book .book-page,
-.nh42-t.nh-book .book-back { pointer-events: none; }
-/* 封面：完全复刻原 .nh42-t 的视觉，静止时盖住所有书页 */
-.nh42-t.nh-book .book-cover {
-  position: absolute; inset: 0; z-index: 5;
-  border-radius: inherit;
-  overflow: hidden;
-  background-color: var(--b, #f4c09c);
-  background-image: inherit;
-  background-size: cover;
-  background-position: center;
-  transform-origin: 0 50%;
-  transform: translateZ(3px) rotateY(0deg);
-  transform-style: preserve-3d;
-  backface-visibility: hidden;
-  transition: transform 420ms cubic-bezier(.3, 1.2, .5, 1),
-              box-shadow 420ms cubic-bezier(.3, 1.2, .5, 1);
-}
-.nh42-t.nh-book .book-page,
-.nh42-t.nh-book .book-back {
-  position: absolute; top: 6px; bottom: 6px; left: 4px; right: 6px;
-  border-radius: 10px;
-  background: linear-gradient(105deg, #fcf7ee 0%, #fffdf8 42%, #f4ecdf 100%);
-  box-shadow: inset -1px 0 0 rgba(120, 100, 70, .14), inset 1px 0 0 rgba(255, 255, 255, .7);
-  backface-visibility: hidden;
-  transform-origin: 0 50%;
-  transition: transform 420ms cubic-bezier(.3, 1.2, .5, 1);
-}
-.nh42-t.nh-book .book-back {
-  inset: 4px;
-  border-radius: 12px;
-  background: linear-gradient(105deg, #e9e0cf 0%, #f2ead9 100%);
-  transform: translateZ(0) rotateY(0deg);
-}
-.nh42-t.nh-book .book-page::before {
-  content: "";
-  position: absolute; left: 12%; right: 18%; top: 14%; bottom: 12%;
-  background: repeating-linear-gradient(180deg, #b9ae99 0 6px, transparent 6px 16px);
-  opacity: .78;
-}
-.nh42-t.nh-book .book-page::after {
-  content: "";
-  position: absolute; inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(90deg, rgba(40, 36, 30, .34), rgba(40, 36, 30, .10) 55%, transparent 85%);
-  opacity: 0;
-  transition: opacity 420ms cubic-bezier(.3, 1.2, .5, 1);
-}
-/* 层深：lift = (N + 1 - n) x 0.6px, N = 4 (cover n=0 → 3px) */
-.nh42-t.nh-book .book-cover { --lift: 3px; --ang: 42deg; --shade: 0; }
-.nh42-t.nh-book .book-page[data-n="1"] { --lift: 2.4px; --ang: 29.4deg; --shade: .58; }
-.nh42-t.nh-book .book-page[data-n="2"] { --lift: 1.8px; --ang: 20.58deg; --shade: .71; }
-.nh42-t.nh-book .book-page[data-n="3"] { --lift: 1.2px; --ang: 14.41deg; --shade: .79; }
-.nh42-t.nh-book .book-page[data-n="4"] { --lift: .6px;  --ang: 10.08deg; --shade: .62; }
-.nh42-t.nh-book .book-page,
-.nh42-t.nh-book .book-cover { transform: translateZ(var(--lift)) rotateY(0deg); }
-/* 关闭反向延迟：28ms x (N - n)，打开时 28ms x n */
-.nh42-t.nh-book .book-cover { transition-delay: 112ms; }
-.nh42-t.nh-book .book-page[data-n="1"] { transition-delay: 84ms; }
-.nh42-t.nh-book .book-page[data-n="2"] { transition-delay: 56ms; }
-.nh42-t.nh-book .book-page[data-n="3"] { transition-delay: 28ms; }
-.nh42-t.nh-book .book-page[data-n="4"] { transition-delay: 0ms; }
-.nh42-t.nh-book:hover .book-cover,
-.nh42-t.nh-book:focus-visible .book-cover,
-.nh42-t.nh-book:active .book-cover {
-  transform: translateZ(var(--lift)) rotateY(calc(-1 * var(--ang)));
-  box-shadow: 0 40px 70px -40px rgba(50, 44, 36, .72);
-  transition-delay: 0ms;
-}
-.nh42-t.nh-book:hover .book-page,
-.nh42-t.nh-book:focus-visible .book-page,
-.nh42-t.nh-book:active .book-page {
-  transform: translateZ(var(--lift)) rotateY(calc(-1 * var(--ang)));
-}
-.nh42-t.nh-book:hover .book-page[data-n="1"], .nh42-t.nh-book:focus-visible .book-page[data-n="1"], .nh42-t.nh-book:active .book-page[data-n="1"] { transition-delay: 28ms; }
-.nh42-t.nh-book:hover .book-page[data-n="2"], .nh42-t.nh-book:focus-visible .book-page[data-n="2"], .nh42-t.nh-book:active .book-page[data-n="2"] { transition-delay: 56ms; }
-.nh42-t.nh-book:hover .book-page[data-n="3"], .nh42-t.nh-book:focus-visible .book-page[data-n="3"], .nh42-t.nh-book:active .book-page[data-n="3"] { transition-delay: 84ms; }
-.nh42-t.nh-book:hover .book-page[data-n="4"], .nh42-t.nh-book:focus-visible .book-page[data-n="4"], .nh42-t.nh-book:active .book-page[data-n="4"] { transition-delay: 112ms; }
-.nh42-t.nh-book:hover .book-page::after,
-.nh42-t.nh-book:focus-visible .book-page::after,
-.nh42-t.nh-book:active .book-page::after { opacity: var(--shade); }
-.nh42-t.nh-book:focus-visible { outline: 2px solid var(--nh-red); outline-offset: 4px; }
-/* reduced motion: 不旋转、不扇页，封面轻抬 2px */
-@media (prefers-reduced-motion: reduce) {
-  .nh42-t.nh-book:hover .book-cover,
-  .nh42-t.nh-book:focus-visible .book-cover,
-  .nh42-t.nh-book:active .book-cover {
-    transform: translateY(-2px) translateZ(var(--lift));
-    box-shadow: 0 40px 70px -40px rgba(50, 44, 36, .72);
-  }
-  .nh42-t.nh-book:hover .book-page,
-  .nh42-t.nh-book:focus-visible .book-page,
-  .nh42-t.nh-book:active .book-page { transform: translateZ(var(--lift)); }
-  .nh42-t.nh-book .book-page::after { display: none; }
 }
 
 /* ---------- 首屏 2 · 品牌墙 ---------- */
