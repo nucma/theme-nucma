@@ -4,6 +4,22 @@
 
 ---
 
+## 0.2.12 · 2026-12-03
+
+合入 cqxql 第三十三批（gn 月亮与倒影定版 / 音乐黑胶 / 首页书页卡片 / 移除星夜）。按协作者原样合入，另补其漏推的月亮图。
+
+### 新增（中）
+
+- 原版晚安页（`page_goodnight.html`）：月亮替换为真实月面图，静态暖色光晕取代逐帧 box-shadow 动画（减少手机重绘）；恢复楼栋与江面倒影并让前景层盖住烟花尾迹；加入本地背景音乐与右下角黑胶播放按钮（渐入渐出、唱针落抬）。
+- 喜茶拙趣风（`page_goodnight_heytea.html`）：同款本地音乐 + 月牙黑胶按钮。
+- 首屏 `p42r` 三张卡片加入 `kubai-book-cards` 翻书效果：静止视觉不变，hover/focus/press 封面从左侧翻起 42°，四层书页错峰翻开；`prefers-reduced-motion` 只做轻微抬升。
+- 新增本地音乐 `src/audio/goodnight-bgm.mp3`，构建拷入 `templates/assets/audio/`，不依赖外网。
+- 补 cqxql 漏推的 `src/css/gn-moon-real.png`（真实月面纹理），构建拷入 `templates/assets/css/`，修复月亮裂图。
+
+### 移除（中）
+
+- 删除「星夜手记」模板（`page_goodnight_starry.html`、`theme.yaml` 注册、i18n 豁免）；可选模板从三套回到两套。已选星夜的页面需手动切回原版或喜茶拙趣风。配套 plugin-goodnight 0.0.14（后台选项同步移除星夜）。
+
 ## 0.2.11 · 2026-12-03
 
 合入 cqxql 第三十二批：晚安计划从单一报名页扩为三套可选模板，配套 plugin-goodnight 0.0.13 的后台模板切换。
