@@ -28,13 +28,9 @@
     calc((100% - var(--content-max, 1200px)) / 2 + var(--content-gutter, clamp(1rem, 3vw, 24px))),
     var(--content-gutter, clamp(1rem, 3vw, 24px))
   );
-  /* 页头贴的是「页脚版心 / 内容红竖条」那条线：页脚 = .container 的 frame 内距 + .footer-inner 的 1152 居中，
-     两层叠加后的净效果就是下面这个式子 —— 宽屏 (100% - 1152)/2，窄屏退回内容内距（--content-gutter）。
-     页头的 logo 与最右工具区因此和页脚首列、以及「信息公告 / 友情链接」标题前的红竖条落在同一条竖线上（2026-11-05）。 */
-  --nh-hx: max(
-    calc((100% - 1152px) / 2),
-    var(--content-gutter, clamp(1rem, 3vw, 1.5rem))
-  );
+  /* 页头左右边界与正文版心 / 页脚同宽：直接复用 --nh-gx（版心 + 内距），
+     不再按旧的 1152px 页脚内栏计算，避免页头比内容栏宽出一截。 */
+  --nh-hx: var(--nh-gx);
   position: relative;
   isolation: isolate;
   min-height: calc(100svh - var(--header-h, 70px));

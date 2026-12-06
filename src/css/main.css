@@ -329,10 +329,10 @@ button { font-family: inherit; line-height: 1.4; }
   border-bottom: 1px solid var(--border-color); height: 70px;
   transition: box-shadow var(--transition-normal);
 }
-/* 页头走「画框」宽度：比正文栏宽一档，和首屏页头、页脚保持同一外框线 */
+/* 页头/页脚与正文版心同宽：左右边界和首页内容容器对齐，不留第二层外框 */
 .site-header .container {
-  max-width: var(--frame-max);
-  padding-inline: var(--frame-gutter);
+  max-width: var(--content-max);
+  padding-inline: var(--content-gutter);
 }
 .site-header.is-scrolled { box-shadow: var(--shadow-low); }
 .header-inner { display: flex; align-items: center; justify-content: space-between; height: 70px; gap: var(--space-lg); }
@@ -6162,10 +6162,10 @@ html.member-badge-open body {
   padding: var(--space-2xl) 0 var(--space-lg);
   margin-top: var(--space-3xl);
 }
-/* 页脚同理，和页头共用一条外框线（不与正文栏对齐） */
+/* 页脚与页头、正文版心同宽，三者共用一条左右边界 */
 .site-footer .container {
-  max-width: var(--frame-max);
-  padding-inline: var(--frame-gutter);
+  max-width: var(--content-max);
+  padding-inline: var(--content-gutter);
 }
 .site-main { padding-bottom: var(--space-3xl); }
 /* 手机端底部留白收敛：全站 64px 在窄屏与页脚上边距叠加成大片空白，压到 24px */
@@ -11352,20 +11352,24 @@ html.ns-open { overflow: hidden; }
 }
 .ff-field--textarea > .ff-label { top: 1.5rem; }
 
-/* 聚焦或有值：缩小上浮到框顶 */
+/* 聚焦或有值：缩小上浮并压在输入框上边框线上（notch 缺口效果）。
+   --ff-notch-bg 由各表单容器覆盖为自身底色；label 用不透明背景遮住边框，
+   左右 padding 让缺口两端留呼吸。 */
 .ff-field:focus-within > .ff-label,
 .ff-field > .input:not(:placeholder-shown) + .ff-label,
 .ff-field > .textarea:not(:placeholder-shown) + .ff-label,
 .ff-field > .submit-field__input:not(:placeholder-shown) + .ff-label {
-  top: 0.28rem;
-  transform: translateY(0) scale(0.78);
+  top: 0;
+  transform: translateY(-50%) scale(0.78);
+  padding: 0 0.32rem;
+  background: var(--ff-notch-bg, var(--bg-primary));
   font-size: 0.78rem;
   color: var(--primary);
 }
 .ff-field--textarea:focus-within > .ff-label,
 .ff-field--textarea > .textarea:not(:placeholder-shown) + .ff-label,
 .ff-field--textarea > .submit-field__input:not(:placeholder-shown) + .ff-label {
-  top: 0.5rem;
+  top: 0;
 }
 
 /* 必填星号：input/textarea 带 required 时由 CSS 补，避免写进 label 影响定位。

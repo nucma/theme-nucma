@@ -594,11 +594,12 @@ if (contentMax == null || frameMax == null) {
   fail(`画框必须比版心宽：--frame-max(${frameMax}) 应大于 --content-max(${contentMax})`);
 }
 for (const [selector, css] of [
+  ['.site-header .container', mainCss],
   ['.site-footer .container', mainCss],
 ]) {
   const rule = css.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{[^}]*\\}`, 's'))?.[0] || '';
-  if (!rule.includes('max-width: var(--frame-max)')) {
-    fail(`${selector} 必须走画框宽度（var(--frame-max)），不得退回版心`);
+  if (!rule.includes('max-width: var(--content-max)')) {
+    fail(`${selector} 必须与正文版心同宽（var(--content-max)）`);
   }
 }
 for (const marker of ['--nh-hx:', '.nh--hd-plain .nh-hd { height: 70px; top: 0; padding: 0 var(--nh-hx)']) {
