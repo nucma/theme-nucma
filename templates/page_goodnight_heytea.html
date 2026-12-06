@@ -4,14 +4,14 @@
 <head th:fragment="headExtra">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <script>
-/* 晚安计划页默认浅色；用户若手动切换过主题（站点会写入 localStorage），则尊重其选择 */
+/* 晚安计划页：整站切暗色配合日落月升入场。
+   只改 DOM 上的 data-theme，不写 localStorage —— 离开本页后其它页面按
+   layout 脚本读取访客原本的明暗选择，自动恢复到进入前的主题。 */
 (function(){
-  var h=document.documentElement,saved=null;
-  try{saved=localStorage.getItem('theme-mode')||localStorage.getItem('theme')}catch(e){}
-  if(saved)return;
-  h.setAttribute('data-theme','light');
-  h.setAttribute('data-color-scheme','light');
-  h.classList.remove('dark');h.classList.add('light');
+  var h=document.documentElement;
+  h.setAttribute('data-theme','dark');
+  h.setAttribute('data-color-scheme','dark');
+  h.classList.remove('light');h.classList.add('dark');
 })();
 </script>
 <style>
@@ -92,22 +92,43 @@ body:has(.ht-page) .site-footer .l-wm{color:transparent!important;-webkit-text-s
 
 /* ---------- 入场：月亮缓缓升起 → 平移到首页位置 → 页面慢慢出现 ---------- */
 .ht-intro{position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;background:var(--ht-intro-bg);color:var(--ht-intro-ink);overflow:hidden;transition:opacity .9s ease,visibility .9s}
-/* 入场：白天 → 黄昏 → 黑夜。纯本页视觉层，不写 theme-mode / localStorage，
-   所以离开晚安页后仍保持进入前的明暗模式。 */
+/* 入场：白天 → 黄昏 → 黑夜。天空色由渐变关键帧驱动；仅本页视觉层，
+   data-theme 的暗色只改 DOM、不写 localStorage，离开后自动恢复原明暗。 */
 .ht-intro::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
-  background:linear-gradient(180deg,#bcd3f2 0%,#dfe6f5 42%,#f6e2d2 74%,#f0d6c0 100%);
-  animation:htDayToNight 3.1s ease-in-out forwards}
+  animation:htDayToNight 3.2s ease-in-out forwards}
 @keyframes htDayToNight{
-  0%{opacity:1}
-  42%{opacity:.92}
-  100%{opacity:0}
+  0%{background:linear-gradient(180deg,#8fc4f2 0%,#c6dcf5 38%,#f6e2d2 72%,#ffd9a8 100%)}
+  38%{background:linear-gradient(180deg,#7ea8d8 0%,#c3b8d8 38%,#f0a98e 74%,#d98b74 100%)}
+  68%{background:linear-gradient(180deg,#3d4a7a 0%,#5b4a72 40%,#9a5a68 78%,#6b4258 100%)}
+  100%{background:linear-gradient(180deg,#0d1329 0%,#141b38 45%,#241d3a 100%)}
 }
+/* 太阳：从天顶缓缓沉入地平线，颜色转暖、边缘柔化 */
+.ht-intro-sun{position:absolute;left:50%;top:26%;width:120px;height:120px;margin-left:-60px;
+  border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle at 42% 40%,#fff8d8 0%,#ffe9a8 46%,#ffcf86 100%);
+  box-shadow:0 0 60px 18px rgba(255,214,140,.55),0 0 140px 40px rgba(255,186,120,.32);
+  animation:htSunSet 3.2s cubic-bezier(.45,.05,.6,.95) forwards}
+@keyframes htSunSet{
+  0%{transform:translateY(0) scale(1);opacity:1}
+  55%{opacity:1}
+  100%{transform:translateY(52vh) scale(.9);opacity:0}
+}
+/* 文案随时间切换：白天→黄昏→夜深，三段递进 */
+.ht-intro-copy b.ht-copy-day{animation:htCopyDay 3.2s ease both}
+.ht-intro-copy b.ht-copy-dusk{animation:htCopyDusk 3.2s ease both}
+.ht-intro-copy b.ht-copy-night{animation:htCopyNight 3.2s ease both}
+@keyframes htCopyDay{0%,22%{opacity:1}32%,100%{opacity:0}}
+@keyframes htCopyDusk{0%,26%{opacity:0}40%,60%{opacity:1}70%,100%{opacity:0}}
+@keyframes htCopyNight{0%,62%{opacity:0}76%,100%{opacity:1}}
 .ht-intro.is-out{opacity:0;visibility:hidden;pointer-events:none}
+/* 入场白天阶段天空亮，页头白字不可读；动画期间藏起页头 */
+body.ht-intro-active .nh-hd-shell--page,body.ht-intro-active .site-header{visibility:hidden}
 .ht-skip{position:absolute;right:24px;top:16px;z-index:3;padding:8px 16px;font-family:'Zhibi',sans-serif;font-size:15px;letter-spacing:.08em;color:var(--ht-intro-soft);background:none;border:1px solid var(--ht-intro-soft);border-radius:999px;cursor:pointer}
 .ht-skip:hover{color:var(--ht-intro-ink);border-color:var(--ht-intro-ink)}
 .ht-intro-copy{position:absolute;top:16%;left:0;right:0;text-align:center;animation:htRise 1s .5s ease both}
 .ht-intro-copy span{display:block;font-size:12px;letter-spacing:.42em;color:var(--ht-intro-soft)}
 .ht-intro-copy b{display:block;margin-top:12px;font-family:'Zhibi',sans-serif;font-weight:400;font-size:clamp(26px,4vw,36px);letter-spacing:.16em}
+.ht-intro-copy b.ht-copy-day,.ht-intro-copy b.ht-copy-dusk,.ht-intro-copy b.ht-copy-night{position:absolute;left:0;right:0;margin-top:12px}
 .ht-intro-star{position:absolute;width:22px;height:22px;opacity:0;animation:htTwinkle 3.4s ease-in-out infinite}
 .ht-intro-star.a{left:22%;top:26%;animation-delay:.4s}
 .ht-intro-star.b{right:24%;top:34%;animation-delay:1.2s}
@@ -479,7 +500,12 @@ html[data-theme="dark"] .ht-privacy{color:#d2ccc1}
 <!-- 入场动画 -->
 <div class="ht-intro" id="htIntro" aria-label="晚安计划入场动画">
   <button class="ht-skip" id="htSkip" type="button">跳过 ›</button>
-  <div class="ht-intro-copy"><span>GOOD NIGHT</span><b>月亮慢慢升起来</b></div>
+  <div class="ht-intro-sun" id="htSun" aria-hidden="true"></div>
+  <div class="ht-intro-copy"><span>GOOD NIGHT</span>
+    <b class="ht-copy-day">太阳慢慢沉下去</b>
+    <b class="ht-copy-dusk">天色暗下来了</b>
+    <b class="ht-copy-night">月亮升起来了</b>
+  </div>
 
   <svg class="ht-intro-star a" viewBox="0 0 24 24"><path d="M12 2 L13.5 10 L21 12 L13.5 14 L12 22 L10.5 14 L3 12 L10.5 10 Z"/></svg>
   <svg class="ht-intro-star b" viewBox="0 0 24 24"><path d="M12 4 L13.5 10 L20 12 L13.5 14 L12 20 L10.5 14 L4 12 L10.5 10 Z"/></svg>
@@ -638,6 +664,7 @@ html[data-theme="dark"] .ht-privacy{color:#d2ccc1}
   function finish(){
     if(done)return;
     done=true;
+    document.body.classList.remove('ht-intro-active');
     if(intro)intro.classList.add('is-out');
     /* 跳过也要让页面显示：.ht-page 初始 opacity:0，必须加 ht-ready */
     page.classList.add('ht-ready');
@@ -662,6 +689,7 @@ html[data-theme="dark"] .ht-privacy{color:#d2ccc1}
 
   function morph(){
     if(done)return;
+    document.body.classList.remove('ht-intro-active');
     moon.style.transition='left 1700ms cubic-bezier(.25,.6,.2,1),top 1700ms cubic-bezier(.25,.6,.2,1),width 1700ms cubic-bezier(.25,.6,.2,1),height 1700ms cubic-bezier(.25,.6,.2,1)';
     moon.style.left=home.left+'px';
     moon.style.top=home.top+'px';
@@ -673,6 +701,8 @@ html[data-theme="dark"] .ht-privacy{color:#d2ccc1}
   var reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if(reduced||!intro){page.classList.add('ht-ready');return}
   document.body.style.overflow='hidden';
+  /* 入场白天阶段天空亮，页头白字不可读；动画期间藏起页头 */
+  document.body.classList.add('ht-intro-active');
   document.body.appendChild(moon);
   var sw=Math.min(window.innerWidth*0.44,176),sh=sw;
   moon.classList.add('ht-moon-fixed','ht-moon-rise');

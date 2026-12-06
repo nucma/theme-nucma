@@ -42,11 +42,33 @@
       /* 用 clip 代替 hidden：clip 只裁剪不创建滚动容器，
          移动浏览器聚焦输入框时不会再把它提升成错位的原生浮层（白框） */
       .gn-stage{position:relative;overflow:hidden;overflow:clip;background:#0b1330}
-      /* 入场白天→黑夜：固定层盖住全屏后淡出，不触碰 theme-mode / localStorage */
-      .gn-daynight{position:fixed;inset:0;z-index:998;pointer-events:none;
-        background:linear-gradient(180deg,#bcd3f2 0%,#dfe6f5 42%,#f6e2d2 74%,#f0d6c0 100%);
-        opacity:1;transition:opacity 1.1s ease,visibility 1.1s}
+      /* 入场白天→黑夜：固定层随太阳沉落变色后淡出，不触碰 theme-mode / localStorage */
+      .gn-daynight{position:fixed;inset:0;z-index:998;pointer-events:none;overflow:hidden;
+        animation:gnDayToNight 3.2s ease-in-out forwards;transition:opacity .5s ease,visibility .5s}
+      @keyframes gnDayToNight{
+        0%{background:linear-gradient(180deg,#8fc4f2 0%,#c6dcf5 38%,#f6e2d2 72%,#ffd9a8 100%)}
+        38%{background:linear-gradient(180deg,#7ea8d8 0%,#c3b8d8 38%,#f0a98e 74%,#d98b74 100%)}
+        68%{background:linear-gradient(180deg,#3d4a7a 0%,#5b4a72 40%,#9a5a68 78%,#6b4258 100%)}
+        100%{background:linear-gradient(180deg,#0d1329 0%,#141b38 45%,#241d3a 100%)}
+      }
+      .gn-daynight::before{content:'';position:absolute;left:50%;top:26%;width:120px;height:120px;margin-left:-60px;
+        border-radius:50%;background:radial-gradient(circle at 42% 40%,#fff8d8 0%,#ffe9a8 46%,#ffcf86 100%);
+        box-shadow:0 0 60px 18px rgba(255,214,140,.55),0 0 140px 40px rgba(255,186,120,.32);
+        animation:gnSunSet 3.2s cubic-bezier(.45,.05,.6,.95) forwards}
+      @keyframes gnSunSet{0%{transform:translateY(0) scale(1);opacity:1}55%{opacity:1}100%{transform:translateY(52vh) scale(.9);opacity:0}}
+      .gn-daynight .gn-intro-copy{position:absolute;top:18%;left:0;right:0;text-align:center;color:#fff}
+      .gn-daynight .gn-intro-copy span{display:block;font-size:12px;letter-spacing:.42em;opacity:.72}
+      .gn-daynight .gn-intro-copy b{position:absolute;left:0;right:0;margin-top:12px;font-size:clamp(24px,4vw,34px);font-weight:400;letter-spacing:.16em}
+      .gn-daynight .gn-copy-day{animation:gnCopyDay 3.2s ease both}
+      .gn-daynight .gn-copy-dusk{animation:gnCopyDusk 3.2s ease both}
+      .gn-daynight .gn-copy-night{animation:gnCopyNight 3.2s ease both}
+      @keyframes gnCopyDay{0%,22%{opacity:1}32%,100%{opacity:0}}
+      @keyframes gnCopyDusk{0%,26%{opacity:0}40%,60%{opacity:1}70%,100%{opacity:0}}
+      @keyframes gnCopyNight{0%,62%{opacity:0}76%,100%{opacity:1}}
       .gn-daynight.is-out{opacity:0;visibility:hidden}
+      /* 入场白天阶段天空亮，页头白字不可读；动画期间藏起页头 */
+      body.gn-intro-active .nh-hd-shell--page,
+      body.gn-intro-active .site-header{visibility:hidden}
       @media(prefers-reduced-motion:reduce){.gn-daynight{display:none}}
 
       /* ---------- 夜空 ---------- */
@@ -501,7 +523,13 @@
 <th:block th:fragment="content">
   <article class="gn-page">
     <!-- 入场：白天 → 黑夜（纯本页视觉层，不写明暗偏好，离开后恢复原模式） -->
-    <div class="gn-daynight" id="gnDayNight" aria-hidden="true"></div>
+    <div class="gn-daynight" id="gnDayNight" aria-hidden="true">
+      <div class="gn-intro-copy"><span>GOOD NIGHT</span>
+        <b class="gn-copy-day">太阳慢慢沉下去</b>
+        <b class="gn-copy-dusk">天色暗下来了</b>
+        <b class="gn-copy-night">月亮升起来了</b>
+      </div>
+    </div>
     <section class="gn-stage">
       <div class="gn-hero">
         <div class="gn-halo" aria-hidden="true"></div>
@@ -720,7 +748,13 @@
     });
     /* 入场白天→黑夜：加载完成后淡出遮罩；不写任何明暗偏好，离开本页恢复原模式。 */
     var dayNight=document.getElementById('gnDayNight');
-    if(dayNight) window.setTimeout(function(){dayNight.classList.add('is-out');},260);
+    /* 入场白天阶段天空很亮，站点页头的白字会看不清；动画期间隐藏页头，结束后恢复 */
+    document.body.classList.add('gn-intro-active');
+    /* 日落月升 3.2s 走完再淡出，让白天→黄昏→黑夜与文案三段都看得见 */
+    if(dayNight) window.setTimeout(function(){
+      dayNight.classList.add('is-out');
+      document.body.classList.remove('gn-intro-active');
+    },3200);
     var form=document.getElementById('gnSignup');
     if(!form) return;
 
