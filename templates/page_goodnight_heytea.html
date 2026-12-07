@@ -102,16 +102,16 @@ body:has(.ht-page) .site-footer .l-wm{color:transparent!important;-webkit-text-s
   68%{background:linear-gradient(180deg,#3d4a7a 0%,#5b4a72 40%,#9a5a68 78%,#6b4258 100%)}
   100%{background:linear-gradient(180deg,#0d1329 0%,#141b38 45%,#241d3a 100%)}
 }
-/* 太阳：从天顶缓缓沉入地平线，颜色转暖、边缘柔化 */
-.ht-intro-sun{position:absolute;left:50%;top:26%;width:120px;height:120px;margin-left:-60px;
+/* 太阳：月亮从底部中央升到右侧，太阳走另一侧（左上→右下）的反向路径 */
+.ht-intro-sun{position:absolute;left:12%;top:18%;width:120px;height:120px;
   border-radius:50%;pointer-events:none;
   background:radial-gradient(circle at 42% 40%,#fff8d8 0%,#ffe9a8 46%,#ffcf86 100%);
   box-shadow:0 0 60px 18px rgba(255,214,140,.55),0 0 140px 40px rgba(255,186,120,.32);
   animation:htSunSet 3.2s cubic-bezier(.45,.05,.6,.95) forwards}
 @keyframes htSunSet{
-  0%{transform:translateY(0) scale(1);opacity:1}
+  0%{transform:translate(0,0) scale(1);opacity:1}
   55%{opacity:1}
-  100%{transform:translateY(52vh) scale(.9);opacity:0}
+  100%{transform:translate(22vw,50vh) scale(.9);opacity:0}
 }
 /* 文案随时间切换：白天→黄昏→夜深，三段递进 */
 .ht-intro-copy b.ht-copy-day{animation:htCopyDay 3.2s ease both}
@@ -426,75 +426,27 @@ html[data-theme="dark"] .ht-privacy{color:#d2ccc1}
   .ht-hero::after{animation:none}
 }
 
-  /* ---------- 晚安音乐：右下角月牙唱片（heytea 手绘夜空风，交互与 gn 同一套） ---------- */
-  .gn-bgm{position:fixed;right:24px;bottom:24px;z-index:50;width:96px;height:96px;
-    padding:0;border:0;border-radius:50%;background:none;cursor:pointer;
-    -webkit-tap-highlight-color:transparent;transition:transform .15s ease-out}
-  @media (hover:hover) and (pointer:fine){.gn-bgm:hover{transform:scale(1.06)}}
-  .gn-bgm:not(:disabled):active{transform:scale(.96)}
-  .gn-bgm svg{display:block;width:100%;height:100%;overflow:visible}
-  .gn-bgm-disc{transform-origin:50px 50px}
-  .gn-bgm.playing .gn-bgm-disc{will-change:transform}
-  .gn-bgm-arm{transform-box:view-box;transform-origin:90px 16px;
-    transform:rotate(-34deg);transition:transform .45s cubic-bezier(.2,0,0,1)}
-  .gn-bgm.playing .gn-bgm-arm{transform:rotate(0deg)}
-  @media(max-width:820px){.gn-bgm{right:16px;bottom:16px;width:80px;height:80px}}
-  @media(prefers-reduced-motion:reduce){.gn-bgm-arm{transition:none}}
+  /* ---------- 晚安音乐：月亮即开关，外圈是进度环（替代右下角悬浮唱片） ---------- */
+  .ht-moon-shared{cursor:pointer;-webkit-tap-highlight-color:transparent}
+  body.ht-intro-active .ht-moon-shared{pointer-events:none}
+  .gn-ring-track{fill:none;stroke:var(--ht-intro-soft);stroke-width:1.1;opacity:.42}
+  .gn-ring{fill:none;stroke:var(--ht-moon-fill);stroke-width:2.4;stroke-linecap:round;
+    transition:stroke-dashoffset .25s linear,opacity .3s ease}
+  .gn-ring-group{transition:opacity .5s ease}
+  body.ht-intro-active .gn-ring-group{opacity:0}
+  .ht-moon-shared:not(.playing) .gn-ring{opacity:.38}
+  @media (hover:hover) and (pointer:fine){
+    .ht-moon-shared:hover .gn-ring{stroke-width:3}
+    .ht-moon-shared:active{transform:scale(.96)}
+  }
+  @media(prefers-reduced-motion:reduce){.gn-ring,.gn-ring-group{transition:none}}
 </style>
 </head>
 <body>
-<th:block th:fragment="content">
+<th:block th:fragment="content"
+         th:with="gnBgmOn=${theme.config.pages?.goodnight_bgm_enabled != false},gnBgmUrl=${(theme.config.pages?.goodnight_bgm_url != null and !#strings.isEmpty(theme.config.pages.goodnight_bgm_url)) ? theme.config.pages.goodnight_bgm_url : '/themes/theme-nucma/assets/audio/goodnight-bgm.mp3'},gnBgmCustom=${theme.config.pages?.goodnight_bgm_url != null and !#strings.isEmpty(theme.config.pages.goodnight_bgm_url)}">
 
-  <!-- 晚安音乐：右下角月牙唱片，点一下暂停 / 继续（heytea 手绘夜空风） -->
-  <button class="gn-bgm" id="gnBgmDisc" type="button" aria-label="暂停晚安音乐" title="点击暂停 / 继续晚安音乐">
-    <svg viewBox="0 0 100 100" aria-hidden="true">
-      <defs>
-        <radialGradient id="htDiscBody" cx="42%" cy="34%" r="72%">
-          <stop offset="0" stop-color="#5a4a63"/><stop offset="55%" stop-color="#3a3048"/>
-          <stop offset="100%" stop-color="#211c30"/>
-        </radialGradient>
-        <linearGradient id="htDiscMoon" x1="20%" y1="0%" x2="80%" y2="100%">
-          <stop offset="0" stop-color="#fff6e6"/><stop offset="55%" stop-color="#f7e3b0"/>
-          <stop offset="100%" stop-color="#e7aeb8"/>
-        </linearGradient>
-        <linearGradient id="htNeedle" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0" stop-color="#fff6e8"/><stop offset="100%" stop-color="#e7aeb8"/>
-        </linearGradient>
-      </defs>
-      <!-- 外圈手绘描边 -->
-      <circle cx="50" cy="50" r="48" fill="none" stroke="rgba(247,230,233,.38)" stroke-width="1"/>
-      <g class="gn-bgm-disc">
-        <circle cx="50" cy="50" r="46" fill="url(#htDiscBody)"/>
-        <!-- 手绘唱片纹路：不规则细圈，模拟手画 -->
-        <g fill="none" stroke="#f7e6e9" stroke-opacity=".5" stroke-width=".9" stroke-linecap="round">
-          <path d="M50 16 C70 16 84 31 84 50 C84 70 69 84 50 84 C31 84 16 69 16 50 C16 31 31 16 50 16"/>
-          <path d="M50 23 C66 23 77 35 77 50 C77 66 65 77 50 77 C35 77 23 65 23 50 C23 35 35 23 50 23"/>
-          <path d="M50 30 C62 30 70 38 70 50 C70 62 62 70 50 70 C38 70 30 62 30 50 C30 38 38 30 50 30"/>
-        </g>
-        <!-- 中央月牙 -->
-        <path d="M56 34 A17 17 0 1 0 66 62 A14 14 0 1 1 56 34Z" fill="url(#htDiscMoon)"/>
-        <!-- 月牙旁星星 -->
-        <g fill="#fff6e6" opacity=".9">
-          <path d="M36 38 L37.3 42.7 L42 44 L37.3 45.3 L36 50 L34.7 45.3 L30 44 L34.7 42.7Z"/>
-          <path d="M64 38 L64.8 40.5 L67.3 41.3 L64.8 42.1 L64 44.6 L63.2 42.1 L60.7 41.3 L63.2 40.5Z"/>
-        </g>
-      </g>
-      <!-- 手绘唱针：播放时落盘、暂停时抬起 -->
-      <g class="gn-bgm-arm">
-        <line x1="90" y1="16" x2="90" y2="5" stroke="url(#htNeedle)" stroke-width="2.4" stroke-linecap="round"/>
-        <circle cx="90" cy="16" r="5.5" fill="#2b2b28" stroke="#f7e6e9" stroke-opacity=".6"/>
-        <circle cx="90" cy="16" r="2.6" fill="#e7aeb8"/>
-        <line x1="90" y1="16" x2="76" y2="58" stroke="url(#htNeedle)" stroke-width="2.6" stroke-linecap="round"/>
-        <g transform="rotate(140 76 58)">
-          <rect x="70" y="55" width="12" height="6" rx="1.6" fill="url(#htNeedle)"/>
-          <rect x="70" y="59" width="3.5" height="3" rx="1" fill="#2b2b28" opacity=".85"/>
-        </g>
-        <circle cx="74" cy="60" r="1" fill="#fff8f2"/>
-      </g>
-    </svg>
-  </button>
-
-  <audio id="gnBgm" src="/themes/theme-nucma/assets/audio/goodnight-bgm.mp3" loop muted autoplay playsinline preload="auto"></audio>
+  <audio id="gnBgm" th:src="${gnBgmUrl}" th:attr="data-custom=${gnBgmCustom}" loop muted autoplay playsinline preload="auto" th:if="${gnBgmOn}"></audio>
 
 
 <!-- 入场动画 -->
@@ -502,8 +454,8 @@ html[data-theme="dark"] .ht-privacy{color:#d2ccc1}
   <button class="ht-skip" id="htSkip" type="button">跳过 ›</button>
   <div class="ht-intro-sun" id="htSun" aria-hidden="true"></div>
   <div class="ht-intro-copy"><span>GOOD NIGHT</span>
-    <b class="ht-copy-day">太阳慢慢沉下去</b>
-    <b class="ht-copy-dusk">天色暗下来了</b>
+    <b class="ht-copy-day">太阳还在，先把今天放下</b>
+    <b class="ht-copy-dusk">天色慢慢暗下来</b>
     <b class="ht-copy-night">月亮升起来了</b>
   </div>
 
@@ -549,7 +501,12 @@ html[data-theme="dark"] .ht-privacy{color:#d2ccc1}
       </div>
 
       <div class="ht-hero-side ht-rise ht-r3">
-        <svg class="ht-moon-shared" id="htMoon" viewBox="0 0 150 150">
+        <svg class="ht-moon-shared" id="htMoon" viewBox="0 0 150 150"
+             th:attr="data-bgm-toggle=${gnBgmOn} ? '1' : null,role=${gnBgmOn} ? 'button' : null,tabindex=${gnBgmOn} ? '0' : null,aria-label=${gnBgmOn} ? '暂停晚安音乐，点击月亮切换' : null,title=${gnBgmOn} ? '点击月亮播放 / 暂停晚安音乐' : null">
+          <g class="gn-ring-group" aria-hidden="true">
+            <circle class="gn-ring-track" cx="75" cy="75" r="70"/>
+            <circle class="gn-ring" cx="75" cy="75" r="70" transform="rotate(-90 75 75)"/>
+          </g>
           <path class="ht-moon-disc" d="M96 24 C68 26 46 48 46 76 C46 104 68 126 96 126 C78 118 66 99 66 76 C66 53 78 34 96 24 Z"/>
           <path stroke-width="2.4" d="M96 24 C68 26 46 48 46 76 C46 104 68 126 96 126 C78 118 66 99 66 76 C66 53 78 34 96 24 Z"/>
           <path stroke-width="1.4" d="M84 44 q3 4 0 8 M72 62 q3 4 0 8 M84 94 q3 4 0 8"/>
@@ -936,44 +893,34 @@ html[data-theme="dark"] .ht-privacy{color:#d2ccc1}
      iOS 的 audio.volume 是只读的，改 volume 无效——必须用 Web Audio 的 GainNode
      才能做出真实的音量渐入渐出。 */
   (function(){
-    var bgm=document.getElementById('gnBgm'), disc=document.getElementById('gnBgmDisc');
+    var bgm=document.getElementById('gnBgm'), disc=document.querySelector('[data-bgm-toggle]');
     if(!bgm||!disc)return;
     var want=true, unlocked=false, graph=false;
+    /* 自定义外链音频不走 Web Audio：跨域音频接进 AudioContext 会静音，
+       宁可少一层渐变，也要保证管理员换的音乐能出声。 */
+    var custom=bgm.getAttribute('data-custom') === 'true';
     var TARGET=0.6, FADE_IN=1.6, FADE_OUT=0.5;
     var actx=null, gain=null;
-    /* 黑胶转速：逐帧驱动角速度，起转和停转都带惯性。
-       CSS 动画只能靠 animation-play-state 硬停，按下暂停唱片会瞬间定住，
-       那一下就是"生硬"的来源；改成物理式的加减速才跟唱针落/抬对得上。 */
-    var vinyl=disc.querySelector('.gn-bgm-disc');
-    var spinA=0, spinV=0, spinRaf=0, spinLast=0;
-    var SPIN_MAX=360/4.2;   /* 4.2s 一圈 */
-    var spinStill=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    function spinFrame(t){
-      if(!spinLast)spinLast=t;
-      var dt=Math.min(64,t-spinLast)/1000;spinLast=t;
-      var tgt=want?SPIN_MAX:0;
-      spinV+=(tgt-spinV)*(1-Math.exp(-dt/0.28));
-      if(!want&&spinV<1.2){spinV=0;spinRaf=0;spinLast=0;return;}
-      spinA=(spinA+spinV*dt)%360;
-      vinyl.style.transform='rotate('+spinA.toFixed(2)+'deg)';
-      spinRaf=requestAnimationFrame(spinFrame);
-    }
-    function setSpin(){
-      if(!vinyl)return;
-      if(spinStill){vinyl.style.transform='';return;}
-      if(spinRaf)return;
-      spinLast=0;spinRaf=requestAnimationFrame(spinFrame);
+    /* 月亮外圈进度环：直接读 currentTime / duration，不用逐帧动画。 */
+    var ring=disc.querySelector('.gn-ring');
+    var RING_LEN=ring?2*Math.PI*70:0;
+    if(ring){ring.style.strokeDasharray=RING_LEN.toFixed(2);ring.style.strokeDashoffset=RING_LEN.toFixed(2)}
+    function paintRing(){
+      if(!ring)return;
+      var d=bgm.duration, p=(d&&isFinite(d)&&d>0)?Math.max(0,Math.min(1,bgm.currentTime/d)):0;
+      ring.style.strokeDashoffset=(RING_LEN*(1-p)).toFixed(2);
     }
     function paint(){
       disc.classList.toggle('playing',want);
       disc.setAttribute('aria-label',want?'暂停晚安音乐':'播放晚安音乐');
-      setSpin();
+      paintRing();
     }
     /* 只有在 AudioContext 已经 running 时才把 <audio> 接进图。
        createMediaElementSource 不可逆——接进一个没跑起来的 context 会彻底没声，
        所以宁可退回原生播放（有声、无渐变），也不能把音乐弄没。 */
     function ensureGraph(){
       if(graph)return true;
+      if(custom)return false;
       if(!actx||actx.state!=='running')return false;
       try{
         var src=actx.createMediaElementSource(bgm);
@@ -986,6 +933,7 @@ html[data-theme="dark"] .ht-privacy{color:#d2ccc1}
     }
     /* 在手势里唤醒 context；真的 running 了才回调，否则什么都不做（调用方退回原生播放） */
     function wake(cb){
+      if(custom){cb();return;}
       var AC=window.AudioContext||window.webkitAudioContext;
       if(!AC)return;
       try{ if(!actx)actx=new AC(); }catch(e){actx=null;return;}
@@ -1083,12 +1031,25 @@ html[data-theme="dark"] .ht-privacy{color:#d2ccc1}
       paint();
     }
     disc.addEventListener('click',toggle);
+    disc.addEventListener('keydown',function(e){
+      if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}
+    });
     bgm.addEventListener('play',function(){paint()});
     bgm.addEventListener('pause',function(){paint()});
+    bgm.addEventListener('timeupdate',function(){paintRing()});
+    /* 自定义地址失效时自动回退内置音乐，不留一个永远走不动的进度环。 */
+    bgm.addEventListener('error',function(){
+      if(!custom)return;
+      custom=false;
+      bgm.setAttribute('data-custom','false');
+      bgm.src='/themes/theme-nucma/assets/audio/goodnight-bgm.mp3';
+      bgm.load();
+      if(want)autoStart();
+    });
     paint(); autoStart();
     function once(e){
-      /* 点在唱片上就交给 toggle 自己处理，否则会出现"点一下先响起再立刻暂停" */
-      if(e&&e.target&&e.target.closest&&e.target.closest('#gnBgmDisc'))return;
+      /* 点在月亮上就交给 toggle 自己处理，否则会出现"点一下先响起再立刻暂停" */
+      if(e&&e.target&&e.target.closest&&e.target.closest('[data-bgm-toggle]'))return;
       document.removeEventListener('pointerdown',once,true);
       document.removeEventListener('touchstart',once,true);
       document.removeEventListener('keydown',once,true);

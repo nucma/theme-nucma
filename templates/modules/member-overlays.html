@@ -327,8 +327,8 @@
 
   <div class="member-badge" id="memberBadge" role="dialog" aria-modal="true" tabindex="-1"
        th:aria-label="#{members.viewDetail}"
-       th:data-foil-desktop="${theme.config.members_badge_foil_desktop} ?: 'video'"
-       th:data-foil-mobile="${theme.config.members_badge_foil_mobile} ?: 'canvas'" inert>
+       th:data-foil-desktop="${theme.config.pages?.members_badge_foil_desktop} ?: 'video'"
+       th:data-foil-mobile="${theme.config.pages?.members_badge_foil_mobile} ?: 'canvas'" inert>
     <div class="member-badge-shade" data-member-badge-close></div>
 
     <!-- 黑金氛围层：金箔碎屑飘落（src/js/modules/foil.js 驱动）。
