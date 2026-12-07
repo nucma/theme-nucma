@@ -2964,6 +2964,7 @@ spec:
                             - label: 视频（更省 CPU，但吃流量）
                               value: video
                             - label: 关闭（只留暗底）
+                              value: none
                           help: 窄屏（<1024px）或触摸设备走这一项。选 Canvas 时不请求任何视频文件。
             - $el: div
               attrs:
@@ -3089,6 +3090,50 @@ spec:
                           label: 友链页评论区
                           value: false
                           help: 开启后友链页底部显示评论区
+            - $el: div
+              attrs:
+                class: nc-card
+              children:
+                - $el: div
+                  attrs:
+                    class: nc-head
+                  children:
+                    - $el: span
+                      attrs:
+                        class: nc-h
+                      children: 晚安计划音乐
+                    - $el: span
+                      attrs:
+                        class: nc-sub
+                      children: 自定义背景音与播放开关
+                - $el: div
+                  attrs:
+                    class: nc-grid
+                  children:
+                    - $el: div
+                      key: pages-cell-goodnight_bgm_enabled
+                      attrs:
+                        class: nc-cell
+                      children:
+                        - $formkit: checkbox
+                          id: goodnight_bgm_enabled
+                          name: goodnight_bgm_enabled
+                          label: 晚安计划背景音乐
+                          value: true
+                          help: 关闭后晚安计划页不加载音乐，也不显示右下角唱片按钮。
+                    - $el: div
+                      key: pages-cell-goodnight_bgm_url
+                      attrs:
+                        class: nc-cell
+                      if: $get('goodnight_bgm_enabled').value != false
+                      children:
+                        - $formkit: text
+                          name: goodnight_bgm_url
+                          key: pages-goodnight_bgm_url
+                          label: 音乐地址
+                          placeholder: /themes/theme-nucma/assets/audio/goodnight-bgm.mp3
+                          help: 支持站内路径或外链 mp3/m4a。留空使用主题内置音乐；外链需允许浏览器直接播放，手机浏览器仍可能要求首次点击后才出声。
+                          if: $get('goodnight_bgm_enabled').value != false
 
     - group: system_pages
       label: 系统
