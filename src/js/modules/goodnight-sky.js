@@ -74,8 +74,16 @@
     var rows2 = Math.floor((bh - 8) / 11), cols2 = Math.floor((bw - 6) / 8);
     for (var r2 = 0; r2 < rows2; r2++) {
       var lr = Math.random() < .3 ? rnd(.85, 1) : (Math.random() < .5 ? rnd(.4, .6) : rnd(.02, .12));
-      for (var c2 = 0; c2 < cols2; c2++) if (Math.random() < lr)
-        E('rect', { x: x + 3 + c2 * 8, y: bt + 5 + r2 * 11, width: 3, height: 5, fill: wc(), opacity: rnd(.55, .98).toFixed(2) }, city);
+      for (var c2 = 0; c2 < cols2; c2++) if (Math.random() < lr) {
+        /* 每户灯光独立随机闪烁：各自周期与相位，避免整片同步明灭。
+           前景 clone 与江面镜像 use 都会继承同一节点，方向自然一致。 */
+        var lit = E('rect', {
+          x: x + 3 + c2 * 8, y: bt + 5 + r2 * 11, width: 3, height: 5,
+          fill: wc(), opacity: rnd(.55, .98).toFixed(2), 'class': 'gn-winlit'
+        }, city);
+        lit.style.animationDelay = (-rnd(0, 9)).toFixed(2) + 's';
+        lit.style.animationDuration = rnd(2.6, 7.4).toFixed(2) + 's';
+      }
     }
     x += bw + ri(4, 12);
   }
@@ -119,22 +127,27 @@
     E('circle', { cx: ri(0, 1200), cy: ri(10, Math.round(H * .82)), r: rnd(.7, 1.5).toFixed(1), opacity: rnd(.45, .9).toFixed(2) }, dots);
 
   var box = document.querySelector('.gn-petals');
+  var reflect = document.querySelector('.gn-petals-reflect');
   if (box) {
-    var colors = ['#ffd8a0', '#e6c8ff', '#fff0cc'];
-    for (var p = 0; p < 16; p++) {
-      var el = document.createElement('i'), sz = rnd(1.6, 4.4);
-      el.style.cssText = 'left:' + rnd(0, 100).toFixed(1) + '%;width:' + sz.toFixed(1) + 'px;height:' + sz.toFixed(1) +
-        'px;background:' + pick(colors) + ';opacity:' + rnd(.3, .75).toFixed(2) +
-        ';animation-duration:' + rnd(9, 20).toFixed(1) + 's;animation-delay:-' + rnd(0, 16).toFixed(1) + 's';
+    /* 流星：细长条 + 斜向划过 + 彗尾，色相偏暖，与江城暮色一致。
+       数量 12、更长拖影(64-118px)、更快(3.2-6.2s)、分布更广(2-96%)，相位打散避免扎堆。
+       江面倒影层用同一组参数但走镜像动画(gnMeteorReflect)，方向与实景垂直相反。 */
+    var colors = ['#fff4dc', '#ffd8a0', '#ffe9bd', '#ffcf8a'];
+    for (var p = 0; p < 12; p++) {
+      var len = rnd(64, 118), left = rnd(2, 96), color = pick(colors),
+          dur = rnd(3.2, 6.2), delay = rnd(0, 12);
+      var el = document.createElement('i');
+      el.style.cssText = 'left:' + left.toFixed(1) + '%;height:' + len.toFixed(0) + 'px' +
+        ';color:' + color + ';animation-duration:' + dur.toFixed(1) + 's;animation-delay:-' + delay.toFixed(1) + 's';
       box.appendChild(el);
+      if (reflect) {
+        var re = document.createElement('i');
+        re.style.cssText = 'left:' + left.toFixed(1) + '%;height:' + len.toFixed(0) + 'px' +
+          ';color:' + color + ';animation-duration:' + dur.toFixed(1) + 's;animation-delay:-' + delay.toFixed(1) + 's';
+        reflect.appendChild(re);
+      }
     }
   }
-  /* 江面和倒影也补到前景层，遮住楼下方的火箭尾迹 */
-  if (front) {
-    front.appendChild(riverRect.cloneNode(true));
-    var refCp = ref.cloneNode(true);
-    refCp.removeAttribute('opacity');
-    refCp.setAttribute('opacity', '.72');
-    front.appendChild(refCp);
-  }
+  /* 前景层只保留楼体，用于让烟花从楼后升起；不再克隆不透明江面矩形，
+     否则江面从楼底往上盖住楼房下半，看起来像被一块遮罩截掉一半。 */
 })();

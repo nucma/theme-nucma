@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" width="400" height="400">
+  <defs>
+    <radialGradient id="hCore" cx="46%" cy="40%" r="66%">
+      <stop offset="0" stop-color="#fffef8"/>
+      <stop offset=".38" stop-color="#fff6d8"/>
+      <stop offset=".74" stop-color="#ffe3a2"/>
+      <stop offset="1" stop-color="#f0c069"/>
+    </radialGradient>
+    <radialGradient id="hHalo">
+      <stop offset=".58" stop-color="#ffe6b4" stop-opacity="0"/>
+      <stop offset=".76" stop-color="#ffe6b4" stop-opacity=".26"/>
+      <stop offset="1" stop-color="#ffe6b4" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="hRay" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff2d0" stop-opacity="0"/>
+      <stop offset=".52" stop-color="#ffe3a2" stop-opacity=".62"/>
+      <stop offset="1" stop-color="#ffd08a" stop-opacity=".08"/>
+    </linearGradient>
+    <filter id="hBlur" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6.2"/>
+    </filter>
+    <path id="hRayPath" d="M200 6 L203 152 L197 152 Z" fill="url(#hRay)"/>
+  </defs>
+  <g filter="url(#hBlur)">
+    <use href="#hRayPath"/>
+    <use href="#hRayPath" transform="rotate(22.5 200 200)"/>
+    <use href="#hRayPath" transform="rotate(45 200 200)"/>
+    <use href="#hRayPath" transform="rotate(67.5 200 200)"/>
+    <use href="#hRayPath" transform="rotate(90 200 200)"/>
+    <use href="#hRayPath" transform="rotate(112.5 200 200)"/>
+    <use href="#hRayPath" transform="rotate(135 200 200)"/>
+    <use href="#hRayPath" transform="rotate(157.5 200 200)"/>
+    <use href="#hRayPath" transform="rotate(180 200 200)"/>
+    <use href="#hRayPath" transform="rotate(202.5 200 200)"/>
+    <use href="#hRayPath" transform="rotate(225 200 200)"/>
+    <use href="#hRayPath" transform="rotate(247.5 200 200)"/>
+    <use href="#hRayPath" transform="rotate(270 200 200)"/>
+    <use href="#hRayPath" transform="rotate(292.5 200 200)"/>
+    <use href="#hRayPath" transform="rotate(315 200 200)"/>
+    <use href="#hRayPath" transform="rotate(337.5 200 200)"/>
+  </g>
+  <circle cx="200" cy="200" r="200" fill="url(#hHalo)"/>
+  <circle cx="200" cy="200" r="128" fill="url(#hCore)"/>
+</svg>

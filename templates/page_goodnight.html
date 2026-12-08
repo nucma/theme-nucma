@@ -4,6 +4,19 @@
 <head th:fragment="headExtra">
     <!-- 锁定缩放：防止装饰层溢出时浏览器缩小整页、也防止聚焦输入框时自动放大 -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23D13E43'/%3E%3C/svg%3E" />
+    <!-- 明暗恢复 cqxql 逻辑：本页默认浅色；访客若手动切换过主题（站点会写入 localStorage），
+         则尊重其已保存的偏好。本页视觉仍是固定夜色，明暗只影响站点工具按钮等公共部件。 -->
+    <script>
+      (function(){
+        var h=document.documentElement,saved=null;
+        try{saved=localStorage.getItem('theme-mode')||localStorage.getItem('theme')}catch(e){}
+        if(saved)return;
+        h.setAttribute('data-theme','light');
+        h.setAttribute('data-color-scheme','light');
+        h.classList.remove('dark');h.classList.add('light');
+      })();
+    </script>
     <style>
       @font-face{font-family:'Zhibi';src:url('/themes/theme-nucma/assets/fonts/Zhibi-subset.woff2') format('woff2');font-display:swap}
       /* ===== 整页深色 + 全屏 + 透明 header：仅本页 ===== */
@@ -25,6 +38,14 @@
       body:has(.gn-page) .nh-mark{background:#d13e43!important;color:#fff!important}
       body:has(.gn-page) .nh-nav a:hover,
       body:has(.gn-page) .nh-cta:hover{color:#ffd7a0!important}
+      /* 工具按钮用 currentColor 画 SVG；本页是固定夜色，不能沿用亮色主题的深色图标 */
+      body:has(.gn-page) #themeToggle,
+      body:has(.gn-page) [data-search-open],
+      body:has(.gn-page) .nh-mobile-theme{color:#f4f6ff!important}
+      body:has(.gn-page) #themeToggle:hover,
+      body:has(.gn-page) [data-search-open]:hover{color:#ffd7a0!important}
+      html:has(.gn-page) .theme-toggle-icons .sun-icon{opacity:0;transform:rotate(110deg) scale(.35)}
+      html:has(.gn-page) .theme-toggle-icons .moon-icon{opacity:1;transform:rotate(0) scale(1)}
       body:has(.gn-page) .login-avatar-placeholder{background:#d13e43!important;color:#fff!important;border-color:#0d1634!important}
       body:has(.gn-page) .login-entry{color:#f4f6ff!important}
       body:has(.gn-page) .site-footer{background:#060b1c!important;color:#aab4cf!important;
@@ -43,38 +64,11 @@
       /* 用 clip 代替 hidden：clip 只裁剪不创建滚动容器，
          移动浏览器聚焦输入框时不会再把它提升成错位的原生浮层（白框） */
       .gn-stage{position:relative;overflow:hidden;overflow:clip;background:#0b1330}
-      /* 入场白天→黑夜：固定层随太阳沉落变色后淡出，不触碰 theme-mode / localStorage */
-      .gn-daynight{position:fixed;inset:0;z-index:998;pointer-events:none;overflow:hidden;
-        animation:gnDayToNight 3.2s ease-in-out forwards;transition:opacity .5s ease,visibility .5s}
-      @keyframes gnDayToNight{
-        0%{background:linear-gradient(180deg,#8fc4f2 0%,#c6dcf5 38%,#f6e2d2 72%,#ffd9a8 100%)}
-        38%{background:linear-gradient(180deg,#7ea8d8 0%,#c3b8d8 38%,#f0a98e 74%,#d98b74 100%)}
-        68%{background:linear-gradient(180deg,#3d4a7a 0%,#5b4a72 40%,#9a5a68 78%,#6b4258 100%)}
-        100%{background:linear-gradient(180deg,#0d1329 0%,#141b38 45%,#241d3a 100%)}
-      }
-      /* 太阳走月亮的反向路径：月亮底部中央→右上，太阳左上→右下 */
-      .gn-daynight::before{content:'';position:absolute;left:12%;top:18%;width:120px;height:120px;
-        border-radius:50%;background:radial-gradient(circle at 42% 40%,#fff8d8 0%,#ffe9a8 46%,#ffcf86 100%);
-        box-shadow:0 0 60px 18px rgba(255,214,140,.55),0 0 140px 40px rgba(255,186,120,.32);
-        animation:gnSunSet 3.2s cubic-bezier(.45,.05,.6,.95) forwards}
-      @keyframes gnSunSet{0%{transform:translate(0,0) scale(1);opacity:1}55%{opacity:1}100%{transform:translate(22vw,50vh) scale(.9);opacity:0}}
-      .gn-daynight .gn-intro-copy{position:absolute;top:18%;left:0;right:0;text-align:center;color:#fff}
-      .gn-daynight .gn-intro-copy span{display:block;font-size:12px;letter-spacing:.42em;opacity:.72}
-      .gn-daynight .gn-intro-copy b{position:absolute;left:0;right:0;margin-top:12px;font-family:'Zhibi',sans-serif;font-size:clamp(24px,4vw,34px);font-weight:400;letter-spacing:.16em}
-      .gn-daynight .gn-copy-day{animation:gnCopyDay 3.2s ease both}
-      .gn-daynight .gn-copy-dusk{animation:gnCopyDusk 3.2s ease both}
-      .gn-daynight .gn-copy-night{animation:gnCopyNight 3.2s ease both}
-      @keyframes gnCopyDay{0%,22%{opacity:1}32%,100%{opacity:0}}
-      @keyframes gnCopyDusk{0%,26%{opacity:0}40%,60%{opacity:1}70%,100%{opacity:0}}
-      @keyframes gnCopyNight{0%,62%{opacity:0}76%,100%{opacity:1}}
-      .gn-daynight.is-out{opacity:0;visibility:hidden}
-      /* 入场白天阶段天空亮，页头白字不可读；动画期间藏起页头 */
-      body.gn-intro-active .nh-hd-shell--page,
-      body.gn-intro-active .site-header{visibility:hidden}
-      @media(prefers-reduced-motion:reduce){.gn-daynight{display:none}}
+      /* 夜空配色：静态夜色，无入场渐变 */
+      :root{--gn-sky-top:#2b2a5e;--gn-sky-mid:#232850;--gn-sky-bottom:#141831}
 
       /* ---------- 夜空 ---------- */
-      .gn-hero{position:relative;overflow:hidden;overflow:clip;padding:158px 6vw 350px;color:#fff;isolation:isolate;background:#2b2a5e}
+      .gn-hero{position:relative;overflow:hidden;overflow:clip;padding:158px 6vw 350px;color:#fff;isolation:isolate;background:var(--gn-sky-top)}
       .gn-hero::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
         background-image:
           radial-gradient(1px 1px at 12% 20%,rgba(255,255,255,.9),transparent),
@@ -92,6 +86,9 @@
           radial-gradient(1px 1px at 55% 6%,rgba(255,240,210,.6),transparent),
           radial-gradient(1.5px 1.5px at 70% 11%,rgba(255,255,255,.7),transparent)}
       @keyframes gnTwinkle{from{opacity:.5}to{opacity:1}}
+      /* 每户窗灯独立闪烁：周期/相位由 JS 逐户随机写入，避免整片同步明灭 */
+      @keyframes gnWinFlicker{0%,100%{opacity:.9}45%{opacity:.42}70%{opacity:.72}}
+      .gn-winlit{animation:gnWinFlicker ease-in-out infinite alternate}
       /* 星星闪烁只在桌面（精确指针）跑：这层是整个首屏大小的静态渐变，
          做 opacity 循环会让手机每帧重绘整块首屏，是月亮/烟花卡顿的主因。
          手机上星点保持常亮，视觉几乎无差，整块重绘和独立图层开销一起归零。 */
@@ -100,35 +97,71 @@
       }
       .gn-halo{position:absolute;right:1vw;top:-90px;width:620px;height:620px;z-index:2;pointer-events:none;
         background:radial-gradient(circle,rgba(255,231,190,.20),rgba(255,224,176,.07) 38%,transparent 68%)}
-      .gn-moon{position:absolute;right:20vw;top:106px;width:104px;height:104px;border-radius:50%;z-index:3;
-        /* 真实月面图（从夜空主视觉抠出，带纹理与光晕），替换原 CSS 渐变圆；
-           位置与层级不变，其余 gn 设计保持原样 */
-        background:url('/themes/theme-nucma/assets/css/gn-moon-real.png') center/contain no-repeat;
-        filter:drop-shadow(0 0 7px rgba(255,248,236,.55))
-               drop-shadow(0 0 22px rgba(255,238,212,.26))
-               drop-shadow(0 0 48px rgba(255,228,190,.13));
+      .gn-moon{position:absolute;right:calc(20vw + 66px);top:172px;width:132px;height:132px;z-index:6;
+        filter:drop-shadow(0 0 8px rgba(255,216,134,.62))
+               drop-shadow(0 0 24px rgba(255,196,104,.28))
+               drop-shadow(0 0 48px rgba(255,184,92,.14));
         cursor:pointer;-webkit-tap-highlight-color:transparent}
-      body.gn-intro-active .gn-moon{pointer-events:none}
-      .gn-ring-track{fill:none;stroke:rgba(255,246,230,.42);stroke-width:1.4}
-      .gn-ring{fill:none;stroke:#fff6e8;stroke-width:2.6;stroke-linecap:round;
-        transition:stroke-dashoffset .25s linear,opacity .3s ease}
-      .gn-ring-group{position:absolute;inset:-12px;width:calc(100% + 24px);height:calc(100% + 24px);
-        pointer-events:none;transition:opacity .5s ease}
-      body.gn-intro-active .gn-ring-group{opacity:0}
-      .gn-moon:not(.playing) .gn-ring{opacity:.38}
+      /* 月相：暗面圆底 + 实时亮面路径，后台可在「页面 → 晚安月亮」指定状态 */
+      .gn-moon-phase{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+      .gn-moon-dark{fill:#34304e}
+      .gn-moon-lit{fill:url(#gnMoonGold)}
+      .gn-moon-texture{fill:rgba(120,98,72,.24)}
+      /* 月亮即播放器：控件直接嵌在月面上，不用独立圆钮/胶囊，视觉与月相融为一体。
+         图标与歌名用月面深棕(#6b4a24)压在金色亮面上；hover 才淡淡透出浅底。 */
+      .gn-player{position:absolute;inset:8px;border-radius:50%;display:flex;flex-direction:column;
+        align-items:center;justify-content:center;gap:4px;pointer-events:auto;background:transparent}
+      .gn-player-name{font-size:10px;line-height:14px;max-width:88px;letter-spacing:.06em;color:#3d2810;font-weight:600;
+        overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 0 rgba(255,245,220,.45)}
+      .gn-player-ctrl{display:flex;align-items:center;justify-content:center;gap:8px}
+      .gn-player-btn{width:28px;height:28px;padding:0;display:flex;align-items:center;justify-content:center;
+        color:#3d2810;background:transparent;border:0;border-radius:50%;cursor:pointer;
+        transition:background .18s,color .18s,transform .12s}
+      .gn-player-btn svg{width:14px;height:14px;fill:currentColor}
+      .gn-player-btn:hover{background:rgba(107,74,36,.14);color:#3d2810}
+      .gn-player-btn:active{transform:scale(.9)}
+      .gn-player-btn.play{width:34px;height:34px}
+      .gn-player-btn.play svg{width:18px;height:18px}
+      .gn-player-btn.play .ico-pause{display:none}
+      .gn-moon.playing .gn-player-btn.play .ico-play{display:none}
+      .gn-moon.playing .gn-player-btn.play .ico-pause{display:block}
+      @media(prefers-reduced-motion:reduce){.gn-player-btn{transition:none}}
       @media (hover:hover) and (pointer:fine){
-        .gn-moon:hover .gn-ring{stroke-width:3.4}
         .gn-moon:active{transform:scale(.96)}
       }
-      @media(prefers-reduced-motion:reduce){.gn-ring,.gn-ring-group{transition:none}}
       /* 月亮不做逐帧动画：box-shadow 动画会强制整块重绘，是手机掉帧的主因；
          静态光晕视觉差异极小，却省掉全部重绘开销。 */
       /* R3 暮色江城：SVG 天空 / 楼群灯火 / 江面倒影，固定在 hero 底部 */
       .gn-sky{position:absolute;left:0;right:0;bottom:0;width:100%;height:100%;display:block;z-index:1;pointer-events:none}
       .gn-petals{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
-      .gn-petals i{position:absolute;top:-20px;border-radius:50%;animation:gnFall linear infinite}
-      @keyframes gnFall{0%{transform:translate(0,-20px);opacity:0}10%{opacity:1}90%{opacity:1}
-        100%{transform:translate(52px,780px);opacity:0}}
+      /* 流星：细长发光体沿左上→右上划过；亮头在右上、透明彗尾在左下，和轨迹同向。
+         拖影由更长的渐变尾 + 双层 box-shadow 形成，亮度峰值拉到 1。 */
+      .gn-petals i{position:absolute;top:-10vh;width:1.2px;border-radius:999px;
+        background:linear-gradient(180deg,rgba(255,255,255,0) 0%,currentColor 46%,#fff 100%);
+        box-shadow:0 0 4px currentColor,0 0 10px currentColor,0 0 20px currentColor;
+        transform:rotate(58deg);transform-origin:50% 0;animation:gnMeteor linear infinite}
+      @keyframes gnMeteor{
+        0%{transform:translate(-24vw,-12vh) rotate(58deg);opacity:0}
+        6%{opacity:1}
+        62%{opacity:.78}
+        100%{transform:translate(86vw,-30vh) rotate(58deg);opacity:0}
+      }
+      /* 流星水中倒影：江面段(底 11%)内，运动方向与实景垂直镜像——
+         实景向右上，倒影向右下；磁铁头在下、彗尾在上，压暗模糊模拟水面。 */
+      .gn-petals-reflect{position:absolute;left:0;right:0;bottom:0;height:11%;z-index:2;
+        pointer-events:none;overflow:hidden;opacity:.46;filter:blur(.7px);
+        -webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,.5),rgba(0,0,0,0));
+        mask-image:linear-gradient(to bottom,rgba(0,0,0,.5),rgba(0,0,0,0))}
+      .gn-petals-reflect i{position:absolute;top:-10%;width:1px;border-radius:999px;
+        background:linear-gradient(0deg,rgba(255,255,255,0) 0%,currentColor 54%,#fff 100%);
+        box-shadow:0 0 4px currentColor,0 0 9px currentColor;
+        transform:rotate(-58deg);transform-origin:50% 0;animation:gnMeteorReflect linear infinite}
+      @keyframes gnMeteorReflect{
+        0%{transform:translate(-24vw,-12vh) rotate(-58deg);opacity:0}
+        6%{opacity:1}
+        62%{opacity:.7}
+        100%{transform:translate(86vw,30vh) rotate(-58deg);opacity:0}
+      }
       .gn-city{display:none!important}
       .gn-city{position:absolute;left:0;right:0;bottom:0;height:180px;z-index:2;pointer-events:none;
         -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 48%,rgba(0,0,0,.45) 76%,transparent 100%);
@@ -163,6 +196,11 @@
          纹理贴上去，背后的内容一次性光栅化后永久缓存。 */
       #gnFx{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;
         transform:translateZ(0);contain:layout paint style}
+      /* 烟花倒影：镜像画布只在江面区域显示，压暗+模糊模拟水面扰动 */
+      #gnFxMirror{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;
+        transform:translateZ(0);opacity:.34;filter:blur(1.2px);clip-path:inset(89% 0 0 0);
+        -webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,.72),rgba(0,0,0,0));
+        mask-image:linear-gradient(to bottom,rgba(0,0,0,.72),rgba(0,0,0,0))}
       /* 楼栋前景层：与天空 SVG 同 viewBox，盖在烟花 canvas 之上，
          让火箭从楼群背后升起，而不是浮在楼前面 */
       .gn-city-front{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;display:block}
@@ -262,6 +300,8 @@
         border:1px solid rgba(255,208,138,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.10)}
       .gn-field label.lbl .req{color:#ff9a9a;margin-left:1px;font-style:normal}
       .gn-tip{display:block;margin:5px 0 0 30px;font-size:11px;color:#a39cb8;font-weight:400}
+      /* 01 邮箱提示与编号同行：取消块级换行与左缩进 */
+      .gn-tip--inline{display:inline;margin:0;font-size:12px;color:#b0a9c6}
       .gn-ctrl{position:relative}
       /* 菜单弹出时抬高整条字段，避免被英雄区/头部层压住；让菜单盖过后续卡片 */
       .gn-field:has(.gn-wall.open){position:relative;z-index:60}
@@ -284,12 +324,22 @@
         background:rgba(26,20,50,.72);border:1px solid rgba(232,206,232,.30);border-radius:10px;
         box-shadow:inset 0 1px 3px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.03);outline:none;display:block}
       .gn-input{height:54px;padding:0 15px 0 44px}
-      .gn-textarea{min-height:96px;max-height:200px;padding:15px 15px 34px 44px;line-height:1.75;resize:none;overflow-y:auto;overflow-x:hidden}
+      .gn-textarea{min-height:96px;max-height:320px;padding:15px 15px 34px 44px;line-height:1.75;resize:vertical;overflow-y:auto;overflow-x:hidden}
       /* 晚安字数：右下角轻量计数，不抢焦点 */
       .gn-count{position:absolute;right:15px;bottom:11px;z-index:1;pointer-events:none;
         font-size:11px;color:#7d88a9;letter-spacing:.02em;font-variant-numeric:tabular-nums}
       .gn-count b{font-weight:500;color:#a39cb8}
       .gn-count.enough b{color:#ffcf92}
+      /* 浮动标签复用前台统一 ff-field：空值落在框内图标右侧，聚焦/有值上浮压在框线上 */
+      /* notch 底色与输入框自身底色一致，标签压在框线上像框内延伸出来，不出现割裂色块 */
+      .gn-page .ff-field{--ff-notch-bg:rgba(26,20,50,.96)}
+      .gn-page .ff-field:focus-within{--ff-notch-bg:rgba(46,33,68,.98)}
+      .gn-page .ff-field > .ff-label{left:44px;z-index:5;color:#a39cb8;font-size:13.5px}
+      .gn-page .ff-field > .input{height:54px;padding:0 15px 0 44px}
+      .gn-page .ff-field--textarea > .textarea{padding:15px 15px 34px 44px}
+      .gn-page .ff-field:focus-within > .ff-label,
+      .gn-page .ff-field > .input:not(:placeholder-shown) + .ff-label,
+      .gn-page .ff-field > .textarea:not(:placeholder-shown) + .ff-label{color:#ffcf92}
       .gn-input::placeholder,.gn-textarea::placeholder,.gn-wall-input::placeholder{color:#7d88a9}
       .gn-input:focus,.gn-textarea:focus,.gn-wall-input:focus{border-color:rgba(255,208,138,.46);background:rgba(46,33,68,.86)}
       /* 选中文字也跟站点暖金走，不用浏览器默认蓝底 */
@@ -462,6 +512,9 @@
       .gn-code-cell::placeholder{color:transparent}
       .gn-code-cell:focus{border-color:#ffd08a;background:rgba(255,208,138,.1);box-shadow:0 0 0 3px rgba(255,208,138,.14)}
       .gn-code-boxes.err .gn-code-cell{border-color:#ff8a8a;box-shadow:0 0 0 3px rgba(255,120,120,.15)}
+      @keyframes gnCodeShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+      .gn-code-boxes.shake{animation:gnCodeShake .36s ease-in-out}
+      @media(prefers-reduced-motion:reduce){.gn-code-boxes.shake{animation:none}}
       @media(max-width:400px){.gn-code-boxes{gap:6px}.gn-code-cell{height:50px;font-size:23px}}
       .gn-msg{font-size:11px;color:#ff9a9a;min-height:16px;margin:8px 0 0}
       .gn-modal-actions{display:flex;gap:10px;margin-top:16px}
@@ -478,7 +531,11 @@
         .gn-page{margin-top:-64px!important}
         .gn-hero{padding:148px 20px 230px}
         .gn-halo{right:-120px;top:-60px;width:400px;height:400px}
-        .gn-moon{width:72px;height:72px;right:18vw;top:88px}
+        /* 手机端：月亮靠右上角，避开「晚安计划」大字标题（原 right:calc(18vw+54px) 会压住标题） */
+        .gn-moon{width:108px;height:108px;right:16px;top:120px}
+        .gn-player-name{font-size:10px;max-width:76px}
+        .gn-player-btn{width:28px;height:28px}
+        .gn-player-btn.play{width:34px;height:34px}
         .gn-hero h1{font-size:46px}
         .gn-lead{font-size:14px;max-width:none}
         .gn-slogan{right:20px;bottom:100px;font-size:10px}
@@ -504,43 +561,150 @@
         .gn-sheet{padding:20px 16px 50px}
         .gn-signup{padding:24px 18px 26px}
       }
-      @media(prefers-reduced-motion:reduce){.gn-hero::before,.gn-moon,.gn-city .win,.gn-petals i{animation:none}}
+      @media(prefers-reduced-motion:reduce){.gn-hero::before,.gn-moon,.gn-city .win,.gn-petals i,.gn-winlit{animation:none}}
       /* 报名未开始时先不渲染表单，配置到位后再显示，避免闪一下 */
       #gnFormBody.gn-hold{display:none}
       /* 非报名开放期：整块报名区不显示，首屏右侧承接状态卡 */
       #gnSheet[hidden]{display:none}
       body.gn-nosheet .gn-hero{min-height:100vh}
 
+      /* ---------- 星树夜语开屏 Splash：8s 逐帧动效，每会话一次 ---------- */
+      .gn-splash{position:fixed;inset:0;z-index:9999;overflow:hidden;
+        background:#070F25;transition:opacity .8s ease}
+      .gn-splash[hidden]{display:none}
+      .gn-splash.gs-out{opacity:0;pointer-events:none}
+      .gn-splash .gs-scene{position:absolute;inset:0;width:100%;height:100%;display:block}
+      .gs-cloud{fill:#445778;opacity:.42}
+      .gs-mountain{fill:#405270;opacity:.72}
+      .gs-water{fill:#0c1934}
+      .gs-shore{fill:#070E20}
+      .gs-branch{fill:none;stroke:#070E20;stroke-linecap:round;stroke-linejoin:round}
+      .gs-star-shape{fill:#BFAF74;filter:drop-shadow(0 0 6px rgba(191,175,116,.85))}
+      .gs-star-core{fill:#FFF3C4}
+      .gs-tail{stroke:url(#gsTail);stroke-linecap:round;fill:none}
+      .gs-star{animation:gsDrift var(--dur,3s) ease-out var(--delay,2s) both}
+      .gs-star .gs-tail{animation:gsTailShow var(--dur,3s) ease-out var(--delay,2s) both}
+      .gs-star .gs-shape{animation:gsTwinkle var(--tw,3s) ease-in-out var(--td,0s) infinite alternate}
+      @keyframes gsDrift{0%{transform:translate(0,0);opacity:1}12%{opacity:1}70%{opacity:.7}100%{transform:translate(var(--dx,120px),var(--dy,-140px));opacity:0}}
+      @keyframes gsTailShow{0%,8%{opacity:0}25%{opacity:.85}100%{opacity:0}}
+      @keyframes gsTwinkle{from{opacity:.72}to{opacity:1}}
+      .gs-brand{position:absolute;left:50%;top:16%;transform:translateX(-50%);text-align:center;
+        opacity:0;pointer-events:none;animation:gsBrandIn .8s ease 1.5s forwards}
+      .gs-brand-title{font-family:var(--font-display);font-size:32px;letter-spacing:.14em;color:#FFF3C4;
+        text-shadow:0 2px 24px rgba(7,15,37,.8)}
+      .gs-brand-sub{margin-top:8px;font-size:11px;letter-spacing:.34em;color:rgba(191,175,116,.85)}
+      @keyframes gsBrandIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+      .gs-skip{position:absolute;right:24px;bottom:24px;min-height:32px;padding:8px 16px;
+        font-size:13px;color:#BFAF74;background:rgba(7,15,37,.5);border:1px solid rgba(191,175,116,.4);
+        border-radius:99px;cursor:pointer;transition:color .18s,border-color .18s}
+      .gs-skip:hover{color:#FFF3C4;border-color:rgba(255,243,196,.7)}
+      @media(max-width:820px){
+        .gs-brand{top:14%}
+        .gs-brand-title{font-size:24px}
+        .gs-brand-sub{font-size:9px;letter-spacing:.2em;white-space:nowrap}
+        .gs-clouds{display:none}
+        .gs-skip{right:16px;bottom:16px}
+      }
+      @media(prefers-reduced-motion:reduce){
+        .gn-splash{transition:none}
+        .gs-star,.gs-star .gs-tail,.gs-star .gs-shape,.gs-brand{animation:none!important}
+        .gs-brand{opacity:1}
+      }
+
       /* ---------- 晚安音乐：月亮即开关（进度环样式见 .gn-moon 段） ---------- */
     </style>
     <script defer th:src="@{/assets/js/goodnight-sky.js}"></script>
+    <script defer th:src="@{/assets/js/goodnight-moon-phase.js}"></script>
     <script defer th:src="@{/assets/js/goodnight-foil.js}"></script>
 </head>
 <body>
 <th:block th:fragment="content"
-            th:with="gnBgmOn=${theme.config.pages?.goodnight_bgm_enabled != false},gnBgmUrl=${(theme.config.pages?.goodnight_bgm_url != null and !#strings.isEmpty(theme.config.pages.goodnight_bgm_url)) ? theme.config.pages.goodnight_bgm_url : '/themes/theme-nucma/assets/audio/goodnight-bgm.mp3'},gnBgmCustom=${theme.config.pages?.goodnight_bgm_url != null and !#strings.isEmpty(theme.config.pages.goodnight_bgm_url)}">
+            th:with="gnBgmOn=${theme.config.pages?.goodnight_bgm_enabled != false},gnBgmUrl=${(theme.config.pages?.goodnight_bgm_url != null and !#strings.isEmpty(theme.config.pages.goodnight_bgm_url)) ? theme.config.pages.goodnight_bgm_url : '/themes/theme-nucma/assets/audio/goodnight-bgm.mp3'},gnBgmCustom=${theme.config.pages?.goodnight_bgm_url != null and !#strings.isEmpty(theme.config.pages.goodnight_bgm_url)},gnBgmTracks=${theme.config.pages?.goodnight_bgm_tracks},gnMoonPhase=${(theme.config.pages?.goodnight_moon_phase != null and !#strings.isEmpty(theme.config.pages.goodnight_moon_phase)) ? theme.config.pages.goodnight_moon_phase : 'auto'}">
+  <!-- 星树夜语开屏：静态首帧立即可见（无白屏），JS 生成星芒并跑 8s 时间轴；每会话一次 -->
+  <div class="gn-splash" id="gnSplash" role="dialog" aria-modal="false" aria-label="星树夜语开屏动画">
+    <svg class="gs-scene" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+      <defs>
+        <linearGradient id="gsSky" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#070F25"/><stop offset="1" stop-color="#192743"/>
+        </linearGradient>
+        <linearGradient id="gsWater" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#192743"/><stop offset="1" stop-color="#070E20"/>
+        </linearGradient>
+        <linearGradient id="gsTail" x1="0" y1="1" x2="1" y2="0">
+          <stop offset="0" stop-color="#BFAF74" stop-opacity="0"/>
+          <stop offset="1" stop-color="#FFF3C4" stop-opacity=".95"/>
+        </linearGradient>
+      </defs>
+      <rect x="0" y="0" width="1200" height="800" fill="url(#gsSky)"/>
+      <g class="gs-clouds" aria-hidden="true">
+        <rect x="90" y="300" width="360" height="12" rx="6" fill="#445778" opacity=".30"/>
+        <rect x="720" y="340" width="290" height="9" rx="5" fill="#445778" opacity=".24"/>
+        <rect x="380" y="264" width="220" height="8" rx="4" fill="#445778" opacity=".20"/>
+      </g>
+      <path class="gs-mountain" d="M0 470 L120 420 L236 458 L360 396 L488 452 L620 388 L760 448 L900 404 L1040 456 L1200 410 L1200 800 L0 800 Z"/>
+      <rect class="gs-water" x="0" y="580" width="1200" height="220" fill="url(#gsWater)"/>
+      <rect x="120" y="640" width="270" height="2" rx="1" fill="#445778" opacity=".28"/>
+      <rect x="760" y="690" width="320" height="2" rx="1" fill="#445778" opacity=".22"/>
+      <path class="gs-shore" d="M0 700 Q160 658 340 692 Q520 726 700 684 Q900 638 1200 692 L1200 800 L0 800 Z"/>
+      <g class="gs-tree" aria-hidden="true">
+        <path class="gs-branch" stroke-width="16" d="M602 700 Q608 600 600 508 Q592 440 606 372"/>
+        <path class="gs-branch" stroke-width="9" d="M600 540 Q554 496 518 456 Q490 424 470 388"/>
+        <path class="gs-branch" stroke-width="8" d="M603 500 Q652 458 690 424 Q722 396 746 356"/>
+        <path class="gs-branch" stroke-width="6" d="M602 448 Q576 404 560 366 Q550 340 542 312"/>
+        <path class="gs-branch" stroke-width="6" d="M604 420 Q638 380 656 344 Q670 316 676 288"/>
+        <path class="gs-branch" stroke-width="4" d="M554 494 Q534 470 510 452 M650 474 Q674 448 696 432"/>
+        <path class="gs-branch" stroke-width="4" d="M566 400 Q540 380 522 358 M642 392 Q664 368 682 352"/>
+        <path class="gs-branch" stroke-width="3" d="M548 348 Q532 330 518 318 M660 340 Q678 322 690 308"/>
+      </g>
+      <g id="gsStars" aria-hidden="true"></g>
+    </svg>
+    <div class="gs-brand"><div class="gs-brand-title">星树夜语</div><div class="gs-brand-sub">A LITTLE LIGHT, FOR TONIGHT</div></div>
+    <button class="gs-skip" id="gsSkip" type="button">跳过开屏</button>
+  </div>
   <article class="gn-page">
-    <!-- 入场：白天 → 黑夜（纯本页视觉层，不写明暗偏好，离开后恢复原模式） -->
-    <div class="gn-daynight" id="gnDayNight" aria-hidden="true">
-      <div class="gn-intro-copy"><span>GOOD NIGHT</span>
-        <b class="gn-copy-day">太阳还在，先把今天放下</b>
-        <b class="gn-copy-dusk">天色慢慢暗下来</b>
-        <b class="gn-copy-night">月亮升起来了</b>
-      </div>
-    </div>
     <section class="gn-stage">
       <div class="gn-hero">
         <div class="gn-halo" aria-hidden="true"></div>
         <svg class="gn-sky" viewBox="0 0 1200 900" preserveAspectRatio="none" aria-hidden="true"></svg>
         <div class="gn-petals" aria-hidden="true"></div>
+        <div class="gn-petals-reflect" aria-hidden="true"></div>
         <div class="gn-moon"
-             th:attr="data-bgm-toggle=${gnBgmOn} ? '1' : null,role=${gnBgmOn} ? 'button' : null,tabindex=${gnBgmOn} ? '0' : null,aria-label=${gnBgmOn} ? '暂停晚安音乐，点击月亮切换' : null,title=${gnBgmOn} ? '点击月亮播放 / 暂停晚安音乐' : null">
-          <svg class="gn-ring-group" viewBox="0 0 100 100" aria-hidden="true">
-            <circle class="gn-ring-track" cx="50" cy="50" r="47"/>
-            <circle class="gn-ring" cx="50" cy="50" r="47" transform="rotate(-90 50 50)"/>
+             data-moon-geometry="64,64,58"
+             th:attr="data-bgm-toggle=${gnBgmOn} ? '1' : null,role=${gnBgmOn} ? 'button' : null,tabindex=${gnBgmOn} ? '0' : null,aria-label=${gnBgmOn} ? '暂停晚安音乐，点击月亮切换' : null,title=${gnBgmOn} ? '点击月亮播放 / 暂停晚安音乐' : null,data-moon-phase=${gnMoonPhase}">
+          <svg class="gn-moon-phase" viewBox="0 0 128 128" data-moon-phase-svg aria-hidden="true">
+            <defs>
+              <linearGradient id="gnMoonGold" x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stop-color="#fff4cf"/>
+                <stop offset=".55" stop-color="#ffd98a"/>
+                <stop offset="1" stop-color="#e8a94f"/>
+              </linearGradient>
+              <clipPath id="gnMoonLitClip"><path data-moon-lit-clip/></clipPath>
+            </defs>
+            <circle class="gn-moon-dark" cx="64" cy="64" r="58"/>
+            <path class="gn-moon-lit" data-moon-lit d=""/>
+            <g class="gn-moon-texture" clip-path="url(#gnMoonLitClip)">
+              <circle cx="44" cy="48" r="9"/><circle cx="78" cy="42" r="6"/>
+              <circle cx="86" cy="74" r="11"/><circle cx="52" cy="86" r="7"/>
+            </g>
           </svg>
+          <div class="gn-player" th:if="${gnBgmOn}">
+            <span class="gn-player-name" data-bgm-track-name>月色</span>
+            <div class="gn-player-ctrl">
+              <button class="gn-player-btn" type="button" data-bgm-prev aria-label="上一首晚安曲">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h2v12H6zM9 12l9-6v12z"/></svg>
+              </button>
+              <button class="gn-player-btn play" type="button" data-bgm-playpause aria-label="播放或暂停晚安音乐">
+                <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
+                <svg class="ico-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+              </button>
+              <button class="gn-player-btn" type="button" data-bgm-next aria-label="下一首晚安曲">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 6h2v12h-2zM15 12l-9-6v12z"/></svg>
+              </button>
+            </div>
+          </div>
         </div>
         <canvas id="gnFx" aria-hidden="true"></canvas>
+        <canvas id="gnFxMirror" aria-hidden="true"></canvas>
         <svg class="gn-city-front" preserveAspectRatio="none" aria-hidden="true"></svg>
         <div class="gn-city" aria-hidden="true"><div class="layer back"></div><div class="layer front"></div><div class="antennae"></div><div class="win"></div></div>
         <div class="gn-hero-in">
@@ -580,26 +744,29 @@
               <form id="gnSignup" novalidate>
                 <div class="gn-grid">
                   <div class="gn-field">
-                    <label class="lbl" for="gnEmail"><span class="gn-lbl-row"><span class="gn-idx">01</span><span data-gn="field.email.title">邮箱地址</span><span class="req">*</span></span><span class="gn-tip" data-gn="field.email.tip">只用于这五封信，不会打扰你</span></label>
-                    <div class="gn-ctrl">
+                    <label class="lbl" for="gnEmail"><span class="gn-lbl-row"><span class="gn-idx">01</span><span class="gn-tip gn-tip--inline" data-gn="field.email.tip">只用于这五封信，不会打扰你</span></span></label>
+                    <div class="gn-ctrl ff-field">
                       <svg class="gn-ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
-                      <input class="gn-input" type="email" id="gnEmail" name="email" data-gn-ph="field.email.ph" placeholder="用于接收这五封信" autocomplete="email">
+                      <input class="gn-input input" type="email" id="gnEmail" name="email" required data-gn-ph="field.email.ph" placeholder="用于接收这五封信" autocomplete="email">
+                      <label class="ff-label" for="gnEmail" data-gn="field.email.title">邮箱地址</label>
                     </div>
                   </div>
                   <div class="gn-field">
-                    <label class="lbl" for="gnNick"><span class="gn-lbl-row"><span class="gn-idx">02</span><span data-gn="field.nick.title">你的称呼</span><span class="req">*</span></span><span class="gn-tip" data-gn="field.nick.tip">会出现在写给你的信里</span></label>
-                    <div class="gn-ctrl">
+                    <label class="lbl" for="gnNick"><span class="gn-lbl-row"><span class="gn-idx">02</span><span class="gn-tip gn-tip--inline" data-gn="field.nick.tip">会出现在写给你的信里</span></span></label>
+                    <div class="gn-ctrl ff-field">
                       <svg class="gn-ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-                      <input class="gn-input" type="text" id="gnNick" name="nickname" data-gn-ph="field.nick.ph" placeholder="我们该怎样称呼你" autocomplete="nickname">
+                      <input class="gn-input input" type="text" id="gnNick" name="nickname" required data-gn-ph="field.nick.ph" placeholder="我们该怎样称呼你" autocomplete="nickname">
+                      <label class="ff-label" for="gnNick" data-gn="field.nick.title">你的称呼</label>
                     </div>
                   </div>
                   <div class="gn-field">
-                    <label class="lbl" for="gnWallInput"><span class="gn-lbl-row"><span class="gn-idx">03</span><span data-gn="field.wall.title">所属校墙</span><span class="req">*</span></span><span class="gn-tip" data-gn="field.wall.tip">来自联盟成员校墙，找不到可选「其他」</span></label>
+                    <label class="lbl" for="gnWallInput"><span class="gn-lbl-row"><span class="gn-idx">03</span><span class="gn-tip gn-tip--inline" data-gn="field.wall.tip">来自联盟成员校墙，找不到可选「其他」</span></span></label>
                     <div class="gn-ctrl">
                       <svg class="gn-ico" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/></svg>
-                      <div class="gn-wall" id="gnWall">
+                      <div class="gn-wall ff-field" id="gnWall">
                         <div class="gn-wall-display" id="gnWallDisplay" aria-hidden="true"></div>
-                        <input class="gn-wall-input" id="gnWallInput" type="text" data-gn-ph="field.wall.ph" placeholder="输入校墙名称搜索…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="gnWallMenu">
+                        <input class="gn-wall-input input" id="gnWallInput" type="text" required data-gn-ph="field.wall.ph" placeholder="输入校墙名称搜索…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="gnWallMenu">
+                        <label class="ff-label" for="gnWallInput" data-gn="field.wall.title">所属校墙</label>
                         <button class="gn-wall-clear" id="gnWallClear" type="button" aria-label="清除选择">×</button>
                         <span class="gn-wall-caret" aria-hidden="true"></span>
                         <div class="gn-wall-menu" id="gnWallMenu" role="listbox">
@@ -610,10 +777,11 @@
                     <select id="gnSchool" name="school" hidden></select>
                   </div>
                   <div class="gn-field gn-field--wide">
-                    <label class="lbl" for="gnWish"><span class="gn-lbl-row"><span class="gn-idx">04</span><span data-gn="field.wish.title">写一句晚安</span><span class="req">*</span></span><span class="gn-tip" data-gn="field.wish.tip" hidden></span></label>
-                    <div class="gn-ctrl">
+                    <label class="lbl" for="gnWish"><span class="gn-lbl-row"><span class="gn-idx">04</span></span><span class="gn-tip" data-gn="field.wish.tip" hidden></span></label>
+                    <div class="gn-ctrl ff-field ff-field--textarea">
                       <svg class="gn-ico gn-ico--ta" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
-                      <textarea class="gn-textarea" id="gnWish" name="wish" rows="3" data-gn-ph="field.wish.ph" placeholder="想说的话，都写在这里…"></textarea>
+                      <textarea class="gn-textarea textarea" id="gnWish" name="wish" rows="3" required data-gn-ph="field.wish.ph" placeholder="想说的话，都写在这里…"></textarea>
+                      <label class="ff-label" for="gnWish" data-gn="field.wish.title">写一句晚安</label>
                       <span class="gn-count" id="gnCount" aria-hidden="true"><b>还差 20 字</b></span>
                     </div>
                   </div>
@@ -662,7 +830,7 @@
     <div class="gn-modal" role="dialog" aria-modal="true" aria-labelledby="gnModalTitle">
       <button class="gn-x" id="gnX" type="button" aria-label="关闭">×</button>
       <h3 id="gnModalTitle" data-gn="modal.title">验证邮箱</h3>
-      <p class="sub"><span data-gn="modal.sub.before">验证码已发送至 </span><b id="gnMailTo"></b><span data-gn="modal.sub.after">，请在下方填写 6 位验证码完成报名。</span></p>
+      <p class="sub"><span data-gn="modal.sub.before">验证码已发送至 </span><b id="gnMailTo"></b><span data-gn="modal.sub.after">，填好后自动提交报名。</span></p>
       <div class="gn-code-boxes" id="gnCodeBoxes">
         <input class="gn-code-cell" type="text" inputmode="numeric" maxlength="1" autocomplete="one-time-code">
         <input class="gn-code-cell" type="text" inputmode="numeric" maxlength="1">
@@ -674,7 +842,6 @@
       <div class="gn-msg" id="gnMsg"></div>
       <div class="gn-modal-actions">
         <button class="gn-btn gn-btn--ghost" id="gnCancel" type="button" data-gn="modal.cancel">取消</button>
-        <button class="gn-btn" id="gnVerify" type="button" data-gn="modal.verify">确认提交</button>
       </div>
       <button class="gn-resend" id="gnResend" type="button" data-gn="modal.resend">重新发送验证码</button>
     </div>
@@ -693,7 +860,7 @@
     </div>
   </div>
 
-  <audio id="gnBgm" th:src="${gnBgmUrl}" th:attr="data-custom=${gnBgmCustom}" loop muted autoplay playsinline preload="auto" th:if="${gnBgmOn}"></audio>
+  <audio id="gnBgm" th:src="${gnBgmUrl}" th:attr="data-custom=${gnBgmCustom},data-tracks=${gnBgmTracks}" loop muted autoplay playsinline preload="auto" th:if="${gnBgmOn}"></audio>
 
   <script>
   (function(){
@@ -702,15 +869,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('meta[name=viewport]'),function(m){
       m.setAttribute('content','width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');
     });
-    /* 入场白天→黑夜：加载完成后淡出遮罩；不写任何明暗偏好，离开本页恢复原模式。 */
-    var dayNight=document.getElementById('gnDayNight');
-    /* 入场白天阶段天空很亮，站点页头的白字会看不清；动画期间隐藏页头，结束后恢复 */
-    document.body.classList.add('gn-intro-active');
-    /* 日落月升 3.2s 走完再淡出，让白天→黄昏→黑夜与文案三段都看得见 */
-    if(dayNight) window.setTimeout(function(){
-      dayNight.classList.add('is-out');
-      document.body.classList.remove('gn-intro-active');
-    },3200);
+    /* 静态夜空，无入场动画：月亮静止在 .gn-hero 内，明暗不写偏好。 */
     var form=document.getElementById('gnSignup');
     if(!form) return;
 
@@ -1010,6 +1169,8 @@
       /* desynchronized 是给手写笔那种低延迟场景的，它绕开合成器同步；
          整屏背景特效走这条路径反而更容易撕裂、抖动，退回正常合成 */
       var ctx=cv.getContext('2d',{alpha:true});
+      var mirror=cv.id==='gnFx'?document.getElementById('gnFxMirror'):null;
+      var mctx=mirror&&mirror.getContext('2d');
       var W=0,H=0;
       var mobile=window.innerWidth<720;
       /* 手机 dpr 1.2：整块画布每帧都要 clear + 合成，像素数本身就是成本；
@@ -1022,7 +1183,10 @@
            整块显存并清空内容——这是滚动时"突然抖一下"的来源。宽度没变、高度变化
            不到 120px 就不重建，横竖屏切换（宽度变）照常走。 */
         if(cv.width&&dw===0&&(mobile?dh<120:dh===0))return;
-        W=w;H=h;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);}
+        W=w;H=h;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+        /* 倒影半分辨率就够：水波本来就模糊，省一半显存和每帧填充 */
+        if(mirror){mirror.width=Math.max(1,Math.round(W));mirror.height=Math.max(1,Math.round(H));
+          mctx.setTransform(1,0,0,1,0,0);}}
       resize();window.addEventListener('resize',resize,{passive:true});
       /* 暖色系烟花：金/橙/桃/珊瑚/玫瑰/绯红，不引入冷色，融入晚霞 */
       var schemes=[
@@ -1086,6 +1250,21 @@
         for(var j=0;j<m;j++){parts.push({x:x+rnd(-10,10),y:y,px:x,py:y,vx:rnd(-1,1),vy:rnd(-1.6,.9),
           life:1,decay:mobile?rnd(.006,.009):rnd(.004,.007),col:sc[2],spr:spr(sc[2]),sz:rnd(1.2,2),g:rnd(.028,.045),drag:.99,rain:true,trail:false});}
       }
+      /* 把天空里的烟花镜像到江面：画布内容一次 drawImage，不做逐粒子重绘。
+         半分辨率 + 低透明度 + CSS 模糊/渐变遮罩，既像水波又不增加烟花主体负担。 */
+      function paintReflection(){
+        if(!mctx)return;
+        mctx.clearRect(0,0,W,H);
+        var riverTop=Math.round(H*.89), riverH=H-riverTop;
+        if(riverH<=0)return;
+        mctx.save();
+        mctx.beginPath();mctx.rect(0,riverTop,W,riverH);mctx.clip();
+        /* 把整段天空压进江面并上下翻转：高处炸开的烟花也能落在水里 */
+        mctx.translate(0,H);mctx.scale(1,-riverH/riverTop);
+        mctx.drawImage(cv,0,0,cv.width,cv.height,0,0,W,riverTop);
+        mctx.restore();
+      }
+      function clearReflection(){if(mctx)mctx.clearRect(0,0,W,H);}
       function tick(now){
         if(!alive)return;
         requestAnimationFrame(tick);
@@ -1101,7 +1280,7 @@
         /* 发射节奏并进 rAF：少了 setInterval，标签页被节流时也不会补发一串烟花 */
         if(nextLaunch&&now>=nextLaunch){nextLaunch=now+launchGap;launch();}
         if(!parts.length&&!rockets.length&&!flashes.length){
-          if(!cleared){ctx.clearRect(0,0,W,H);cleared=true;}
+          if(!cleared){ctx.clearRect(0,0,W,H);clearReflection();cleared=true;}
           return;
         }
         cleared=false;
@@ -1144,7 +1323,8 @@
             ctx.globalAlpha=a;
           }
           ctx.drawImage(p.spr,p.x-rr,p.y-rr,rr*2,rr*2);}
-        ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;}
+        ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
+        paintReflection();}
       requestAnimationFrame(tick);
       function start(){
         running=true; // 庆祝层从隐藏切到显示时，强制启动，不依赖 observer 回调时序
@@ -1154,7 +1334,7 @@
       }
       function stop(){
         alive=false;running=false;nextLaunch=0;
-        if(!cleared){try{ctx.clearRect(0,0,W,H);}catch(e){}cleared=true;}
+        if(!cleared){try{ctx.clearRect(0,0,W,H);}catch(e){}clearReflection();cleared=true;}
       }
       return {start:start,stop:stop,throttle:function(on){slowFor=on?66:0;}};
     }
@@ -1181,17 +1361,27 @@
     var wishEl=document.getElementById('gnWish');
     /* 自动增高改为「按行高台阶 + 每帧最多一次」：不再每敲一个字都触发整页重排，
        卡片背后的柔光层也就不会被反复重绘，输入明显更跟手。 */
-    var growRaf=0;
+    var growRaf=0, manualHeight=false;
     function autoGrow(){
-      if(growRaf) return;
+      /* 用户手动拖过右下角手柄后，高度由用户说了算，自动增高让位 */
+      if(growRaf||manualHeight) return;
       growRaf=requestAnimationFrame(function(){
         growRaf=0;
-        var line=22,base=96,max=200;
+        var line=22,base=96,max=320;
         var need=wishEl.scrollHeight+2;
         var h=Math.min(max,Math.max(base,Math.ceil(need/line)*line));
         if(Math.abs(h-(parseFloat(wishEl.style.height)||base))>1) wishEl.style.height=h+'px';
       });
     }
+    /* 拖动右下角 resize 手柄：mousedown 落在最后 18px 视为手动调整 */
+    wishEl.addEventListener('mousedown',function(e){
+      var r=this.getBoundingClientRect();
+      if(e.clientX>=r.right-20&&e.clientY>=r.bottom-20) manualHeight=true;
+    });
+    wishEl.addEventListener('touchstart',function(e){
+      var r=this.getBoundingClientRect(),t=e.touches[0];
+      if(t&&t.clientX>=r.right-24&&t.clientY>=r.bottom-24) manualHeight=true;
+    },{passive:true});
     var wishCount=document.getElementById('gnCount');
     function updCount(){
       if(!wishCount)return;
@@ -1252,14 +1442,13 @@
     var codeCells=[].slice.call(document.querySelectorAll('.gn-code-cell'));
     var msg=document.getElementById('gnMsg');
     var resend=document.getElementById('gnResend');
-    var verifyBtn=document.getElementById('gnVerify');
-    var timer=null, submitting=false;
+    var timer=null, submitting=false, autoTimer=null, codeClearTimer=null;
     function getCode(){
       var s='';
       for(var i=0;i<codeCells.length;i++) s+=codeCells[i].value.replace(/\D/g,'');
       return s;
     }
-    function clearCode(){for(var i=0;i<codeCells.length;i++) codeCells[i].value='';}
+    function clearCode(){clearTimeout(autoTimer);clearTimeout(codeClearTimer);for(var i=0;i<codeCells.length;i++) codeCells[i].value='';}
     function setCodeErr(on){if(codeBoxes) codeBoxes.classList.toggle('err',!!on);}
     function focusCodeStart(){
       for(var i=0;i<codeCells.length;i++){if(!codeCells[i].value){codeCells[i].focus();return;}}
@@ -1322,15 +1511,38 @@
       requestCode(true).then(function(ok){if(ok)startCountdown();});
       setTimeout(focusCodeStart,60);
     }
-    function closeModal(){mask.classList.remove('show');clearInterval(timer);resend.disabled=false;resend.textContent=tx('modal.resend','重新发送验证码');}
+    function closeModal(){mask.classList.remove('show');clearInterval(timer);clearTimeout(autoTimer);resend.disabled=false;resend.textContent=tx('modal.resend','重新发送验证码');}
+    /* 6 位填满即提交，不需要提交按钮；短延时避开逐格输入的最后一次赋值。 */
+    function maybeAutoSubmit(){
+      clearTimeout(autoTimer);
+      if(getCode().length!==codeCells.length)return;
+      autoTimer=setTimeout(function(){if(!submitting&&mask.classList.contains('show'))submitSignup();},80);
+    }
     function showTopError(text){
       msg.textContent=text;setCodeErr(true);
+    }
+    /* 验证码错误：先抖动提示，再清空六格并回到第一格，避免用户手动逐格删。 */
+    function shakeCode(){
+      if(!codeBoxes)return;
+      codeBoxes.classList.remove('shake');
+      void codeBoxes.offsetWidth;
+      codeBoxes.classList.add('shake');
+      setTimeout(function(){codeBoxes.classList.remove('shake');},400);
+    }
+    function rejectCode(text){
+      showTopError(text||tx('err.code','请填写 6 位验证码'));
+      shakeCode();
+      clearTimeout(codeClearTimer);
+      codeClearTimer=setTimeout(function(){
+        for(var i=0;i<codeCells.length;i++) codeCells[i].value='';
+        setCodeErr(false);focusCodeStart();
+      },380);
     }
     function submitSignup(){
       if(submitting)return;
       var code=getCode();
       if(code.length!==6){setCodeErr(true);msg.textContent=tx('err.code','请填写 6 位验证码');return;}
-      submitting=true;verifyBtn.disabled=true;verifyBtn.textContent=tx('modal.submitting','提交中…');
+      submitting=true;
       var payload={email:email.value.trim(),code:code,nickname:nick.value.trim(),
         school:school.value,wall:wallInput.value.trim(),wish:document.getElementById('gnWish').value.trim(),
         deviceId:deviceId()};
@@ -1353,21 +1565,21 @@
             if(res.status===403||res.status===409){
               closeModal();showNotice(m);
             }else{
-              msg.textContent=m;setCodeErr(true);
+              rejectCode(m);
             }
           }
         })
-        .catch(function(){msg.textContent=tx('err.network','网络异常，请稍后重试');})
-        .finally(function(){submitting=false;verifyBtn.disabled=false;verifyBtn.textContent=tx('modal.verify','确认提交');});
+        .catch(function(){rejectCode(tx('err.network','网络异常，请稍后重试'));})
+        .finally(function(){submitting=false;});
     }
     form.addEventListener('submit',function(e){e.preventDefault();if(validate())openModal();});
-    verifyBtn.addEventListener('click',submitSignup);
     codeCells.forEach(function(cell,i){
       cell.addEventListener('input',function(){
         var v=cell.value.replace(/\D/g,'');
         cell.value=v.slice(-1);
-        setCodeErr(false);msg.textContent='';
+        clearTimeout(codeClearTimer);setCodeErr(false);msg.textContent='';
         if(cell.value&&i<codeCells.length-1) codeCells[i+1].focus();
+        maybeAutoSubmit();
       });
       cell.addEventListener('keydown',function(e){
         if(e.key==='Backspace'&&!cell.value&&i>0){codeCells[i-1].value='';codeCells[i-1].focus();e.preventDefault();}
@@ -1380,8 +1592,9 @@
         if(!text)return;
         e.preventDefault();
         for(var j=0;j<codeCells.length;j++) codeCells[j].value=text.charAt(j)||'';
-        setCodeErr(false);msg.textContent='';
+        clearTimeout(codeClearTimer);setCodeErr(false);msg.textContent='';
         codeCells[Math.min(text.length,codeCells.length)-1].focus();
+        maybeAutoSubmit();
       });
       cell.addEventListener('focus',function(){try{cell.select();}catch(err){}});
     });
@@ -1401,24 +1614,65 @@
     var bgm=document.getElementById('gnBgm'), disc=document.querySelector('[data-bgm-toggle]');
     if(!bgm||!disc)return;
     var want=true, unlocked=false, graph=false;
-    /* 自定义外链音频不走 Web Audio：跨域音频接进 AudioContext 会静音，
-       宁可少一层渐变，也要保证管理员换的音乐能出声。 */
-    var custom=bgm.getAttribute('data-custom') === 'true';
     var TARGET=0.6, FADE_IN=1.6, FADE_OUT=0.5;
     var actx=null, gain=null;
-    /* 月亮外圈进度环：直接读 currentTime / duration，不用逐帧动画。 */
-    var ring=disc.querySelector('.gn-ring');
-    var RING_LEN=ring?2*Math.PI*47:0;
-    if(ring){ring.style.strokeDasharray=RING_LEN.toFixed(2);ring.style.strokeDashoffset=RING_LEN.toFixed(2)}
-    function paintRing(){
-      if(!ring)return;
-      var d=bgm.duration, p=(d&&isFinite(d)&&d>0)?Math.max(0,Math.min(1,bgm.currentTime/d)):0;
-      ring.style.strokeDashoffset=(RING_LEN*(1-p)).toFixed(2);
+    /* 播放列表：后台每行「名称|地址」；为空时用两首内置曲目。
+       data-custom 只描述首曲，切歌后按当前曲目地址重算（跨域外链不能进 Web Audio）。 */
+    var BUILTIN='/themes/theme-nucma/assets/audio/';
+    function parseTracks(){
+      var raw=bgm.getAttribute('data-tracks')||'', out=[];
+      raw.split(/\r?\n/).forEach(function(line){
+        line=line.trim(); if(!line)return;
+        var bar=line.indexOf('|'), name=bar<0?'晚安曲':line.slice(0,bar).trim(),
+            src=bar<0?line:line.slice(bar+1).trim();
+        if(src)out.push({name:name||'晚安曲',src:src});
+      });
+      if(!out.length){
+        out=[{name:'月色',src:BUILTIN+'goodnight-bgm.mp3'},
+             {name:'星河',src:BUILTIN+'goodnight-bgm-2.wav'}];
+      }
+      /* 后台填了「音乐地址」且不是内置曲：把它排在最前，不丢管理员配置 */
+      var first=bgm.getAttribute('src')||'';
+      if(first && first.indexOf(BUILTIN)!==0 && !out.some(function(t){return t.src===first})){
+        out.unshift({name:'我的晚安曲',src:first});
+      }
+      return out;
     }
+    var tracks=parseTracks(), idx=0, failed={};
+    function isCustom(src){return !/^\/themes\//.test(src) && !/^\/(?!\/)/.test(src)}
+    var custom=isCustom(bgm.getAttribute('src')||tracks[0].src);
+    var nameEl=document.querySelector('[data-bgm-track-name]');
     function paint(){
       disc.classList.toggle('playing',want);
       disc.setAttribute('aria-label',want?'暂停晚安音乐':'播放晚安音乐');
-      paintRing();
+      if(nameEl)nameEl.textContent=tracks[idx].name;
+      bgm.setAttribute('data-playlist',tracks.map(function(t){return t.name+'|'+t.src}).join('\n'));
+    }
+    /* 切歌：记住播放意图，换 src 后按 want 决定继续播还是停住；失败自动跳下一首。 */
+    function step(dir){
+      var from=idx, j=from;
+      for(var k=1;k<=tracks.length;k++){
+        j=((from+dir*k)%tracks.length+tracks.length)%tracks.length;
+        if(!failed[j]){idx=j;break}
+      }
+      var t=tracks[idx];
+      custom=isCustom(t.src);
+      bgm.setAttribute('data-custom',custom?'true':'false');
+      bgm.src=t.src;
+      try{bgm.load()}catch(e){}
+      if(want&&unlocked){
+        if(actx&&actx.state!=='running'&&actx.resume){try{actx.resume()}catch(e){}}
+        var p=bgm.play(); if(p&&p.then)p.catch(function(){});
+      }
+      paint();
+    }
+    function bindTrackButtons(){
+      var p=document.querySelector('[data-bgm-prev]'), n=document.querySelector('[data-bgm-next]'),
+          play=document.querySelector('[data-bgm-playpause]');
+      if(p)p.addEventListener('click',function(e){e.stopPropagation();step(-1)});
+      if(n)n.addEventListener('click',function(e){e.stopPropagation();step(1)});
+      /* 中间播放/暂停按钮：阻止冒泡到月亮的 click，单独走同一套 toggle */
+      if(play)play.addEventListener('click',function(e){e.stopPropagation();toggle()});
     }
     /* 只有在 AudioContext 已经 running 时才把 <audio> 接进图。
        createMediaElementSource 不可逆——接进一个没跑起来的 context 会彻底没声，
@@ -1483,8 +1737,10 @@
     function unlock(){
       if(unlocked)return;
       unlocked=true;
-      want=true;
-      /* 已经在出声（浏览器放行了自动播放）就只是接图，不重播 */
+      /* 首次交互若为暂停意图：直接停住，不建图、不出声，绝不留一段"点了还在响"。 */
+      if(!want){ try{bgm.pause();}catch(e){} paint(); return; }
+      /* want=true 才往下走解锁出声。页面其它位置的首次交互经 once() 调进来时
+         want 仍是默认值 true，保持原行为。已经在出声就只接图、不重播。 */
       var already=!bgm.paused&&!bgm.muted;
       if(!already){
         /* 静音试播可能已经跑了大半分钟，直接解锁会从"半截"开始，听起来像音乐乱了。
@@ -1495,26 +1751,40 @@
         if(ensureGraph()){
           bgm.muted=false;
           gain.gain.value=already?TARGET:0;
-          var p=bgm.play();
-          if(p&&p.then)p.catch(function(){});
-          if(!already&&!rampTo(TARGET,FADE_IN))gain.gain.value=TARGET;
+          /* want=false（首次点月亮=暂停）时只建图、不播放 */
+          if(want){
+            var p=bgm.play();
+            if(p&&p.then)p.catch(function(){});
+            if(!already&&!rampTo(TARGET,FADE_IN))gain.gain.value=TARGET;
+          }
         }else{
           /* 建不了图（浏览器不给 running 的 context）→ 原生播放，有声、无渐变 */
-          bgm.muted=false;
-          var q=bgm.play();
-          if(q&&q.then)q.catch(function(){});
+          if(want){
+            bgm.muted=false;
+            var q=bgm.play();
+            if(q&&q.then)q.catch(function(){});
+          }
         }
       });
-      /* 兜底：700ms 还没建起图就直接出声，绝不留静音 */
+      /* 兜底：700ms 还没建起图就直接出声，绝不留静音；暂停态不补播 */
       setTimeout(function(){
-        if(!graph&&!already){bgm.muted=false;var p=bgm.play();if(p&&p.then)p.catch(function(){});}
+        if(want&&!graph&&!already){bgm.muted=false;var p=bgm.play();if(p&&p.then)p.catch(function(){});}
       },700);
       /* 复核：渐变被系统打断、音量卡在 0 时补一次渐变（不硬跳，免得音量突兀） */
       setTimeout(function(){ if(want&&graph&&gain&&gain.gain.value<.02)rampTo(TARGET,.5); },1600);
       paint();
     }
     function toggle(){
-      if(!unlocked){unlock();return}
+      if(!unlocked){
+        /* 首次点击按「音频是否真的在出声」决定，两种真机场景都要对：
+           · 已在响（浏览器放行自动播放）→ 这次是暂停，必须能停；
+           · 静音/没播（被自动播放策略拦下）→ 这次解锁出声，不能翻成暂停。
+           之后 unlocked=true，普通翻转处理暂停/播放。 */
+        want=!( !bgm.paused && !bgm.muted );
+        unlock();
+        paint();
+        return;
+      }
       want=!want;
       if(want){
         bgm.muted=false;
@@ -1541,20 +1811,24 @@
     });
     bgm.addEventListener('play',function(){paint()});
     bgm.addEventListener('pause',function(){paint()});
-    bgm.addEventListener('timeupdate',function(){paintRing()});
-    /* 自定义地址失效时自动回退内置音乐，不留一个永远走不动的进度环。 */
+    /* 当前曲目失效：标记后用 step 跳到下一首可用曲目；全挂则回内置第一首。 */
     bgm.addEventListener('error',function(){
-      if(!custom)return;
-      custom=false;
-      bgm.setAttribute('data-custom','false');
-      bgm.src='/themes/theme-nucma/assets/audio/goodnight-bgm.mp3';
-      bgm.load();
-      if(want)autoStart();
+      failed[idx]=true;
+      var live=tracks.some(function(t,i){return !failed[i]});
+      if(!live){
+        failed={};idx=0;custom=false;
+        bgm.setAttribute('data-custom','false');
+        bgm.src=BUILTIN+'goodnight-bgm.mp3';
+        try{bgm.load()}catch(e){}
+        if(want)autoStart();
+      }else step(1);
+      paint();
     });
+    bindTrackButtons();
     paint(); autoStart();
     function once(e){
       /* 点在月亮上就交给 toggle 自己处理，否则会出现"点一下先响起再立刻暂停" */
-      if(e&&e.target&&e.target.closest&&e.target.closest('[data-bgm-toggle]'))return;
+      if(e&&e.target&&e.target.closest&&e.target.closest('[data-bgm-toggle],[data-bgm-prev],[data-bgm-next],[data-bgm-playpause]'))return;
       document.removeEventListener('pointerdown',once,true);
       document.removeEventListener('touchstart',once,true);
       document.removeEventListener('keydown',once,true);
@@ -1569,6 +1843,78 @@
         try{actx.resume();}catch(e){}
       }
     });
+  })();
+  </script>
+  <script>
+  /* 星树夜语开屏：首帧树+枝已在 SVG 中静态可见，JS 补星芒并跑 8s 飘散时间轴。
+     每会话一次（sessionStorage）；跳过或播完淡出，reduced-motion 只给静帧。 */
+  (function(){
+    var splash=document.getElementById('gnSplash'), layer=document.getElementById('gsStars'),
+        skip=document.getElementById('gsSkip');
+    if(!splash||!layer)return;
+    var KEY='gn-splash-seen', seen=false, done=false;
+    try{seen=sessionStorage.getItem(KEY)==='1'}catch(e){}
+    var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+    if(seen){splash.hidden=true;return;}
+
+    function finish(){
+      if(done)return; done=true;
+      try{sessionStorage.setItem(KEY,'1')}catch(e){}
+      splash.classList.add('gs-out');
+      splash.setAttribute('aria-hidden','true');
+      setTimeout(function(){splash.hidden=true;},reduce?0:820);
+    }
+
+    /* 五角星路径（中心 0,0，外半径 7 / 内半径 3.1），生成一次复用 */
+    function starPath(r,ir){
+      var p=[];
+      for(var i=0;i<10;i++){
+        var a=-Math.PI/2+i*Math.PI/5, rr=(i%2)?ir:r;
+        p.push((Math.cos(a)*rr).toFixed(2)+','+(Math.sin(a)*rr).toFixed(2));
+      }
+      return 'M'+p.join(' L')+' Z';
+    }
+    var NS='http://www.w3.org/2000/svg', SP=starPath(7,3.1), stars=[];
+    for(var i=0;i<52;i++){
+      stars.push({x:470+Math.random()*290,y:296+Math.random()*250,r:.7+Math.random()*.7});
+    }
+    /* 右上方的星先离枝：按 x 从大到小排，再分到 B/C/D 三段 */
+    stars.sort(function(a,b){return b.x-a.x});
+    stars.forEach(function(s,i){
+      var holder=document.createElementNS(NS,'g');
+      holder.setAttribute('transform','translate('+s.x.toFixed(1)+' '+s.y.toFixed(1)+') scale('+s.r.toFixed(2)+')');
+      var g=document.createElementNS(NS,'g');
+      g.setAttribute('class','gs-star');
+      var delay,dur;
+      if(i<6){delay=1.5+Math.random()*1.3;dur=2.6+Math.random()*.6}
+      else if(i<34){delay=3+Math.random()*1.8;dur=2.2+Math.random()*.8}
+      else{delay=5+Math.random()*1.2;dur=1.9+Math.random()*.7}
+      g.style.setProperty('--dx',(140+Math.random()*320).toFixed(0)+'px');
+      g.style.setProperty('--dy',(-(140+Math.random()*260)).toFixed(0)+'px');
+      g.style.setProperty('--delay',delay.toFixed(2)+'s');
+      g.style.setProperty('--dur',dur.toFixed(2)+'s');
+      g.style.setProperty('--tw',(2.2+Math.random()*2).toFixed(2)+'s');
+      g.style.setProperty('--td',(-Math.random()*3).toFixed(2)+'s');
+      var tail=document.createElementNS(NS,'path');
+      tail.setAttribute('class','gs-tail');
+      tail.setAttribute('d','M0 0 L -54 34');
+      tail.setAttribute('stroke-width','3');
+      var shape=document.createElementNS(NS,'g');
+      shape.setAttribute('class','gs-shape');
+      var poly=document.createElementNS(NS,'path');
+      poly.setAttribute('class','gs-star-shape');
+      poly.setAttribute('d',SP);
+      var core=document.createElementNS(NS,'circle');
+      core.setAttribute('class','gs-star-core');
+      core.setAttribute('cx','0');core.setAttribute('cy','0');core.setAttribute('r','2.2');
+      shape.appendChild(poly);shape.appendChild(core);
+      g.appendChild(tail);g.appendChild(shape);
+      holder.appendChild(g);
+      layer.appendChild(holder);
+    });
+
+    if(skip)skip.addEventListener('click',finish);
+    setTimeout(finish,reduce?1600:8200);
   })();
   </script>
 </th:block>
