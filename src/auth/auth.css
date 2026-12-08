@@ -1250,6 +1250,95 @@ body.gateway-page #auth-ui{
   border-radius:var(--auth-radius);
 }
 
+/* ============================================================
+   浮动标签（对齐前台通用表单 .ff-field）
+   - 空值未聚焦：label 落在框内文字位，占位文案隐藏
+   - 聚焦或有值：label 缩小上浮压在框线上，占位文案显现作示例
+   - 间距按 8px 网格：4/8/12/16/24/32/48，组内 8、组间 24
+   - 密码框 label 与「忘记密码」同排：label 绝对定位后该行收为 0，
+     链接移到框内右侧，避免把输入框顶下去
+   ============================================================ */
+#auth-ui .halo-form .form-item{
+  position: relative;
+  margin: 0 0 24px;
+}
+#auth-ui .halo-form .form-item > label,
+#auth-ui .halo-form .form-item .form-label-group > label{
+  position: absolute;
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  transform-origin: left center;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 400;
+  line-height: 24px;
+  color: var(--auth-muted);
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+  z-index: 2;
+  transition: top .16s ease, transform .16s ease, font-size .16s ease, color .16s ease;
+}
+/* 单行输入：56px 高，顶部 24px 留白给上浮 label，左右 16px */
+#auth-ui .halo-form .form-item input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=submit]){
+  height: 56px;
+  padding: 24px 16px 8px;
+}
+/* 密码框右侧的显隐图标仍要留 48px，别被上面的 padding 简写挤掉 */
+#auth-ui .halo-form .form-item.toggle-password-display-flag input,
+#auth-ui .halo-form .form-item .form-input-stack input{
+  padding-right: 48px;
+}
+/* 空值占位让位给浮动 label；聚焦后显现为示例 */
+#auth-ui .halo-form .form-item input::placeholder{
+  color: transparent;
+  transition: color .15s ease;
+}
+#auth-ui .halo-form .form-item input:focus::placeholder{
+  color: color-mix(in srgb, var(--auth-muted) 75%, transparent);
+}
+/* 有「忘记密码」的一行：label 脱流后收为 0，链接固定在框内右侧 */
+#auth-ui .halo-form .form-item .form-label-group{
+  height: 0;
+  margin: 0;
+  overflow: visible;
+}
+#auth-ui .halo-form .form-item .form-label-group .form-item-extra-link{
+  position: absolute;
+  right: 48px; /* 让出右侧 32px 给显隐图标，避免「忘记密码」压在眼睛上 */
+  top: 28px;
+  transform: translateY(-50%);
+  z-index: 2;
+  pointer-events: auto;
+  line-height: 24px;
+}
+/* 聚焦或有值：缩小上浮压在框线上，notch 背景遮住边框 */
+#auth-ui .halo-form .form-item:focus-within > label,
+#auth-ui .halo-form .form-item:has(input:not(:placeholder-shown)) > label,
+#auth-ui .halo-form .form-item:focus-within .form-label-group > label,
+#auth-ui .halo-form .form-item:has(input:not(:placeholder-shown)) .form-label-group > label{
+  top: 0;
+  transform: translateY(-50%) scale(.78);
+  padding: 0 8px;
+  margin-left: -8px;
+  background: var(--auth-card);
+  font-size: 14px;
+  color: var(--auth-primary);
+}
+/* 必填星号：input 带 required 时补，与前台通用表单一致 */
+#auth-ui .halo-form .form-item:has(> label):has(input[required]) > label::after,
+#auth-ui .halo-form .form-item:has(.form-label-group input[required]) .form-label-group > label::after{
+  content: ' *';
+  color: var(--auth-primary);
+}
+/* 登录按钮与「保持登录会话」分组按 8px 网格重新拉开 */
+#auth-ui .halo-form .form-item-compact{
+  margin: 0 0 24px;
+}
+#auth-ui .halo-form .form-item:has(button[type=submit]){
+  margin: 0 0 16px;
+}
 /* 暗色：线上由插件 JS 用 setVar 写入的同一组值，这里落成静态规则，
    避免模板脚本没跑起来时出现浅色底配深色字。 */
 #auth-ui[data-scheme=dark]{

@@ -89,27 +89,19 @@
       </div>
       <div class="nh-stats nh42-stats" th:if="${hasStats}">
         <div class="nh-stat" th:each="s, st : ${stats}" th:if="${st.index < 3}">
-          <b><span th:classappend="${s.source == 'serviceUsers' ? 'nh-service-users' : ''}" th:text="${s.source == 'members' ? statMembers : (s.source == 'posts' ? statPosts : (s.source == 'links' ? statLinks : (s.source == 'groups' ? statGroups : (s.source == 'schools' ? statSchools : s.value))))}">0</span><i th:if="${!#strings.isEmpty(s.unit)}" th:text="${s.unit}"></i></b>
+          <b><span th:classappend="${s.source == 'serviceUsers' ? 'nh-service-users' : ''}" th:attr="data-fallback=${s.source == 'serviceUsers' ? statMembers : null}" th:text="${s.source == 'members' ? statMembers : (s.source == 'posts' ? statPosts : (s.source == 'links' ? statLinks : (s.source == 'groups' ? statGroups : (s.source == 'schools' ? statSchools : s.value))))}">0</span><i th:if="${!#strings.isEmpty(s.unit)}" th:text="${s.unit}"></i></b>
           <span th:text="${s.label}"></span>
         </div>
       </div>
     </div>
     <div class="nh42-ph" th:if="${hasBlocks}">
-      <a class="nh42-t nh-book" th:each="b, st : ${blocks}" th:if="${st.index < 3}"
+      <a class="nh42-t" th:each="b, st : ${blocks}" th:if="${st.index < 3}"
          th:classappend="${' nh42-t' + st.count}"
          th:with="nhHref=${b.post != null and !#strings.isEmpty(b.post) ? b.post : (b.category != null and !#strings.isEmpty(b.category) ? b.category : (b.url != null and !#strings.isEmpty(b.url) ? b.url : null))}"
          th:attr="href=${nhHref}"
          th:style="${'--b:' + (b.color != null and !#strings.isEmpty(b.color) ? b.color : '#f4c09c') + (b.image != null and !#strings.isEmpty(b.image) ? ';background-image:url(' + b.image + ')' : '')}">
-        <!-- 书页层：静止时被封面完全盖住，hover/focus 时像书一样层层翻开 -->
-        <span class="book-page" aria-hidden="true" data-n="1"></span>
-        <span class="book-page" aria-hidden="true" data-n="2"></span>
-        <span class="book-page" aria-hidden="true" data-n="3"></span>
-        <span class="book-page" aria-hidden="true" data-n="4"></span>
-        <span class="book-back" aria-hidden="true"></span>
-        <span class="book-cover">
-          <span class="nh42-idx" th:if="${!#strings.isEmpty(b.meta)}" th:text="${b.meta}"></span>
-          <span class="nh42-tag"><s></s><span th:text="${b.title}"></span></span>
-        </span>
+        <span class="nh42-idx" th:if="${!#strings.isEmpty(b.meta)}" th:text="${b.meta}"></span>
+        <span class="nh42-tag"><s></s><span th:text="${b.title}"></span></span>
       </a>
     </div>
   </div>
@@ -131,7 +123,7 @@
       </div>
       <div class="nh-stats nhwall-stats" th:if="${hasStats}">
         <div class="nh-stat" th:each="s, st : ${stats}" th:if="${st.index < 3}">
-          <b><span th:classappend="${s.source == 'serviceUsers' ? 'nh-service-users' : ''}" th:text="${s.source == 'members' ? statMembers : (s.source == 'posts' ? statPosts : (s.source == 'links' ? statLinks : (s.source == 'groups' ? statGroups : (s.source == 'schools' ? statSchools : s.value))))}">0</span><i th:if="${!#strings.isEmpty(s.unit)}" th:text="${s.unit}"></i></b>
+          <b><span th:classappend="${s.source == 'serviceUsers' ? 'nh-service-users' : ''}" th:attr="data-fallback=${s.source == 'serviceUsers' ? statMembers : null}" th:text="${s.source == 'members' ? statMembers : (s.source == 'posts' ? statPosts : (s.source == 'links' ? statLinks : (s.source == 'groups' ? statGroups : (s.source == 'schools' ? statSchools : s.value))))}">0</span><i th:if="${!#strings.isEmpty(s.unit)}" th:text="${s.unit}"></i></b>
           <span th:text="${s.label}"></span>
         </div>
       </div>
@@ -182,7 +174,7 @@
     </div>
     <div class="nhcover-glass" th:if="${hasStats}">
       <div class="nhcover-cell" th:each="s, st : ${stats}" th:if="${st.index < 4}">
-        <b><span th:classappend="${s.source == 'serviceUsers' ? 'nh-service-users' : ''}" th:text="${s.source == 'members' ? statMembers : (s.source == 'posts' ? statPosts : (s.source == 'links' ? statLinks : (s.source == 'groups' ? statGroups : (s.source == 'schools' ? statSchools : s.value))))}">0</span><i th:if="${!#strings.isEmpty(s.unit)}" th:text="${s.unit}"></i></b>
+        <b><span th:classappend="${s.source == 'serviceUsers' ? 'nh-service-users' : ''}" th:attr="data-fallback=${s.source == 'serviceUsers' ? statMembers : null}" th:text="${s.source == 'members' ? statMembers : (s.source == 'posts' ? statPosts : (s.source == 'links' ? statLinks : (s.source == 'groups' ? statGroups : (s.source == 'schools' ? statSchools : s.value))))}">0</span><i th:if="${!#strings.isEmpty(s.unit)}" th:text="${s.unit}"></i></b>
         <span th:text="${s.label}"></span>
       </div>
     </div>
@@ -303,7 +295,7 @@
       </div>
       <div class="nhaur-foot" th:if="${hasStats}">
         <span class="nhaur-st" th:each="s, st : ${stats}" th:if="${st.index < 4}">
-          <i th:text="${s.label}"></i><b th:classappend="${s.source == 'serviceUsers' ? 'nh-service-users' : ''}" th:text="${s.source == 'members' ? statMembers : (s.source == 'posts' ? statPosts : (s.source == 'links' ? statLinks : (s.source == 'groups' ? statGroups : (s.source == 'schools' ? statSchools : s.value))))}"></b>
+          <i th:text="${s.label}"></i><b th:classappend="${s.source == 'serviceUsers' ? 'nh-service-users' : ''}" th:attr="data-fallback=${s.source == 'serviceUsers' ? statMembers : null}" th:text="${s.source == 'members' ? statMembers : (s.source == 'posts' ? statPosts : (s.source == 'links' ? statLinks : (s.source == 'groups' ? statGroups : (s.source == 'schools' ? statSchools : s.value))))}"></b>
         </span>
       </div>
     </div>
@@ -329,7 +321,7 @@
       <s></s><b th:text="${#strings.arrayJoin(memberNames, '　')}"></b>
     </div>
     <div class="nhmesh-orb" th:if="${hasStats}">
-      <i th:classappend="${stats[0].source == 'serviceUsers' ? 'nh-service-users' : ''}" th:text="${stats[0].source == 'members' ? statMembers : (stats[0].source == 'posts' ? statPosts : (stats[0].source == 'links' ? statLinks : (stats[0].source == 'groups' ? statGroups : (stats[0].source == 'schools' ? statSchools : stats[0].value))))}"></i>
+      <i th:classappend="${stats[0].source == 'serviceUsers' ? 'nh-service-users' : ''}" th:attr="data-fallback=${stats[0].source == 'serviceUsers' ? statMembers : null}" th:text="${stats[0].source == 'members' ? statMembers : (stats[0].source == 'posts' ? statPosts : (stats[0].source == 'links' ? statLinks : (stats[0].source == 'groups' ? statGroups : (stats[0].source == 'schools' ? statSchools : stats[0].value))))}"></i>
       <span th:text="${stats[0].label}"></span>
     </div>
   </div>
@@ -341,7 +333,7 @@
       <div class="nhsplit-ph"></div>
       <div class="nhsplit-vt" th:if="${!#strings.isEmpty(subtitle)}" th:text="${subtitle}"></div>
       <div class="nhsplit-nm" th:if="${hasStats}">
-        <b th:classappend="${stats[0].source == 'serviceUsers' ? 'nh-service-users' : ''}" th:text="${stats[0].source == 'members' ? statMembers : (stats[0].source == 'posts' ? statPosts : (stats[0].source == 'links' ? statLinks : (stats[0].source == 'groups' ? statGroups : (stats[0].source == 'schools' ? statSchools : stats[0].value))))}"></b>
+        <b th:classappend="${stats[0].source == 'serviceUsers' ? 'nh-service-users' : ''}" th:attr="data-fallback=${stats[0].source == 'serviceUsers' ? statMembers : null}" th:text="${stats[0].source == 'members' ? statMembers : (stats[0].source == 'posts' ? statPosts : (stats[0].source == 'links' ? statLinks : (stats[0].source == 'groups' ? statGroups : (stats[0].source == 'schools' ? statSchools : stats[0].value))))}"></b>
         <span th:text="${stats[0].label}"></span>
       </div>
     </div>
@@ -358,7 +350,7 @@
       </div>
       <div class="nhsplit-st" th:if="${hasStats}">
         <div th:each="s, st : ${stats}" th:if="${st.index < 3}">
-          <b><span th:classappend="${s.source == 'serviceUsers' ? 'nh-service-users' : ''}" th:text="${s.source == 'members' ? statMembers : (s.source == 'posts' ? statPosts : (s.source == 'links' ? statLinks : (s.source == 'groups' ? statGroups : (s.source == 'schools' ? statSchools : s.value))))}"></span><i th:if="${!#strings.isEmpty(s.unit)}" th:text="${s.unit}"></i></b>
+          <b><span th:classappend="${s.source == 'serviceUsers' ? 'nh-service-users' : ''}" th:attr="data-fallback=${s.source == 'serviceUsers' ? statMembers : null}" th:text="${s.source == 'members' ? statMembers : (s.source == 'posts' ? statPosts : (s.source == 'links' ? statLinks : (s.source == 'groups' ? statGroups : (s.source == 'schools' ? statSchools : s.value))))}"></span><i th:if="${!#strings.isEmpty(s.unit)}" th:text="${s.unit}"></i></b>
           <span th:text="${s.label}"></span>
         </div>
       </div>
@@ -391,7 +383,7 @@
     </div>
     <div class="nhorb-foot" th:if="${hasStats}">
       <div class="nh-stat" th:each="s, st : ${stats}" th:if="${st.index < 4}">
-        <b><span th:classappend="${s.source == 'serviceUsers' ? 'nh-service-users' : ''}" th:text="${s.source == 'members' ? statMembers : (s.source == 'posts' ? statPosts : (s.source == 'links' ? statLinks : (s.source == 'groups' ? statGroups : (s.source == 'schools' ? statSchools : s.value))))}">0</span><i th:if="${!#strings.isEmpty(s.unit)}" th:text="${s.unit}"></i></b>
+        <b><span th:classappend="${s.source == 'serviceUsers' ? 'nh-service-users' : ''}" th:attr="data-fallback=${s.source == 'serviceUsers' ? statMembers : null}" th:text="${s.source == 'members' ? statMembers : (s.source == 'posts' ? statPosts : (s.source == 'links' ? statLinks : (s.source == 'groups' ? statGroups : (s.source == 'schools' ? statSchools : s.value))))}">0</span><i th:if="${!#strings.isEmpty(s.unit)}" th:text="${s.unit}"></i></b>
         <span th:text="${s.label}"></span>
       </div>
     </div>

@@ -795,7 +795,14 @@ import { initInputMagnifier } from './modules/input-magnifier.js';
     fetch(STUDENT_STATS_ENDPOINT, { headers: { 'Accept': 'application/json' } })
       .then(function(resp) { return resp.ok ? resp.json() : null; })
       .then(function(data) {
-        if (!data || typeof data.total !== 'number' || data.total <= 0) return;
+        if (!data || typeof data.total !== 'number' || data.total <= 0) {
+          // 统计未算出时，用成员数兜底，避免版心出现空白数字。
+          targets.forEach(function(el) {
+            var fallback = el.getAttribute('data-fallback');
+            if (fallback && el.textContent.trim() === '') el.textContent = fallback;
+          });
+          return;
+        }
         var from = typeof data.previousTotal === 'number' && data.previousTotal > 0
           ? data.previousTotal : 0;
         if (prefersReduced || from === data.total) {
@@ -814,7 +821,13 @@ import { initInputMagnifier } from './modules/input-magnifier.js';
         }
         window.requestAnimationFrame(frame);
       })
-      .catch(function() { /* 统计不可用时保留服务端渲染值 */ });
+      .catch(function() {
+        // 接口不可达同样用成员数兜底，避免空白数字。
+        targets.forEach(function(el) {
+          var fallback = el.getAttribute('data-fallback');
+          if (fallback && el.textContent.trim() === '') el.textContent = fallback;
+        });
+      });
   }
 
   // ===== Banner 入场动画（仅首次加载） =====

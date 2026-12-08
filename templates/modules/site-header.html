@@ -44,11 +44,11 @@
                  useMenu=${navMenu != null and navMenu.menuItems != null and !#lists.isEmpty(navMenu.menuItems)},
                  navItems=${nav?.custom_links},
                  hasNavItems=${navItems != null and !#lists.isEmpty(navItems)},
-                 hasLogoImage=${logoMode == 'image' and logoImage != null and !#strings.isEmpty(logoImage)},
+                 hasLogoImage=${logoMode == 'image' and logoImage != null and !#strings.isEmpty(logoImage) and !#strings.contains(logoImage, '1783587678472.png')},
                  showMark=${logoMode == 'mark'},
                  logoChar=${!#strings.isEmpty(brandEn) ? #strings.substring(brandEn, 0, 1) : (!#strings.isEmpty(brandName) ? #strings.substring(brandName, 0, 1) : 'N')}">
   <a class="nh-brand" th:href="@{/}">
-    <img th:if="${hasLogoImage}" class="nh-logo-img" th:src="${logoImage}" th:alt="${brandName}" width="28" height="28" decoding="async" />
+    <img th:if="${hasLogoImage}" class="nh-logo-img" th:src="${logoImage}" th:alt="${brandName}" width="28" height="28" decoding="async" onerror="this.style.display='none'" />
     <s th:if="${showMark}" class="nh-mark" th:text="${logoChar}">N</s>
     <b th:text="${brandName}">全国高校自媒体联盟</b>
     <u th:if="${!#strings.isEmpty(brandEn)}" th:text="${brandEn}">NUCMA</u>
@@ -64,7 +64,7 @@
     </th:block>
     <th:block th:unless="${useMenu}">
       <th:block th:if="${hasNavItems}">
-        <a th:each="item, st : ${navItems}"
+        <a class="nh-nav-custom" th:each="item, st : ${navItems}"
            th:if="${item.text != null and !#strings.isEmpty(item.text) and item.url != null and !#strings.isEmpty(item.url)}"
            th:href="@{${item.url}}"><span th:text="${item.text}">链接</span><i th:text="${st.count < 10 ? '0' + st.count : '' + st.count}">01</i></a>
       </th:block>

@@ -2964,6 +2964,7 @@ spec:
                             - label: 视频（更省 CPU，但吃流量）
                               value: video
                             - label: 关闭（只留暗底）
+                              value: none
                           help: 窄屏（<1024px）或触摸设备走这一项。选 Canvas 时不请求任何视频文件。
             - $el: div
               attrs:
@@ -3089,6 +3090,116 @@ spec:
                           label: 友链页评论区
                           value: false
                           help: 开启后友链页底部显示评论区
+            - $el: div
+              attrs:
+                class: nc-card
+              children:
+                - $el: div
+                  attrs:
+                    class: nc-head
+                  children:
+                    - $el: span
+                      attrs:
+                        class: nc-h
+                      children: 晚安月亮 · 月相
+                    - $el: span
+                      attrs:
+                        class: nc-sub
+                      children: 跟随当天实际月相，或后台指定
+                - $el: div
+                  attrs:
+                    class: nc-grid
+                  children:
+                    - $el: div
+                      key: pages-cell-goodnight_moon_phase
+                      attrs:
+                        class: nc-cell
+                      children:
+                        - $formkit: select
+                          id: goodnight_moon_phase
+                          name: goodnight_moon_phase
+                          key: goodnight_moon_phase
+                          label: 月亮状态
+                          value: auto
+                          help: 默认按当天日期计算真实月相；指定后两套晚安模板都固定显示所选状态。
+                          options:
+                            - label: 跟随实际日期（自动）
+                              value: auto
+                            - label: 🌑 新月
+                              value: new
+                            - label: 🌒 蛾眉月
+                              value: waxing-crescent
+                            - label: 🌓 上弦月
+                              value: first-quarter
+                            - label: 🌔 盈凸月
+                              value: waxing-gibbous
+                            - label: 🌕 满月
+                              value: full
+                            - label: 🌖 亏凸月
+                              value: waning-gibbous
+                            - label: 🌗 下弦月
+                              value: last-quarter
+                            - label: 🌘 残月
+                              value: waning-crescent
+            - $el: div
+              attrs:
+                class: nc-card
+              children:
+                - $el: div
+                  attrs:
+                    class: nc-head
+                  children:
+                    - $el: span
+                      attrs:
+                        class: nc-h
+                      children: 晚安音乐 · 自定义歌曲与切歌
+                    - $el: span
+                      attrs:
+                        class: nc-sub
+                      children: 自定义背景音与播放开关
+                - $el: div
+                  attrs:
+                    class: nc-grid
+                  children:
+                    - $el: div
+                      key: pages-cell-goodnight_bgm_enabled
+                      attrs:
+                        class: nc-cell
+                      children:
+                        - $formkit: checkbox
+                          id: goodnight_bgm_enabled
+                          name: goodnight_bgm_enabled
+                          label: 晚安计划背景音乐
+                          value: true
+                          help: 关闭后晚安计划页不加载音乐，也不显示右下角唱片按钮。
+                    - $el: div
+                      key: pages-cell-goodnight_bgm_url
+                      attrs:
+                        class: nc-cell
+                      if: $get('goodnight_bgm_enabled').value != false
+                      children:
+                        - $formkit: text
+                          name: goodnight_bgm_url
+                          key: pages-goodnight_bgm_url
+                          label: 音乐地址（第一首）
+                          placeholder: /themes/theme-nucma/assets/audio/goodnight-bgm.mp3
+                          help: 支持站内路径或外链 mp3/m4a/wav。留空使用主题内置音乐；外链需允许浏览器直接播放，手机浏览器仍可能要求首次点击后才出声。
+                          if: $get('goodnight_bgm_enabled').value != false
+                    - $el: div
+                      key: pages-cell-goodnight_bgm_tracks
+                      attrs:
+                        class: nc-cell
+                      if: $get('goodnight_bgm_enabled').value != false
+                      children:
+                        - $formkit: textarea
+                          name: goodnight_bgm_tracks
+                          key: pages-goodnight_bgm_tracks
+                          label: 播放列表
+                          placeholder: |-
+                            月色|/themes/theme-nucma/assets/audio/goodnight-bgm.mp3
+                            星河|/themes/theme-nucma/assets/audio/goodnight-bgm-2.wav
+                          help: 每行一首，格式「名称|地址」，月亮旁的 ‹ › 可切上一首/下一首。留空时用上面两首内置曲目；已填「音乐地址」时它会排在最前。
+                          if: $get('goodnight_bgm_enabled').value != false
 
     - group: system_pages
       label: 系统

@@ -48,11 +48,41 @@ export default defineConfig({
           mkdirSync(resolve(rootDir, 'templates/assets/css'), { recursive: true })
           copyFileSync(gnFontSrc, resolve(rootDir, 'templates/assets/css/GnWenKai.woff2'))
         }
+        // 喜茶风晚安页稚笔字体：按实际用字子集化后外置，避免 2.39MB base64 内嵌拖慢首屏
+        const zhibiSrc = resolve(rootDir, 'src/fonts/Zhibi-subset.woff2')
+        if (existsSync(zhibiSrc)) {
+          mkdirSync(resolve(rootDir, 'templates/assets/fonts'), { recursive: true })
+          copyFileSync(zhibiSrc, resolve(rootDir, 'templates/assets/fonts/Zhibi-subset.woff2'))
+        }
+        // 晚安页真实月面图：cqxql 引用了该文件但漏推，本地补齐并随构建复制
+        const moonSrc = resolve(rootDir, 'src/css/gn-moon-real.png')
+        if (existsSync(moonSrc)) {
+          mkdirSync(resolve(rootDir, 'templates/assets/css'), { recursive: true })
+          copyFileSync(moonSrc, resolve(rootDir, 'templates/assets/css/gn-moon-real.png'))
+        }
+        // v2 写实月面：保留资源兼容旧缓存引用
+        const moonV2 = resolve(rootDir, 'src/css/gn-moon-real-v2.svg')
+        if (existsSync(moonV2)) {
+          mkdirSync(resolve(rootDir, 'templates/assets/css'), { recursive: true })
+          copyFileSync(moonV2, resolve(rootDir, 'templates/assets/css/gn-moon-real-v2.svg'))
+        }
+        // 晚安页日/月造型：默认金黄月牙（凹朝左）+ 柔光金盘
+        const cssAssetDir = resolve(rootDir, 'templates/assets/css')
+        for (const name of ['gn-moon-crescent.svg', 'gn-sun.svg']) {
+          const src = resolve(rootDir, 'src/css', name)
+          if (existsSync(src)) {
+            mkdirSync(cssAssetDir, { recursive: true })
+            copyFileSync(src, resolve(cssAssetDir, name))
+          }
+        }
         // 晚安计划背景音乐：外置成本地文件，避免网易云外链的 302 跳转和时效签名
-        const bgmSrc = resolve(rootDir, 'src/audio/goodnight-bgm.mp3')
-        if (existsSync(bgmSrc)) {
-          mkdirSync(resolve(rootDir, 'templates/assets/audio'), { recursive: true })
-          copyFileSync(bgmSrc, resolve(rootDir, 'templates/assets/audio/goodnight-bgm.mp3'))
+        const audioDir = resolve(rootDir, 'templates/assets/audio')
+        for (const name of ['goodnight-bgm.mp3', 'goodnight-bgm-2.wav']) {
+          const src = resolve(rootDir, 'src/audio', name)
+          if (existsSync(src)) {
+            mkdirSync(audioDir, { recursive: true })
+            copyFileSync(src, resolve(audioDir, name))
+          }
         }
         const jsSrc = resolve(rootDir, 'src/js/main.js')
         const membersSrc = resolve(rootDir, 'src/js/members.js')
@@ -64,6 +94,11 @@ export default defineConfig({
         if (existsSync(skySrc)) {
           mkdirSync(outDir, { recursive: true })
           copyFileSync(skySrc, resolve(outDir, 'goodnight-sky.js'))
+        }
+        const phaseSrc = resolve(rootDir, 'src/js/modules/goodnight-moon-phase.js')
+        if (existsSync(phaseSrc)) {
+          mkdirSync(outDir, { recursive: true })
+          copyFileSync(phaseSrc, resolve(outDir, 'goodnight-moon-phase.js'))
         }
         // 晚安页成功庆祝层复用成员黑金卡的金箔粒子：把 ESM 模块转成经典脚本（挂 window.gnCreateFoil），
         // 避免在模板内联几百行、也避免再维护一份实现。
