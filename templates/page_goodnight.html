@@ -4,58 +4,47 @@
 <head th:fragment="headExtra">
     <!-- 锁定缩放：防止装饰层溢出时浏览器缩小整页、也防止聚焦输入框时自动放大 -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23D13E43'/%3E%3C/svg%3E" />
-    <!-- 明暗恢复 cqxql 逻辑：本页默认浅色；访客若手动切换过主题（站点会写入 localStorage），
-         则尊重其已保存的偏好。本页视觉仍是固定夜色，明暗只影响站点工具按钮等公共部件。 -->
-    <script>
-      (function(){
-        var h=document.documentElement,saved=null;
-        try{saved=localStorage.getItem('theme-mode')||localStorage.getItem('theme')}catch(e){}
-        if(saved)return;
-        h.setAttribute('data-theme','light');
-        h.setAttribute('data-color-scheme','light');
-        h.classList.remove('dark');h.classList.add('light');
-      })();
-    </script>
+    <!-- 告诉浏览器（含手机系统深色模式下的自动加深）本页固定浅色基准，不要强制反色 -->
+    <meta name="color-scheme" content="light">
+    <meta name="theme-color" content="#0b1330">
     <style>
-      @font-face{font-family:'Zhibi';src:url('/themes/theme-nucma/assets/fonts/Zhibi-subset.woff2') format('woff2');font-display:swap}
+      /* 本页强制浅色基底：JS 加 gn-light 类（不用 :has()，兼容旧内核） */
+      html.gn-light{color-scheme:light!important}
+      html.gn-light{
+        --bg-primary:#ffffff;--bg-secondary:#f7f8fa;--bg-tertiary:#eef1f5;
+        --text-primary:#2b2b28;--text-secondary:#5e6369;--text-tertiary:#8a9099;
+        --border-color:rgba(43,43,40,.14);--shadow-md:0 10px 30px rgba(30,35,50,.12)
+      }
       /* ===== 整页深色 + 全屏 + 透明 header：仅本页 ===== */
-      html,body:has(.gn-page){background:#060b1c!important}
-      body:has(.gn-page){color:#e9eefb}
-      body:has(.gn-page) .site-bg{display:none!important}
-      body:has(.gn-page) .site-main{padding:0!important}
-      body:has(.gn-page) .site-main>.container{max-width:none!important;margin:0!important;padding:0!important;width:100%!important}
-      body:has(.gn-page) .nh-hd-shell--page,
-      body:has(.gn-page) .nh-hd{background:transparent!important;backdrop-filter:none!important;
+      html{background:#060b1c!important;color-scheme:light!important}
+      body.gn-page-mode{background:#060b1c!important}
+      body.gn-page-mode{color:#e9eefb}
+      body.gn-page-mode .site-bg{display:none!important}
+      body.gn-page-mode .site-main{padding:0!important}
+      body.gn-page-mode .site-main>.container{max-width:none!important;margin:0!important;padding:0!important;width:100%!important}
+      body.gn-page-mode .nh-hd-shell--page,
+      body.gn-page-mode .nh-hd{background:transparent!important;backdrop-filter:none!important;
         -webkit-backdrop-filter:none!important;box-shadow:none!important;
         border-color:transparent!important;border-bottom-color:transparent!important}
-      body:has(.gn-page) .nh-hd a,
-      body:has(.gn-page) .nh-brand,
-      body:has(.gn-page) .nh-brand b,
-      body:has(.gn-page) .nh-brand u,
-      body:has(.gn-page) .nh-nav a,
-      body:has(.gn-page) .nh-cta{color:#f4f6ff!important}
-      body:has(.gn-page) .nh-mark{background:#d13e43!important;color:#fff!important}
-      body:has(.gn-page) .nh-nav a:hover,
-      body:has(.gn-page) .nh-cta:hover{color:#ffd7a0!important}
-      /* 工具按钮用 currentColor 画 SVG；本页是固定夜色，不能沿用亮色主题的深色图标 */
-      body:has(.gn-page) #themeToggle,
-      body:has(.gn-page) [data-search-open],
-      body:has(.gn-page) .nh-mobile-theme{color:#f4f6ff!important}
-      body:has(.gn-page) #themeToggle:hover,
-      body:has(.gn-page) [data-search-open]:hover{color:#ffd7a0!important}
-      html:has(.gn-page) .theme-toggle-icons .sun-icon{opacity:0;transform:rotate(110deg) scale(.35)}
-      html:has(.gn-page) .theme-toggle-icons .moon-icon{opacity:1;transform:rotate(0) scale(1)}
-      body:has(.gn-page) .login-avatar-placeholder{background:#d13e43!important;color:#fff!important;border-color:#0d1634!important}
-      body:has(.gn-page) .login-entry{color:#f4f6ff!important}
-      body:has(.gn-page) .site-footer{background:#060b1c!important;color:#aab4cf!important;
+      body.gn-page-mode .nh-hd a,
+      body.gn-page-mode .nh-brand,
+      body.gn-page-mode .nh-brand b,
+      body.gn-page-mode .nh-brand u,
+      body.gn-page-mode .nh-nav a,
+      body.gn-page-mode .nh-cta{color:#f4f6ff!important}
+      body.gn-page-mode .nh-mark{background:#d13e43!important;color:#fff!important}
+      body.gn-page-mode .nh-nav a:hover,
+      body.gn-page-mode .nh-cta:hover{color:#ffd7a0!important}
+      body.gn-page-mode .login-avatar-placeholder{background:#d13e43!important;color:#fff!important;border-color:#0d1634!important}
+      body.gn-page-mode .login-entry{color:#f4f6ff!important}
+      body.gn-page-mode .site-footer{background:#060b1c!important;color:#aab4cf!important;
         border-color:transparent!important;border-top:1px solid transparent!important}
-      body:has(.gn-page) .site-footer *{color:#aab4cf!important}
-      body:has(.gn-page) .site-footer .footer-col-title,
-      body:has(.gn-page) .site-footer .footer-copyright,
-      body:has(.gn-page) .site-footer .footer-links a{color:#8893b0!important}
-      body:has(.gn-page) .site-footer .footer-custom-img{background:#101830!important}
-      body:has(.gn-page) .site-footer .l-wm{
+      body.gn-page-mode .site-footer *{color:#aab4cf!important}
+      body.gn-page-mode .site-footer .footer-col-title,
+      body.gn-page-mode .site-footer .footer-copyright,
+      body.gn-page-mode .site-footer .footer-links a{color:#8893b0!important}
+      body.gn-page-mode .site-footer .footer-custom-img{background:#101830!important}
+      body.gn-page-mode .site-footer .l-wm{
         color:transparent!important;-webkit-text-stroke:1px rgba(160,178,225,.13)!important;
         opacity:.55!important;font-size:clamp(88px,11vw,168px)!important;line-height:1!important}
 
@@ -63,13 +52,11 @@
       .gn-page *, .gn-page *::before, .gn-page *::after{box-sizing:border-box}
       /* 用 clip 代替 hidden：clip 只裁剪不创建滚动容器，
          移动浏览器聚焦输入框时不会再把它提升成错位的原生浮层（白框） */
-      .gn-stage{position:relative;overflow:hidden;overflow:clip;background:#0b1330}
-      /* 夜空配色：静态夜色，无入场渐变 */
-      :root{--gn-sky-top:#2b2a5e;--gn-sky-mid:#232850;--gn-sky-bottom:#141831}
+      .gn-stage{position:relative;width:100%;overflow:hidden;overflow:clip;background:#0b1330}
 
       /* ---------- 夜空 ---------- */
-      .gn-hero{position:relative;overflow:hidden;overflow:clip;padding:158px 6vw 350px;color:#fff;isolation:isolate;background:var(--gn-sky-top)}
-      .gn-hero::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;
+      .gn-hero{position:relative;width:100%;overflow:hidden;overflow:clip;padding:158px 6vw 350px;color:#fff;isolation:isolate;background:#2b2a5e}
+      .gn-hero::before{content:'';position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;
         background-image:
           radial-gradient(1px 1px at 12% 20%,rgba(255,255,255,.9),transparent),
           radial-gradient(1.5px 1.5px at 27% 55%,rgba(255,255,255,.6),transparent),
@@ -86,9 +73,6 @@
           radial-gradient(1px 1px at 55% 6%,rgba(255,240,210,.6),transparent),
           radial-gradient(1.5px 1.5px at 70% 11%,rgba(255,255,255,.7),transparent)}
       @keyframes gnTwinkle{from{opacity:.5}to{opacity:1}}
-      /* 每户窗灯独立闪烁：周期/相位由 JS 逐户随机写入，避免整片同步明灭 */
-      @keyframes gnWinFlicker{0%,100%{opacity:.9}45%{opacity:.42}70%{opacity:.72}}
-      .gn-winlit{animation:gnWinFlicker ease-in-out infinite alternate}
       /* 星星闪烁只在桌面（精确指针）跑：这层是整个首屏大小的静态渐变，
          做 opacity 循环会让手机每帧重绘整块首屏，是月亮/烟花卡顿的主因。
          手机上星点保持常亮，视觉几乎无差，整块重绘和独立图层开销一起归零。 */
@@ -97,71 +81,19 @@
       }
       .gn-halo{position:absolute;right:1vw;top:-90px;width:620px;height:620px;z-index:2;pointer-events:none;
         background:radial-gradient(circle,rgba(255,231,190,.20),rgba(255,224,176,.07) 38%,transparent 68%)}
-      .gn-moon{position:absolute;right:calc(20vw + 66px);top:172px;width:132px;height:132px;z-index:6;
-        filter:drop-shadow(0 0 8px rgba(255,216,134,.62))
-               drop-shadow(0 0 24px rgba(255,196,104,.28))
-               drop-shadow(0 0 48px rgba(255,184,92,.14));
-        cursor:pointer;-webkit-tap-highlight-color:transparent}
-      /* 月相：暗面圆底 + 实时亮面路径，后台可在「页面 → 晚安月亮」指定状态 */
-      .gn-moon-phase{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
-      .gn-moon-dark{fill:#34304e}
-      .gn-moon-lit{fill:url(#gnMoonGold)}
-      .gn-moon-texture{fill:rgba(120,98,72,.24)}
-      /* 月亮即播放器：控件直接嵌在月面上，不用独立圆钮/胶囊，视觉与月相融为一体。
-         图标与歌名用月面深棕(#6b4a24)压在金色亮面上；hover 才淡淡透出浅底。 */
-      .gn-player{position:absolute;inset:8px;border-radius:50%;display:flex;flex-direction:column;
-        align-items:center;justify-content:center;gap:4px;pointer-events:auto;background:transparent}
-      .gn-player-name{font-size:10px;line-height:14px;max-width:88px;letter-spacing:.06em;color:#3d2810;font-weight:600;
-        overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 0 rgba(255,245,220,.45)}
-      .gn-player-ctrl{display:flex;align-items:center;justify-content:center;gap:8px}
-      .gn-player-btn{width:28px;height:28px;padding:0;display:flex;align-items:center;justify-content:center;
-        color:#3d2810;background:transparent;border:0;border-radius:50%;cursor:pointer;
-        transition:background .18s,color .18s,transform .12s}
-      .gn-player-btn svg{width:14px;height:14px;fill:currentColor}
-      .gn-player-btn:hover{background:rgba(107,74,36,.14);color:#3d2810}
-      .gn-player-btn:active{transform:scale(.9)}
-      .gn-player-btn.play{width:34px;height:34px}
-      .gn-player-btn.play svg{width:18px;height:18px}
-      .gn-player-btn.play .ico-pause{display:none}
-      .gn-moon.playing .gn-player-btn.play .ico-play{display:none}
-      .gn-moon.playing .gn-player-btn.play .ico-pause{display:block}
-      @media(prefers-reduced-motion:reduce){.gn-player-btn{transition:none}}
-      @media (hover:hover) and (pointer:fine){
-        .gn-moon:active{transform:scale(.96)}
-      }
+      .gn-moon{position:absolute;right:20vw;top:106px;width:104px;height:104px;border-radius:50%;z-index:3;pointer-events:none;
+        background:url('/themes/theme-nucma/assets/css/gn-moon-real.png') center/contain no-repeat;
+        filter:drop-shadow(0 0 7px rgba(255,248,236,.55))
+               drop-shadow(0 0 22px rgba(255,238,212,.26))
+               drop-shadow(0 0 48px rgba(255,228,190,.13))}
       /* 月亮不做逐帧动画：box-shadow 动画会强制整块重绘，是手机掉帧的主因；
          静态光晕视觉差异极小，却省掉全部重绘开销。 */
       /* R3 暮色江城：SVG 天空 / 楼群灯火 / 江面倒影，固定在 hero 底部 */
       .gn-sky{position:absolute;left:0;right:0;bottom:0;width:100%;height:100%;display:block;z-index:1;pointer-events:none}
       .gn-petals{position:absolute;inset:0;z-index:2;pointer-events:none;overflow:hidden}
-      /* 流星：细长发光体沿左上→右上划过；亮头在右上、透明彗尾在左下，和轨迹同向。
-         拖影由更长的渐变尾 + 双层 box-shadow 形成，亮度峰值拉到 1。 */
-      .gn-petals i{position:absolute;top:-10vh;width:1.2px;border-radius:999px;
-        background:linear-gradient(180deg,rgba(255,255,255,0) 0%,currentColor 46%,#fff 100%);
-        box-shadow:0 0 4px currentColor,0 0 10px currentColor,0 0 20px currentColor;
-        transform:rotate(58deg);transform-origin:50% 0;animation:gnMeteor linear infinite}
-      @keyframes gnMeteor{
-        0%{transform:translate(-24vw,-12vh) rotate(58deg);opacity:0}
-        6%{opacity:1}
-        62%{opacity:.78}
-        100%{transform:translate(86vw,-30vh) rotate(58deg);opacity:0}
-      }
-      /* 流星水中倒影：江面段(底 11%)内，运动方向与实景垂直镜像——
-         实景向右上，倒影向右下；磁铁头在下、彗尾在上，压暗模糊模拟水面。 */
-      .gn-petals-reflect{position:absolute;left:0;right:0;bottom:0;height:11%;z-index:2;
-        pointer-events:none;overflow:hidden;opacity:.46;filter:blur(.7px);
-        -webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,.5),rgba(0,0,0,0));
-        mask-image:linear-gradient(to bottom,rgba(0,0,0,.5),rgba(0,0,0,0))}
-      .gn-petals-reflect i{position:absolute;top:-10%;width:1px;border-radius:999px;
-        background:linear-gradient(0deg,rgba(255,255,255,0) 0%,currentColor 54%,#fff 100%);
-        box-shadow:0 0 4px currentColor,0 0 9px currentColor;
-        transform:rotate(-58deg);transform-origin:50% 0;animation:gnMeteorReflect linear infinite}
-      @keyframes gnMeteorReflect{
-        0%{transform:translate(-24vw,-12vh) rotate(-58deg);opacity:0}
-        6%{opacity:1}
-        62%{opacity:.7}
-        100%{transform:translate(86vw,30vh) rotate(-58deg);opacity:0}
-      }
+      .gn-petals i{position:absolute;top:-20px;border-radius:50%;animation:gnFall linear infinite}
+      @keyframes gnFall{0%{transform:translate(0,-20px);opacity:0}10%{opacity:1}90%{opacity:1}
+        100%{transform:translate(52px,780px);opacity:0}}
       .gn-city{display:none!important}
       .gn-city{position:absolute;left:0;right:0;bottom:0;height:180px;z-index:2;pointer-events:none;
         -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 48%,rgba(0,0,0,.45) 76%,transparent 100%);
@@ -196,14 +128,12 @@
          纹理贴上去，背后的内容一次性光栅化后永久缓存。 */
       #gnFx{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;
         transform:translateZ(0);contain:layout paint style}
-      /* 烟花倒影：镜像画布只在江面区域显示，压暗+模糊模拟水面扰动 */
-      #gnFxMirror{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;
-        transform:translateZ(0);opacity:.34;filter:blur(1.2px);clip-path:inset(89% 0 0 0);
-        -webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,.72),rgba(0,0,0,0));
-        mask-image:linear-gradient(to bottom,rgba(0,0,0,.72),rgba(0,0,0,0))}
       /* 楼栋前景层：与天空 SVG 同 viewBox，盖在烟花 canvas 之上，
          让火箭从楼群背后升起，而不是浮在楼前面 */
       .gn-city-front{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;display:block}
+      /* 手机（尤其旧 WebKit 如 via）：前景克隆层的 mask/clip 易失效变成白色实心块，
+         隐藏它，用底层 .gn-sky 的正常楼群即可 */
+      @media(max-width:820px){.gn-city-front{display:none!important}}
       .gn-hero-in{position:relative;z-index:5;max-width:1100px;margin:0 auto;
         display:flex;align-items:center;gap:26px 44px;flex-wrap:wrap}
       .gn-hero-main{flex:1 1 540px;min-width:0}
@@ -300,8 +230,6 @@
         border:1px solid rgba(255,208,138,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.10)}
       .gn-field label.lbl .req{color:#ff9a9a;margin-left:1px;font-style:normal}
       .gn-tip{display:block;margin:5px 0 0 30px;font-size:11px;color:#a39cb8;font-weight:400}
-      /* 01 邮箱提示与编号同行：取消块级换行与左缩进 */
-      .gn-tip--inline{display:inline;margin:0;font-size:12px;color:#b0a9c6}
       .gn-ctrl{position:relative}
       /* 菜单弹出时抬高整条字段，避免被英雄区/头部层压住；让菜单盖过后续卡片 */
       .gn-field:has(.gn-wall.open){position:relative;z-index:60}
@@ -324,22 +252,12 @@
         background:rgba(26,20,50,.72);border:1px solid rgba(232,206,232,.30);border-radius:10px;
         box-shadow:inset 0 1px 3px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.03);outline:none;display:block}
       .gn-input{height:54px;padding:0 15px 0 44px}
-      .gn-textarea{min-height:96px;max-height:320px;padding:15px 15px 34px 44px;line-height:1.75;resize:vertical;overflow-y:auto;overflow-x:hidden}
+      .gn-textarea{min-height:96px;max-height:200px;padding:15px 15px 34px 44px;line-height:1.75;resize:none;overflow-y:auto;overflow-x:hidden}
       /* 晚安字数：右下角轻量计数，不抢焦点 */
       .gn-count{position:absolute;right:15px;bottom:11px;z-index:1;pointer-events:none;
         font-size:11px;color:#7d88a9;letter-spacing:.02em;font-variant-numeric:tabular-nums}
       .gn-count b{font-weight:500;color:#a39cb8}
       .gn-count.enough b{color:#ffcf92}
-      /* 浮动标签复用前台统一 ff-field：空值落在框内图标右侧，聚焦/有值上浮压在框线上 */
-      /* notch 底色与输入框自身底色一致，标签压在框线上像框内延伸出来，不出现割裂色块 */
-      .gn-page .ff-field{--ff-notch-bg:rgba(26,20,50,.96)}
-      .gn-page .ff-field:focus-within{--ff-notch-bg:rgba(46,33,68,.98)}
-      .gn-page .ff-field > .ff-label{left:44px;z-index:5;color:#a39cb8;font-size:13.5px}
-      .gn-page .ff-field > .input{height:54px;padding:0 15px 0 44px}
-      .gn-page .ff-field--textarea > .textarea{padding:15px 15px 34px 44px}
-      .gn-page .ff-field:focus-within > .ff-label,
-      .gn-page .ff-field > .input:not(:placeholder-shown) + .ff-label,
-      .gn-page .ff-field > .textarea:not(:placeholder-shown) + .ff-label{color:#ffcf92}
       .gn-input::placeholder,.gn-textarea::placeholder,.gn-wall-input::placeholder{color:#7d88a9}
       .gn-input:focus,.gn-textarea:focus,.gn-wall-input:focus{border-color:rgba(255,208,138,.46);background:rgba(46,33,68,.86)}
       /* 选中文字也跟站点暖金走，不用浏览器默认蓝底 */
@@ -512,9 +430,6 @@
       .gn-code-cell::placeholder{color:transparent}
       .gn-code-cell:focus{border-color:#ffd08a;background:rgba(255,208,138,.1);box-shadow:0 0 0 3px rgba(255,208,138,.14)}
       .gn-code-boxes.err .gn-code-cell{border-color:#ff8a8a;box-shadow:0 0 0 3px rgba(255,120,120,.15)}
-      @keyframes gnCodeShake{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
-      .gn-code-boxes.shake{animation:gnCodeShake .36s ease-in-out}
-      @media(prefers-reduced-motion:reduce){.gn-code-boxes.shake{animation:none}}
       @media(max-width:400px){.gn-code-boxes{gap:6px}.gn-code-cell{height:50px;font-size:23px}}
       .gn-msg{font-size:11px;color:#ff9a9a;min-height:16px;margin:8px 0 0}
       .gn-modal-actions{display:flex;gap:10px;margin-top:16px}
@@ -531,11 +446,7 @@
         .gn-page{margin-top:-64px!important}
         .gn-hero{padding:148px 20px 230px}
         .gn-halo{right:-120px;top:-60px;width:400px;height:400px}
-        /* 手机端：月亮靠右上角，避开「晚安计划」大字标题（原 right:calc(18vw+54px) 会压住标题） */
-        .gn-moon{width:108px;height:108px;right:16px;top:120px}
-        .gn-player-name{font-size:10px;max-width:76px}
-        .gn-player-btn{width:28px;height:28px}
-        .gn-player-btn.play{width:34px;height:34px}
+        .gn-moon{width:72px;height:72px;right:18vw;top:88px}
         .gn-hero h1{font-size:46px}
         .gn-lead{font-size:14px;max-width:none}
         .gn-slogan{right:20px;bottom:100px;font-size:10px}
@@ -561,150 +472,161 @@
         .gn-sheet{padding:20px 16px 50px}
         .gn-signup{padding:24px 18px 26px}
       }
-      @media(prefers-reduced-motion:reduce){.gn-hero::before,.gn-moon,.gn-city .win,.gn-petals i,.gn-winlit{animation:none}}
+      @media(prefers-reduced-motion:reduce){.gn-hero::before,.gn-moon,.gn-city .win,.gn-petals i{animation:none}}
       /* 报名未开始时先不渲染表单，配置到位后再显示，避免闪一下 */
       #gnFormBody.gn-hold{display:none}
       /* 非报名开放期：整块报名区不显示，首屏右侧承接状态卡 */
       #gnSheet[hidden]{display:none}
       body.gn-nosheet .gn-hero{min-height:100vh}
 
-      /* ---------- 星树夜语开屏 Splash：8s 逐帧动效，每会话一次 ---------- */
-      .gn-splash{position:fixed;inset:0;z-index:9999;overflow:hidden;
-        background:#070F25;transition:opacity .8s ease}
-      .gn-splash[hidden]{display:none}
-      .gn-splash.gs-out{opacity:0;pointer-events:none}
-      .gn-splash .gs-scene{position:absolute;inset:0;width:100%;height:100%;display:block}
-      .gs-cloud{fill:#445778;opacity:.42}
-      .gs-mountain{fill:#405270;opacity:.72}
-      .gs-water{fill:#0c1934}
-      .gs-shore{fill:#070E20}
-      .gs-branch{fill:none;stroke:#070E20;stroke-linecap:round;stroke-linejoin:round}
-      .gs-star-shape{fill:#BFAF74;filter:drop-shadow(0 0 6px rgba(191,175,116,.85))}
-      .gs-star-core{fill:#FFF3C4}
-      .gs-tail{stroke:url(#gsTail);stroke-linecap:round;fill:none}
-      .gs-star{animation:gsDrift var(--dur,3s) ease-out var(--delay,2s) both}
-      .gs-star .gs-tail{animation:gsTailShow var(--dur,3s) ease-out var(--delay,2s) both}
-      .gs-star .gs-shape{animation:gsTwinkle var(--tw,3s) ease-in-out var(--td,0s) infinite alternate}
-      @keyframes gsDrift{0%{transform:translate(0,0);opacity:1}12%{opacity:1}70%{opacity:.7}100%{transform:translate(var(--dx,120px),var(--dy,-140px));opacity:0}}
-      @keyframes gsTailShow{0%,8%{opacity:0}25%{opacity:.85}100%{opacity:0}}
-      @keyframes gsTwinkle{from{opacity:.72}to{opacity:1}}
-      .gs-brand{position:absolute;left:50%;top:16%;transform:translateX(-50%);text-align:center;
-        opacity:0;pointer-events:none;animation:gsBrandIn .8s ease 1.5s forwards}
-      .gs-brand-title{font-family:var(--font-display);font-size:32px;letter-spacing:.14em;color:#FFF3C4;
-        text-shadow:0 2px 24px rgba(7,15,37,.8)}
-      .gs-brand-sub{margin-top:8px;font-size:11px;letter-spacing:.34em;color:rgba(191,175,116,.85)}
-      @keyframes gsBrandIn{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
-      .gs-skip{position:absolute;right:24px;bottom:24px;min-height:32px;padding:8px 16px;
-        font-size:13px;color:#BFAF74;background:rgba(7,15,37,.5);border:1px solid rgba(191,175,116,.4);
-        border-radius:99px;cursor:pointer;transition:color .18s,border-color .18s}
-      .gs-skip:hover{color:#FFF3C4;border-color:rgba(255,243,196,.7)}
-      @media(max-width:820px){
-        .gs-brand{top:14%}
-        .gs-brand-title{font-size:24px}
-        .gs-brand-sub{font-size:9px;letter-spacing:.2em;white-space:nowrap}
-        .gs-clouds{display:none}
-        .gs-skip{right:16px;bottom:16px}
+      /* ---------- 晚安音乐：右下角黑胶 ---------- */
+      .gn-bgm{position:fixed;right:48px;bottom:48px;z-index:50;width:68px;height:68px;
+        padding:0;border:0;border-radius:50%;background:none;cursor:pointer;
+        -webkit-tap-highlight-color:transparent;transition:transform .15s ease-out}
+      /* hover 只在有指针的设备生效：触摸端 :hover 会黏住，看起来像选中态 */
+      @media (hover:hover) and (pointer:fine){
+        .gn-bgm:hover{transform:scale(1.06)}
       }
-      @media(prefers-reduced-motion:reduce){
-        .gn-splash{transition:none}
-        .gs-star,.gs-star .gs-tail,.gs-star .gs-shape,.gs-brand{animation:none!important}
-        .gs-brand{opacity:1}
-      }
+      .gn-bgm:not(:disabled):active{transform:scale(.96)}
+      .gn-bgm svg{display:block;width:100%;height:100%;overflow:visible}
+      /* 唱片转速由脚本逐帧驱动（见页面底部 spin），这里只留旋转原点。
+         用 CSS 动画的 play-state 只能硬停，暂停那一下会瞬间定住，就是"生硬"的来源。 */
+      .gn-bgm-disc{transform-origin:50px 50px}
+      .gn-bgm.playing .gn-bgm-disc{will-change:transform}
 
-      /* ---------- 晚安音乐：月亮即开关（进度环样式见 .gn-moon 段） ---------- */
-    </style>
-    <script defer th:src="@{/assets/js/goodnight-sky.js}"></script>
-    <script defer th:src="@{/assets/js/goodnight-moon-phase.js}"></script>
-    <script defer th:src="@{/assets/js/goodnight-foil.js}"></script>
+      /* 唱针：播放时落盘、暂停时抬起；0.45s 是"有重量但不拖"的长度 */
+      .gn-bgm-arm{transform-box:view-box;transform-origin:90px 16px;
+        transform:rotate(-24deg);transition:transform .45s cubic-bezier(.2,0,0,1)}
+      .gn-bgm.playing .gn-bgm-arm{transform:rotate(0deg)}
+      @media(max-width:820px){.gn-bgm{right:32px;bottom:32px;width:56px;height:56px}}
+      @media(prefers-reduced-motion:reduce){.gn-bgm-arm{transition:none}}
+    
+
+
+
+/* 萤火：缓慢漂浮，填补中间与右下留白 */
+.gn-fly{position:absolute;width:2px;height:2px;border-radius:50%;background:#fff3c4;z-index:3;pointer-events:none;
+  box-shadow:0 0 5px 1px rgba(255,243,196,.6);opacity:0;
+  animation:gnFloat var(--dur,7s) var(--delay,0s) ease-in-out infinite alternate}
+@keyframes gnFloat{0%{opacity:0;transform:translate(0,0) scale(.7)}
+  30%{opacity:.8}70%{opacity:.8}100%{opacity:0;transform:translate(var(--fx,40px),var(--fy,-30px)) scale(1.1)}}
+/* 首页流星容器（复用 CSS 渐隐彗尾 .gn-meteor） */
+.gn-meteors{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
+/* ===== heytea 风格开屏（移植到 gn） ===== */
+@font-face{font-family:'ZhibiIntro';src:url(data:font/woff2;base64,T1RUTwAJAIAAAwAQQ0ZGIGeQDREAAACkAAEvRU9TLzJHFk5TAAEx8AAAAGBjbWFwzmr1nwABNpgAAAJgaGVhZDmArIkAAS/sAAAANmhoZWEIhQQHAAExzAAAACRobXR4oD5VFwABMCQAAAGmbWF4cABqUAAAAACcAAAABm5hbWVffYaxAAEyUAAABEZwb3N0AAMAAAABOPgAAAAgAABQAABqAAABAAQDAAEBASBTdHJva2VDb2RlU3RydWN0dXJlVjMyOC1SZWd1bGFyAAEBAST4hAH4hQL4hgP4GASn+yn6w/pGBRwEgg+LHQABL0USHASGEQBsAgABAAgADwAWAB0AJAArADIAOQBAAEcATgBVAFwAYwBqAHEAeAB/AIYAjQCUAJsAogCpALAAtwC+AMUAzADTANoA4QDoAO8A9gD9AQQBCwESARkBIAEnAS4BNQE8AUMBSgFRAVgBXwFmAW0BdAF7AYIBiQGQAZcBngGlAawBswG6AcEByAHPAdYB3QHkAesB8gH5AgACBwIOAhUCHAIjAioCMQI4Aj8CRgJNAlQCWwJiAmkCcAJ3An4ChQKMApMCmgKhAqgCrwK2Ar0CxALLAtIC2QLgAxgDOgNUdW5pNUI4OXVuaTUxNkJ1bmk2MkE1dW5pNTFGQXVuaTkwNTN1bmk3Njg0dW5pN0IyQ3VuaTUyQTh1bmk1OTFBdW5pOTg5RHVuaTRFOEN1bmk1QzAxdW5pNEUyQXVuaThGQzd1bmk5RUQxdW5pNEU5MnVuaTUyMTJ1bmk1QkM0dW5pOEJBMXVuaTRFQTR1bmk2NTU5dW5pNEVDQXVuaThGREJ1bmk0RTVEdW5pOERFOHVuaTY3NjV1bmk0RUFFdW5pNEU4NnVuaTk2RjZ1bmk2RDQxdW5pNTE2RHVuaTc4MDF1bmk2MTYydW5pNjYwRXVuaTU0MER1bmk0RjYwdW5pNUU3NHVuaTRFMDN1bmk4RDc3dW5pNEUwOXVuaTYyNkJ1bmk1MzQ3dW5pNTM0MXVuaTY1MzZ1bmk4QkY0dW5pNzlDMXVuaTU2REJ1bmk1OTI5dW5pOERGM3VuaTY2NUF1bmk2MjExdW5pNEU5NHVuaTRFMEJ1bmk5NjUwdW5pNTE5OXVuaTRGRTF1bmk4ODRDdW5pNTYxOHVuaTVCQTN1bmk1OTFDdW5pNEUwMHVuaTk2OTB1bmk2NzA5dW5pNTE0M3VuaTY3MDh1bmk3N0U1dW5pNEUyRHVuaTAwMzB1bmkwMDMxdW5pMDAzMnVuaTAwMzN1bmkwMDM0dW5pMDAzNXVuaTAwMzZ1bmkwMDM3dW5pMDAzOHVuaTAwMzl1bmkwMDQxdW5pMDA0MnVuaTAwNDN1bmkwMDQ0dW5pMDA0NXVuaTAwNDZ1bmkwMDQ3dW5pMDA0OHVuaTAwNDl1bmkwMDRBdW5pMDA0QnVuaTAwNEN1bmkwMDREdW5pMDA0RXVuaTAwNEZ1bmkwMDUwdW5pMDA1MXVuaTAwNTJ1bmkwMDUzdW5pMDA1NHVuaTAwNTV1bmkwMDU2dW5pMDA1N3VuaTAwNTh1bmkwMDU5dW5pMDA1QXVuaUZGMDF1bmlGRjFGQ29weXJpZ2h0IChDKSAyMDI2IFpodW96aSBHb25nZmFuZy4gQWxsIHJpZ2h0cyByZXNlcnZlZC5TdHJva2UgQ29kZSBTdHJ1Y3R1cmUgdjMyOCBSZWd1bGFyU3Ryb2tlIENvZGUgU3RydWN0dXJlIHYzMjgAAAEBh2gAagMAAAEAABoAA4AABJ0ACDoACzoAEFoAFGQAGD0AHAgAHq8AJBsAJbMAKQAAKr4ALesAMjcANJ0AN70APNkAP9QAQ28AR2oASccATXQAUGcAVP0AV48AW7kAXPsAYa4AZM4AZpkAaq8AbzkAdA0AdnAAeS0AfB8Afw4AgsAAhEEAh5MAicwAjAsAj10Ak4AAls4AmmUAnR4AobkApoYAqjIArOwArnwAss0AtgYAuRoAu9EAwC0AxRsAx/kAyNIAzjwA0aEA1OcA2JAA21AA3eIA4E8A4cYA4+wA5gQA5+gA6kMA7JIA7lUA8NsA8x0A9fEA+BAA+acA+6MA/fgA/y8BAZoBA4gBBLUBBr4BB/0BCbkBDGYBDp8BEYMBE0ABFbUBGAEBGdMBGzoBHYwBIBwBI14BJKcBJY0BJ40BKC8BKXz6fPdcxxX5UPi6/VAH/Ii9FfhW+Oz8VgYOHASw+Rz5shWNiI2Fi4CMhYuCjIkFiIcHXoWKjIuOio+HkYmSi5KKjIuTvpEFjAb71DgVjAaWhwWMjgavjJiLlIraiu+LkIySi5aKjoqSio6KmIqOipCKjouOio2LBZWJjYuPipGKlIqOipKKjoqOi46KjouNio+Lj4qPi42KkYqNi5OKkYqhiJiJlYoFj4uZiY+Lr4aNi5CMjouOjJmLj4mQiZCIjYiQhIyHjIaLgIRZiomLilWXjZqMkQWMigeCjYeMh4uIjIiLe46Ji4WMgY2FjIiLeo+Ii4GNh4uBjoeLiYwFhouEjYiLhI2Ii4iMiIt/jX2Nh4yGjIiLfo2IjHaNhYyBjIiLh4p7i1WJ+wmLg4wFhYuFiouAioSKh4mIioWMfot+VZSLjIyQjpSMkIuSjJCMj4uOiY6ImoqQjJORpQX3T/txFY+HBaxpiYmFhX99qovLibyLjJKNj42SjI+MkI2PjJKNj4ySjY68eYd+iIKKh4qGiokFivdAB5OKh1k/iiyKcouGgYqHiYiDd4qIhX+IhgV/eImIiYeJiIqKhYCKiomIiIaJiIiIh4OHhoiIaHCMioyLpIXAfY6KjoqPip+FBY2KlYiOio6Kl4eOi5KIjouXh42KmIeng4qJeVuGjXmPiI2FjIaNhIyIjIONh40Fd5B+j4SNh4x4kIeNb5KHjGeViIxvk4mMh4uJjIWNhY1XZ4aJiImJiYaIhoiChQV9g4iIeICGiHmBiYp3f4iKgIWIin+DhomKi3W6zbC6qaaec46Ii36NiIt7jYGMBYeLgoyHjIeNh42Hj4iRio6Kj4uPjZKNlYuPjpeLjIyOi4yMjouQjZGLjYyRi40FjI2LjY2VjZGOkJOYjY6Sl5CSjZCWnXGJiYt/iomLg4qBi4OKg4qFi4mKgouCigWHvQaNjK6MlIyQi6+NjYyVi5uMj4yPi42Mj4uRjJOLj5AFxlcVaYqJigWCfYmJiYaJiYqJfXaJhomJiYiJiImHhIGKiIeFh4WLh4qIioiKhouIh3yLioqGBYqOB5KKloqPipGLj4qRi5qJjouSio6LkIqTi5SKj4qVi42KkouWkpCPrKEFlJKXk4yMk5eMjo+PjY+MjJWbjY6RlI2Pjo+NkI6SjZCLjJCWVItjjIeMc4uHjAUOHASw+Mn5ThWfeKGak4GscJGFoHmNiZt9koSQh5CGj4SPgIyHi4qQfoyJkXuMiAWOhIuJj4OMiI2Eqm6RhpCIlIOWhY2JonqOiJGIl4KNipx+koeShZ59k4WqaZKCBaFkv1qOiGRoYrKJjHyZiY91r2uteZiJjXWbdJtnqYKRcaF/mHahiI6JkImRiJMFio6Gl4uOiJKJkImPiZKJj4uMio6IkIuNiJGClHSdhpCFj4CWb6GEgV88cWWJhwWJiYR/hYSIhYeGhYF9d4eGiouDhISDaWiIiH5+fXuJioqJdHKJioWEe3qKiX18BWhoWlxps/cD9welpcbDnp6OjpGRkJCXnZGVjY2dqZSYjI2MjZCTlZqMjZSajpKqxQUOHASw+Cj53BXAggWKeouIioaLhoghim+La4xwmomdibeKo4qTiouKglaKimiPhox+jIWNfYyJjH6MBYeMhoyNTYxhjHeLfIyMkY2NjJCNlI6PjI6MjYyWj5qRlWuQeXuEiIqGiXyEiooFh4pufY0wioOLiIqGi4aKhouGioaLhol7ioOKgYuIiHiKhomHiYeGh4iIanmBhgWHiYiJhIeIine3iZC1o4yVi4+MkYuOjJKLk4yRi4yPro3OhoqJioiLiIqIi3yIBYGHiYt3hIeKf4dxhIeKeIaCv6ORjouUjo2Lko2Oi5SOj4uWjo6Mko2NjJCMjowFmY+PjJONkI2bk4y1iqmKr4qPi5uKl4uRip53i4WJeIZxhYmKgomIin6HiYp1hQWLjIqOgr6RjZaOjouRjY6Llo6Ni5CMjIuNjJKMjIugkI2MoZGki4qpi6qN3YzBBfg1+z0VkwaPipGJkIePho6HjYWLhImEiomJhgWLioZ/hoCHe4iBi4eHfYuIgWSIhYmGhoWJioaIhYqFioSNiIuGjYiLf46Ii4COBYmLgY6Ii4aMiYyEjIqMmbyMi6aGmIiMi5Kwj5uMjYyRh4uHioeLiYqEioKJhosFiIqGi4iKhoqIi4aKiIp9iYuMiL6Si5WNj4uRjI+Lk4yOi5mNkIyQi46MlIylkQX7PGYVlAazioyEioiKdoVpi4eKioqCioOKhIqHi4iKh4qEioWLhQWKh4qHi4mJgYqEjXCMb41pjIWLhYyBi4WMiYuHjIaKgYd4jXCLhYyHi4CMeo6NBZqXjo6zrYKSdJ58mYOTsrGafqF4oLSIi3+JgImIi16Fh72XjY6MkIyQjI6MjYsFj4yPjI+Mj4yQjI6Lko2NjJqOkoyOjJKMjYySjI6Mj4uRjJ2LkImQiJCHjYeOhgWMhoyEioaIhXx0f3Z6aYmJiomEf4qFl3+ShZGFloKZfpx6k4mYh46LjoqMi5iIBZSKj4qRio2LrIaOi5KKjoqLinxYiIyHi4SNeJCJi4WNh4uHjYeLiIyBjYiMiYsFh4yFjIeMiouGjYaLepCHjYWOfZhzoIKSfpZ8gHR4foCIiXt9h4iKi4mPdKuMbAWMgo1pXouHjImWi5OKlIqQi5SKkIqYi46HzoqVi5SOm4yShrGLjomci46KkIfHBYuSjZSNkouNjZGNloyOi4+Nj4yVjZCLj42TjZOMjoySjZKLjYyOjpyMjouZjI8FDhwEsPjM+d0VjYq+gImFioGKh4p/ioeLh4p/i4mGP4uJh02LgYxnjYGLhYx9BYyJi4WNcIyIi4eMfJaMjYyXjZOMjoyOi5SNkoyOi5GNjYuVjZGMjYyQi4+MkYwFkI2Qi5ONj42ZjpCNkYyVj5hXh4qCiYWKiIp+iIKJiIuKioeLiIqGi4iKhoqIiwWGioKJhouIioKKf4iBioWKiIp8iISKiYuEiot+in2KcIl1i4eJg4uHiXuLh4drBYqJiXqLiIqFinKJb4t/WY+Hi4zMkbiMkY2djI6NmIuNjp+MjYuQjJCMkouTjqAFkYoHhImEi4iKhoqIi36Jg4l9iYaLgY2Hi4GMh4uFjIeLh4wFh4t7jXSMiYyBi4KMh4yIjIeNh46Ij4iPiJKKj4qYiZqKmoiii5WKkYqTio+LkwWKkouOipKLjoqPi4+Kj4uVio2LlIqOi5iKkouOwIyQZ4uIj2mMhYuHjIWMf4uHBYyJjHuLiY1sjIqPi4+KloqiiI6LkoqOi5KKjouZipKLjYymjpKNloyTjIuUio0Fi5WKk4uPipSKkouOipSLjoqRi46JmYuTio2Km4uNipuLl42/kNOLkYyXi5mOnwWPB/d9+y0VjAbBgohvioeKgIqIiHaLdYp5hmiLaQWKgYuFioeLh4qDiomLhlWXiouNlY6Zi42Mj4uOjI6RuovBjJmNmYuSjI6LoIyYBVn8XBW7hgWOfQaKhYt6jHqLeoqFinuLfYp7iomKfIuIin6KhlmRi5mMmwWLlHuJh4tvh2mMg4mDioOJiIuJioCJfIiAiYmKiYuFioWKiYqHi4eKhYqHi4GKBYiLg4qBiIeKhomIi3KCg4iFiYSMh4yHjYiNh4+JjomQio+Lk4qNipmLkYqNi5kFio2Lk4izi5aKmImai5G/jI5sjFeMdaSUk46Ri5WOjYuSjI6MjYuPjJCMj4yTjQWNi5aOkIyYjreTlouTipWLjYqSi5GMlIuQjI6LnY2Se42XjJKMjouOjI6MjoyQBZ0HDhwEsPmY+dwVjAaSfY6IjYWMhgWLhoqGiomJhomJg4OAfIODiYmEhYmHiYiFgYaFg4Jks46PlJSUk5eVjo+TmIqMBYwHIHwVjYqOh4+EjomPh46IjoaRiI6JjohiZ4iOiJGIjoWPho9+l4ePBYwH+9+jFYwGjIqSfpGAjYcFjoeSf5KEkoSRhZKCjoaQhImIY2+Ki3+Yg5OElImOhpWGl4mOhJSHkX6gi4ySjgX4vmAVqga7iIZZBYg9B4aKfIpni3uKgoqLhIqFi4WKhYuIiICLiFiWi5CKkouQjJB/iUyNkL8Fo4uliZSMlYyOi5KMjouxkI+Lk4yPi5GMj4uVjI+LlI2QjJCLjoyQi5SNjouNjAW+LBWRBpGKkIkFj4iOiI6GjoWLfolviWSNgouJjYKMhoyJjneMa4xIjHmLfoh3inmKiIlzdYtgigWDiYiLhYmFioiKg4qEiYiLhIqIioGJiYt6h3SDiYqEiYmKhoqCiGOBgoiHinmFBW+CjYu7iZOKun/EiNeJn4qdi5aMjouQjJqMj4yRi5uMj4yPi42MkYubjJOMm4wFjYybjJOLjYyRi5uMk4yOi46MlIuOjJSLjoyUi46MmoyMhotehYqHi4OKiIuAigWIi4OJh4uDioeLg4qHi4WKh4t7iYeLhYqHi4eKh4t/ioeLgYmDi4KKhoqCi4aKBYKLhoqIi4eKh4uHin+Lg4pyi2uMN4xri4GMgI6EjG6Tgot/jIWLe4yJjGONiYsFY46Fi3uMc4yDjIGLfIyFjH6OiIuFjImLiIxglHyPiYt+joiMgI6Ii4KNiouCjgWKi4mJhomIiomKiImIiomJeIGKi4qMd7qclI6Mo5iSjo2LrJaQkI2WhZ56qYSaBYCmipCLkIyNi5OMj4uVjJCMkJCUk5eUnJWaj5GMjY2OjY6EiYqLiIqIi4aKiIoFiIqIi4iKiYuGioqLhomIi4mKdoeHioeKhb+kkI+LjoyMi46MkoyRjJCMlI2ajQW3lJKLkImOio2Jj4eNiYyHjYaLgIiChoCLiYeBioqIgYiFd2l9bot+mGybcI2GBY6Aj3+MiI2Ci4KKh4qIi4mJg4mCiIOHhoeHi4qUiYyLmYiNi52Hj4uRiY6LkooFlImOi+aJyImIqoqMipeLkI6gjp+MkoyOi42Mj42bjpyLj4yRi5ePpY+fjJGMjgWOmYyOjpaLjY6WjJWMjYuNjJGKlouMio6IpoqPipGLjYeooI6QjI+Lj4yQjI6MBY2MkY2Oi5uRjYyfkZOOlI6Ri5eNj4uRjI+LkYyPi42Mj4uTjJWLl4ymjKORkI0FdEwVhYp/iwWHinuLSoiGiomKfYeHin6IhomEiYiKhImKiYyFi4eMg4yLj4qNi4+KjYuTipuHBY+JjYuWh4+Lk4iSiY2Lj4qTio2KjouOipSKlImNipqIjYqNipOJk4ydi4mWh6EFtAf7NSkViXqKhol+iYKihJSInoSRipKLjoyOi46MoI6xjZmNl42TjJGMBY+LjoyKoIuOfIqFiomLiIqAi2uSgoyIjIaLiIx8jYWNh4uFjHmPiYyGjHyOgo0FeSkViYSLhYqJioaKgoqIioKKiImAiXyKiYuIoJCRjK2UjowFo5KMi5iOjouQjY6LmY+OjI2LjoyNjJePjYyPjI2Mj4yMi5WPj4yOi6OMjIyMlwWLkYqPdoyFioSLhoqBi4mKh4uFioeLhYqHioaLZYOAi36OiIyFjIaNeZCKi36PBQ4cBLD3+vnkFY6JuXR9b4V5iYaHhK6LuY8FpIujiqeLjVuLW419i4ePbYuDinSLhol0i4eKf4p0iomKa4l/ioWHbI2Hkm+NggWLio6CjYKUZoyKjX+MiYyIknKMhmeLa4xzi4iKgomGioiLhYmFi4eKhYqFioeLBYWKgIuEioeLZIWHi4GKiIuEioiLhopJi4S0io2LjoqOiZiKjoqSio2JlYqPiZQFipGKjomVipKKjouOiZGLjYibipCLjomZi5CMj4uVjI2LkoyUjaaN3Y2tjI2LmwWNr4zKnI2UjI+Lm42SjJWMkYyTjI6LkpiRlI2QjpaMkI2SjIyMj5GZjZGMjYyPBffRORW8coZ9iYmLiYaBhH6Kh5OLlIyTi8yOkIsFnIyfjJeLjYybi42Ml4uNjJeLjYySi4+Kj4qQiJGGjYiOhIyHi36Mh4x8jIaMdwWMiYuFjIKMhot+j3qMiIyIi4iMiIuIjYSMhYyGjIaNgoyGjX+LiY6AjIaMh4uKBYyDjIWLfoqFioh/W4uJiICKiImCi4mGdouKjIaNhYyHkXuMho6DjIaMiZB6joEFi4qQfIyFi4OKh4mIiIaIiIWGhYmIioGIhoqJioeKiYqGioiKhImIioWJh4p7hwWHiYWKiYqBiYqMgb+LjJKNjouOjY+MoZGOjI6MjoyOjI6Mk42FoYmTipCKjoqOBYqOipCJkIiZiY6Kk4uVjpeNj4uMjpaMjo2VjI2Qn42PkKCNj42TjI+MjYuQiJYFipGJlIuMio6KkomUi46Il4uMiZKKjoiaio2Fo4qcio+LjoqRi46JmIuOiaCBigWIi4CKg4tuiXyLgop8in6KhotfiYOKg4qFi4mKfouJhouKiYmJhYRtiYdZoYuNBZObi42Rl4yNjpGMjZKaj5eOmJCZjI2Nj4yOjZCMjI2Qi42OkY6UjI+Mj42NjJAF+7ZkFXyKhoqKi4aKiouHiomLgYmFiomKZoeLSohbBWqtB5uKjYq2i42Mj4uTjJGLmYzLi42Mj4uRjIyRi46NlgWLlIyNi5OMjYuiio6KkIuNipOKjYqTi42KlYqOi4yKkYqyc4psi3eMiYyHi4OMBffM+0cVjIqShZGFk4aThY6IlIeQiJOEkIVoZH6ShJGEk4eSiouGjYWOgJOJjoiMiY0F+1KYFYSKgouJinuKc4sFd4mHi3+KhYqHi4eKb4lcjHyMiWqKfIyFi4mPcIyEjICMiIuFjIiMgY1/jIWLhgWMiIyGjXmei52Nk4yNjI+LjYyOi5KNkoyZjo+Lj4yRjI+Lj4yZi6iMl4yRi4+MBamMBoqOio2Kk4qMhaKJj4uPio2JkIuOiJGLjoqOh5iJj4qSi5CPrYyOjJCNlYuSjJIFDhwEsPiI+dAVjYiOho9/BY2Fi4CJh4mFmYeLjJOKlouOio6Lk4qNi46KmYuPjKCLoIiLioRhlZaUlpWZk5UFjaOMmY2RvYaMgIuFjHqJeoiDiYWJiX9/gX+EgoCAg4SEhISDhYOKiWivkpORkQWMeweDioOJhYuHioKLg42GjIGQgo2DjIiLhYyHi4CNi4yRoouMfmeJhoiHioqKigWDgHx0g4FtZmesiI2dopmikpWSk5OTkpKNjY6TjpKOlIuMjI6OlY+XjI2KjYmOBffGfxXBBoBViYt6kIaLgYp6h4aKeImGioSKBYDCBpKMkIyXi5CKkouUjQV6UBWMBpSBk4aTg4+JkoaQho6HX2mFkoaUh42FjoORho6HjgX7O5gVjIqMio+HjoaMiZKDj4VlaoaQh4yGj4aQiY6IkYmTi4yKjQX3Wk4VlgabiZmLhVYFb4t/ioeLh4p/ioeKhYt3immKioSLh4qJi4GKiYp+kIqmio2Kn4qRio+LmYmPiwWbiY6LkoqOi5OKm4eLin5agoyIjIeLiYx8jIiLdI1njH+LiYyHi3+NjGyLWJSKBZOMpIvCoNufkI2QjI6Mlo6MipWNjouQjJaLmI2Qi46KkomRho6IjoeNhIyIi4YFioeJh4mHiYmLiiQgcHCBfYqKhoWKiYeGaKqIjZ6mrK62uIiKhomCiYmKhYqGiQWDiYaKhoqFiYaJYnuIin+Hh4mFi4WKYYuMbo1di4CKg4uHioaKgYp/i4mEVouIBYl/i4iKg4uIiXyLiIqAi4iKhIuIioSKfoqIXZKJi46vi5KMjYyZjrWMlYyRi5MFjI+LkIyQi5CMkIuQjI6LkIyWi46MjouRiqOLmYmefW+HhIeDe2+Ih3x5gX2IhwWGhIaIdH2JiIiJiop6fmt1h4iFh4iJhYeJiIaIdn+IiYGEgYWJiYWIhYd2tomPBZmSj42Qjaqen5uWk6CbjIyinZ+Zj42ZoJebjI2Pko2PjI2VnoyOjI2SmI2Pj5IFiIuJioGLiYqBi4GKh4uHioeLiYqIi4KKi4xGioeMh4yGjYaQiY6Jj4mSjcGNlwWMjYuRjI2LkIyOjJCLjoyQjI6LkIyOjJKNloyWjI2MnIyMjIu7gouKiXqKiYqDBYuJioSJhIqCioaKhouKioaKiYuGiYKJfopzsYzLlJWLk4yOi46MmIuOjJKLkIwF5fsCB428jI6hi6WJnYq7i42Wjqd8inGIhYqHi4WKh4uHimOJiYp9igV+jAaRv5OLmYyRi5uMkYuTjJGLo42Vi5OMtI2bjI6LmIyRjI+LuZGZi42MBQ4cBLD5p/lcFY0GjIGMiI16jIWVOIyIjnAFjIWMeoqHiYOKiIqIioiKiIqIioiKiIyLjYyRjZWOkoyNjJqPjouXjpKNjYubjwWVjpCLkIqOipCIkIeNh42IjYWLhYqFh3iKiIuIioiLiomGi4qKhouJiYaLiYmCBYqCiYOGZIuHioWLiYh1i4eKgYuHiXuLh4qJi4eKh4tQiHGKiIqAioiLiIqEiYcFiIWJiYaGhoiHioeKhouGjIWNgY+HjXOMiYx4jIWMe5B+j5+9noaTi5iKkIuciQWOjAaMko2Sjb2Ml4yRjJGMkIyUi42OnYuNjJOMjYyWjI6QtAWLkYyPjp2Mj4uMjI6LjIyOjJRxhIeLhIl3g4eKhomIioKIhoqGe4uJioiKiIqIBYmGfGCEd4uKioiGfYqKhnyIgoqIioqJg4qKiYSKioV5f3SJiIqHhYGJiIaAfG8Fh4V8eYB9iYllrqOqobiPk5ejj5eLjY+WjIyNkoyMlair24qLgomGioiKfYiKiwWEwJeOmY2NjJOMjYyNi42MjYuOjJmOkJiNk4yOjJGNjoyQjI6Mj4yNjJGLlImSBYuPio+LjIqOi46KjouQiZSJmoqNiZ+KkYqUio6KloqOiZiLjomYio6KlIuNipAFjAb7JocVjAaMiZVfBYuIiIqGiYGIioqAiImKh4qFiYmKf4eDiIGGhomGiXuFhoqGi4ONbZN6j2OLj7wFtYubipOLk4qOio6LjYqSio6Kk46Pi4+Nlo+PjJiQjIuOjJaOjoyPjI+NkoySjQX7GvtQFbgGm4qNipOLlYqPi42Kk4uNipOLkYqRi5+KmIuIW4KKe4xjjFWNd4t9haV9BYmHgWuKioV6h3mJhYuGiH+JhIqIhHOMi4d8hnSMi5OOk42RjJKMkoyRjY2LjowFkoyOjI2LkYyNjMmahZeGkoqNh4+Hk7ykkYGRf4+Dk3+Rgo6DjYmMiI2GkIWRhQWOh5KAjYiKill0iY97roeQhpGPa4yIgImFioeLgYiIi4iKgoqEiXmIh4qJioKJBYiLeoeIi4eJhIqDiIGIfISKi4SIhomIioaJh4mFiYGLh42HjYWRiI6KjomPi5cFjY+Mjo2NkZiOno2Ti4yMjoyVjZKLjoyOjI6LjYyPjI2Nl4yMjJWOlIuOjZSLjQWMj4yOi4yMkY2Qi46NlpKdkp6MjIyOeoaCiHmFh4uIiYCIhoqDiYeJhImKi4SJBYOJhomFin2LjryMi4+MkY2QjZySjYycko6LlY+ekZSNjo2Zjo6MkY2RjJyRmZAFDhwEsPjk+eQVuXGKiH5wiouDfImJiIWHhQWFh36FcH2Ch4SGhIaShZOBlIOQhpt6jIlnaYKSg5OIjoKQg5KGkIiPg5aGiX+EBYiJiImBhXK6l5KknJWUlZKZk4yLkI+WkJGOl4+Tj5OPjYyUkJKZjI6QlZKajI4FtlcVjQaViZaJjYqSipGJjYuPipWJkomSjJOMkYqRio6JjomQhY6GjIiNfwWMh42Ai4mNg4yHioSKhomIiYiGhn+AiYqEhIiJhoaHiWV1WHVqboqKiIhqb4CDBYCFhIWKi4iJeYKJim9+iIp4u7eglZOVkJ+eu7eTko+NkY+TjpKOmpGSjY+NjowFkI2PjKybjo6Mi5CQj42RkIqNhoyJjIeLe46Ii4SNgoyJjIeLiYyFi4mMh4uFjQWv+1QVjAagX4mJiIqAg36Co4eZi5CKloqTi5KKjouSio6LkYqPi5OJj4uniAWOi5aJkIubipKKjoqQiY6Jj4aOiIyIjYWLhIqEiIWEgzQxiYpua4GAh4eEh32FBYSGiYqJinl/f4KBhIiJhoeJin6CiYl6gIKFiIh2fYiIgoaIiIaIhYZacmN2gIIFhIaJiYiJg4WEhoGDiImDhIOFgIKDhWhwiIpvuIyLzbvGtp2Vj4yPjo6MlpGRjgWQjo6MkI+OjJaRmZLAs5SRlJGfmo2NjYuPj5GOnJisoZWQj4yxtr7AioyGi36NBYiLfI2Ii2yPeoyFi4eNiIuJjHePi42YuouNf4KFhnt+gIKBhIiJdXx6fnV/hYYFgYSVgpt9koSSg5SCoHuVg4+FYG2IiYGWgJiClIuMhJJ1nIWPf5eGkIOGgoSHiQV8g32EiYt5t4uMlI+clJOSpJ2roouMj46Qj6GYl5WhnLywlJCUkJWRjoyVkY6MBQ4cBLD4mPncFYwGjX6NhI2HjIWNgo+FjoOOg4uFVoCIkomTipKLl4iQh5OKj4qRh5MFjgf3LvsPFZQGjYqVi46KkImQiI+Ij4aNhY2Bi4KJgwWKfot9inWKh4t7in+LgVeRjKaNu26EdoeJi4GJfYqHioOKiItrh4SLd41+i2mKBYeKe4tpiYuFjICMhouIjYaNe4xuhopbi4qWh6CKlIuajp2LkIihipuLl7KJzosFnIyQi5+NlIueipaOkYyQjIyLpZCNi5GNjouej4yLkYyNi46MmY6Pi4+MlY2QjAX3EHAVmImViJSJnImmi5qKq4ukjJOMBZhYBn2KdomDi4WKg4qBinKLhIx7joOMd5CIi4iMfY2AjAWIkAasfBW0cYqEiYWUjJKLkYyTi5GMkYyejYyLlo2Qi5GKj4mPiY+HjImOhY2Ei4KMgIuBBYyIi4SMiI1fjEGKgIp5jHmPUYt+ioiKhomIiYeFhoWIhIqDi4WNiYx7kIiMo8EFecEGjJWNoImpi5WJoouVio2LlYqNi5WKjYuPiZ9WhImLh4qFin+Kh4uHioKLaI+LewWKiYuHioeLiIqCioOKiYuIioiKgoqAi4GNc4yBjXOMZYuCjH6LhIp+i4GKh4iLBVyUjpmLl4mgi46Kj4uPipOLj4qTi5WKjYuSio+LjImfi5OKjYqbi6CMkYuOjJgFi46NlYuMjaKMjoyUjI2LkYyNi4+MjYySjYuih5KmqIeQiouOjZKPk5GTkpKNjwX7xIUVj4irbHx5hoWGg4qJjoyPi42Mj4uNjI6LlI2ViwW9go+KjomOiY6IkISNiIyGjISKhoiFiIZubHBweXqXhJ6CkYiWhY2Jj4mXgpeEBZiIjouQiY6LkImMi5GKjoqSiYyLd1lxlXaSfZKFj4iNhI+HjIiNfZOKi26YgZEFfneJiImJi4qJiYeFhICLioeGiol/eXt0fHefjpOMjYyUjI6MkYuPjJKMkIyWjAWTi6OJlY2Ni5GNj4usko+Ll46Pi5ONjouUjY+Lj4qRiY+IjYmPiIyIjYeMhY54BYyJjIGNg4uAinOKg4yCjICLiI5gjmpujYaLc41vi3+Jfol3i3+KgImBiIWKb4oFUowGj7KMjoyTjpSLjo+cjJOLkoqXjKCJkoqQiJcFh6FsYYmIgHyLioaFiYeFhX6AbnFttJGPlJOOjY6Om5iPj7HEt8uNjo6PjI2UmAWNj5CRlp2MjY2OlJiBjn2Qi4yevYyLlImcho+KkoeQkpCQrq+HioeLf4mHi32JBYKMBoqci4xtZm9kBXRvgnyKiYmIh4Rip5SdkZWnsZabkpeMjI2Ok5aXm4yMkZOXmJKUjo6ZnZeZjY4F99H7BRWMBsCCiXqLiIqFBYuIioOLiIqFi4mKhoqBhXOLhomFioeKhImCh3WKh4mBi4iKhYl/iYWLiYqJioAFiYOKhouEkoeOi46Jl4WNipGIjoqOio6Jj4qSh5GJkImNipCIk4SZfpaDlYOZgAWPho2JoHeMiWVng5JxoIKTgpV8nYOTho11kn+Qho15k3x0aFCJiYmIfneFg35+BYeHiototpeWjI6XnIuMjIyMjY2Ok5aNjYyNjI2MjZCRmqGPkJCTm6GTloyejI8FioyMjIyVjI+Lj4yOjJWMjoyTjJOMkYyRjJKRrYyPi4yMkIyNjZKLjoyQjI6NlAX7V/tOFXuHh4qJi3mGiIuAiIiLh4mFioCLcYyEioCJiYoFh4gGjIWLggWKhYt5iXuLiYqEioiKhYt9oIqTjY2Lko2PjI+MjouUjo6Lko2RjKKQkoycipOKBZGOBoqRi42KkouSiZeLkoyQi46Op4uYiowFDhwEsPmq+SIVjIkGk1aKioSKeIaAiUeKQYt7ioWLBYmKd4qHioeLh4qHi4eKiIuIioiLiIp2iYCIh4qFiYmLhoqIioSJiIt6h4mLU3wFhIqHi4rDkYuOjI2LlI6SjJSNjouVjoyLjoyOi5CMjIuUjZKMkI2Ni4+Mk42hkAWmjo6MloyRi5OMn4zDjKeMjYuZjI+Mj4uPjJeLkYyVjI+MpIyPjJKNjouQjI2MBcL7zhWOVgaFioCLh4qHi4eKh4uHin+Lh4qHiwWHioeLWYWIi36JiIt9iYWLg4qJi3uKhYuDioOLbYqHiomKhIuIioaKhIqIi4GIBYmLiIqDioOJiYuCiYiKiIqEioiKhIqDiYOKeotyiIiLf4mHi3+Jh4tnhomMirgFk5UHkYyRjJGMkYuRjI6LlIyOiwWSjI6LkoyYjJGMpYyNjJeMk42UjJiOjouNjI+LjYyPi42Mj4uXjpCLjoyOi5SNBZCLjoySjI+Lj4yPi4+Mj4uRjI+Lo46PjJWMj4ycjY6MkouQjJiNjIuajZOMnY0FDhwEsPl8+dgVj4q4gIp+iCqJRoyGj2+Lg453BYeMB5uNkYyvj6SLnYmbi4+Kr4qNi4ZaSYtwjHyJiIqGi4iKiIt6iISKiIoFjIGLiI2Di4WMgYyFjXeMT405jG6Jg4pyioiLhIqCi4SKiIp2ioaLiIl6i4KKhwWLh4qHi4GJf4p7ioeKfIuFioaLhIqIinyLiIx+i4WKh4mGiIiIh4iJiIqEiYaLBYWMgJGGjoWSNNSvrpeAkoWXgY+Hj4iUg4yKlIOLjI2li46MmoyVi5OMjouWjI4Fja6MlYuPjI2Lm4yNjbKNk4jYi5GKs4qyiZiFuoSLiYp/i4mKgYuEioWLiIp8igVxi3eKfYuOvKGLk4yRi42MlYuvkqmPhMCJk4uYjJeLmY2ni5GMm4uRkd+MkoySBY4H++77BBWNBqeJoogFjFwGioiLhJiMlouTio2Kj4uXiJCLkoqciZeKjYuCWoeMiIuBjHuMg4yHi3uNf4p/igWKiouDiYSLiYmCioeLiYqIi4mKh4qJi4eJgouKiYSJe5CKjouVio+Lj4qRi5OKBZqLr4y3i4RTeox3jImLg4yJi3ONg4uJjIeLg4yIi4qGjIWMh4yBjXiMiIuGjYQFhZsHkYqNio+LkImSiY2LBZ+EeVhllIqBiYGLiYmHioKJhouJl4iNi5GKjouYiLiJi4qGWXGLd4yFjIiLiIwFgIx7jIeMh4t/jYmLgo2GjG+LeIqDioeKhYqIi4SKiYqAioiKiIuCiYmLioyJuAWQjgeUjI2LlYyfjY2MkYyNjJCLmo6OjI2Lm44FkI0GjJaMkIuOjZmMjouOf4l4iHWKg4qHi4WKBYnBBqSMn4unjouVipGKkIibi4+IlYqPi5qDjIeLeY2HjIWMiYuIjIOMBW2Rh4uFjYaLiIx+jYeMh4uHjIOMiIyawZiIjouOipCKj4qPipCKjoqSiY2LmIgFjouOio6KjoqMi5KKmYmMkoyUjI6MmIyOjZeLko6ai5RjlYaMhY2IjIeMiYyEjQWIjAaXupaKkIqSipSKjoqRi42KkoqSiYytBfdy+7oVjAaMio+FjoWOhJGGj4WPhI2GlISOiI6HXG6Ij4mRhJaIjomNhJGElIWSh5CKjgUOHASw+S355xWya4B8ioiFg4iHiIiEgImJg35/e3dunn6ldZWHjomWhpyBBY6KjomQiZKHjYqXhJCJjYmZg5CIkoeOiaR9jomRh46JpH2WhKF+kYibgqhzjogFmYCPiJ96jYmPiKF5k4WMipp/lYSNioyKbmaKioiNiYxsoluwbKR3mlepgJGGjgV8k4KQf5FunImLa56JjYKPhJCCkIqMhY5+k4KQhY+Jjn+WgJV9lYOAiYiGhIuJBYiJfXWAfISBhYOKiYeGhoZ7gYCEh4mChYmJV2lidIiJbnqHiVZshohidIaIbnoFiot1uJOPjo6Qjo2Mk5CNjJSQkpCQjZSRkY+UkLqmmpSZk4yMlJGRj5CNjo2PjQWOjpKOmJSQjrWooZqimZabtL+xv5ecjo6Vm42NjY+Ul5adjY2Oj42Ni42QkpKVBfsO/EYVvoYFjIgGjG+Leop/i4eIdIqIBYhyioeHbYuHin+IZIqCi1SKhYuBiomLhYp/inCLaleSjJCLk4yPi46MjouVjJoFi5GMj4ubjI+LromsjZuMqIyjjI2Lj4yUi5SMj4uPjI+Lj4yPi4+Oo4uQjqWMmQWVBw4cBLD5XfmfFY4GvIOKf4uBioiLhoqAjIWLiIyIBYuIjIiLiIyIi4iNgI2AjImMgI2CjICNhIuIjIqmjLiLroiTipWLjoqEVVGOT5AFiE6KiIp0ioSMYoqJi3+KgYhbiomLf4qJi4GNdIqEioeJhomIiIiHiIaIiIqFigWFi4WMg4+Ii4OPhY2Cj4SNfpGHjIOOh4x9kHyPh42eu46Lj4mPio6Kj4qPio+KBY6KkYmNipWIjoqOipeGjIyLloyOi5KMjouOjJaMloyUi46MkYuOjp6MsY6hi44FjZyNqIyffoqIi4WKhItZhIGLiYqBi3+KgouIioiLgoqDi4CMiIuHjIeLiIyCiwWDjIeLiIyWwKCIjYudiZOLw46NjJOLjYySi5iMp42Wi42Mgb6Kjoefi4+KkYqRBZYH/AulFY2JjogFk4WRhZCFkIOTgpKCjYiPhI+Fi4qIimJ1hJKHkYmNhJCDk4mNh5OGlIiQg5SMjAXi+y0VkAaQipGJkIiOh4+FjIeNhIqEioWDdYeDiod4aIF0jHuPg5R1lnONhouIjImMh4uIBYyIi4iOf4yHi4eKhYqDiomKgYqGiYiIh4uKkomYhJOHjoqNio6JjYqVho6JjYoFjoqNipKHkYaQh5mAsmqpeax5koqWiY6LkYmVipGJjouOio6Lk4q6jqmMm4uNjAWZi42Mj4uTjJOLjYyPi5OMlYuPjI+LlYyOi5KMjouWjY6LwZGPjKiPkIy2kI1VBYGKhYuDioWLiYp7iomLe4qHioWLfYqJioWLh4qAioSKiIuEioiLgoqIi4KKiIsFgImIi4OKh4uDioeLg4qHi4GJh4t3iWGIiYttiYmLhIqIi4OKg4yCjIiMiIuIjAWDjIeMg4yHjH+NiIuIjIOMg45Esku+fpGAkoiMc5hrlYqMbJWMjZ2kjI6UmJSZBY2Xi42KkImOiZd9p4uMfaqJkIqTi6iNj4uMjZGMj42NjI+NkY6TmaiCi3aKcokFvY4Hp4+RjI+Lr5CPi5GMBfdsUhWRhZCIkYeRhZGEjomVgY2Jh4draoWQiYuGjoORiI+HkImQio6BkYmOBQ4cBLD5VvmGFaCKnIqWiwWQipqLkIqQi5OKj4mPiI+HjoaMhIuFioV8cX5zcFODfYmDhneKg4qJiYBVdX2HBX6HiYqIiomKh4qJin6HiIqIin+IfIiMhI2BjIeMhY55m5CQjI6MoJCRjJ6QjYwFlo+WW3+HfYaBiImKbYJ0goyGi4iMhYuHjIaLimeKkoqgiZOOjoyQjJaOmo+SjAXFjKeMjYySipeJj4uPio6KlIqZiY2KfVmKi4COiYt9j4eLg419i3+KhYt7ioWLBWyJf4eHioeKc4Nzi4mMg4uJjIGLiYyIi3qNiIuDjIeLg4yHi3uNhYuDjIeMiYsFf46Ki3qOiYyHjIaKgImDv4yLko2NjJONk4uTio2LmYmNipiKmIiiiI2LkYqPigWRi42KkIqOi5WKipCKjoqZio1ykISNhouCjYKNiYyHi4eMiIyWupCKkYuiipeKBZGMBoqOipGKjouOio+KjomUi46JkneLdYeEiomKh4sFg4mFi4mKhouIioqLeYiCnYmTh5V/oYmQgZ6JkYqNh5WGmoqShZ+Gn4uMipGLjgWDp6SRl46OjJuPkY2TjI+MlY2lkIyLjoyOi5GNj4uQjJSMjYyNi5uOjYuTjYyLBZCMkoyNjKCNlY2Pi46MjouWjpCLk42RjI6MkoyOjJGMmI6WjY6Mkoydj4yLkYwFk1kVg4iGi4KIiYuIioiLe4eIiwV7h4mLiIqEioKJhYpwhoh6iX+LiIduioOJe4uJioWMhYuIjIiLiIyIi4eNgpiPBZCMk46QjI+Mj4yOjLCVl4+OjJKOj5mMjoyOj5mOj5WbmKKOkY+RjpGMjo+SkpgF+wlsFbhug4CGf4mJi4iJhYiEiIeGhF6oj5SOkpCSkY+Ljo6UBT2WFX2IiYqEioiKiYuHiomLiIqCiYKJBYKKiYqGioKJiouJinmIhoqPe41+jn2Ogo2IjIiOhI6DjIqLioyKjoSLiI+BjoQFk4yPi5WMj4uYjZCMm4uJmIuPipWKloyOjZOMj42UjZOMjouNjI6OnYyOi46NlwVjbxWMio2IjIiNh4+GjYaThI6HjoZbcImMiJGJkImQhpCIj4mOh4+JjgX4hPvrFYwGjIePewWPgJODkIWWfZl6qGRgboqMiI+Ki36ciI97m4OWhJWFl4iQh5GIkIeWioyGmIaZBYwH/GuYFYyKBoyJjYGMiIyHjYaOfpdpjoCMioyGjImLh46DjYaUd46Dj4SMh42GBYyIjIeLioiKW3uIkIWZiY+KkYiSiJeLjYqPi42IlYuRiJWIk4WYhpaHmIWehJ0F9+GKFYyKjIiUcZB/jYYFjoSOeZB5i4eMhoyDi4mMg4yEgopfiIiaiZOIl4qXi5KMlYmRiI+KjYaWhJqIlgX8WGoVjAbBg4p/iH+Kh4x9ioOIfYuJjIKMhouAiolUk42VjJKMkI6Xi5CKkYuPio2LloyTBZ8HDhwEsPl/+SwVkgaMioRZBYqIB4WMh4uFjISKf4mJi4WJhouIigWKi4SJiouFiomLhYmHi4WKhYqCiYOJc4WFin+LhImKh4qGi4iKiIuJioeJf4qCBYiFiYeNipWKjYqVio2Kq4qpipSKkIqYho6LkoiNi5KIj4iOiI+GjYaMhouGioYFioh+domHiIZ+doqKiYeKhYqIiYOJiId7i4mJgoqGioeGc4d/ioiKiYuIhn2IegXXi5KMoIuRjJWLj4ybjI+MlYuPjI+Lj4yWi5aNjFY7gYaLb4lyi3OMZI53iHqMBWSLRoaHi4SJiIt2hoiLiIqJin6JiouDiYWKiIqEioiKiIuEiYmLiIqIioKJiZIFhrmdjo2LjoyOjJGMjYuVjYyLlI2WjaGQjouOjJCLlY2YjJ6LkYyTi5eMk4udjAWljwaMj46gjZSYrgWRnY6Ti4+MjY2RjZGMjY2Qi46QmYyPjI2Nk46Sj5CXn4WLdIxxjIOLhYyHjIOLBYmMe42HjH+MiIeJiHp1iYiEg4l5h26RjI6MkIyUjZSMkI2Pi4+NjYuQjI6MjYsFmY6ei6GJi4qIe4ZniomFjIeLh4yHi4OMhot4iIeKfYqJioCKhoqDioaLhIqIiwWBiYeLg4qGi4aMho2IjYaRiY+JkIuSjI+MloyOjqKLj4yTi4+Mj4uPjJWLj42VBY2PjY+YnYyLjI2anae+jJeLjYKIiIuJioKKcYuNv5KMjouQjI2Lk42hkY+MjowFj4uMjJGMj4uXjo6Ln4+djJaOjYuQjI6MjoyajZWMj4yRjKaOjoyQi5KNjIubjgUOHASw+a353BWMBpCKtYKId4uIioSLiIqEi4OKiYuGin2KiYqAi4aKgouFBYqIi4iKgouIiXWLhYp+jImMgYyHjIGMiYyBjIeMgIyEjYCLiIyGk0+LgY2Bi4QFjYCLiIyEi4aMhYt7ioaIc4mBh2eLiIdsioKJgYuBiYOLiIdjjTGNOIt8iYOKhwWIiIeGiImGiYaKhouGjEqgiIyBj2+UhY2euK+AjoqOio6KjoqNi5WIlYiOioyLBYnSiN6Mj4ybjZmLkYyXi4+Mj4uPjI+NoYuSjJCMmoyRi4+Oo4yRjqGLj4yVi5IFiZiLkYqRi5GKkYuRiZyLjoqPipuKkYuPipGLj4qPi5CKkouOipKLjomTi4+KkwWLj4qTi4+IoYuRio2LkoyPi5GOo4uOjqKLk4yPi5CMk4yPi5ONl4uRjJKLkI2jBfvz+xEVjYaMggWMiIuJjnuLiY2Bi4iNgYyAjIiLh45/jIOOfIuHjlqZh6uKlouRjJaLk4yOjJSMBY5XbwauaQWPh1xUiol3c4OBi4qnbZt3l3+NpouOjJCLjsKBin6LiIqHi4SJgouJioWMioJYBYmFiYeIh4WGiYqGiYeKhouHjIiMh42FkIeQhpOHknmgg5aEk32dhpF2oYeIf4YFhYd0eXuAdX2IinR+iotzu4yLjo2hmY6NnpaOjpWRjo2VkY6NjIublZaOjpGRkwWLmImUioyLjIqNipCKjIqRiY+KkIqOipCKjYiXio2Il4WYiZOKloaLiIqEioeKBXSLd46HjISMiouVwKCKjYqPi5OKo42ItIiYipKHnYuNipGKkISti42Im4uPio8F9yF4FYyKjoaPhJKDkISUgo6Hj4SPh2JqfZmHj4mPiJGJkIqPhJGFk4eRBfcnghW+g4qCioWLiIl6i4iKhYuHioeKd4p1i3uMhYuHjIWLh4yDi3aKg4uJBYdKiomLgYqIi4WJdouBioOJd4uGWJOLk42ni5WMlY2ji7yMn42Wi7aNm4uOjZcFK0kVXYmHioSLh4yLipCBjYKMh46BjIePfIyIlJaQkJibnKGMjY2NBQ4cBLD4//neFYwGjIaMhoyEjoaNhYyHi4WOh4+GjYRXfQWJjgaKkouPipCIkIaTiJOJkImPipAFnyQVkAaOiqaFkIqZiqGKkYuPiruKo4mOi4+NmI6TjpGMnYuQiZCJkIaOh46EjX8Fi4eNhouGjYWLiIyEjICMiIuFjImLhoyGi4aMhouIiIpZiouMipKLjomXi46KlQWImIGIhIl4jG+NiYt7jIeMh4uDjIeLb4+Ii3uNg42KiouKioiKf4uIv4mWio6LBZKKjou4iJGKflhbjlaKlIeTh6B8lIaRiJSFnH6Ug5t+l4JtaImJhJF4l3qYgZIFh41/kICRgJFxnHx6cGuHh4KBeHZ/foWEi4qQjY6MnpGNjJaOjYyTjo2MjoyTjgWTjZWPmY6Si5mJj4qaio6KlIqNipOKjYuRipOJj4uNio+Lk4mOi46KlIqXiY+KBZeJj4uNio+LjYqPi4+Kk4qTjY6Mj4yRjY2LjoyOjI6Mj4yYj5WOkY2OjJ+SjosFlo+Ni6STjoyLipVYb4SIioWKh4l0hYiKf4iIineGiImFioiKh4qHiYSKiIqIigWHioSMiouDjImMf4yJjIGMi4eNgIuKkHWNeYyJjH2Mh416jYKMhouJjYGLiYyHBYuJjIeMhYuIjIiLiIyIi4iNhIp6iXCLgYqIi4WMhYuHjX2LiIyGjHuLiYyFi4cFjIWMhYuHjIOLh4yDi4eNgYuIjIKLiIyCi4WKhYqJiIWHhoiJiImFiYeKhouHjAX7Hqd2jJC+oouOio6LkomNi5KJjYuViY6LkomSio6KlYmOio+LlomOio2LmYiRigWJmoqOipWLjoihiaOJp4uSkbGLjoyUi5GGt4qNipeKjYqUio6LkoqOipCLjoqSBYqOipJ+yISLiYxvjoKNc46EiIKIg4iIioKIg4h1hImKgIeIilh6h4p+h4iJhIoFgot3j4mLg42BjImMiIuIjIqLgY2Ji4iMiIuEjIiMhYyHi4GOiIt8joKMg42IjAV0j4eMmb+UiY6LkoqOipKKjYuRio2Kk4uNio+LjYqQipCKjouUiY6LjoqOi5GKBY+KjYuPip2IkoqPipGKkYmNi5KJj4yQjZSNjo2Pi5SPjouOjI2MnJBqrKClnJ4Fm56hqZiah4qDiYmJg4mKioCIiIqIinuFiIt6hYC+j4ywlY+Mlo6OjY2Lk46OjAWNi46Nk42QjZSOjJGLjY6egoiIi32GiIp9hoiLgYeIi4iKfIaIioiLfoZ9iIeJBXeGeouHjIaLiYOLh42EjIOLelSNipOMmoyVj5iLkIqTi5KMmYybn4eNi4yQkosFlIqOi5SJjouUio6Ly5yPjJGNkoyNjJSOjoyUjY2Mmo+NjJGMjoyPjJiPko2NjAWe++EVkAaQio+Kj4iOiY+FjYeMh4yFjIWMiIuJBYyJjIeLiZZdi4iMh459jXuLhIdyiHByjnaJfYiHiYqLh4mCiYmKfol7iYiLiYoFg4uHioeLhYqHiomLaIBvhIGKh4tsiI2pjJONmIyOi4yNkY2bi5SJl4uYjJeLogWMpamIi4yilJaPjoyjlY2LlZCQjJWOlo+VjpGNmI+OjI6MkIyOjI+MjoyQjZSNBXxUFYWJiIqIioiKgYeGiX+Ge4aAhmN7e4SKhYmBi3GKhYuJiYWLhZyOnpCdkAWPi6aSjo2Pi5KOn5CNi5qOjoyRi4iai4yImYuNio+KlYqNi4+Kj4qTi42KjoqTBQ4cBLD4mvnUFYwGj4iYhpqEmIOWgpOGnYIFjomQh5WCmnyWgo6IkoduY4ORg5GBk3OfiIyDj4iNh4yDj32Tg5GHjYWPh41znAX35/sbFY4GjImLhYyHi4WMh4uFjIeLhYyHjHuMh4x8jXyMfoyEioqMiYuGiomLf4qIi4KKiQWCjAeOjI6LkI2SjJSOkIyOjI6MmZCQjI6LnpCPjI+MjYuYjpKMkY0FjYoGkVR5iIeKh4oFhIuIioGKh4qCiomKiIuJioSKiIqFioeKhYqIioSKfIiAiYhui3yMc4yJi4SMiAWLg4yCjIWLh451i4GMg4uGioGLh4dxioeJd4qJi4aKiIqGi4iKhoqIi4iKhol+BYiKB1eWkLKLjpC1jJKMjI2ZibYFiraLsI2ehoqJioWLiYp1iIeLhYqHi4WKf4uFioeKh4uBiYKJhIqIi4mKh4uJigWAiojCmo2Oi6uPlYyNi5eMk4yPi4+Mj4u2kI24iKSLjYqUipOKkYuTiZiLjoa0BfuiVRWZBpCKkIiQho6HjYeNhIuGioiJeYuJiXmKg4qDioMFioWLhYqHi4WKh4p9i4OKhouIiXeKgYpzi4WKhYhgi4WKiIp2ioaKgouDioaLiAWKhouIioaKeouJioWKgIuDjXiLiLClko+cl5CPlJCTkZiVjYekYIiJeoCJiYaJBYmJd3+HiIKGiIhwe2Zyh4mHioSLhIyHjYmNh4+JjYiSio+KloqUipGLjoeti5oFjaeMk4uRjJOLjZDZi5CMmIuQjJSLmoyUjJiMmYuNjJeMjY2pjI2LkYyXjJGNmwWQiAeEiYiLhImJigWDiYeLhomIi4iKgImHiYaKf4iFiYiKgoeIioWJgIeFiYiKf4aIinmFiIqIiYOJBYiJiIuJioiKd4R8v5mQko6akY2LmZGSjZGOjoycko6Lko6OjJGOjouQjY6Mj40FkY2UjZCMjIyOi5CMjIuNjI+MkIyMi5SNj4yNi5eOj4yRjI6MkoyPjI2Lj4yVjQUOHASw+NP55xWMBo2Ik36WgI+Fj4WTiZOIi4l0WoSOgo+FkIiNiI+El4CUhpGEk4aPhpEF95pYFZIGkoqOi4+Kj4uPipOLg1Z0jH6Hh4qIigWFioaJhoqIi4KIiYuHimWDiIuEioaKiIqGi4mKe4mHinSKeYaKi4SJiIqJioSJBYiKh4p/h4mKgoiGiYiKhomHioiJiIqJi4iKgoeEiYmKgoiEinyLqnCMiYeFdnIFdWx/e355f3t4dYaDioqJjWatnqSYn5CSkZOSkpKRjo6VlZKVlpySlZWYgottjQVrjAaRvwXhiJKNjIuOjJCMjYyNjI+MjYyOjJKNkY2OjJePlo6SjY2MjoySjY6MjoyOjI2LBY6NjouOjJqQjoyhjpKMjoyQjI+Mj4yPjJaOjoulko6LkY2Ni5aNlY2RjZiOmY4FQfsWFYyKBY2HjoePh5SEloCUf5Z/k4KaeIqKY22Dk4WThZGEkYGUhZOHkomPhpOHkICWhpEFjAdm+xAVjAate5SGg3aEeYqIioqCd4qIh4OGfwWIhYmFiISJhoqKiISJh4mGiYaJh4qKh4GHg4uKiYeKiYF3j4WdcY6JmIWYhpCJBZOIj4qUh5CKjYmOi5KIlIiNipuFmIaPipSHjYmPiJp6joeWf5KDl32MipSAjIoFqIOdhL5/jYqgho6Lp4SOi46KjouOio2Lj4mOi46KjIuQio2LmoeSipSJjIuehwWLiXxcc5GHi3mQiYt+j4iLgo6Ii4SNiYt6j4iMhoyIi4aNiYuFjYmLhoyIjH6OBYiLho2Ji4WMeY+KjIWMho2IjIiMiIuIjYWMiIyCjYmMhI2FjYqLho2GjoePcKoFiI6ClXaigo6JjISNiYyIjImMgY59kIiMiI2DjYaNhI6GjXWSdZaGjoePgZeBcQWJh4mGiYeHiIaHiIqGiXmHhomAiIaJgImHiXOFgIaJim9+h4qIiYiKhoiFiYmKBYWJiImDiImKhYh9hYWIh4l+hoeJhYiIioaJgIWBhomKiIqJiYiKfIOJini2iowFjIy6pJ+VkY6RjZKPkY6NjI+Mko+Sjo6MjoyNjZOOj42NjI+NlI+Tj5mRoJWVjgWTjY+NkIyQjZCMjYyQjJKNkY2RjYyLlI6Mi46WjY+MjoyOjI6NkI6UjpCMkI6SBYWTio2AmoWWiY2LjImNhpNzoYmNgZR3noORqbSPiZGIuGSNiZ17j4eccsP3BY2QBQ4cBLD5RPnNFbqGBYx0BoyHi4WMiYyFi4mMh4uJjYIFi4iMiIyEi4iMiIuKjYCLhYqEiYV7aHhngn2Ff4mIc1uPjI2Ll42NjI2LjYyNiwWRjKOPtI2ZjY6MlIyUi5WKo4iNi4+KkYqRipWJkIqWiY6KjYuXiZWJk4uNipqJBY6KBn5biop8jwWIi4mMh4uEjWSQh4x1jnGNiYuEiYSKgopghYeLh4qBiYeLeYl2iom7hoGCe4eEBYeEf3eFf4mHiIZ/douKhYKCeomHZqOIjYqMlZ2Rl5KZjpKNjY2QjpCMj42NkJUFlp6Uno+SnK2OkpqqjY6Rl4yNmKWNjoyPnKqKloqVi4+Kj4uPio+Lj4qPi4+KmQX7sD8VvoiLgoyIi4iMh4uHjIGMd46MjoySjI2Lj4yRjJOMlY2SjJCNBYyHjnGMio2OjYyyZYSCfXyHhmhngH6ajY+LlIyOVUKLioqFhamNlYuejJKKkIgFj4mNiY6HjYaMhYuEioiJhnpzc2aJiYSBfXmgjYyMkIyxj49Zd4eGioiLgoqJigWFioeKh4uJioeLf4iIi3qGi4aMgYxpioaJhYiGhoZ+gnyBfIFvt56Zk5KMko6ZBZKKB4eKf4t7ioeKh4tghYqvfX9quJOSo6a2un6NiIuGjIuMBZm+jYqPio2LjoqSio6KkoqXiJaMjI6Ji3uPc5GIi4aNiIuHjIeMhIx6i3+MkMEFjKsHnYaqgQWah4+Lj5mMjoyNjI6OlY2Ri46Ok4+bjI+LlHeMaYt0iYuZjK6ejI+Mlo2SjJyOBZ2nButIFX6HfYmEiYOKi4qKeIqDiYSIg4uHmJqZmpqckZIF95f7BRWNBsGGi3mKbYyAi4CJfAWKiIqEioiLhomCi4aKiYqFi4mKhYqJi4OKiYqDioWJfoqGi4iIcYuKiX6LgYdtBYmGioeIiIWFjYiOhJCAjImYfZ10kYSOh5Z+kIWPiY6LkYiPio+JjoqQiY2LkIkFjoqRiI+KjomQipOHj4qufbh4iohzXYWNTqSIjYSNho6DjoaNfZFqmoiLiYyGjgWHj4WSdKp4o3uciI+CnXR9ioqDh4aHiIlteG12iYp/gnyAdnt+gYqMbrqsoZmTBZCPlJCYlJKOlZKalJSRjo2PjY+OjY2OjI+OlZGfmJCOfKdwwYiOe5SJjHmVgZEFfpOIjaq3jIuUhZCJjYmPiY6Jj4iOiY+JlYWZgo2JkYiQh42Jj4aXcY6FjoWUeAWMkwaMkYyTkbqMj5PRi42KlgWlB/vMWRVrh4iLhIqCint5hIOIiImIgH2JiHl1eHSOi5KMjouZjY+LnY+SjJuPjYuRjQWRjAaClYuMssGOkJOXjo4FDhwEsPkU+bAVjomzbHVrh4SHhoWAhYOIhgWGg4mIiYiJh4iIhH6OiJeCoHu4d753koifg46KlYe6cKl8kIiigKGArHiXhJeEBY+Il4WOiJiEkIiPiaGBjIuHhXdjdpOGjYaOiIyDkIaOeZV+koWOiYx+k4iMhY4FgpCCkH6RiY2IjIaOiIyDkGGjcpyIjImNfpSEjnSUhI2JjYSNfJGCjoiMiIx8kQWIi4iNgo+Ji22XhJB+lYWPfJaDgIiFfHN4aYiIiId6f0tcaXiIiHuCiIiEiIOFBYiKiYmHiXZ+iImDhYiKdX2BhXiCg4eGiIWIYXeIioSHiot3vIuMuKKOjY2Mr50FkI6qnZyVjoySj5qUkI2Yk5CNlZGPjZCOjoyPjY2MnZWcl46OjYycl42Njo2UkgWdmZmnqb6NjY2Pj5CQlI2OjpCMjY6QkZWOkIyMj5GNjo6QjY6TmIyNjY6Qk6q8BT37sBWMBpKDkIeSiI2JkImYgZWEoHlpZH6VgJCDkYOSiJCIj4mNfpOCkYqMBfdPKRWSBo+KkImQiJCGjoUFjYWLhImFiYaKiYeHh4aJh4qJalZ3YnNeioiKiVw2YqWKjKK3jY+PkpWgkZSSmwWnwpSdkpiOjouMjo+LjIaKiYp1iYeLd4iHi4WKh4uDioeLgYmIi4CKiItth1uJBYeLbYp1iIiLeIiJjIq8j4uPjI+Lj4yTi5eMkYybjJGLk4yNi5uMjYuZjI2MlYsFj4yOi5CMlIyOjJSMjoyOi46MlIyNjJGMjYufjo2Ms4+PjKaPjYyVjI+Mno2RjQUOHASw96r5vRWMBoyGjoWRg5GBBY6Dj4CSfZB/joGOhV90iI+HkYeViZCJjoOXh5KHlYqRi46KjoqNiZGGl4mPiY4F+JQ8FY2JBo95jIeLiYyGi4mNho1qi4SMiYuIjH+QjZCNkYyfjo6LkoyOi5KMjouJUwVni3qGi32KhIuIiX6GY5WLoZGhkJqOjYyPi5SNlIyQjJFVi4qGioiLg4mEinuHBYmLf4mEioiKh4uHioiKiIuEiomKhIuFjIGJjHuMhYuHjXmLh4yHi3+NgYt/jIkFjH2MhIuDiXOMg1eIipGLlYydi5KJm4uTipOLjomTi46Kk4uOipKKlIqOipKKjgWMjIqOi5SKjHuGiIqDiYGIhYmKi4R/iIeKiHhwfnl+eoN/iYmJiYaEY6yLjJieBYyNlZmMjY6PlpxzhomKiYuDiYeLhsKUjJCMlIyPjJWMjYuTjI+MloyOjJKMjowFkIwGjKOLp4qTi4yGioWKgYt+inuLjcKMi5iMoYuOjJCMhp6JlIqOiJiIlgWMjAe+lJFzjISNg4yIjYSLh6iVmo+VjYPLiJaLjYiViJoFjAaa+y4VigZ+hoeJhop9hX6HjGCMdY6MBZKNjouQjI6MjoyOi46MjYuNjIySjJCLjI6ai42Mj42Si42MkoyOjJGNk4yQjI4F/B+EFZcGkYiPiI+HBY+GjYWMhouEiYWDd4J3hoN3bX1zi36ZbptvjoSTbIuEioiHe5OKkoqOi4+Kj4sFmYqOio6KkYmNio+Kj4qTiY6KjoqOio2KjoqOi5mGjIuOio6KjoqOio6KjoqOigWSiY2KjouYho2LkYmPipeHm4eYh4+LmYeMi5iIjYuUiI6LoIaWiaeJk4qTi42KBZWLjYqbio+KjouSio6Lmor3GIuPjJeMkYyPi5OMj4uTjI+Lq4+Oi5uOkYufjo+LBZOMjIKLX3eJiYt4ioiKgIuIioGLhIqIi3yKiYqBi4mKgYuJin+LiYqHi4WKJ4kFaIuDjIGLeI2Bi4mMf4uJjF+Oh4yJi3mPiIuGjYOMho2Ii4aMiIyGjIqLgo2JjAWEjYiLg42GjIaMiIx8j4GOh4yIjISMho2FjYaMeZCIjIWNhoyIjIaNiIuIjX6OBYiMiYx2kX2NiIt1jmCIZXh5uJiRl5KQjZCOj42MjKCgjZaJj4eaeqqKjYKdiY4Fh5OKkImRjKiLj42Qm6uXn42NjI6SlYCLS36EvJyPjouPjJGNj4ybj5aPkYyRjAWVBg4cBLD4k/nBFYwGvYSKfouBioOKg4uFBYqJi4KKiIuFiXaLg4qFiIKKiYuHiIWLiYiEi4iFeouIhn+LiIqJioWKiYqIiIIFU40HjoyNi5GMjYySjIyLkY2Ni5GNjYuQjI6MkIyNi5CNjouSjY6Lj4ygk5aOjYyjkwWNjKuVk4uRio2KkYeOiI6HjYeNhY55joWMiI2Hi4mMiI2GjIeMiI2Ii4iNiJB9BY2Fj36Nh4uKkXyMhouGioeJgouIiX+LiYqIi4iJgYuJiYGLiYqJi4iIe4uJiYQFioSKiYuJiX+LiYh/i4qKg4uJiICLiIqEioiKhYuHiYWLh4qGi4iQeIuIkHmMhAVKjgeTjaGNlYybjY6Loo6Oi52OlYwFmY2Oi56NjouWjJPLi46Pq4uOjZqNlIyOi46Mjbt9i4qKhImBi4aKgIqGioGKgwWKgYuFiX+Kg4p/ioOJe4uIiX2KhYiHhoWIiIaJhon7P3d/iGqFhouIjIeMh42IjQWGj4qOiI+KjoqQi6OK0H+7io6LkI+li42NlIyUjI+LjY6bi4yNlIySjI6MkoyOBYySjZeLjY6ZjJSMjouMjZWLjY2Si46Nk4uNjJGLjm/fSnd8iIqLhomGi4KIiIsFiYqJi4iKiIuHiomLiIqFioaKiot8h4iLjGiLeoZqi4mJf4qIioCJhImHiYdxbwVmYW5wfH6DhW10h4h/gYCEhYaHh3R5hYeGh4CDZ26DhYqMb7WMjJeVmpamoZGPBaCcpaC7sbSyoKKuso2XjJCLjJChi4+MjYuNjI2LsYWKiIqIi4mKh4uFiYeLhYkFh4t5h4KKiYqJi4mKiYtphYqLiIqKi4iKiouBiYGJh4qFioa+l42TjI2MjouSjAWOjJKMjouOjI6Lm4+Pi5GMj4yVjY6Lko2UjI6MjouOjI6LjoyUjI2Mj4uNjI+LBZGMi9KMj4yOjZKMjYySjI6NkoyOjZGNkoyQjI6Mj4yOjZKMjo2Rj5mOxIyOjawFDhwEsPin+a4VkAaQipGJj4iOiAWPho2HjIaMbYxOjG2MiYx+i4OMhouKjXGLiniKhIt2jHSLaIqDioWLd4iIi3iJBWaJiIqEi4mKf4tvinWKjKeKmYuoio2LkYmXi5iMlY2RjI+LjoyOi4yMjouMjZUFi5OMjYuXjZ+ejJiNjoyYjY2Ll42NjI2LlY2Qi46Mqo/Djo2Mj4uPjI+Lpo6QjAX3j28VjYq6f4NUsIrSi5+MjYyUi5SMmoyQjI6LjoyQi5eMj4yVi4xaPoKHiwV5iHKMaotlinGLioqMio2KlIeXhpWGlIiagpCKj4qSiZeJoYaah6WClYiigo6KBY6Jj4qYho+KmYWMioqKcVyBkISQh4yHjm6Zfo6HjYKNiIyEjX6NiIyIi4WNhYsFhY2FjHWQho19kn6QiYuHjYONhI5/kYqLdX6HiIWIh4iAhIyLloyki5OMkY2XjQWfiAaIVnSLgYyDjIeLhYyDiniHfol+i4KGhoqCqAV3fXl8eIGDhoqKhYiIiYiJdrmelZmTn5uRkI6Nk5KmoJmTj46PjZCOj42NjZCOBY6Njo2TkJOQi4yOllKKhYyGi4iMhoyIi4aMiIyGi4mMe42HjIOMh4xqio68rosFn4mbio2KlYuTipKLjoqNi5GMj4uNjJWLjYyXi6OMlYuNkYySjZaMj4+bjJCNkwWNB/uZdxWJBoaKiYqBioOKBYGKh4t/iYeLfYmIi3+Kh4uHioeLg4qHi4mKh4uDioWLbomMf4t8ioaKhYuJiogFY8EHno2WjJuMm4ucipuLnY2KloqVi4+JmYqtiqAF+wz7VxW1iJmKi3eJYYp/jHCQdpBojn8Fi4iNhYuGkmuOdox/WImGjImVip6Ljomuio+InIuOio6Kk4Wih5eKkYqni7mKnwX4Y1YVmAawiohXi4pkimmAhYmGi32KcotxjH2LonuWiJKKjYuPio2Ll4mNigWiiJCKnImMi5CKj4qPiZCGjYmNh42Fi4OKhId/ioqKhoqJi4mKiouKhoBwIIJqBYmIiIeHhoiJiImGiYeKhIyGjIWOgI+KjICPho6CjoOPdpN+jIqMi4yTvZGLk4oFkIqkgY+KoIKLjIySjpWLjpSujY+LjY2Pi42Mjo2TkJaNkoyOjZKMjIyRj5SFjAV7jYeMZo+GjYeMhY9Wr5uffYyFi4eMhouCh4iLg4eIi4eJiIqFiHmFgIaKi3y+BaWUlI6QjZSOjIyPjJmQkY2Si6mGsI6ijJeMkYuNjJeLk42Pi5aMjo2dkI2MlY4F+7psFYkHlFiEiIGIhYqAi4iMhIeDiIKJh4qIioeKg8CSjJWMlY6Ni4+NkYyVkJCNlo0F+6aFFZOGmYKNipaEjomQh4+GBY6Fi4qOhIyIkn2VcoyKjYWNh42GjYaPgZB+kHWSjJGLjYybjLOMs47MjZuMmIwFi4CKY4iKg4uJim2JfIt7ioiKiItlh4eLhYqHi4WKcoprjHCLbYmJi3mKiYqBiwWJioWLfYqKko23loymi5SMh5eEmYaZiZCKj4uMiJSJmIiWhpiJjIKPgpGHjX2TBQ4cBLD5F/nbFYyIi4iOf4yJkm2Mho2CxIyti4+Mj4uTjI6LlIyVi42MkouUjJGLmoyejouKBY9Zi4mHioaLfomIi3uJh4tVhDuLjYKMhYlkioKIgIuJiIGLh4qHiomKh4l+iYMFi4mIf4uKiHyMi5mKm4qNi5eKlYuNipGLlYqTio+Lj4qVi4+Kj4uTio2Lo46OiwWWjcSKu4uGWm2MSIqJi4WKiYqEi4iKhIqIioKKgIuJjH+LhYx/jImLbI2feqh0BZt8pHGgeJ18on6bgZOFi4qdfKRyiIhnaYSRe5l+loOSb51+lXuaio6Gj4CXg5IFfpp4nYORepd9lnWdho+Ki41Wi0+Je4tljUWLh4xzjIeLe4x/i3yJeleWi5CMjwWL3IryjJWLlonVio+Ll4qRdHJ0b358iYhxdnR5h4h9gH+BhYWBf397fHiCf39+BWOyjo+ZmoyMjo+usJmYlpSbl4+PjYyal46PkpGUk5WVkpScoLG3WYlWimqKgYkFiIuIioSKgoh7iIiKgIqIioGJhImIi4GJiYuIioSKhYlph4e8kIuOjJSMko2OiwXAmY6LtJaPjJiOkoy3jNmLwIyNlIuPjZaNkouMjp6OmpKti6qGomSLbYmIioKLBYeKh4uHioeLgYpjiXWLhYmAioiKhouIioiLiIqGioiLgomDioOKhr+RjI2LkYwFjYyQi46MkIuOjJCMjouSjI2MkYuPjJOMzYzlkZKLipGKkYuMh5uLjYmSiJ6NjAX3LvsxFbJshoSHgYaDg4OChHx8en1rsZCRlpaQk5KTkpKVkYyMj5AF+7+VFY2Jk36WfY+Fk4CPhI2HkoGGiGN0hpGJj4KUhpGIkImRh5eJjoWRhZGMjAUOHASw+NL53hWMBpKHk4KUh5KHkoOZhZGHi4pmYoWQiI+Dk4KOhI+DkISOhJAF92ZrFZUGnoaNi3tZiomDjIiLBX6JiYuCiYGIh4uGiYeLiYqJi3OGiYuFiYiLiIqIi4iKiIuIioiLiYp/iomKiYsFiYqIi4aKhYuJjHmLdoSIioGHhomIi4WIeYV5hoSLhYqHi4GJf4tghYeLiriLlQWcjJWLjYyVi42Mk4uNjJWLjYyajJeOj42Pi46NjYuOjJWOmI+OjI+MjoyOjJCMBY6Nk4yPjZaLnIqPi5SNjoyQjI6Llo+Ni5ONj4yRjY2Mj4yQjIyLjo2TjJCNopEFmEMVkAaQio+Kj4iNipGFjYeNho5xi4eMhYuFjIeLh4yEjWaMfYuGjH6Lho1tBYqJjXd2hoqLhYmHimmCiIt6h4mKhYqJi4aJhop9iIeJg4mHinqHiIp5h3GJY4sFcIpfiYiKhouDiomKiYtlhJOzjI+LjYyQjI6MlYuNjZuQm46RjI+Njo6Ui5SMjgWLjo2Zk7W5l46LspWPi6yVnI2Vjo2MlY2QjbWWkYyYjpONj4yPjIyLmI+Pi56QBXpOFYaJh4uEiYSKiIqKi4SJiIuGioaKBYmLgYmJi4iKhIqIi4SJiouEiX+Jgol2iIaJiYuBiIqKg4qGiYeKiIqEiYiKhYoFiImDiYeKdoWFdouGiYWKgYd3h2+Qi5aNjouOjJqMj4ydjo+LkYyfjKeMkouOjAWOi5CNoY+UjY+Mko2PjI2Lko2Ni46Mjoubj42LjoyNi4+MjYuYjpKNi46G14igBY4HY/t6FZAGkIqOio6LjoqOi5iJmYiTio2Kj4uNipCKmoiOi42Kj4uNio+LBY+KqYuPio+Jj4mOiI2HjoWMhoqEioeIg4qHiYWEeIqJioWHgYaMX6GRmYyNjI0FjIgHiIyCjIONh4uNh42Ei4iOgIyEi4eNg4uIjYSMgoyIjIKMiIuGjoSLigWQf42HmmWiWIuKppuPjZ6WkI2jXIiIiIp7gYeIiIp7gYmJdX+Hh4CFhoqBi4SNBYaOho+KjoeSh5aImYKiio2JkYqPiJCFnYqOi42Jjoacio2KjomRiZKJjYuOhZsFiZKKk4eci4yFqnSOh4x9jYeMhYt+iIeKhIl8iIGIZId8ZX9zdleHg4mHiYmHhwVwdYCBeXl8e3t7gIBouJiWkZCOjqOfj46Pj6ahlZSRkZCZjI2Mjo2Pi42NkI2QBZKdjIyNkI2OjJCOj4yQjY+YsoSKh4qHi4GKh4uHioeLWYWIi4CJiIuEiojBjowFjouVjZmNjYyRi4+Mk4yPjJmNtY2WjJCLooyQjI6Ll4yRjJ2NuZigkJGNj4uSjQX77IEVu36LfoqBiICHf4qGioOKgoqEiomJgoqDi35akYyrjZWLnI2Vj58FDhwEsPkt+a8VnwaUipqLoomqipGKkIiOiY6Ij4aNhoyHi4GKiImGBYeHiIdeWYiJiop6eHp6hINraXFui4eMiYuFjH+MiYuFjH2MhYx2jX+Mh42Bi4cFjImMhYyFi4iMiIuIjYKLioyGjISLhYx7i3uMhYsvjXqLhYqGiYSHhoeHhomHiQVxgIGIf4iFiYWKiIqDiYSIgL6kk5SNkIybkoqUio+JvIvgio6LlIqNi4+KkYuPBYimio6KkYufiZaIoYuOipOKkomajIuijIyLeZ6zt6yyk5OkqJGSkZGEi4WMh4sFhYyHi4WMcIthiXuHgYiIi3KFiYqAiIiLhYl/iYCLhYx6jYiMfoyGjHuNlr6YigWPipKKkIqSio6LkoqPipGLmY6XjY6MjouOjJSNjoyTjJCNjouQjIyLk46Ni5GMBQ4cBLD4CPnoFbmJnoiOi5OKjoqmiI6LlIqOi5GKj4uPio+Lj4qPiwWTipiMmYuRjJuMjYuYjKuJjYuTipOLk4rKio2Kk4uZio2KqIqYjZCMmoyOjKyPBYuJjGOLf1SHiYuDioSLh4x/i4eMgYyBjIGLhYxKin6MeoyKhYt6jXu0jsSNs44FjYufjZGLjYySi4+KkImQio+JkYqPioyLk4iRiJCHjoeNiIyHjIaLhoqJiWyHawWLiYdxi4mJgouIiHuJhX1xiYiIh4WHhImDi4aMhY13mbC7e4yNmJHAjI+Ljo2WBYyKB4eNfooFR4ttimqJiIqFi3yKjICLgoyCi4KKe4mBi4GJc4t6iopYkYqLjK+LmYyPi52MjwWKlYuajJV8jIWKh4uJin2LiYp/i4mKf4qGi3yNhox+jYeMe42HjIaLd42LiYqGBYmCiXqGd4uFjIWLgop/ioiKi1aWio6MjYuNjI+Mj4uOj5qNkY2Qi6GNlIucio0FlI0HpImSrJCKqIiOipGLjIqbiY+KlYqPiqKIBY6LqYyjjZCLm4qLkYmXi5xtiYCLVI6EjIiLhIyIi4WMh4t4jWyNiYyFi4GMhowF9+MgFY6KjomQh46IjomOiZKEj4mNioqJbWSHj4eNiIyGjYWOgZKHkAX7Sa8VjYqQiY6JkoWOipGGkYVrY4iNiIyHjIOQhZCJj4iPho6KjQX3kmkVjoiShJCIkYaSiY6JjolpYYqKh4+HkIaMhI+HjoSOh48F+1ezFY+JjoqQh5CFjYqPiJCGjYiNiWpmh42JjoiLho2EkIePg5UF9y9dFY2Hl3iXoIyNn4GOipeHloeRiJiHk4iOipyEjoqSiAWOi5eGlYiQiI6KjYqPipWIkIiNiZiDlYWSh5WEjomPiY6IkImbgJOHj4iNiZaEBZCJnICNipCJkoeOipeFkoiNiqV/oICOiY6KmIOOip2Bj4mNip2CcF1jn4SOgZAFUqdonXaZiI6JjGmkiouGj4KSepZwm4mLiI2Ji3+PhI1ylIiLiYyDjomMh4yJjAV8kIiMho2DjoeMgY+IjIaNiIx+kGhzgISChWx2jIqQhpaHmYKUhpt/kYiJiG5kBYCSgI+FjoKTg5R/kYmMh42Fj5qgiImBg4WHiImJioWGdHtweIKIeYV+hIeJa3sFhoiGiGZ3iImGiHuDiIlvfXaCeL6KjIyLmJGglpGOjoymmJCOko6Rj5SOko+NiwWOjZCNko+QjaWXjoyNjJCNlI+QjZCNmI+ZlZORjIyhnJGPkI+oocq3qqKOjJaTBcP7YBWSBpGJjoqPiI+HjocFm26OhIyGi4aKhoqGiYiJiIGBUV2Hh31/bG9ssouMsK6WlYyMqaKQkIeKi4x/iQWHi4eKgYuJim+JWYlniYmLg4qCi4iKfIqGioeLgYqIi4aKiIuEioiLhIqIi36KBYO8BqmNjYyVi42MBZSLkoyOi5aNjoujjo+MpY6Ni5OMj4ulj5WLk4yTi42Ml4uNjKqNkYyPjI+MlI0F+yT7HxWif5OEj4eQhQWUf5CGj4iWgZSAlH+QhpKEiopmbYSSgZR9moaPhJCBk4SThJKIkIeOiI6BlIWQBQ4cBLD4BvmjFYwGloSVhY+Hln+Tg5WAkoSUhJKEkIWSgZKEYmp+mICVg5SElYWWhZGBlIKQe5QF9+ynFYwGk4iRiZCIkoaShpOIkIiRiJeCk4eMinFhhI+DjoKRh4yIjIWNg455ln+VBfdgWRWSBoZVe4yJjIOLg4yHi4eMhIiFioiJcoOIiYeKiot/h4SIgYdje4OIi4qje3ZoBX96k42YkI2MqZiglJCMi4yGj7WtjIqVfZSDk4KPiJODkIWRf11whpGDlYaVio8Fh42LipNsi4pnf4eLfYaBiIiKiIqIioeKh4qIioaJg4l8hneGiIqFioiKhomEiQWIioaLhI2GjYWQiY+JjoqRipGMj4yPnaqOj42QmJ6TmZaegIuGioiLh4qHi4eKBX+Lg4priYqRjLukjo6Llo2hjKmMoJKql5SOjo2hkpOMjo2TjY2MlY2Wj5mQj4wFpQb8nvtTFZGHj4eRh5SGl4aThwWgfoyLjIqMi42JloWagY2KmoJtYHSZhY6Djn+RgZKEkISShZCEj3uThY+HjYaPBfhphhWOBriFiWyLXY5+j2uLiIyEjIKLiI9RmYyRjKGOBYyLnY6Oi5eMjouUjY2LjZOMjoyQi46OlouOjZCLjY+ci46NkLl+jIuHeYuGiogFi4iJhYqDiYGLiIiAi4mKh4qEiYWJh4mIh4iGh4OJRoOHinuJiYqBin+JhIuAjAWGjIiLhIyEjoaOiI+JjomQiZCKkIuVipKLjoqQipiLjoqSh9iInIuSjI2LlYyTBY0H+06gFY6Ku36Jf4iCi4iKh4uKiYSIe4uCjHWMcIp+BYmEiIV/fIiHiol+fXNxgH5msZ6goqqXmY2di6GKl4uQjZOLj4ySjJWMjoyUjI8FjQfrkRWNBryFiHCLbYyIjXmLgY2Bi4SMggWLiI2Bi4eMg4uHjH+Md4yJi4VYjoqLiZ2LjomeiZiKjoqOio6KlImZi7SOl4yRBftuPBWsZoB+ioqCgXNyBYiGh4eKinp1hIOKin59cXR6en59hYSIiGqui4yWl5KTkZKXm5ealJSioqGjmJkFDhwEsPjD+YoVjAaTiJOFkoWRg5KHkYaVgJGIkIdqZYaQhI+DkYCShY+DkoaOhZCEkgX36/sKFY2JBpFYi4mHioWKhIqEiYiLhIqKi4aKhIpXivsAiISJf4mHioSKhoqAiIiLBYaJiIuHioiKeoeIi4SJiIt9h4iLfoeIi4aKiIqCiYmLgomIioGJUYttin2KhYsFfYqFi4eKcIqJioeKiIqGioWJiouGiomKh4p/wYyLjYyXj46Ljo2Oi46Mlo6/jQW9i8OKkY2Mi5CMkIyTjY2LlI2Oi5CNjYuWjo6Lj4yNi5CNjouOjKSQjIuTjY+LBZ2Pj4yXjY6LjYyPi42Mj4uPjI+MuYurjKmNjYuhjI2MoIyPjJONj4uSjY6MkIwFjQYn+0QVln2PiKFuom+fZ5J6kX6abgWPgZl5nnJgbX2bhpF8m4eSg5uCoIuOiJKCqYaVg5iHkX+Xep+ElImNhpJ5oIyMBfvyoRWMigWyZnFsiIiKiYWFeXR/c4B3gniHgoqIiIOKiIR6gHeJiIiFiomKi16pioyWn46PBYyPjY6NkI2OjpGVm42PjI2Oj4+SjI2OkI2OlJ6Mj4+Uj5WWm4yLkZSgpIyNjY0FDhwEsPhZ+UcVkQaPipuGkIqSiY6LkoqViZKJBaKJBohWdoqEjHWThY0FiIx8kIaNiYyJi3+Gh4mIin6FhYl3iWuKe4qGi4iKiIuCioaMjcLFi6KMnZKjkgWNBvfJhBWQBpGKkYiQiJh/n3uPiI6FjYSLg4mBiYGIfIp3BYqIi3+KiYuIioWLiIqIi4OKiYqGi4iKhoqIi4iKhouGioqKhIuIh3GLhoiAjH4Fr4mti5GJjoqPiY6Jj4iNiI2HjISLgIqIiXiKh4qBioeIc4qJioKKiIyLiYWJfwWKiIuIhnuMi4d+i4eJhIqIiH6LiYiAi4iKiIuIiYSLiIqIhnaKh4mHiIeJiYeIBYiJh4qHioSMhYx6jYWMbY+JjIKMiIuAjYiLiIyLjJjAnoediJOKkYmNi5WJlrcFi4ySpoyRj5qLjI6ZksFKjWyMh4qEioiLiIqDioeKiYuFioeLiYqHi4OKg4uDigWEi4aMiIyHjYiOh4+Ij4mQio+LloyciZWKj4uTio2KlYqNipKLjoqSipCLqozCBZGLvIaMi4peimqRXY1/kYuQjI6MkIuOjI6LjoyOi46MjouRjZSLjJqLkI6Ui5MFjJOMkYyTi46QsYuPjJGLlYyOjKCMmY+kfpWHiomLhoqCh3KFiIqEioGIiYuEiQWIioaKiIt9h4eLh4mGi4K9ko2UjpCNlI2OjI6Mk46Pi46NjouSjpKMjIyYjpqQBY4G+/ZKFYwGvXyJgIqCioaJg4d7i4oFioiJhIuHiYSKhomGi4qKiIl/iYOJgYmGi4iIf4mAj4uPipKLkI2ekJSOj4uPjQWXjpCNq5OYjpCLkIqSiI+IjoiNiI2HjYeMhouBimmLU4k8ioKLcXaIhIqEi3OOBXOQhoyDi4mMg4t/jImMg4x+j4iMdop9i2mHi4+MoIuyio6LkIF6e3N7dIaFdm4FiIeJh4mJiYmJiGKsi4yiroyNmZ6OkY6OkZOYnpKVjIyZn6CpjY2XnI6ll46NkgWLj4yNjJWMjYuPjI6MkouOjZGNlpCkjI+NlIyRi4yPnI2VjI6MjoyOjJOLko2QBY4H9wX7ThWBiYSKiIqKi4iKiIuIioKJaoOFi4CMeIaMgoyJi4eMhYyBi02SjZKMBZCLj4qRipWIi4yMipCKj4qTiZKKjYqciZGKjoqNipaIjIyLpYyYi62Jq4uhiowF99JNFY2KBo1ai4Zvh3+LgYl9i3+JiIuGinKFiImIi4SIc4J9hYaKgIZefXqEhoqIi4aJBYWKiouFwYyMl42PjJWOjYyRjI+NjouUjpSOo5ONjI6MjYuRjZuRlI2OjZCMjowFkIySjY+MjoyNjI6MkY2OjJSOkoyMi46MjoyQjJaNkYyOjI6LkYyPjJGMjoucjQUOHASw+MH57BWriZGKj4uRipeKkYoFlYuTip+JzYmoiZaKnIqUipWLooqOi5GJj4mOiZCFjoaNhYuFjGCMV4s0copziwV3in2KVoxqiXeLY4xdjn+LeIqNvIucip2LmIyNi5OMjYyQjZaLjI2SjJOLmYqSBacHvnwVioeLbamMoouTio+Kj4upiLqImIoFloqRi5mKkIuJpXuMf4yFi32NiIyIi3aOhYyDjIeLd46Bi4mMh4uDjH+LiYxnjQX7o0YVwIWJQgWLe4pTineKUolLizyMWYx7i1KKX4p3iWqLhleRiouMtov3II2zi5WMk4uRjKONvQWMwYqci56JhoqHhn+HeouJioiKiImAiomJhId/iIOGfIiAi4mJgYqDh3uKi1meBZCajI6Njo2TjZKMjoyOjI2Mj4uMjZOMjZGgjZmMjo2UjZeNjo6ZjI+UrJCds30Fwwf3nsgVfAeKdaeLm4qTi5eJn4qdjKiLl4qNipWLj4qmi5eMBatcB4mMd4xgi3eMiYyHi3+Mh4uFjIeLh4yHi4mMgIuGjAWIBveY+wcVkwaOipCIBY2KkIWNiI2GjIOOcY2DjIGMh4x/jYGOb4yCjISLhoyHi4WMiY5lioqOdYuHbooFhYthiUmKdImFi4iKhYuDim6KaIxNjmSMe4qFi2uJgYuJioWLcImMqY+qi4+OnQWkigdogYiKiJWKkImPi4+KjoqSio2LjImSiY+IkIaVBYeUiZSFl4mPjIuNjL6Zjn+MiYyJjISMiIuKk3qOfoyGjYiMm4ucjq6gjI+MsY0FlY2Pi5WMj4uPjJGLk4y1i7mMkYykjKSMqoyXjI6Loo2Oi56MjYyVi5OMkYuPjAWPBn5ZFV2IiYp8ioKLh4pyiYWLg4oFg3AGjImLhYyBBUOXB6eNn4vXjIqZipGLkYqPi5GKj4qZio+Lj4qVi4+KlYuPio2Lj4qTi5OKjQWUB/tFfhV3inGLjISLiIyFioqMiYyFBYuJjIeLiYyGjIiOdJJvi4iMh4yBjIqli4qWipeLj4qRi5qNmYyNjJOMj4uoipEFJ4cVbYcFgYoGioaKiYuGioiLhomEBYtsiomLh4qDiomLh4mDi3eMiquNk4ydi5OMio6ImIqXiq+KkYafi46KjYqRipIF9zf7RRWYBo6KkYmSh4+GjoWNh4t/iYiLiomGeGqJiYJ6iYiHhIiGioiEgHVeBZCHnnmShY+Hq3GmdI2IkIifeKmHj4uRipWKk4qziZGLj4qRi5uKgleDjHWOhYsFfY2Hi4WMh4uHjIeLf42Ci36NiIuAjIiLhoyDi4WNho6FkIWQgpKIjn2Xh46KjAWMigeKjImNiouGj3+Wb6FwooeHh4hufYSJiImCh3SAh4qAhoiKhoiFiQWIiYWJfISKi4iJholieYmKfLeKjIuMtp+Rjo+MlJCNi5KPmJGOjY6MjYySjpeRBZCNnZSkl2qnfZiHjoaQgpJ+mLGwloGge4+IloKZfpCIlqSSmZ6vgot5inyLS4wFdo8GjrizjJGMs4yTi42MkYuTjI2Lq40FDhwEsPoE+fEVkAaPipGIj4mQhY2GjYaLhIh2i4OIc4qDiXWKg4qFi4OKhYuJiX2KhIp+i4gFioWKgYqDioGIcYt/ioOLiYhji4mJdouIiXCLiIqEi4GJfopyiHWKfoqEi4WKhwWJbYmBi4CKiIqAi4WKiIluinyKhIuJiXGLO4o7ioaJh4qIiIeHh4eIh4l2hYWJBYiKgYeIi3aEiouDiImLg4iKi3mFiYqEiYiKiIqIi4KHiox/wJyRjYuklKGRlY8FjoyVjpqQjIyMsYyfi52Mm4uVjLOMjYuRjJuMkYyVjZiLjo2Yi46Mk4uNjJKLjQWMlIyUjZldimaJhouHinyLf42AjoiLe4+CjIONaY97jGqLhoqIioSKiIqIi3+IBXmKgmqKiYqFiIKJgomIioSKiYqHioiGeYqJg2uKiImDioeIfYqIioeLh4mHioEFiYaKg4qJioeHdoqIioiLiYmBioaKiYqCiYeKgomGioKKiIqIh3dWnJOqkaOMjwWUrZGintSOmIyMjpeLjI2TjpKOmYyNi42PmYySkZ+Ljo6UjI+Ljo2Sj6iLk4+pBYqOi5SJmoqmio2Kn4uNiaOLkYqTi5uKk4uRipOLkYmti5KNlYySjpaMkI2UjZoFjI2NloyOjZWNlIySlbKMi6WDjKWLjJ+Mj4uRjKKOkIyojo+Mo46TjKOOkYymjwWPjJWMlIuPipKMlYyRi5WMk4yRi5uMj4yPi5OMlIyQi5qMkIyUjJOLjoyOi4+MBY8Gd1UViYqHi3+KgYqHinuKh4uBigWHioWLgYqHi4GKh4qBi4eKd4uCioaKgIqIioCKh4qBiomKf4qHioOKiYqDioeKBYOLh4p2iIiKeImJinOIiYuHfoqEioiJfomDiYKKiIuHiomKh4qHiYGKiIh6iYYFf6wHm4mPi5WJj4uRio+Lj4qPiwWVipGLk4qTipGLmoqQipSLj4qPi5OKo4qTipOLjYqriY2LlYqTi5WJjouVio6KBY+LjYqWio+Kk4qNmouRjI+Lk4yZjI+OsIyQjaCMkIuQjJeMkYuPjJGLj42djI8FjQf8Y0kVkAaQio+KkoaPiI2HjoWMh4uDh3CKiIuGiomLh4mBi4kFiYOKgoqIi4aKh4qFkGmQYYyIi4iMiZBhi4SKd3iJiYuKineLf4l/ioKKhIqKiwWIioaKiYp9ioOKiYt7inaLcomKvoqnio2LlYqNi5GKk4umjJCLjoyRi5GMkIyWBYuSjZSLj4yNjqONl4uOjI2Lj42Ri4+MjYuNjJGMj4uNj6KqiqOKpouljJGMjowFjgZeWBVsioqLioSJg4qHiYOLiYqHiHqKgoyLl42di5eNlYySjI2fjZWLjIyOi4yPngX3PTUVgIqMcIuBjHeNcIyIi4CMiIx6jH+LhIdrBYmPB5WMj4ySjI6MkIuOjAWQjJCLm4rBiqyJl4mNi46KooemjNqKjYyOoouWjI6NpouVjI6LloyOi5aMjo2yBY+BB4eMBYGMgYyCi4aMgox+jIiLaY+JjIGMhY1xjoeMhouIjHmNbo1rjHONhYuJjIeLhYwF+1F3FYgGhIqHin+IBYGJgYp4i41xi2WVjJWKlYuYjpKLjYygiouQio2Jm4qPiZ2Kj4uSio6LjoqOio8FDhwEsPjF+bQVtHWOioN5hHuDdoNyiYaKiIiFgnWIhYiHiIiJiXuAc3V5epKFjYgFjoaQg5Z/jYiNio+GkYKSf5GDj4aTho6JZmSBloeRio2Bl4eSg5V4noGXhZCDkQV7gHR8cbaVkoyMj46PjZqXlZKpoLCxjYyTk5aTnKyVoIyQjY2LjJSgjpOPk4yOBfdJNxWSBpGKkIiRhY+GjYWLg4qGioeIg3FWhICJh4B3ioqLioaEiYcFhYJDSISEiYllZn+AfH+Kil5qioqBhGZxiIhjcH6CeHqIiISGcXJxc4qKiIl7ewVQVGyxrKqOjYyN0M2Skba1j46el6aejo6Rj46NlZKalpKQn5qNjJCPkY+jnZeWBY6MkpLLyr69j5KNjpijkZWNjY2QjI2QlTqFiYt3iomKe4qKk4u1l4yPi4+Ml4sFj4yPi5GMj4uPjI+LkYyPi5OMjouSjI6LlIyOi5SNjouSjI6LkYyPi5GMj4uRjAWPBuD70BWQBo+KjoqOiI6JjYiNiIyHjIaLiYyKknGLh41jjGeLJ3eNf4tzjAVPjIGMhYt6jYiMhouDjImMhot5jn6LeYx8i4eMhot3jIeLhYqGi4OKdYmIrIq0BYqXipaImIqTio2JnYuPjI+MpY+im4yPjJWLkY2RjI2Mko2hi9GIxIm0lpmOo5IFgF4Vf4iKi3aFh4qEiYmLgYiJioaKTYs4jXmHiomLhoqJi4eKiIuGjISLhwWMh417jIGLdo2BjYSMhJKLn4iOi5KKjouQipOLjYq5iZSKo4u2io+KmIubio2KBZaSBorEi7KMowUOHASw+Sz52BWMBoyFjIOLh41/i4eNfYuGjnGLhoqEfGqDeAWEfIqJhH1rTHtnh4Z8cIaEhoOJh4mIiomGhHtzfXdhq4qMi4yTmI6OjZCntZidBZiek5mVnpGXjo+TnJKZjY+LjI6SjpGOko2Pj5eMjIyPlqWSm4ewio+IoIqOipYFjAb7mvsdFb5/iXUFh2yJe4RuioaIh3x5hoJ5cqSPjoKNg45/i4iNhouHjIqMhYyHi4aKhIqGi22McgWMd4pxiXaNdY19i4iNeIuEjIWLg1ONi9yMlYuiip6LlYqOiqCLuISib215dIKBBYOAgoFnsaamoKaeop6kkJKUmI+QkZaXmoyUjJGMkY2cjI6MkouOjZSMkYuNjpkFjQf4kGQVkgaRiZKHkIasZo2IjYWNhYuGiYSJh4mIdHFhXXx6h45qrp6hjo6Oj46Oqa+DlYKKBWuKg4qBi4eKh4uDioSKiIp/ioeKhot3goWJh4mAh4WJh4qCh36Gh4p3goaKdIEFiYwGfLyMjI+Mm5GQjZKOkIyQjpGNkI2OjJKOjouPjaWUko2RjZOOj4yNjJKO9wSZkIwF+yv7RhW+h4yLin2KhYqHi2qMbYyHi32MiYt/jImLfYyFjHeNW42Ei4OMiQWLf4yJjH2LgYyJi4OMhY1ri4WMfYuEioiLiIiEh4eIiIaHiIqAhYeJfoOHiX6DBYCGdbq2pIuPipWLjoqNi5WInIuOipOLjYmciqKJj4uojKuLooqth9eLlIyPjJAF+xz7FBWMBqpmgYKEg4B9iIUFhYR+e4aEiIWJiYWAiYmKiXx0gn6JiWOok5mLjJCTlZuRlJOdjY+RlJSVl5idmgX3024Vkn+Qh5SBkISQhAWTgJKBjYqOh5GDjYeMi5pykIOTgoiIZHSElIGYeqJ7nYOTh5B4pIeThpmJkYyMBQ4cBLD4ffnSFYwGjIqwaoOBfnuDgYmHoZCUjAWljLGLsIqdjY+MlYyNjJKLjoyXjcyOlouPipeKj4qPi5GKl4uPipeKmYmNi5+PBY2KBpBbBYqIB4aJiouCiQWGioKLd42Bi4mMe4yFi4mMh4uHjHaLeIqJi5BVhzKMipGMj4uTjI+MoY6NjJGLBY+MkIyOi5CMjoyWjI6MnI2MWn+Kh4qHiomLg4qFiYSKiIqHi4SKhYmHi4mKh4sFiYqHi4OJhYuJioaKhYqLcYqDiomLh4qDiomKhYmBi4qKiIuKiYOKgoqIi4mHeQWDkweNjJuMk4uRjI+Ln46NjJWMjYyPi42MjouOjI6LkIyrjZCLlIyVi6uMBZSHBolYiYpzi0mKeYmHiwV9iX+LiYpXiItyjGSLX4lpin2Le4qDi4RVkYyvjKmLwYysjaOEinCGgIl/iYGJBYmLgomIi4KJiIuIioiLfomHioeLiYqBiomKfYmAi3eNhYtnjWGNdYtzjYSJgooFiYqJi4bBi42SjI2Mj4uNjJaLxIiMjoySjJKLj4yMjJKMkIqLjZeLjoyNi8WJmwWMhQeGin6JiYqBioWKh7oFi42UjY+LjYyNi5GNjYuRjIyLj4yRjI6MjouUjo6LlI2Oi46Ml46UjY2LpJCYigWOi5aKjouaio+Kj4uXiY+LlYqPi5eJt4igi6WMi56O14uNipeKjYuUipCLjoqSBZOKB4CJgoqIioaKhop0i4SMiItyjYiLfIyJi4GMeIx9iYmKh4uFiYiLb4WIiomLBYOIioqCfHVrgnxgqYyMk5mTmJCUjY2VnpGWk5ago42PkZOQkYuNjY2NjpmglZkFj/vEFYiKgIqIioKKjXqLfoh3i2+Kf4qJi4iJgod4i4mJhYuEvYiTjI+MlYyPjAWSi46Mmo2OjJKMjouQjI6MlIyNi6ePjYyajZCMlYyWjIybjI+Pn4yPjJCPoY+jBZ9KB3OMh4yFi3OMiYxtjYmLf4wFiQYOHASw+Kb5axWMBoyKkYKbdo6FjIiMhYuGioSOgI19jYaLiIyIjn2OfoyEi1IFiHiLiIqCi4SKhouIiHOLiIqGi4CKhoqCpIyRjI2Lk42PjIyLjoyMi5KMkIyTjQWRjJONjIuPjI6Lk42OjJSNj4uZj42Lko2Mi5SNjoyRjI6MlY6Pi5SOjouSjYyLBZGNjoyUjpWNko2Oi5KNk42cj46LlI2bjo+MjYyTjJONjYuOjJaNjoyRjJSNjIsFkVmMh4aKhoqIi4SJiYp8iIiKhImIi4CIh4uHiX+JhoqJioGJgYmGioiKiYt9iAV+hoqMhYmFinWGiYuDiomLiYp+iYSJiIuIin6JiYuHioOKiIqCioiKh4uBiYeKBYWKh4uFiYiLcYaHineLioKKgYp/i4mKfYqBiXWIc4uIiX6LiIl/iWONipWNkosFmYqVio6KloqPipOKjYqfiY2KkIuQipCKjoqQi46KmImPio+LjYqZio+Kj4qNiwWWiZCKjouOipCLj4qPi4+KjouQipOJkYuNipGLjYqPi42KkIqOi5CKjoqSin9YBYOMiIyGjIiLhIyIjISMiYuDjImMg4yFi36NiIyAjIWMfY2DjH2Ng4x0joGNYZAFiYuDjHuMhYp5iYeKgYmGi4aMhY2HjYiOh4+HkYmSi5KNpYuNjaGMj4uVjJGLjQWMlYyNjZyMkIyQjI6LkoyQkruLjoyXjJCAiYmLh4qHi32IiIqEioiLhImIi4mKBYeLiYqHi4mKh4uFiYqLgomIi4iKhIqIioSKfoiBiYiKhIqIioSKiIqFioaKhYoFbotnin6Lj8HUi5GMj4yNi5WOjIuQjIyLkoyQjI+MjYufkJSMjoySjI+Mk4yNjAWTjI2LkoyOjJCLjoyQjI6LkIyOjJCLjYyRi42MmY2KjouPjI6LlIyQjJ6MjYuPBY2gi5iMjYuVjI2LlYyRi72IloqQio6LjomSiZWJkIqQio6LjoiYio6Mkn6chJYFDhwEsPgN+dAVnAatipFejWeViwWbio2Km4qxh5WJmomQio6LnYmWiH1dh4x2jIiLhIyHi4OMh4uHjIeLg4yFi4WMBYWLgY11jIOLh4qLhYh8i4iMhouGjIaLiI19i4SMbYtqjHmMgtOLs42Vi42MoYwFkYyqipOLj4qLin1WdoyHjDWLjIWIdIuIioeLg4qFioWLh4qFi4mKgIuFioiLhAWKiI2Kr4uRjKCLloqSiY2LkIl+WYuKhYyBinyLgI1+j4WMgIl+i4qKgWGLf4yHBYuHjXuLh4yFi4eMh4uHjIOMdJKLlYyPi5WMmYyNjJeLjYynjJKLsYePi5eJjosFlIqOi5SKx4iSi8yIyIqZi46KkIuTiZGKjYueiI6KjouOipCLjoqWiZOKkYqNigWPi42KkYuOiouJgFyEjIeMdo6GjHyMhoyAjYeMgYyHjIGMiotKjEmNQIyDi4iMBYKLiIyIi4aMg4uGjISMiIt1jTaIaYmBi4SMdIyIi3yMhYuDjYeMiI1vn2SmgH4FiomJiImIf3yCgYqJeXWIiH99dG6JiYmMZ66lq42Oj5CWmJ2lkpSYnJaYmZqPnAWLj4yPjZuLjoySjpKMkI2PjZCOk4yOjI6NkI2QkJuNjYyRjpCQmYyNunSCd4ByBX5rin6LiYp/i4mKgYqBlYOcgI6IrXSMiqaLiqaKo4u1jJGMjYuOjZCMj4yOjI4Fi4yMj4yMjpWLj4+ai4yMkouOjZKLpIyQi5SMjouYjI6MmIyVjJeLjYyTi46KjwWMgweBinqLWYx7jIWLTI+Fi4GMX41/jIGLioyTwgW5iJGLjYqVi42Kj4uPipeLkYqPi4+KjouQipqKk4qfipGLj4qei4mmi46HwIuNBYqWiKiLk4yTeI2Hi3WOiIt2joiLgY2Hi4WMfYuKjJK7pIq6ip2Kk4uJo4uTiZ4F9/v7VBWYBpCKjouRio+Lk4qii5CJBY+Jj4iPh46HjYSLeol8ioaLhoqJiHWKgIuHW5OLk4yZjJ57i3+NZIuMvJmNlY0FmikVkAaTipWIk4eai5CKk4oFkIuVjpCLilaBjHmLiIp1i4OMgY2EjIWMimWMg4yJjXqLiIyEjIiLiI2Ak4rQiwWpjYuQiqGLocOHi3eJWYqGiYaJh4eHhoiHiYSKQop3im+JZ4uHjIeNh42GkIiPBYaWiJOLjoibi46KjoqQi46KkIqNi5GKjYqTi42Kj4uNipOLn4qtiZCLjIiSwJoFjIkGjYmOgQWMBw4cBLD58flLFY0GjVWDiomLg4qBi4OKg4qJi4GKgYqHi4eKiIuEioiLhIqFi4WKiIuEioiLBXWIh4t/ioeLaIZjg4WK+0yLb4yPwIyMzIytir+IwIyXjZKMjoyUjI6MnI2Pi5WMBZOMlYuNjJeLjYyfjJWMjouajY6LjoyajY+Mk4yNi5uNjYySjI6Mj4uRjJKMjowFJftyFYyIBo9XdIeFi4GJiIt/inOJcYt5hoaKhYqJiwWFiYaLiIqEioaKgIpvhYeKh8GLjcWSjYuPjKGPmI2Wi5WKlouYjq6UkoyOi46MBfdM+z0VjQaNWYuIiooFOIFhioSLiIqFi2uJRIhviIeLboOGioiKeYaHinaGgIiEiX6Ihoo/iW+Kg4uOwAWdi7OMuYySjI2Mj4yQjI+MjouPjI2LmY+Oi5KNlY2Ujo6Lko2YjpCMjYuQjZKMBaePl4uNjJuMlYyPi4+Mj4uTjI6LxZKnjZ6LnI2Pi4+Mj4uVjJGLloyWjI6Lj4wFjwYOHASw+Dj53RWOiruAi4iKhIqJBYqDi4mKhYqJi4OKiYl8ioiJfIqIi4iKhIqGi4iKhoqJin2KiYqFi4mJfomCiHYFiomLhYmDioSLiIqGioiLhoqIi4aKiYyCjISLiIyGi4aNe4uFjX2LipCMpY6PjAWTjI2MjouWjZSMjoyijpuPjouWjZCMklWDiIeLiIqIin6Ie4mIi4WKg4t3iYmLBV+Ji4iNe4x+jYGLiI9ti4CNZoyLko+Rjo2Mq5udlY+Mn1yJiX+FhYiBhoGFiIoFhoiIiXN+iIiDh4x+i4mMg4uBjImLg4yJi4GMhIuBjIiLeoVcioiJeoqHioGKhwWKg4qHioKKiIuEioiIeImAiYWIiIeGiYpEZXa7qJyQjZWRjYySj5v3FIudiZ+KogWKi3aDiYqCh4mLd4J0gH6EgYaEh4WIh4iHioSHh4mBhYiKhYd2vJ6UjoyOjZKNBZqTjYyNjI6Mm5ONjJSPlZGOjY2MlZCNjJaRjYy9pInHjJWIq4qNi5GJm4uQipQFiYt5hYaKiYp5hnaGiIuHiYmLhoqJi36HiItngoPBno+UjZCMlIyTjZGMlY6NiwWWjY2MlI2Oi6CRj4ydj4mWiZuLjoeli5SKkIuQjaGMkI2YjJGMlYyRjqKMjo6eBYuOjJKMjoySi42Mk4yNjJOLjYyPjJGMkouOjJKMjoyUjI6LkoyNjJWMjYyVjI0F+Av70hWYBpSJjosFloiOi5KKj4qRio6Jj4mQho6FjYeMh4uEiX+KhoqIi4SKiYZmioiKfYuGiYKLiAWKfYuJhFiMg41OcoyKcYuKbYxXiIWKhItjjIOMh4uFjIeLh4yHi4eMgouIjH2KBXjAjIwGno2Oi5CMkoueiJaJBY6LjoqXiZyKl4qti56Kl4yWjImtipGLk42bfYmAi4GNhouIjIaMiYt3jYWKdYkFeYqDimCKiryQjJqOjIuOjI6LlI2cjZOMqouNjJCLm4iXio2KlIqWiJ2LkoyLlAWMjYyejJCLk4yQi5OMkYuPjZWLjoCNiYuDioeLb4eIi4iKe4mCi4GJf4uHin+KBXWIZ4qDi469r4u1kJGMk4yPjJOMjIuTjY6MkoyOjJKMlY2Ni5ONjouOjI+Lj4wFDhwEsPjx+ZIVv4OLiIp8ioiLgIqIi4AFioiLhIqFi4SKeIqJi4GKg4qDi4WKiYtXrSeRi5eNjouijo6Lm42QjJyNkIyajQWXi42MlYuTjI2LnYyNjJGLjYyRjI+MnI2OjJSMjouWjY6LmI2RjMSSjlRMgoaLBXWIh4t5iYeLe4iDi4GKXYp7iYeLg4qGioSKhouEioaLhIqIi4GJh4t7iopeiikFinGMgIyAi32IgYR5ioiKiYqIhn6LiImHh4CJh4mDhoCLiImHi4mIhouJiomGfAWIg4t9V46KlYuSjZKMj5GcjI2RnIyNk6WMjZ7Di5CKjouQipaLwo29jreLjYyXBZJ9B3+KfYqJi3OKiYp/i4mKg4uJin+LiYqBi3uKBYmKhouNhYp/i4iKgIuIiXCLhYl6ioKLiYp/ioeKh4mIiIZ2dnZ1aWaEeYiGhoIFiomKiIF7g3qCfYiFiIaLil2nrtCOj5SfjpGVlqOjuraNn4uSjI6NuouQio6IkQWMXwdiikSJhYtrinWKBWeOBo+/5oz3IYyL84mKgoZ8goOGen+FiHW8o5aSjwWVkYyLjo2Yk42MlJGUkLCmraGMjIqTio/AkoyLjIWNh4yGjYOMhIuGioWIhYiHBYeHhoiAhHJ+gIR+g36BgIWJiXN/vIeLJpeMn4yRi5uNmYubjI+LtY2bi4qPhpoFio+Hl4qOiJWIkYuPiJGLjYmPiJOJkoiSi4+JtYuWjJOLkYybi5GOt4yNjbeMjQUOHASw+K35mhW7iJCKjEKLIY+AkXONhgWMg4yKjIiMiJiNjoyNi5GNjYuQjIyLlo6Oi5yQjYuWjp6Nj4vBkpiMjouYjI6MBZ6Mk4ubjJqMkYyTjY+Mj4yPjI2LjoyOi46MjYuQjYyLj4yNi5CMkYyTVouKf4gFhouAiIeKgIiHioSJiIuGil+IhotyiXaLg4qFi4mKhYuDioGLiYptiXSHgYmJigWFi4mKiYuJioqLfIiKi4SKjn+MioyGjIiNg4yIjoCMiYyCi4CKg4uHiYOLhYqFBYuHioOLh4qFi4eKhYuKioSLh4qHi3+Kh4uIioCLiImAi4CJgIuFin6KiYuFiocFinuKgI15i4WNe4uGjIaLho18i4iMh4uFjIeLhY16i4iMhYuFjYKLiIyAi4qMgwWGVweKjYuRhbeLjYqXi46B24mTi5SMjYuXjI2LkY2Yi44FjJKLjoyZjJOMk4uOjJGLjY+rjI6MmIyOjqCMjY2djI2MlYyPi5KMjoWkh5qKkAV/h4iKg4mKioeKiYqHioeJg4iGiYiKiYqIin+Hg4mIi4KIiYuHioeKhImIi4eKBYmLhomJi4aKaoaHi4GKh4uDioOKhYqIi3KIiIt8iYiLdYiJi3WIh4qCioiKgIoFiL6Mjp2Oj4uvj5CMkYyPi5GMj4uRjI+LkYyPi5GMj4uTjI+LkYyOi5KMjouUjAWOi5SMjouUjZSLwpe0mZKNmZCOi5GOiJaKjIecioyKj4mQi42KjoqPiJWKj4nVBQ4cBLD4ivmxFYwGuH6Niod3ioiLiomGioiLhoNri4iJhol+ioiLiIqIiYKLiQWKhYqJin2Kh4uFioqJOIp0i4GKhouGinaLg4yDjXOMW4yHi3+Mh4xnjIOLgYxxBYyHi2yJb4hvioGKgYuIiHiLiYl6i4iHb4uIioGLiIqDi4iJfVqUjJ+MjYuPjJUFi4+NnYuPjI+Lj4yPi5OMkYuPjJGLj4yQjJKLkIySi5KMkYyTjJGMmYyuia2KjQWKm4uVio2Lk4qNi5WKlISHiomIioaHiYqChX2CiYmChXyAeH2HiYiJhYqEi4aMBYeMiI2HjomNh5CJkIiVi46Gn4uMiJqLjImWiKCKlYqVi46HqIuYjJOLjoySjJQFjJOOwYyOjJ6LjoyWi46Mloycv4OKgoqJi4iKgIuIiX6LiIl+i4iKg4uHin+IXwWKcYuGjIeLio2HjICMiIuJjn6LiYyJi4mMiIuKjYCLioyIjniMi7GkjoyNjZOPBY2No5qOjomqipKLlYybi42MkouVjI6LkoyOi5WMkouVjI6LkoyOi5aMjo26jZMFi42NlYuNjI+LjY2WjpaLjY2Si46NkI2WjI6Mk42Ri42OmoyOjZSLjI2Wi4yNkAX3Wl0VjQa6hIqEi1mKh4mHiIR+fISCfHqBfaKIkIqSiwWOipCLkoqWiqmKm4qUiY2KkYmNio6Lk4ihi5uMkYuTjJeMiFZqjGuLhYyFjImMBYaMiIuCjlGMf4yJi4SMiItsjXaLgnyAc2Glk5uOkpGYjI2WoZSckJWksJaZl5kFvfsvFYwGlIm3gIqDiYGLioqEBYqIi4iHd4uKiYKLiIp+ioKKh4uFiHGIUoqJi4OKiYuDk3+gbKt7mYW/jZCLkIoFkYmVho6JmoOag46KkoeOiZOHkYiIhnFiT6lQi4WNf5JcpYWQiI9+oH+cgoWGiAWGiIiKiIiAhYCFg4aJi4KFh4mHiYiJiYqBhYWIgIWHiYOGh4qJiYeKeoGGiYWIBYiKd76KjIyLm5OOjI6Nko6OjY6Mk4+PjI6NkI2OjI6MjY2fk7Ofn5iQj3yjeagFgJl1q3yXeZqJjbGxpnOOiJGFsFiSf4yMi5WMk4uQjZ+LkYyOjKKNmI2cjI6NmQUOHASw+Ef56BWMipCIBZSCmHiXf5GDj4WOh42IjYiShZWDkIVfa4ePiJGHkX2chZGDkYSSfJyGkIKUjo0F+H1xFYwGjIiPfgWMh42IjIWLgYmHiYeGhYiJgoR9fYSFcW9pa2mynZ6cn5SUkZCUkpSQkI6Tk4eWBYwH+yhmFZCGjoiQg5OCj4aQiJODjoaQhF9tiouGkISTiI+JkImSg5CFkoWRjY0F91lTFZWKj4oFkImOiZCFjYeNhoyCjl+LTo9rjIqLiY1wbot9jGOLhoqIi4OKhoqCiomKh4uJigWFiomLgYmFi4eKe4qDi4mKh4uFinKLcIiMqYqVi5+KkIidipSLlo2WjJCLp4qOBYuTiqSmjo6MmI2NjI2LlY2UjJaOkIyNi4+Mko2UjI2MjouOjKeOloyfjpuLjYwFglQVgomCiXiJh4uDioeLg4mHi3uJh4uDioiLhYqHi4eKg4uAiYuIjYIFjIaMh4tnjIGLfpyMr4uQjI6MkIuQjJeNqYuQipeLiZaLkoqOi56Kj4qni4+KmQX8H2UVkAaPipKJjoiPiI2HjoaMhouDin2Ja4mBi4iJhoh8ioeLiQWKh4qIiYCJhIlbiomLf4qJi4OKiYuBioOLiYdNjHKMi4yMkY+NjJ2XjYykm5mTBZ+drV9/f4SGgoSIin2CM1aHiYeKg4uEjIeNh4+IjoeQiZCKkIuRjZCJyoyRi48FjI2LkYyZi42Mk4uVjI2Mm4uNjJuLkYyTi5WMnYysjpmLjY2VjI6Mjo2ZjZOMkQWMjYuUiYp5hYmLhImHiomKiYuEiIiKgYiIinWEiYpxg4aJfIqFi3+KdIqNw7iMBZKOlo6OjI6LjYyOjJePkIyYj4+MjoyXjo2MjYybkI+MjoyUjY2Mk46SjY6Mlo4F98P7CBXChQaNf41+jIKMiI5xjIiMhIyIjIKLiIyEjIiLhoyIjISMe4uJjICLiIx/jnqLiIyEBYyFi4mMiIyFjIiNeoyIj4ycjY2MlIyOi5OMj4udjo+Lj4ydjY+Mk4uPjJKMjowFkIwGjJeMj4uMjI6LjoyOjZaMjouMlsaOi759iYCKiYqCiH6LioqEBYqEh3mLiYqJiHqHd4qGi4iIhoiGh4eIiYeJh4mEi4SKiIuGioiLhoqIi4eKhYsFgYqJi3uKiYqDi4OKg4uJinuKg4uBiYSKiIqGi4eKgYqDioaLho2FjYaQh5CKjgWKj4qQipKKkoqOiZaJlYuOio6LjomUio+InIuPio+Kl4qNi5KKlIqcgM+DsoqXBTteFYwGkYm3d4mEiYeLiIaBioaEeYmHiIKGe4qEiYaLiImFiIWKiYSEfoBudX59i4oFf3t8fIWHa7mTkZKPlpacnKSgmpmQooyNjJGMjI6XjY+Mj42SjpWMj4uMjpSOkwUOHASw+AP5TBWMiqVig4aChYSEg4SMcwVhtweZiqSLq42JXIqJBYpzB3+KhYt3imOKfYqHYZGOkYGMiZR8BZCFjIqNiI2JlH+OiYyJkoORgo+GlH6ZfJGEk4CTf15ufpqAmYWThZWFmYeShJMFgZSMb4tKkHOLiY58jX+PfYuJjIaMiY2Bi4mOgoyGkXKNgVaFio6LjoqOipSKjQWKlYqNi4+Im4uOio6KkIqNi42JlYqVio6KkYStio6KjouTirSKkYuMgHeDeoV7BYqIiomHgYmDhn+Kh4V9WaWNkJSfjZCrxpajjZeLlYyVi46Nl5CbkJiNkIuNjpEFi46OkpGciYuBiYaLiIqGiomLhYqDiomKg4qJi3+Jh4p2iYiKfomGvI+MjYuSjQWQjLGVjYuPjZKMjIuSjI6MjYuVjI+MkYyPi5OMjYyUjIqOi7aDh4iKhomDiIWJBYmKiIqIi4iJfoiIioWJiIqBiH+8ko6akJSOjYybkJ+Wl5GWkI6Mj42akJKQlJEF97+NFYwGvX6Ie4qHioaFbYuJiHuLiYmFeGWJhoaBgnmLiYmIiokFgneLioiFi4qGgYqKiYaIhIqIiomJhoqJiIWKh4iFiYiJhYmHioeJiIJ1h3uKiAWEcIqGiH+Jg4uJhHCLiYiCjYuOjI6LlI6Ni5SNkoyOjJOMjIyUjIyMkoyOjIyLBZKNjouQjI6Lm4/2j5KMkIyOjI6LjoyOi46MjouQjI9XaIRzijuGg4mIi4aKiIoFiIqCioaJg4qHioeKhoqKi4aJiIuIioiLh4qJi4GIiouCiYiLhIl8iIGJg4qGiwWGjIaNhY+GkIeRio6KkYuRjZKLjI2SjZKMj42Qj5qNko2SjZKMj4yOjI2OloyOBYyOjpWMj4yOjI+LjIyMjpWMj4yRjZCQnJakjZCMjY6RjY+NkY2QjpOPlI+Vjo8FkJqNj46RjY+Ljo2NkZqNjo6TkpqOk5CWj5OSmo2Ui4yMkouMjpWLjY2YjI+MjgWQB/cy+4YVjYiNh46Hj4KTgJV/nXWXfKJ2joibfZKEjoaNiI2FBY2Ei4mNgYyJjoCLiI98jIaLiVmCh5eCrnabgpOAloaQh5CBnIKZg5d5on+diI8FjQcOHASw+eD5PRWSBo+KjIqPipCIj4eNiI2HjIaNgJR6jIaMiZCBi4mOh4+BkICOg42Gi3mKhwWGdYuIiYaLiImGi4iHe4uIiYKLiYd6mGGcWY2Gi3uMiYuBjImLh4yDi4GMfIyIBYuEjIKLhY1zbYmJioWLg4qDioOLg4qDi4mKgYuDioOLh4qHi4mKfIqCi4eKiIsFhIqIi3yJS4thjW2NhouHioSLgYyHi4WMf4yHjIWLg4yJi3ONY4x4i3yJiIt+iQWFinWIgopDgoiLc4iIqIqaipuLj4qRi4+JmYuPio+Lk4qVipOLk4ySjI2Tq4yOBYyRjZKNlYyOi46MjYuPj5iLjY6VipKKj4qXio+HrIqNhrWLkZGljqGkkZCNpJEFmI6TjJCLjoyYi46MkouOjJaLjYyfjJuLkIzgjsGNk4yXjY2MjYudj4yLkoySjAWRjY2LjoyRjI+MkYyOjJKMkI2RjI2MlI2UjI+LlY2Xi5WNm4yTi42MlYuTjJOMBY0GilcViQaBioeKf4uHioeLh4qHi4eKf4uHioiLhIoFiIuIioKLhomIioiKgYmJioiKiIuGioqLh4qFioeKhYqIioWKgomKi4iKhIqFigWLiopkjYWMhot2jVGMgo98jYqXipWLk4qqi6WKkYqDWIqJX4p8i4KMiIt/jYiLBYKMiYyHi4WNhoyHjYWPhpGJj4mPg7GKrYqWio6LlIqOi46Kk4ubio6KkIqMipIFsIYHeYqHioWLf4qFi2iJi4mMiIuJjIeMhYuHiX6LiY2BBYuJj3yLiI2Fi4iNhIuIjYaLiY2BjIOKh4iEhoGEgoWDgXqDgHNigHuCf2CvkpUFmZ6Oj5SWkpSNjo+Qk5Wgq4uNio2IlYqOh5qKkoqOi46KjomWio+Kj4uSjZeHnAWJi4OKiYt1iomKaYlshIuFjIiMhIyEjImOeIyGjImObYuHjIWLh4yHi4eMhYuFBYqEioiKiYqGiYSJhIuJh3+LhoZ4i4mGeIZ6i32Mb41yjIuVjJOMk4yRi5GMm4wFkYyPi5GMjouXjYyLlYyPi5uNkYytic+JqYqQi5OMlIupivOKjYyTi/OSipqLjwWKo4qVi5SIlYqPio6LjYeVio+Kj4Weio6LjomOiZWJjouOio6IlYqSi4+MkoyOBYuNjZWLjY2PjJKPn4uNjZOMjoyOi46MjoyQjZaLkYGih5GLjYeSi42Dm4qMiZAFDhwEsPkR+X8VkgaRipGL7IWOipSLm4qPipWKk4uTio+LjYoFlYuNio+Lk4qTi42Kj4uTipyKjougio+KhFtyjIeLZ419jIWLd4yJi4OMgYuJjAWDi4mMgYtvjW+MboyKhIqIiX6LiYqBiomKgYqJiXyKiIuGiYKIeIuJioeIe4uEBYqIi4KKhop9iomLhIqFioSKfJOLkYqhio2Km4uTip2KjYugio6KjouUipKLkIoFlIuNio+LlIqXjZGLk4yTjJWMjouUjI6Llo2VjM6TjFiCi4aKh4uJioOLgoqEigWIi4SKiIuCioSKg4qHi2eHioqDioiLf4l9jHyLf4yGi3qNhotvjHOMbY2Ii4mKBYWKBoqIi4OKgoV/iISKiqCTjIuNhpCAjYeNh5J7joSNhZJ/i4mQgJCGjomPh595q3IFkoWYgY6HjoeWe6J/mIWSiZGInoWVho2Kjoqre5OHjomPiY+Jj4mQiI2KblxpnAWBkYiMfZOIjIiNf5CFj4mLbJqGj3uUgZGHkICbiI9XsXCihZGJjYePh5GGloqNBYmOgaF5r2Rqe36IiFhfgoJ/fX16iYh/fIiHfHiKiXNtiIdxamOxr7WOjpealZUFmp60u6qnlZSNjZybjY2no5OTpKCRkY2Njo6LjIWKiYuHioeKfImIi4SKiIp6iQV7iomLe4p7i1aNTY9vj4WMhIyKi5S8jIyOi42KlYuNipOLjYqli72KrYqdiZSLBZWMoozBko+MlIyR04ucjJCNmIyOkLKLjY2cjI6Mk4yRjJSMjoySiouCioiLhooFiIuGioiLhoqFi4KKfYqBioWLh4qHi4OKgYuHioGKfot9jImMfouIjICLiIxgjQWKjIuMkbq8iLSLj4yTi42MkYyNi5WMj4ytkI6Lm42Vi5WMj4uNjJWLjYyVi42MBQ4cBLD4lvmAFZIGkokFkImPiI+IjoaQfoyHjoGOgIyHjYKMiI2GkHyNg418jX+Mg4uHjYGLh4yDi4eMhQWLiIyGi4KMh4xtbI+IiomMiIt6jXeKV4uFioeKg4qFiYaLiIqCiomLhYqHi4mKBYGLiYp/i3KHbYiMqY2ci5+Mj4uciZCIlYmRipCKjImUi42JlIiYiZuLkYqhno8FjYyTjYuMqZGNi5WNloyOjKCOjYuVjI2Mk4yNjJSMlo2UjY+MjYuOjI6LnY+WjQX32mwVjIoGj2qLgolvi3cFiXuLhYpzimiWOo/7Go96kWiMio2KtIqTio+KlYqPipOLj4qRio+KkYuNipGKjYsFkIqPipCii42MkY6ZjZCLjYyPi46MjL18ioaKhYqHgmGLiImBioiKg4qIiYiIhwWHhoeIhImHioaLdo6GjFqRhYx/jWKMc42FjIiMiI2HjYiOiI+Jj4qOiJ2KjoqQBYuOio6Kl4qMipaHpIvoireKlYmRi5OKj4qVio+KkoqOiKSKkIqxkO6JmIqOiZ4F+6d3FXuHiIuGioiKiIqJi4KJW4KEiYOKiYqIi4SJiYuJioeLiIqAiYqKjIqMhAWNfYuHjImLiYyGj4CMhIt+ioCKhoqFlouWjJGLjoyWi5ONj4uXjJ2MlYuZjJWMBY2MjYuRjI6Lko2Oi46Mk4yKo4qVi4+Kk4uQio2Kj4eWio6JkYuNio6HloqNiZMF929bFY6FBoyJjIOMhoyCjImMgYyFjX2KVohDi4aMhoxmjWGLgoqFiIQFiomDfoiEi4qGgHNaiYWIhomIhYZ9goSGiotrdXZ4cnx1u52UnpudlpORko+fmQWOk46RjI6Qlo6RjI2NkI2PjI+OkJGcjpGMjI+Rio+FiIWJioqHh4eHg4aFiIKHBYOHiYqLjHu4ipGakJKOkY+UkY6PkpKUkZGPkoCKooqSi6eKinF8h5GJkIqOh5MFhZGHj4aSgpOJj7iskYORgJCFjYeLvYyaio+Lj4qRi4+Kl4uOio6LlIqOi5SKjwWMBveSXxWMipKBkIaMiY2HjIWLhYqEiYeJiYeHgn6GhnFwc3Vps5ybl5yUk4yLjo6Rj4qNBfx9QRW/h4pbiXyLhIqHi4eKh4uBioOLU4x9jWWMbYt3BYx/i4RWjIuSio+Lj4qNi5eKj4uPio2Lj4qni6CMn4yPi5WMj4uOjI6LuoyrjJUFkQf4fo8VjYqNiY6JkoeVhZCHlYCWg5KEmIBrZYCRgJWBkIOQg5OCl4aQgZONjgX73JsVogaKV4GKhomGiYOKhouAjYmKgIiIioaKiYuGv5mLmJCTjYyLlI0F+41qFZSClIOVg4+IkIaOhI2EjXmMfIyJjHuLiYx9jIOMhpBvBYyBjImMgIyGjXutiKuLk4ybjJ+Mu4yhjJOMk1uFiXyLiIqFi3yKiYqFi2+Jc4oFiYqDi4GKiIuEik+Ld4yIjISLiYyBi4OMgYuJjIGLiYyBi4OMg4yJi3eMi42RugWti6eMipOKj4uNipGKjYuQiZKLkImQi4+IkoidipCKjouPipmLnIybi5F5moGTBQ4cBLD43fndFY2Kv4CKhYqIioCKiYuFioeKh4uJiYCKiIuGioiKgIiEfnkFiIaQi46MmI2Oi5KMj42UjY2MlI2bkJCMlY6VjpOOk4yUi5CKjomPiY6IjYeNiAWMhouFioaKhm1MiIOGgIqHgHCFfpCLkoyOi5aMjouyjY2MlovHgZGIj4mOh46HBY6Fi4eMg4yBi4eMhYyFjIWLhoyGi4aMfo1Wi4CKgop8i4mKgYqHi4GKiYuBiocFi4GKhop7d4aIi4KJiIuGiYiLhYmKi4KJiIqEiYiLhoqCiXuMiIuEjIKMgYt7jAV4jISLgYpLi4mFgWSKhYqJh3qKhYmGiIeFhHBwbXBqbXBxcHFiYGuyiY2no6moBY+Plpako42Ms7K0tZnFV45ejJGsjaSLsYyTjJOLjYySjZKLj4yTi5uJnouOiZYFi5aKjYqwp4iPi4+Kj4uXiY6LloqOi52Il4uNipWLjYqQi7SajIyLjI2PlqaPlQWSnJWikpqXoYqKgYh7h3qIiYuFiomKhYuJioeLh4qHt398amR/eoF8h4WKin97BYCBe36KjGy2i4yenKKnn6Ccn5OVlJeMjYyNj5GPkZSajo+LjIySjI6OoIuPjJEFlwf7fPtjFZQGkoiPiY+GBY2IjYiNho2BjIONhIuGjIaNfouAioOHeYqIioeKg4qIgVSKcIp5i4WKfYpnim4Fe4iIioeKfIuFioeKh4qDh4OJg4mJi4aJgomHioqLa4WNt4ydjZuLjoySjJWLjQWMsIyYjJKMkIuNjZyMk42bi4+MkYydi6KKk4qpmpGNjJGNjY2YkI6NmpGtm5CNBXtMFW+BjIKKf4p2jH2Lg4yKjo2RjZGNkYyOpZCki5CKlAWOB/hIexWCioGLfIpkiX2HiouCiAWIim2CiziKhYuKioWKh4qKiYKKh4qHiYeKhIqIh36lirWLlYqRi5eKkYuNipSLBZKKjoueiI2Lj4yPjI2Lj4yRjI+LjYyMi46MjIuTjY67jJeLlIm8hreKi3iNh4wF+5lsFYqAjIONeouIjIWLh4yFi4KJe4ptioeLh4l7l4ugjAWdjAaaxo7PgouHjIeLh4x/i4mMgouGjAX7bj0Vg4eCiYqEi4aKgoqGi4KHa4uEjo2RjAWatQaMqwWOB/f9+wkVjwaMhox/jIeRXoyFjIeLh4yJi4mNgouJjImLh46Ai4qNf4uJjIqMgoyJjXqMiAWMgIyGi4iQcYuJjImLhpByi4qMiJKLoJCWjI6MmI2OjI6LjoyWjJONmY2NjJGLBY2MkoyOi5CMlI2WjI6MlIyNjJOMjYyRi5GNjouQjI6Mh8+LkIqYi5CKkIuQipsFk44HwImMXoxgjGOLeomEiYeIh4mJiIiGiYWKBYWKiYqHi4mKhYuJioiLgomIi4iKgoqIioiLiIqCiomKh4uDiYeLf4iEioiKiIsFdYeJi32Iiot4h4qLhImCiYiKg4qGioOKc4mDi4eMh4yIjYiNhZCIkomRipKKjgWJlYqSio+JlIuNio2Lj4qRio+Jl4uOiZSLjIqQiJ6KjYuPio2Kk4qNi5CKj4iXBYmTi4+JlIqOio6LjomSi4+KjoqOipCKkouNipGKjYuTio+KlYqNipWKj4mZjowFDhwEsPkO+bAVjQaOg4yGjoSLioyJjIeLioyIkHuMiI6CjIcFjYWMiYuKjIeQfIyIk3OMiY2DjYiOgIyIk22MiI6AjmSUipaKjYuXipGKn4qViwWRio+LjYqVi42KwouHU2eLf4yFizWWi4KSd4uJjoWSco+BkXmMiY9+jImOgphsBYyMjpCNjZSZjI6Xn5CTj5KRlYyNs3B6a35wfnWBeoiGioqdbJ5vnm7AWIyNkaIFkaG7e4d7i4eIgYqFiH+JiHlsiYeGhoiJh4mHioiKhouIjIeMh42IjYaQdpxTwQVxr4iQiY2LjH6dfqKHinqDiIqBh36FiYl3g2t5iImHiYeJiop6gniAiImEh4iJBYqKiox2s4qNi4yOjKeejo2QjpaRlZKYkZ+XnZSpmY6NmpJ9rImQio2GmYiReMIFesiLkIqhhYyHi4WMh4uHjIeLgYx+i4mKd4qJioeLf4qHi4OKh4uDiYiLgoqIiwV6iViJjWOLf4x7i3CKhIuIioKKiIqCioiKhIuIioKPjZSQk46PjaaXj4yOjZ6TBZ5afYWKinSAdYCHiHmCeoSIi4eKiYKLiIhzi4eJfYuHiXuLiIqEioCLhIqBi4cFkF+MgIqGioiJhomIiIiGh4WIhoqCjIKMgYuEjIiLeIyGjISNiI2HjYOSrrOaigWIoYuWjJuMjYuUjJOMkIySjI6MkoyPi5GMjoyWjI2Lj4yNi4+MjYuPjI2Lj4yPBYiLh4qIi3uJcoWJi4WJiYuGiYiLiIqIi4aJiIuGioqQhbqNi5KMkY2Mi5aNjosFjoyOi5GNj4uVjZOMjouWjY6Lk4yPi5WMjYyNl4uNjI2MlIyOi46MjpCsiqSG0wWMhweJjICMhowFdo6Ai4eKgImGioGKh4pyiInDn46Pi5eMkYyVjI+Lk4yWi4+KlIqOipCKlIqQigWOioqijJGMk4yTjJOMkYuOjZuKoouMhIl/iXaEd4KAhIGFiIp3vaWWj4yckY2MBZGNj4yOjJWPm4+klKGWoZStlpiQk46NjJmPlY6LiplYhYh0gn2HZoGAh4eJi14FiXaKgol/ioGKhYxyjoupjJCMmIuNjJWLjoyQi6uNjYy7jZSLj4qPi5GKj4uRigWVkAaKoYeYhqGBqYqNiJeKjYiUioyKjoOjio2EoIeXiZGKjomSio2KjoeTiZWMjQX3UkMVk4eVhJGEk3+UhZKEl3uOiY+Jj4hqZYaPiI6DkX2ZgJOHjoCWhJKFkYaQBQ4cBLD5t/mBFY1XhgaJim+KiYp7ioGLiYqBi4mKgouCiYiLfYmHi3mJh4t9iW+Kb4sFcIeDimmKe4qJioOLiYqBi4CKiIt4iomKe4qFi3uKhYuNv6SMtoy1jZGLjYyViwWNjJGLkYyUjY6Lk42OjJSNkoy1jpGLjYyPi5OMkouOjJSLjoyVi6aNm4yZi5OMBZEG+3I6FbyBi4qJeoqIh2iKhoqFioiKg4qJi4mKiYqCi4iJgYuFBYhwso/VisKLjoqPiY+IjYijaI6GjIeLf4mFh36FcId7i4mJhYuHh3WKiIqHiHoFioSLiYqIiYKLioh/h36IgomFiYGIhYuJioiKiIiCiYKCc4qIiojSh6qH14vvjgWXiAaKgYhki4pCjPsHi2uPT419i0ONgYt7iIKLgYxZjWuNhYtzjIWLYI4Fg4yIi4CMg4x7iYiKWIWKioWLhopphoOLb4eIi22Hh4uBioeLhYqKi4jAjIuTjAWNjJaMjoyTi4+Mlo2Oi5SMj4yxkI+MwJKTi5uOj4ujjpCLlYmbio+Km4qNi5SKBY6LkoqUipWLloqOi66In4uTiqGKmYqgjrWKjZGPmIyNjZCLjJKekaOMjo2UjY4FjJKNj42UjZKPo4yNjJOMjYyWjZKLjo2Si46Mko2UjZiNkoyNjJGLjI+Zi5COlQWLjIqMhZRiiUqLf4qJin+LiIp4ioiLgVqJfIqIhWqKh4qGioaKhYmCi4mJh4h6BYmEhXeKiYuIioiKiImFioiIgoqIiISIhnp6abCUlY2QjZKNlYyNjZORnYyRjZQFjJKMjouNjI2LjYyRi4yMjo2WjJKMkIuOjJCNlJCvj6FGh3GGhrykkJOMkYyPiwWVjI+LmY2Pi5mNk4yYjZGni4yOloyUjZGLkI6Wi46NkIyQjpiNnoyRjJOLjoySBZEHDhwEsPnQ+ZMVjYoGjVmLin+Kg4kFT4SIi4GKfomIi4CJSY1vjYWLhYx4jHCGiIqIi4mKg4qBiYmLhYqGioiKiIuCiAWIi4eKg4qFi4eKhYuFioiLgIlFjYmLioyRvceHkYuOjJKLo47Dmo+MmI6OjJKNBY6LkIyOjKiLjYqfio2Kl4uNiq+JjYujiY6MkouXjZOLlY2Ti5mNk4ybjZGLmY0Fjgb7kDAVu4aLOYx6i3yMhot/ioaLgIlph2GLh4qFin2KhYqCi4SKiYqEioKKhgWKiIuEiomJf4spklWMfYuHjIWLg419i4eNfYuGjXqLiIyEi4iMhYuFjIWMg415BYmJB2KKhYuHq4uOipSKjYLSi46KkYuOipMFi46IoIimipGLt4q5i6CQtY+6jZyMmIyUi46MkouOjZOMmYyRi4+MkYuTjLiMtwX3F/tIFZyDlYWVhJOEkYaQiZSIk4iZhAWPiI6IkoOUgo+IlYSOiWllhZF6mYKThY6IjIeNhI19kIaOho6HjoeMdpp8loePBQ4cBLD34PmaFY0GoYiOi6CIjouTipKKjouWio6Lj4qRi5mJj4uPigWPi5WKn4qRipCJkYePiI6IjIeNiIt+hn2JhYmFioeHgIuJiYaLiYmHi4iJhoqHBYqIioiJhoh+ioiKh4eAioeIhIqFgGyEeYV9iYeDd46Hm26NiZN8joeRgI2Jj4QFjIqRgaJykIeNiI2HjYSMiIuCin2JgYqIioiKhYqHi4eKhYqIioSKiIqFiYOLigWIfoqFioeKiIeGhYaFiHyIiouHioiKiIuGiYiLZIGIi4aJiouCvJSOlI2QjZaOBY+MopGQoYuNjpuMkI+bi5F1ooaRhZaElYqNioyIkIqNhJeJjYmPiY2JjoiQhJgFhJWFlYmNiZCJkIqRi5CNko6TnLaMjo6Sj5STpIyNkJqOko6UlqmNkZSleI2HiwWDjIeLg42Hi4WMiIuEjICLhIyIi4aMiIuGjIxni4WMe4t3jIWMa4tqinGLfYY7BYlhjnqLiIyJjIGMiYuHjImMgoyIi4iMiIuIjYCMhoyIi4SMiYyDjImMgYuJjnkFi4aIfomEiYGKiYqDiYSLiImEioiJhIuJhnaLiImGi4iKhoqJioiLiYqFi4mJhwWLiYmBi4iKiIuKiYaLiomDi4iKiIl+iopdmIqMjI6LjI2Qi46Mjo2XjI6LjY2RBYySjJKLjIyOjJCMjouMjZWLjY6XjJWNk42VjI+LjY2SjJKRqYqUi42Kk4qNi5AFiZaJmIqOiJ6KjYuPio2Lj4qRio6Lj4mSi46ImoqRi6+Nu4yvjJmLl42ji6eN8QW2jgegiQX4Z0cVkAaQipKIj4iOh46FjYaLhAWHeoqGiX6KiYqHi4mHd4R0i4qIgYd/h3qJhoqGioeJhIqHiICKhYuHioWLh4qHBYSKB1uWiIyRqYyOjZGMjouMjY6LjYyOjI6Mjo+ci42OlYuOjpSLjZCei4+OlIyRBYyPjJWMjXWKiYpyioiKb4qMa4+MlIuSio+JjoqRjJKLkoqNinxVhY17kYqLhYkFhnoGioGLhYqHi4WKhYuIiYIFg4wHjoyUkJKPkY2TjYuJmlmCh4SIhImFioCLiYqKigWXhI+Jj4mPiY6JmYSXhIiPjIycl5mYlZOSjpaQjY2KjI2MuZ6Nh42GjnqLg4mHBYiFfn+GhYOEhoeIiYmKhod7gHuAloCVgZSEj4aZdYyJjYeOiI6FjYmOhY6Hl4cFyIyJWoqLYYh1ioWMhI2DjoiMiYyEjYaOiI2GkIGch5CKjnmkhZCCknqcdaOJjQVtoIqJjIeLiIyGi4iMgouCjIiLhIyIi4SKh4qFjImLh4x7i4doinqLipiJl4uTBYyShMCKk4mXi5GKkYudjIyLk4yNi4+MjYuPjZGMk4yPjZSLj42Si46NkouQjI0FjZmLjoybi5WJp4uVip2KtIqQip2oi4yNjJWNlJGKlo2Oi5mNkYufjJuMrYudjAUOHASw9/r5hRW4eIiDi4qGfoh+ioeKiIuGhXeHfn1pfGGAcIuFioeLf4qJBYaJB12RioyLpIyRjJGas5GgjJCLjIyQkJmMj4yMjJCetouNjpKPlo2RkJkFjQf3gmEVkAaRipqHr4KNi5GJkIqViY2Lk4mSio2Kp4qQipaLmoqRi42MtY2XjAWSi46KkImQiZCGjYiNh4yGjISKiIqHiYiJh4iIdnl2eG1ufHyHiGyxi4ykopiXBWeNcIuHjIiMgIyIjIqLgY2AjYiMgI2IjIOMgo6Ii3iPXYWFi3SIeItJkIqMkbkFjdYHjYyQi42Mk4yNjJmMjYwFTftNFZAGvYOKiYp1iYWLiIqIioWJg4uKiX6KiYmAioOHfomFioYFiomKhImHioaJh4qGiYWJgouGlIqRio6MkIyOi5KMjoyQi+KWkouSipiIk4qbiAWOipqIjouRio2LjYqViaGHmoyTi5CJkImQho6HjYaLfoqIiYZ6bImGg3x/cIJpBYZyiYKLiIqHioiKiIuIioaKiYqFi4mJhoqGiYaHhYmIhoeGiYiKgouDjISMiIwFgoyHjIWLeY+HjICRiI6IjYiNfJSIjay4pnqRipSKj4qMi5e7jI+NkY2QjZSMjwWOlI+WjY2htoOMhI2Ii4iMiIuIjIiLiIyGi4iMfo2JjIWLiYyBjIeMhoyEjIaKBYCKh4p/ioeKe4mFimuHh4qGi4iKhIqHioGLh4yCjIaMhIyEjISMhoyFjYeOiI4FiI+JkYqQi5SMpIyQi4yMjY+ajZCQoJGgi42Mk4uNjI2MlIyMjJOMjY2ajZWMoQXNbBWQBo+KmIuOio6Ln4mYi4+MBbGLj4yRi5WKk4qVio+LkIp8V4KNhY2HjISNhot7iYeKhYqBi4mKf4pdi4GNgo0FmfssFZIGj4qvio2KlIuUio6LnIiOi5GKkouEVoaLg4yFi4OMhot+jIaLe4yBi3qNBX+JiIuIioiLg4mHi4eKiYuJioiLh4qDiXuHc4OCiYiKgYmFi4eKbYeIi4WKcYgFhYqFiom8i4+WjZCLo46Ri5GMj4uRjJGLk42Pi5iMu5iRjKWSj4yOjI+MlI6RjQUOHASw+G35uxW/iIv7BQWJiImHfXWAeYmJhICGhHVuhoaAfIOBiYd9eoqKgn+KiYSChIJ1b4eGiIiKiYiHBYmIfHmIh4OAdW2Jh2KsoKmmroyNjo6PkY2NvdCWmYuMjY2NjZSWt76YnJ2micoF94tRFY2KkYiPh46Jj4WPhZCHjIqOiY+HjoaRgpCGZmyBlIWRgZKHjoePgZeElQX3Tk0VigeMiZhcjIqKin2HiIoFiottgYiJg4mHiYeKgIaIinqFiIp3g4SJdIiIi4aKiIqGi4mKgYqJin+KiotuhwWHi4GKh4t7iIKLhIqCi4aMd5CHjYSMh42Ji4eNiIuIjIeMnb6XiZaIj4qch6uNBZGLqo2mjo+Mlo2Oi5yOk4uWj42Lko6Yjo2MjoyYj42MjoyOjI6MqZeNjJSPjYwF/EBCFYwGu4WJbouFinuKeYtxjnyOcQWLiI14jH2OeIuFjIKLiI2Bi4ePZoyGjXyMiIyEi4KKhIuEioiKfIuJin+KgYw0BYt9Wo6IxYq2i46MlIuRjI2LmYyNjKCFqoqVio2Lj4qNhrOIqom3iamLlo2zja8FnQf4AIUVjYOXYYyIBYqJB4WIh4uIiX6IgoiIioWLBYmKhYuEiYOJeIR8h4iKhoqGioOKf4mDiomLisOXjJuLmY6TjY2Mmo+lj6KXl5AFcCcVmgabioZVfIpwi3eNh4yIjIKJdoN9h4mLh4qJi4iKiIuHigWCh4mLfb2LjZSNjYuajoyLkY2Ni4+MjYuOjJGMkI2Oi5ONjYuMjJaNj4ydi6OOBfsPORWSBq+Jooq1jbCLsoyPio+Kj4kFjomPho6IjIeOg42AimKJZYxTdoiIioaLiYqFi4mKd4iHi4eKcoyHjIiLiIx2jgWIi4iMhox5j2qWeZCFjIaLaIeOsoyTipGLloyTjI+NkY6UjI2LpYyVi5+ekY6MBYwGwlkVbgaKh4t2ioOLdaKIjoqOi5SJlYmPiQWPi5aHlIiTio6KmIiPipKLlIqcjYuajKmLpXeMgIyHi4WMiIuGjISLiIyGi4GMBQ4cBLD4VPnYFbKKmYqMdYt/h2SJg4mIiYeFhIaCioqKiYqKioqKiYB6iYmGg4F9BYqKiQeKindudWd9doiHgYAFa2pnsq+0jpGXnIyNlpmLjZiamJuXm5WZk5mTmY2NjI6OkI+SjZiLkYyRi5GMjQX3k/ssFZ0Gj4qOi5KKwouNipGLm4qbioZbcIoFcYt+ioOLhoqDin6LgYyJi3yMiIyCi4iMh4qFi4CKioyJu5CMj4uXjpGMjouSjAX7XFwVjYkGjIONiI+EjoSMhYuHioaKiIiFeXGHhYqKBYF7ZEyEg3l5t4iLYYqHin+LiIp+i4eKeYp4ioCLiIZni3+KTYyCi4aMg4xxjHkFeFkHipGLj4qPi5WKk4i2ipOLoYmti6KOoYyNjJWNlYyOi46Mko2Vi40FjZWOpouOjZmKr0xTeXyHh4mKhIV8f4iIgYOAgYKEbLWin5yZkZGVlL66mJacmAWUk5qYjo+WmZCTjY6Nj4yMjI2Tl42OjI6Qk46PkJWPj4+TjY6Njo6RiZCJj4ibBY8H91EmFZSKj4oFj4uTiY6LjoqQi4+KjYuSiY6LroKRi6GGjouSiY6LjYqRi5aIq4qfiY+Lko2NiwWXj6SRjYyQjJSOjoyOjI2Ml46OjIyLlFhphGeBiIp8h3mLjIiLh4yHjIeLio18BY5ki4iMhI1zjmuNhYyBi2SKb4uBioeKc4teiYaKh4mJhoWIioiJhImEi22NW4sFkcKai5SKkIubipCKjouMtYusirGKkYqTio2KlYqRi46JmIqYipKLjoqRi4+HsgWFpouMipSLjIqMgY2Hi4WMgo2Ii4iMhIyIi4iMiIuBjoWLhY2Ii4iMhYyHjG+PBYiLgI18iYWLhYqHi4WKgYqDioCLh4qFiYqMgLuLjZKOkYyQi46Mmo2NjJWMj4wFDhwEsPkZ+dwVjoq7gop/ioiKgYqFioGKhYuHiX+Keop+j3GLh451i4mObYuIjIUFaJIHmoqdjKCMkoyUjY6MjouOjJONlI2Mi6aSBYyKBpNcf4iJinyHiIqGioiJgomJineGhYsFcYp9imWLlmynj5GMjIufkKCWj4yPjZOOnFaJioCIiIlzg4CKhYqAioaKhIqIigWGi4SJjISNiIuJjoONg5R7rI+qkZuPjIuMmYySi46PrcGCi4eKhYuDiXKLiIqDBYp5i4iIhIiFhoaFiISJfImIioSKh4pviIiLe4h/i32JgImBiISMhY2GjoePh5EFiY+FlYiRiY2FloeWio6LjIqPioyGm3WGg4pzioeKiIt4iXqKhYuNw9GNmo6KjwWJj4uOiY+JkIiSio6KjoiUjIuUjYyMhIyHi3eOiItvjoGNh4yFjIGMhoyLjJa6BZiJl4uRiq6Lm4qQipOKiqGKj4qQi42Kj4qTio+LjYidi8KMk42XjryLjYybjI0FjwfVTxWSio6KlYqZi5GMlIudiauLq4mLiYZbioqFi22Me4h+i3uNcZCAjIeLiYyBi4qMBfuHMxWMBr6DiFOKiIp4ioGKVYlniziMX455i4aKiIqGhoOHhomGBYSAiIaBe3x5amNjWIeFf3yDgYmIY1SJiWSusLiOkKiwj4+gp42OkZOPj42OmJwFqbKSlY2QkZSPkY+Ti42KkYubiN2Lvoyji72Mk4yQi5aMkIyWjJKLjo6ji4+NlwX7T34VmIoFj4qQiY+Ij4aNh42FjIiLholxi3SMeYuDjIeLh4yHi4iMhItylGBrjWGLgI2CjQWIjIWNhot4ioSLWo6Hn4uNio+LlI2UjJCLjY6ji5aKk4uejJuLm4yTjJCMoqWMBdIGnlgVeYpyin2LhIqHd4tzin+If4uAkYqRi6GKjYqfi5mMjKuNvQWNB/iO+3YVjooGjH+Lh4yFi4eOeo18kXSLioyFi4aKOwWKe4uBinCKgliQi4yMv4mji7CPpYuNipWJmYmXiZOLjomRi5GKjYuPiZGLjomSBY8HUHsVj4oGjH+Mh49wjnWNUI5dBYt6inuLdFaOiquJqYucjJmLj4yQjZ+LnoqXh5qJl4qNipWKjYqTio2Lk4qNipEFjAb3mI0Vs22KioZ+h4OEgoSEg3mHg4F9hH5hpY+RjpOQlJCUjZKNkY+UjY+PkZWZBfu/URWMBo2HlYGOh5CDjYWVf46HlnlhcISSg5eHjoaPhZOIkYeTio+JkYiRhpIF+DRHFYwGjIaZXYuKgIiJioiKiIoFh4mJioiLhIiCiIeJiYt9hYiLZHuGin2FgIeIiomLiYqJioiKhYqBiYiLW4WHigV5iYmLgYlihoeLgYqHi3mIOYlXi4/Bro2pjLKLmYqYi42Mo4yVjZCLlIyQi6ePBY+Mo46Si5SNk4uajI2Mlouaj5OOqpejlI+NnJKNjZCMjo2RjY6Nj42PjJGOjo0FDhwEsPkW+csVjIEGjoWMhY2HjYOMhYuCiIpahoqOio2JkYmQi5WMkomSiZUFjAb3GUEVlgaUiZGKlIiOi46KjYuViZSJkoiOio2JkIaOhYyFBYt+ioeJW4uGjIiLhluJiZKMvG+Rd4WGioWJiIqEiomKhomIioeKfoeEioeJZ4IFgokoiomMhYt9jImLg4yBi4iMi36KhouIiXpYkouYjI2JkoqTi5KMj4yRj5WLkQWJlYyPoIqMkLCKtIqPjI+LjYyPi5OMn4ydjKmLjYyejo6MjYuRjY2LlI6Oi9GdBX8jFY8GiF0Fi4WDiYeKhIiEiYKHiIuGiYiKiYqHioeJiIp9hn+HiIqGiYiJhIl/hoOHhYmJiQWEiImLhoiGiYeJWneHioSKiIqAiYWKgoqIioaKiYuDioWKiouEva+VmY+Oi4+NBZaPjoylk5WQjoudk5OPmpGOjI6MnZGMi5CNj4yRjY+MkY2YjpqQj42VjqGUkIwFKCAVmAaNipqKBZGLjoqSi46KlIuTio+Lj4qPi5eKl4qTio+Lk4mPi5eKkoqPipGIjomPh42JjYYFjIWLhIp1inqOZIuFjIiMfIuDjYCMfIyBjH2LiY5ajn6Mh4uKjIeMiIuIjIiMgwWSbGuMhYuIim6EhYlwiYaKgIt/iYeLe4lxiXSLdYyGjIaMiYx9j3yOOo6Hi3iMBYyHB3iMiKGJpoqTipWKkYuUjJCMpYuViaOKmYy8ipaLoImoooqUjJePj4uRjpWNBZGOjYuOjI2MmI+OjJKNj4yRjZONk46Mi5OOjYuSjpKNjYyPjJWOjoyekZCMlI4FlVgVM29kfoiJcoOLgop3ioiLhI+MqJSRjJiLn4rDiauIr4iai5WMn4ynjIq9i5iMlQWQgweJjIOLiYxvjIWLf4yFi3+Mhot3jQU7+xYVaQZzg4mKiIqGioWIBYmLh4qLhIp/ioGLh4qJi4OKhY2Ei4mMh4uKjIeNgIyKmImPi4+Kk4uaio6KoooFmYuTio2Kk4qNio+LjYqQi5GKkIu7jo2Ll4yNi6ONtoydkIebi5eKm4qXi4+KogWNgAeHigWHi3+Jh4t/ioeLg4qGi4eMh4t1jYaMhoyJjIOMhYyJi4mMiYuFjIqLiIyCjXSMBfgj+0sVkAaKW4uJhIqDioGLg4qBi4mKg4uJigWBiz+GYYxbe4mKgIiIiW2BiYqDiYiJgIiJinqFgomIioaJe4mIi4KKhIuEjIKMBYmMg4yJjIWLiYyFi4mMiIuAjYiMgoyIjIiLiIyIi4iMiYuHjIeMh4uFjIONh4sFiYyGi4iMhouIjIOMhIuHioSLiIqEioiKhIuJioWKiYuFiomKhYuJioWLiYqFigWJi4aKiIqAioKJhouDiYeLiYqHi4OJgYqJioeLhYmIi4iKiIuEiYiLiYqHi4mKBYSLiL2Qi42MlYyPjJGLjYySjI6MkouOjJCMjouQjI6MkIuNjJGLk42Pi42MlYwFjYyOi5yPjouNjJGLlY6Ri5WOkIuOjIyLjoyMi5KMko2ai56JjovHg42KmIqQigWUio6KlIqOipKLjoqQipiMj4yOi5GMlI6OjJOOlI2RjZiPko6Oi46MnpGXj4yLBZKOj4yRjY6Mko2NjI6MmY+RjZKNn4umiquNkYuTjJGLl4yRi5eMkYuTjJ+Lj4wFkQYOHASw+O75uRWShY+HBZCEj4aNiJCIkoaRhZGDjYiRh5CIkIeIiWhpiI6Ij3yZiI2FjoORh455nYePh5EF98soFY0GjVSLioWKh4uHioeLh4qFi4GKiYsFgYqJi/sfiUeIYXqGiXaDiIp/h1J4jomtfYd/iomHgIqJi4h7XoiFh4aEhHJ0ensFjIuwhIZkiX+Ib4uHiX+Ke4qBiV2KYIp7ioKLiIqGi4KKhopyiolYkoqMi5CNqQWLt4ygjqGMkIyWjI+Mj4uOj6mOvIyNi4+Ml4uQjZyHh3x8eXpqZ3d2fn+JiXt8BWi1l5erq5eXnpysp5mYmpqZm5OTjo2TlJSTjY6Vq4+YjIyLjo2Pi4yNkYyOgYkFOo4GkMCniq+KlIuRjJqQj4yQjY+Mko2RjaOTjYyOjJCNjouPjQWYkJCNkY2SjpGNlY+OjJqRlI3HjKqLsYyjjZWLjYyTi42Mo4yNjJKLoo6Oi6COBY4G+3w1FY0GqYgFnoqMi4lvjHyMf4uGiYWIhIWDiIeDgnd2lIWShZGGmoSPiZKGmICTh5GHjolvYwWDkICRe5SCkH+QiY2HjYSPfpSKioB8iIhjrJKVlZeUmY+Qj5aPko+QkZKUk6GeBcSEFcKJ0ouNjJCLj4qSiI+IkIaOhY2Hi4GJhIV6hXkFioiGgIh9iYeLiHJViIeEhHd8hIWJilxmom6beKGAkIiOiqJ+pXifio+LqISUiQWOio2LlYmRio6KkYqPipWJk4mUipOJjYuihn1diYV7j4SNeo+FjXiQdpGDjIONBYONfo9vjIaMiIxpoXuThI+Bj4iNh41+kYaPg5N6noeRhpB/moiOhoZ0eml3h4kFfIKFh3+EZHOKi3S3uaiPjY6NlJGOjY6Nj42OjZeTnZWfm3SfdZuKjH6ViYxynwV/loOSs7Cld7RrjIqZf6Zzn5yQkJCPkI+Zl46NoZ2Wo5SekZ2Pl46PjJBXjVuMBQ4cBLD6B/h2FY0GjGEFgIYHfomIi2aHiItphoeLfYqHi4WKf4qJi3uKhYuDim2KO4trin+KiYuDioWLBX+Jh4uFioeLhYqIi4SKiIuEioiLfopsiYeKh4uBinuKh4qBi4mKe4qHioGLgYoFh78GloyRi42MmYyRiwWNjJGLq42NjJeLooyQjJGLnoyOi5aMjoucjJSMkoyNi5+MjYyTi42MlYuXjJOLBauNkYunjY2Mm4uNjJuMjYurjZGLk4ykjZOLjoyUi46MkYuajI2MnYyPjI+Lj4wFjwYOHASw+Af5eRWvf42Kl4eNio6LkoyOi5CMlouPjI+LBY+Mj4uPjJOLk4yTi46Kj4qPiY6JkIaMiY6FjIaLhoqGgniGeomIhnyJg4qKi4gFhXuIgXtqiYmCeImJioeDfYN0kYKcc6xcm3yNiJV5jYeUfo2GjIiMhYuEiYWKgwWFbYqCiYGLiYqFioeKhYuIiICLhquJi36Kh4xpjIeLh4yFi3iKh4uIVo+KlouPBYqNi5iMkI2SjZKJkoaJh4qIi4aJiYuEiYqLhoqIi4aJiIuGiYmLhYqIioiKh4sFhImIioeKgsCMi5KNr5SPjJCMjIyPo4uMjpuLjY6Zi46MjoySjZOMk4iQhJqJkAV/l4mOioyKjIeRi4x9oImOio2GkYqOiY2Jj4qMio6FkoiReaaHkYqOio+LkYyPBY+Wi4yOkIyPjZCLjY2PjZCZp6G5jpiMjIyPjI6MjoyOi4yNkYuNjIyLjYyNjI8FjpKGi4WKh4uFioeLhYqGi4WMbpWKh4p8ioeLhYp9ioeLh4qHi4eKhYuIioCMewWKiYuIiYWId4uKioaKhYmCiXyKiIl9i4mGcouFioiLiImEioSJgYuJioeKhIuIBYqIi4SOgIuIjoKLh42Gi4iMhoyIjIaNgY2Fi4mNhI59jn2MiIyFjn+MhYyIjIYFi4mNh457jIaLiIyIjYKLgIZziIKKg4iBioOJh4mBiYOKhYmEioeJhIuJiYOKhgWKhouKiIOKgomHWpqNmYyOjJCNkIuNjJGMjYyQi46NkIuOjZCLjYyRjZOOlouPBYyPjI6NlIuOjI2Qpoaei4+IlYuPiJOLjYmTio+ImIajio6KkoiZi46KkImWipIFi46KjIuQioyKkouPiZSLnZGoi42MjoyTjI2MkY2SjJKLjYyTjI2Nmo2UjJCLjgWMkIyOi5KMjouNjJGMkoyPjZuMkIqVjJiLjY2gi46NpoyUi5KMlIuSjI6Mn6aHBffrbBWNiQaMgY1/i4WKhomFiYmHhoqJj4sFmY+OjKORoY6Ti4+JkImOiI6JjoeMiI2HjIaLhoqIioZ/doZ/iIOJiIqIiIWJhgWGgYiGnY2ejJKJkImPiI+IjYiOhYyGi4OKiYqAiG+KiYuFiomKgoqIioOLgop+BYp3jFqIinWOioqIcISMd42HjIeLiYyHi4GOiIt7j3WLgImIioaLhop9imyKcYoFhY4GjKCNqYuMtIqni46MnYyvi4+Kk4qqi4yZi6AFgop/ioeLfImIioqLiIqIi4SJiIqEiYiLhYqDioqKhIt/iYeLhYqIi4SKiIuEigWDwwaSjK+Lk4yUjJOMkI2UjJCMjosFkoyei5WMjoyOjJaNjYyMmYyPhYqJi4WKiYqFi4WKhYqHi3eIhYqBi3+JhouAiQV1imOKjL6YjY6LpY6Pi5OMjYyhjpOLk4yVn5ObkJaPk4uMdomHioeKiYuHiouMBYirf3x1dXV2eHl+f4mNa6+Oj5iYmJeUlZSXk5SSkZKRjo2TkpOTkJGNjYuMh5gFjQf3d/v2FY2JkIWOhIyHjIWPiIyJjYiQhI6Hi4plbYWQgZaFkYeRiI+Jk4adBTyIFYyHBo6IjoaPg4yFjIiPgI2FjH5agYmPipKGkYeTio+KkIuVhpgFR5AVjAaMiZp2mnQFmnWNhpd2jImMi5CKj4mWiI6Kj4qRiZWIkYmPio2KjoqPioyLmoaOi5aMjouQjAWNmouOjZ6MmI+avHuMi4mEi4KKiYp/i4mKf4uFiomJcIqFiYeIiIiHiImGiIaKBYSLgImIi3WIe4uEjW2VfpGIjHGVho6AjoeNho+IjYeRhpd/oHqiio2DloWTeqIFjAYOHASw+Qz5whWOhwWlaWttZmjOiJKMj4u4kZGMn42TjI6Ml42UjY6MjoySjI+MjYuUjZGMkIyMi4+NBZuMj4yejo6Lno6RjKSOjliGioWKiYqEi4iKdoiJioOLh4pwh3aGiIuGioiKgYkFiouGiYiLhoqKi4CIfIl8iYiKgIqIioSLhoqEiomKgYqJioWLh4qFil6Me4yFiwWDjGuMc4xgZ2tvh4luenF2h4mFhnx/gYSHiGZxf4KGh3G1r6eUko6Nk5GTkpGPBY+PjoyyqpyVmJSXlo2Mmpprk4SNiIsqkW6Kh4t/ioCLio+OurOMoouNio+Lk4oFkouUipKLjoq2iJmLkYmNi5GKjYuRiY6LkImNi5CJjouWiLGMvLKlopGPjo6YlwX3dvtLFZAGkIqQiJCIjoeOho2FjISJg4uIBYiCi4GKQoppjFiLbomBd0CKhYRwi1iO+xGJg4mHh4eHhoeJhImEi1STgo+AkoiMBaG9kYmWhJqIjIuMjYv3AViVd4x/jIWLiYyDi4WMZ4+BjYOLco14i4aKiYuGiomLBYWKiYp0iFmGioiKZotyjGqLhYqJi4eKeYqLWpSOpIupir+KuIqQi5KKjoqQi44FipCJl4uSjJWLk4yPi5GMkYyRjJGLkY6fi46MmYyOjqCNl4uRjI6MloyNjJiQngWMkIyQjZONlIuRio2Lj4mTi46KjouOiZSLkIqNipSjjoyMjabZipGKkYmYh5eHBY+LpY6Qi5SNkIuSjJCLkoyOi5GMj4uRjI+LkYyRi42MvY6wkJCMoI2PjJmNj4wFd1MVg4qIin6Jh4p/ioWKd4h9i4mKfYqJi4GKhYqIiyV/houFjGiWBWOJBpF3i4CKg4Z0i4qJgYmCiX6JgpOIj4qSh5OJlIeQjAWVi4+Mj4uRjJuMwY7DjZSLkYqiipGMj4uNjJSLjoyUi46MlIuOjJuMnouKno3fBfsP+zAVdYp7ioWLh4qHi4WKh4uBioeLe4luiYKKiIuEioiLBX6JhouGjGqXi4qKiIuIioaKhYRSi4mNgY18k4uSjI6LkIyOi4+Ml4uPjJaMkowFj4ufjZqLnIqVi5CKkIuvia2Kt4uRipmIj4qlhI2Si42PmoyOj5qLjZKmi4+RoQWWNQeBjIeLhYyHi4eMBQ4cBLD5PfmuFYwGlVp0hISJe4eAh3mDg4mAimWJgYqHi4WKiYqEi4iKiIt9iIiLiLmLjo6MBY+Lmo2ulI2LjoyQi46Mj4yai5OMkI2PjI6Mj4yMjJCMkIyhkY2LlI6OjI+LlI4FyfsaFYyJBo9fi4mKin2Jh4uHin+KhYqHi32KgYqDioOLBX+IiIqCiYeKeoeHiYSKeoWBiYiJhoqJil6AiIuGiYmLhYmIi4eKiIqBiX+KhIkFiIqJi4iKh4qDiomLhYqJioeLh4qHi4mKiIuEiYqMhbmMjZONkY2Pi5qPjoyckAWTjZKNjYynko2Lmo6WjZKNk4yOjI6Mlo6Oi4+MlY6QjaeSqZKNi4+Mk4uxjaeMBfsoKhXCgot7jIeNeYyJjIKNgIyEjYCOdoyHj3CLiIyEjIiMhIuIjIKNhYuHjImLhIyIBYyCjIiNeoyIjISLiI1zkH2Mho6DjIiMiI2Ej4ONhIyJjIeQfoyIjYaLiIyJjoIFjYmLiJF9jIOLiI1+lIqNi7GJjYqTi42KlYuZipOKj4uNipSLkIqNi52JoY2VjAWTjI6LkoyNi6OPkouRjIyLupGPjJWMkY2cjYuRipOKk4uVio2Lk4qNi5WKl4uNBYmni42Jo4uSwYmNi4x5jHWLhYx9jH+LgYyHi3mMh4t5jHuLgoqFiIaIhoeIh4gFiYqFiYaLhYqBioeLf4mHi3+Jh4t/ioWKgYqFi4GJiItth4OLg4qHi32JiItshwWEi3WOZI2Fi3+MhYuDjGuMh4xyi4aMiIyIjYeOiI2Jj4iSiZSIqYSeiJWJj4qOBYWaio+KjoqOh5WKjoaZiZKKjYOiipKKnoqSi5CJk4qRipOKkIegi42Kj4uOipAFipWJkIuPio2Kk4mZio6LjomYio6JmIqNi4+KjYqWiZCJmoqRi5GKjoqSipGKkgX7PGEVuXmOiYqHiYOKh4mFioiJhIqIioiIgYqHiomKhYmIi4mFeYqJBYd+iISKhoJwioiHf4qFiomKiImDh3yCcIiGhoVycXR3cXRwcnBwbGuIiGm0q6YFjI2gn8vInp6foI+ZjI2WtYyPjZCNlJKlkZ2LjI6SjpeMjYyOlKiNjY+Yj5aMjgUOHASw+YT51RWQBpKJkYiQho6GBY2Gi3+KfYt/in2KdYp9i3yKhopoioKLfIqCi4aKd4qIifsNi3mKeo2DjH+MNYxEBYqFioeGcYuIioaLhYl2ioaKfIuDioiKgIuFioiLiIqAin2Jg4iFhoaIiIeJhIoFfoqIimSJiIt0iYmLf4qDiYKJhomAiISJgb6LjKCQjo2ej6KNjouWjI6LkoyOiwWWjI2Ll4yMn4yRi5KMloyXjJeLjY2li4+NkYuOj56J8G6EiYt+h4iLhImIi4SJBYmKeoeEioOLdYiEi32Mh4uHjHuMgY2Ii22Pc5B5jXuNiIt1joWLdY6CiYiJiYsFgYiHioqLim2LiYp7in2IX4uFe06Ig4Z4ioiJgoqIiYWKh4qFiYiKhImIioWKiAWKhYmGiYWLilmdoeKLjZGhjIyRo4yOjZOMkIyWi46MkouOjZSLjoyYi46PpIuUBYyNi5mMjYuUjI6JtIuTipiLlIyTi46NnIuRjI2NqYuPjI2Lj4yXi4+Mk4uVjI0FjJmMl4uOjZiMooybi5GPx4uRjJmNtY6LooiFpY+MkIySi5yKjYuQio6KkIuOigWQi42Km4mNipGLjYqRio2LkIqOipCLjoqQi46KkIqUio6KlIvzmpONkYyZjo2LBY6MjouVjY2LjoyVjY6MjIuQjJCMko2SjI6MkoyOjJGMj4yNi5KNjouSjZKMjowFe1YVgoiJi4CJiouIioiKgYmJiwWHiomLh4mEioiKiIuBiImLiIqIi4iKiIuCiYOJgYiHi4mKfYmHioeLiYqGi4iKBYSKiIt8iYiKhoqJi4OKiYqDiomLhYqHioOKfIuDjIeMeo6GjIaLiIyGi4iMhIwFiIyEi4mMg4yJjIeLh4yAjIL7IIqBmYqTi42Kj4uTipuKpYqni6OJk46bj4+Mn5AFj4yYj42MkYyPjJGNkI2UjZCLmYnojIySi4+MjYuVjaKLjoySi5WMjYyfi42PzwWMB3f7ZxWBinGLcYp5ioKLg4xzg4KJiImDiYaKgYmCiIiLhYmJi4iKfIiEi2+Ph4sFg42Di3eNiYtrjYWLg4x4iol8i4SKh4qBioCLiImAi4iHbY1rjIqNjJ2RkYzEigWfiZCLjoqTi5KKjoqTio2KjIuUiZKKjIuQipeJjoqOi5yIkYqiiJ2OlouRjZWNBY6MjouOjI6Lj42Ni46MjYuPjJeNmo+Oi46MjYuPjJaNi4+Jl4uYjKuMl4uTjcIFDhwEsPfM+XoVjomqfIyMi5IFv4WJZJyKl4mNipGLjYqTipGLr4qXipyJgVuKhYqKe42IjIKMiIyKi4CNiIyJiwWFjIiMfI2HjHuMe4qIZ4t3iXani5eMjYyVi4+Mj4uPjJSLjoyei5uNrIyLVoWKBYeLgYmIi4SKiIt/inOKaotvjHiMi4iJg4uHioOLh4qBi4eJgYuFiomTgZaAlIEFpHWOh5KClX2ac5V8jImbdo2IkoCRga1sh4dqbIWPgZSKjImNgJWEkn6ecauAmQWCm36kiY+Kjnefg5OJjIeEiYiFgXVliIaAa4V7hnuJiYqHiomLiYZ9iIGIhYBqBYqKB1ufo9Kgz5CUo7Wdp4ySjZaLjI2Ui4yOloyUjI2MlYyNjZt8jGeGBYiLf4mCioKKhYqHi4m8i4+WjI6Lo46Pi5OMkYyRjJGLk4yWi5eKjouNo4utjJcFkn0HioqHgoSAh4OIg4N0iodbpZaemqyLjI+UjpqQmIyNjI+PlIuNjY+OlY6TBfjV+0MVlAaPiZCIj4iOh42HjIaMh4t9jG2MfYyEjIWLhYyHi4eMhwWLhYx/i4WNgYuFjXWMh4uFjIGMgY54i4iOeIuFjImMgYyDi4WNcnWIhYuFioeLBYmKh4uDin6Lf4xEinKKiIqBi3OJhItzioeKg4qJioOKhImJi3GGf4mJi4SKc4cFhq6LjYqQio6LjoqOi46KjouRiraLoYqUi6WMlYuOjJWOpIuPjp+Lj4yVi4+MjQWLj4+vnYrDi6+Klo6ajZ6Qk4yOjI6Mj4yNi5WNjYuZj5WNl46Pi4+NkYyrk5iPBXhPFYWJh4qCiXmGZoKCiIiLeoeJin+IcYZ8i06OjHeLdIp9in2LiQWJg4p3ineMbopwjIqNjI+Lj4y3kaqLs46qi6eJnIuhjZOMlIuRjIuOipOLkXb3OgUOHASw+M75mxWPBo2Ai4iNe4t9imuJYI+MlYuNjJWLjYyZi42M4ZCPi5eJBZCLyZKPjJmNkYuRiY6KkIiOiI2IjoaMho95i4mMiYuFjImLdY5hi4WNcYuFjWcFi4WMg4uFjWuLho58jIWMh42FkHVxiIeKiYuFioGKgYqEi3eMgYt/jH2LZ46JiwWDjHCLgIx4i4SMWIyK+wWQaYuDj22LiJNOjX6Lg1eJi4yKjYuZipOLjoipi5GKjQWJoYuPipGLj4mdhq+J9wJmjIeLf4x9jHSLg4iGioiKh4qHioaKhomKi4iKiIqHiQWGioiKh4qIioeKh4qDiV18iqmKjoudio+LkYqXi5KMk4uijJuNlYySjJCQn4uMBYyQjJSMjYuNjJWMnYyfjI2LmYyNi5ONnaWQjYuOjJKMkoyOjI6LjoyUjJKNlIwFjYyTjJWNjouikJSMk4yVjI2MlYyNjJOLjYyUjIyxjJOLkY6zi5KKjYuYio6KlgX3nvsyFYeKhYuJioWKh4qGi4iKg4qHioKKgoqEi4OMg4xliTuIhYqFigWJigaKeYt7jIaLeoyDBYuFjWeMiYuDjIONdoyDi3ixiZOLqYmfiqCLjoqUi5CKlIqTi4+Kj4uPio+Lj4oFlYuNipWLjYqRi5mKkYqLj4qMi5CKk4uVio2Ll4qNiqeKjYuViauLkYe/i5GKoQX7o3YVaYeIi36KhYmIi3yIiIt1homLhYqBiYmKhouAiIZsinkFinKKg4uBiX2Lh4qJi4GKg4uHioeLh4l9i4mKh4yDj4yOjI+NjoyRjY2Mm5GOjAWQjY6MkI2WjpmMpIuriqSJip+LjYqUi5CKlIqQiaaLkYqOi5WKkouOiaSLjYqbBY0HDvko9/P5oRWeBpOKj4qTipyGm4QFjYqOio+JjoqPiZWHl4aPiY6IjYmNho2IjIaLhY19i4aMhIuGjYGLhY18i4iNewWLhY55i4OOe4uDjX2MhI10jIaLhI14jH+MhYt2iW2KiYuFiX2Lg4qHi4WJg4uEBYl5iHeLd4l3inmLiYp7ioKKfIdsiX+JhoWBfniGhYWEhYOIiIeGd3V4d35/hogFhIeIioaKdot/jXuMhouAjYiLg4yFi3uNh4yBjImMgYyJjIKMhoyCjYWMiYuEjQWEjYOOhY6HjYOUhpCAnH+iiJGKjIeUio2IkIqOgaKEn4qRipCJkouWjZWLkY2VBYyXjI2LkIySj6aLjo6cjJCPoYyOjZeMj42TkKKLjY2RjI+Mj42XjZGLjo+Yi44FlK+RnI2QmKKNjo2Pjo6TmKSymZ6SlaCojY2Njo+QpKyeoJWVkZCSjpOOjouTjQWVVhWEiYiJhoV+e4eHdm+BfHp1h4R2boqJhoOKiXx1ioh/egWCeYZ+ioSJhoqJhXOKg4d/i4eJg4qGiYSIfoh+ioeKhoqIioaLiINpiYGLg4qHBYl6ioiLiYd2iXeKg42CkICMho2Ji4iNiZB9mW+UfIyKkYGNiZOImIiSio6KlIoFjoqSi42Kk4qPip+Jj4uZiaGJkIuWiZKLkpGZmZydkpSOjp6ik5aOkYyQjJCMjQWMmYyWi46MjYuTjJOLj4yNjJmLjY7Aj6iLjY6ii46NlouTjJGLkYyQi46NmYumBYqNi5WKl4mZi5OIoIuNhb2KjomWiKuKjYmZi4+HqIuNhox+kXqSg42HjISLiIwFDvko99n5hxWQBpCKkImPiJCGjoaMhYyFioeKfIuJg/scBYqJhjyLiIl0i4iHTolUioSLhYZmioeJgIuIioWKh4mBi4aJgoqIhGWLioqEiokFioWJhIqDiomKg4qJioSJgoqIi4qIeo2Lk4qNi5eKwYqXiY6LoYiPi5GKkYuDVwV2jHCMc4yGjIaLhoyEjImLhIyIjImLfY6HjIWLh4yIi4KMeIx5jH2MhYx/jH+NBYOMBpW+jouph5OKBZGKjIuMkIyQjI6Om4uNjI+MkY2TjZeMjYySjI2LjY2TjJKMjoyQjJCNmIyNi44FjI6OmIyOi46NlIuNj5qUwoyfjJOLk4yTi4+MjYuVjJWLjYyTi42NoouOjJaLjgWNrouRjJOLkYyPi5GMo47Zi4yGg4qKiIeDgH53fnmHhIqKh4WAe4uKhYKKiYiIBWCtoKmNjpSYjo6ZoJGTkpWQkY6Rk5WNjo+RjpCUl46QkJGRlY6Ok5aRk5GQkY4FDvko97b5lBWgBo6KlImLipSJn4OTiI+JjoqOiZ2DqXwFj4mcgpSEkIeQh46Ej4CNgo14i2+Khol6iYGKioqIiYSJh4SDgIGGh4CBgoSIiAVZY4OFgoR9gImKgX2EgIiIeXGHgYeFh3+Jh4Z+iYeEe4iEh4B7ZYmGdFSLiYiFBYd/hnOHa4lplYeog5CLkImUipWJl4uXjo+LlI6Ni46MjouOjJSNkIyNi5GNjYsFkY2Ni5qPjouQjK2Tko2Ni5KNkIySjY6Lko2Ni5ONo5GQjI2Lko2OjJCMjouQjQWOi5KNkld9iImLhImIioSJhouEiYmKg4mHi4SJhoqEiYiLgoiJi4KIiIuEiYaKBYSJh4uEiYiKhImJi3CFfoiGiomKiouGioSJiouIioiLiIqEioiKiIuJioOJf4sFe4x3jnWQdJF6kYaNhI+Gj4aQh5KKj4igi5CMkIyojJWLj42ZjJGRq5KflqaPlwWWpYyQjY2Rm42OjZKPk46SkJaMjo2PkJmNjo6RjY+NkYyOjY+Nj42Pkpy2w4+QBY+QmJSmn46NmJWnoaahlZSOko2ci6OJmoqMiY12l3CYh4xzlomMepKGjYSMiIwFe4uHioeLg4qDi3+Kh4txh4eKhouIioWKiIuAiIaDiISAb4uJh4SLiYiDioqKiAWHgYeDX6OKi4qMk5uOlJCXj5WVo5SckZORkJCOlY+SjY6LmY6WjI6MkIybjJONBQ75KPe7+X0VlgaWiJKJkImWhwWZhpOIjYmZgqd4n3yaf5KEj4aPhI2FjH+LgIl7i4WKiYuHhnCIg4h9iYSIhIqIBYmHiIeHh4aHhYeGiHiClYeMioyLjIqQipOHm4GffJeAjoWTeZNvjn+MipB5i4kFjIiUZo96i4qOgJBsjIOMhIuBioWGfIFze2t8coqJfXSIhoeEg4CDgoeGiIqFiAV9iIKLf4yFi4WMf4t8jYiMhIx+jYiMg4yBjYWMhIyIjImLhY2FjG6SeZN5lzfGBaqxjIund5iBmIKOiZGHk4WUhZeEmISbh4yLnoiOipWJmomQio6LjoqQi46KoIgFlYuNio+LkYqYi4+Qi4yVmpGWk5eMj5CSjI6Qk5usjY+Qlo2SjY+KmImRiJ2KkAWJlYmSi4yKjoqQiJaLj4Whio6Kj4Wgio2KkIqNhaCHk4mOho99lIGSZJp2kXqQBX6RhJCGkYiRiZCLlI6SjI6Oj42Nj46QjpeQnpCXj4+Mk4+OjI2MkY6bk42MjI8FkJ+OmoyNi42Nk42fi455mYWQgpKFj36Uepd8kYeMh41/j4CLdYiEioiLf4iDigWJiomLf4mKi4SJgoqJiomLiIqIi4mKiYuJiomLdYeIioCJhouGu5WNjYuNjI2LBZGMjIuSjYyLlY2Ni46MjoySjJONj4yNi46MjouWjpaNjoySjJeOlIyOi5KMkYwFDvko+A75hBWMBo+Jn4Gni5FDi4KMiYuCjIiLgoyGjXaLhox8jIaNdouIBY12jX2LhYyFi4eMhYuHjXuLh4yHjmGMiYuCjIKMfo1/i4mMgYuIjIeLhYx8jIkFi32MiYuDjIqPi5eMmYuJU4iLeYqJi4yAi4iMhIuIjISMhYuJjXaLhYyIi4KQRQWCVAeKooqOi5SKjouUio6KnIuNBYqTi5WKjYqbi42Km4uPiadgiW2LiYqDi4mKgYuDin+Lh4plioeKdYtziX+Lb4kFhouCioaLe4qFi4aMh4yFj4iOiY+KjomPi5KMkI2Pj5CPj4+Ps7SXmI6OpKakpwWerY6PkZWYoo6Qjo+QlI6Qj5aMjo+VjI2Oko6UjpGLjY6SjZKNjouMjY+Ljo2NBYyPjY+MjpSkjpKMjYuNjI2OlI+UjI6MjpOgi4yOkI2SjpKOlI+VjI6PlY+WjpEFjgeX+xEViop/bXVVioeAcYuJhHqJhYmHiIeFgYmJd2eJinNgiYiFhIKCengFYmCZjJSMkIu3jY2Ml4uNjJOLjYyfjJGMj4uZjZWLjYyXi42MlouOjJaLjoyajAWOi5CMirSKm4qPi5GKlYmei42KlYuNipOKj4uVf+iLjomYiaKKkouOipCLlIqNBQ75KPdA+a4VkwaQio6KkoqOi5KKjoqSio2Ll4mRio+Lk4qRi7WJBcWJtYqPiqWKmYuTipGLl4qRi52Km4qMi4RXOo+JjHOMiYxXjoWLeYx/i4eMf4sFh4xdjH+Nh4uFjIiLhIyFi4p0ioSLhIqFi4OKiIuEiXyKeYl3i4iKgouIioWKgQWKg4uIioWLiImDi4iJe4yKlI6Oi5KNjouZjpCMm4uRio6Kjoudho+Kk4mOipCKBZSInYaQiZKHjoqfgZCIjYqYhJiEpXuagI+Hj4WOh4+EjoaWdY6Hk3mMiIyIjIoFj4KNhpJ8i4qMiZZvjImNhoyGjoaLiJB/kHmNiIuJjYSLio2Hi4eMiYuFjIWLggWJh4eDioiIh4qIiouKiYiGdXFwb29xen19gHuBg4iGioeLg4pyi3uMfY1/jHSNBYqMhouGjYiLepCEjYqKioyHjIeMgo6Aj4eNiI2AmIWRhJeJjoiQi4yJjn6hio0Fh5KCmrmilXuOh5h0jIqWeJGFjIqfhZKJjouUiYyLlYiUipaLjYqVi42KlYuRigWTi5mKlYyMi5SRkY+NjpuYo6Kpq5yfj5GKkIqPio2LjomQio+KjYiWhpuKjYaaBYqNh5eKjYmQiZGLjYmPiZCKjYeXiY+DnX2oio2Gk4GUhY6JjXyThI+IjIaOgZAFbJuFjYmLdJGGjXeQhYyFjYSKf4lYfomLh4qIim2Ei7yMjoyWi5GMjY+7i5WMkQWLlYyOi5KMjouVjJKLlYyNjKGMj4uPjZqLjoyPi42QuI2TjI6Nj46Pjo6Pjo+NBQ75KPhb+ZMVkAaHWWGLYoxvinOLfYqJioGLBYmKg4uJioiJe3KJiImIiYmIhoF7iIeJh4qKhH+Jh4N9h4OGeYqHh3iLiIqIi4oFioeKhYd6iXeKhoZkioaKhYqHioWKiIqEioiKhIqIi4qKiIqFioeJgpWfkJKSmQWSlZKSj42RjpGNlYySi4+KjouaiZeIkoqfiZGJkYuPio+Lj4qViY+KjoumhaKDBZKGmnuOh5xynG2Oh5GAjoWVeZltkHaMhImEhHqCeoeEh4WJh4mJiYaJiYiGhoQFiomHhoqJgXuKiomJiIZza4eHf3uGhoKDhYeHiYiKfoh/iW2KfItljHuMeo5zkgWHjH+SiY2Hj4iPhZiEoIedio6JlIuNiZGLjoiUi46IlIuPiZCKkYqPiJp3jYqLBYrei8aNnouOjpuMjYuNjZWLjI2Wi4yMkI2UjZWLjY2VjZeLkIyTjJGMk4uRjJMFjJGMk46bi5GNkYuOkKWQoI2OjI+RmZaejpCUmaSvmqCUlZSTjo2OjZGNnI2jjAX3EQb7TfvzFYB6h4SJh4mHiId+coqIiYh+cYaCgXiNgo98jIWNhYyGjn+LigWNhIyGjn+LiY97i4mWYpB8jIeMiI2KnIeYiZeKuIqqjY2Mk4yRkZeZjo6gp5ieBZKWjIyMjo6OjpGNjY6SjYyNkI6Pj5KMjpKWjJCJkH+lh5GIkX6igpmJj4mOiJAFg5eFlIiPhJGCj4OMiYyIi3qPiouBjYmLh4yJi4eMgY2Ji4eMiYt4joSMg42IjAWJBg75KPcL+ZAVkgalipWLq4qRiqmLkYqTi6OKBZOLl4qNi5eKjYuTipWLjYqVi42Kk4uNio+Lk4qVi42Km4qTi42Km4qPipqKk4sFjoqUi46KlIuOipqKk4qTi42KkoyQio+JkYiOh42IjYiNh4uAioeIhYmIiYlpWwWKiYqJiomKinBjhoOGhIiHhYKDf4qKg4CJh4mHi4mHgYqIf22GeImGhHaHgYiDBYqIiYWIg4qIhHiKiYuKioqGfImGioeLioeBi4qHgYuKh3+HgouIioqKiIqJiYQFiomIgIiDhneKg4mGi4iKiId4ioaJf4qIiHyKiIqFiH6LiIqIiH2LioqIioeKhQWJgouJiYOLiIqIioaKh1ibjpaNlIuNjZCLjY+ajI+Ol5ChjJCMjY2Vi42OlIySBY2Qi5CNkIuNjZKMkIyQjI6OmoyPjZCLjM33Vo2Vj5mSnIuOjY+NkIyOj5aOlI2NBZOYkZSNjY6QjI2Rk4+SjIyTmI2MjI6MjJabkZOMjoyMjY6MjJykioyFi3uMiYsFfIyIjHyLiIx8jIiLeIyJjG+MiYxzjImLc41NjW+NhYuDjIWLf4yFi3ONgYuKjAUO+Sj36fmKFZUGm4Whf51/lYOQhY6Fj3+MhI18BYyJjIGMfYyFi4SKf4qEiYeJh4aEh4V+fHJztWaYf46HkIWRgY6DkX2OeYyDjIYFjnSLiIyFi4iNf4uIjXaMhIyGi4ONeIyEi4KMiYx5jImLg4yDi4GMiYuDjImMdwWLhYx3i3KKfoqFiIOFgYiGiIh8fH6AgYRveIOGhYd+hHSDfIeAi4SMgo2IjIONBXuSe5BymH+QgpCHj4WOiI2Ej4aOiI16nIiQiZCJk4mQhqmJmIuOiZaKkYipio4FiZyLjYmai46FtIuOipGLjombi46KkouOipKLlYqNi5WKl4qhjI6NnpSxjpKQlgWYopeekZKRkY6NkY6ekIOOh42GjYGRhZCJj4mOipGKjoqRio+LkIyNi5GMjYuRBZCji42NkoyNi42PlpKZkZGOjpaRmJGZkY2Mko6QjJKOjYyakaOTkI2Tjo2Llo8FkVkVhIkFgYeJi4iJiYuIiomLiImGinuEhoqDiIqKiIqBhomKgIaFiImIiICKiImBioOKgAWTh5yFjoqTiI+Jj4qkgpKIj4qZho2KkYmrrpWVjI2Mj4qkiZmLkIqQiY19lnyUBYL7RxV/iUGHh4qIi4aKg4uFiYiIi4qKioaDgXmEfoh/i4qIgIqFiomJeot8jIMFi4mNcouCjImNcYyHi4WOb4uIjXqLiJNNjImOdI2AjX2NhJWCp3qOi46Jp36OigWYho6LlIeOi5SJjYuRjJ2SlJGTkJ6YkpCal5KTk5KNj4yQiqSKmYubipGKnoqOBYuSipKKooqOi5KJpYuPio2LlYqNip+JlYuTipGJnouMiaGImImRio6GlHaebKYFDvko98X5sBWUBp+JkIqPiZeDkIiceqJzk4KeeI2IjYeNiIyGi4aIgIqDi4gFiX+KgYqFiGqLiIlzi4iKiIuIin+KhYl/ioeLh4mBi4eKiYuIioiLiIqIioCJhgWLh4qIi4mKhImGi4mHfYuKiYeIfoqJioeGfYqDioeKiIuKioeIfouIioiLiod6BYqFioeLhomFi4eEZ4uIioiIe4uIiYWLiYqFi4qIgIqFioSJgIqIioSKiIqGiYMFi4qKiYuIiYWIgYqJioWKiImEiomKhomEhnmKioqGiYWKh4h/iYSKiYd8iYVfmwWJjJ7WjZCPn42QjpaOl4uMjZKNlYyOi42MkYuNjZWOmo2WjJSOm4uNjI2Lj46XBYyWjI+OnYyPi4+Nk4uPjI2LjoySjI6Lj4yOkKaNkoyOkJ2NjouOjI6OlIyMi4wFjZONk4yPjI6Ljo2Qi46NkIuPjI+MjoyOi42OlouOjZWOm4yNjJWJioGGh4l1gQV1goiKgoiIioiKgolwi3GNhYx9jYmLiIx6jomMiYuGjH6QhZCGkIKZgqKEoYqNBYWiiZyLj4yRjZGRmJefm6SOj5OXkpOTk42MkI6RjJKOnY+VjIyMkouRjJGLn40FpVsVboqIinyKfYqJioWKBX6IioqHh4eEiYmJhoiIfnWCeImIjIaPfYyIknaPgY2FjYegho6LjoqQi46KjosFjoqiiZyLmI6bkpCNqJiWkZCNko+Nj4yOkJqNkouNjI+PmoSTa699mIeOh4uEjAUO+Sj30PmtFZIGkYqNiQWPiY+Ij4SRe42Ii4mUdIyJnV6NhZZwjImRe46Fi4iTeoyHkH6Nho+BjYaOg4yGBZCBi4mPgo2CjYKPeouIjn6MiI94i4mOgIuIjoCNgYyIi4iNho2Aj3iNg4yGjIgFj3uLiYyIi4eRc4uJjYaNf42Gi4aSb4uKjoCLioyGjIaRdYuKjYSLhpJxi4qNhAWMhZNti4mTbIuJjYKMh1uEiYuCs4qOipCKkouMh5mLjomQipCHm4uNiZWLjIiUBYuMipCKkIqQh5uIlouMh56ImYqOi4yJkoiZhKeLjYiTi4yJlIuNgLl2iIiKiIsFg4mHi4WJiYt7iIqLhYmFi4mKiYuIioiLgoiJi4KJiIp8h4CIiIuEiYiLhomJiwWEiYSKhYqHinqIiYuHinOGiIqAiYqKioqIfoqJioWJh4qHioiKiIqHioaKiYqFBYmIiH+Kh4iCioiKhYiDiH+Ig4mFiYOJhYmEiICIg4iAiIKKh4qIi4iHgoqFiYQFioeKiIqHiomIf4iCiYxdnI2PjpeMjY6YjI6Nk42RjI+Mjo2UjI2PnIyNj5qMjgWPm4yPlKyMjo6XjZGOlo2QjpiMj46VjI2NlIyQkaGNj42TjI6Mj4yQjZCMkIyPBY2QkqSOlYyOjI+Mjo2TjI2OlYyRjY+LjIyPi4yNkIuMjZCLjJGej5ORm46SjZEFjpCMj4+SjZChv4yNkZmPlY2Oj5ePk5GbjpKXp5GZjY6PjpmYlJCOjo2Mk5CQjgWHRRVuRIiFeV2Jh35sioiJhoiEhn6Bc4qJiYWJgoNxiYSIgYmDiomKhYqJiYSIgYqIBYmMB5mNj4yhjY+MkIydjpCNk4yYj56OjoyOi5CMk4yPjJWMjYyRi42MkIyWjZGMBY+Nl46PjJaOjYyGnouMipCKkIeZhqOBo4uNg52KkISdiJGBpIqQg5yKkIScio0FDvko99b5lhWfBpeJkYuRipKKBZWIlIiTiZqGj4mOi42JjouSiI6JlIePipKGj4iPho6GjYeNfopyi4eKfYZsiogFioaJgImFioqLiYqJioiHhYGBdnqAhIeHhYiLipiBkoWYgY6IjoicfJ16l36OhgWQg42IjoOMhox/i2+IZIuHioaLiIqGi4CKh4uHioOLh4h7i4eKfYl9iomJeIqHBYuJioeLiYqIiYCGdoiFgH54d4aHeXtyd3N5foOGiIiKhIeDiYmKgYeCiX6JcYoF+x6LWYqLuI3Vi5WMk4udjMWM9w+P9wSKuInDi/cZpYyMjM2PjYufjI2Mn4yNi7eOn4wFkwaqWRWBBn+KhYuJim+KiYpbiImLcYmBi4mKg4uJioGLg4qJiwWDioqFi1KKQI6Kn42Ni7uOjYyrjL+NrIqXkY+Nm5WTkZaSnJeRkIyPjpeLjYyNBY2Wi42Mj4yPi5WMkYyRi5aFjoqLioyCjoiMf4+HjHyPiIyGjIiLhoyFjIiLhIwFmftZFYiIh4l5goSJe4lqineMa42JjIOLg4yDi4mMc4yJjIGLfYyKbopji2KNPIpWil8FKPMHqYyXjAWNi5OMlo2RjpKNl5GjnqSfoZ+YmJGTjpWOnI2Ti5KMjoySjI6LkIyOi5CMjoyWBY2Ri5ONk4+rjZmLk4yPjJaLkIyYjJOLkoqSiJCGkIiPeZ2ClIKTcp+JjICUg5AFDvko+Ar5khWsBo+Kk4qSipeFnoC4bZeEjYmOipCHBYqKbWSKiXKccZx/k4mMiY2AkYWObItjinmJiYuHim6IiIqIi4mKh4uFiYOKgYgFhIeAgIWFeHeHhoB+eXV+eIiGioaLUoxujXiLcI1vjXiMho2CjYWMh4yHjIiMhgWNiIyGjYWMiI2EjYSfUYuJj3+NiJB8jIiLio6Gi4mNhpN3kX2OhJCDlYSRiZeGBZmGn4SPipCJkYqNipWIj4qUiY2KlImPipGKloiVi5CKk46Zkqekr62rqKpjjIoFiop1d2Bie3x8f4WGeIKDiImKhYmEioaLg4x/i3mPgI2IjIiLc5GGjYKNiotzkwWJi4iNgY5sl4OQiI2CkIiOho+Jj4qNgpmGl4qNiZGJjYWbio6IkYuNhJyKjoeYBYeVi4x6vIuOio6IlYqNiJeJkYmSio+FoYqQi4yJlIqQiaGKpIuviqmLyoyXjpwFjZGQk4yOjo+Zn6Sqjo6UlpucoKCZlo6Nj42gkI6MkYyPi5mOlIyOjJSMjoyujwUO+Sju+YkVqIQFjYuSio2KjoqOi42KlYqOioyLkIqUiY2KkYuViI2Lm4iNiqOFloeTh5eDjYmPiAWOiJCImoCxeJ9/j4mne46Ik4emeJp9joeOhZF9k3KMh4yIjYKMiY6CjIaTbY2DBYuJjIiNgpNui4mQeIuIj36LiZFzjIeRcYuIjoCLiI99jIiMhYt4iXeGcomDiocFh3qKiYqHiomKh4qJiYKHgouKhX6FgoaFhoZ+g29+h4mGiYWJh4l7hIeJZXyGiQV5hImKgIeGiXmBfYV9iXSLe4yDjIeLgY2Hi4GMh4uHjIOLgYyHjIKLiIx/i4mMBYaLdo2JoIqxiLOLjYqdio2Lj4qTi5iKlIqSi5WKjomriqiKqY3Pi7GKt4vWjfUFvaQVinyMZ4v7HoxojUyLSox5jvsgjUqZiY6LBZuJj4uTiZOLk4qPi5GKj4uNip+KmouQjZ+Xn5Kvmo+Nk46NjJ+TmJKNi5COjowFoZaTj4+NjI2Nj42Qj5SMj42TjI6Nj42Ti4+Pmo+gjZ2Lk4aei46IloSpiZSKjgWImYqPhKSInIaahaOJkYmTio+JkoqPiJSHmIqQioyKkomPhpqHk4OTd5iGj4iNBYSOfJR6lIKRX6J0nICUhJCCj4aMiIyJjIWNiIuBjoSMho2Ii4SNiIuGjYmLhY0FDvko9yj5nRWUBo+KlYqNipWKBY+KlYqNipaKjoqWio6KlIqRipeKjYqXio+KmYmNipWK9yqJ2Imbi4yKhVT7GY77Ao4FhoyEi4iMhoyIi4aMiIx8jYmLhYyHjIeLiYyEjH6NiIuIjIaLiIyGjIiLhIyIjAWKfQaMS44xjIgFjYyTi42Mk4uTjJKLloyOi5SNjouvj5uMkYyVjI+Ml4uRjI+MkIyOi5SNjoyOiwWUjZKMjoyOjJGMmI2OjJeMj4uWjYuKjlWIioOKiYpxiIeLg4qHi4eKiIuAimyJBYiKhIuHioeLgoqKi3+JhYqHi4GIgoqIioaLiIp9iYiLhYqHi32Kh4t5iIeLiXQFi4WJfYuDiXWKh4uBioeLh4qBi4WKiYuFiomLg4qFi4mKgIqEioCKhIuIioSLiAWKhIuIioSLhIqFioKLhoqDioSLiIqEi4iKhIuIiXqKgIqEi4GKiIuGioCKg4uJBYqCi4iUio6KkIqOipCKk4mNi5GKjYuNipmJl4iUiqCG9xeGj4u5iaSJg1VZjoiLBUaPiYxjjYmMa4yDjIONiIyIjIiLiIyKi4aMiYuHjIqLho2Ji4KNiIuIjIiMhIwFiIyIjIqLhoyKi4aMiouGjImMiIyIi4iMhIyIjIiLfY6GjoiNhpCJkImQi5GMlgWNnIuTjI2LlIyNjaeMjYyci42Ml4yVj7OLkIyajJCNpYyOi5SMjouUjI6Ljo2mBY2ii46NqIyOi5WMkouVjI6LkoyRi5aJwYqbi5GJy4j2jJCOkY2Oj4+Pjo+Nj4wFDvko7PmuFZIGk4mOi5eJjYuYiI6LkYmPi42KlIqSioyLmIiSipOJj4uih5CKkoqlhqeJkYufiQWRi7uIjYv3A4SMi4ZfiYL7cJZ9jWuRhoyIjIqLPJuOJoxzjIeLdYyDi4WPU4uJjH8Fi4mNb4uJjH2MiYuBjIC0fpKJjomTio+JnYejhJOKjoqNi6KGn4mQi5uKjYubigWPio+Lk4qPi5GKj4uXiZGLmYqSioNYgYuIjIKLg4yJi3eMVY2Bi4CNfI+FjXWSBX2Qgo6JjIiMdJGIjHKRg42Mf418jIiNdIyKjISRW4yHj2mNeJNLjIeQZoyGjIEFiooHV4l79xKLjoephrOLjQWJlYuOhMWKpYD3OouRiauLkYjBi5GG0ouOip6KjouWio6LkIyQjpKOj46Ojo2RjQUO+Sj4K/mPFZEGlIiUh5eEnnyMipt/l4CUhJmAm36OiWlmbqKJjYGTgJVxn32VioyHi3WHfIcFhYqIioaKeoeJioKJiIuHiXWGiYqFiYGIiYqAiIKGhYZ/fXx3h4aJiYqIgHyHhQWFg4qKiomKiYSBh4WKiYmIiYmKiImJiIWIh4mHh4aGgYiFh4OJgouHin+Jc4pzBYyAjGiLhYx7jGeMg4uFjHeNdouKjIKRfZd0mnKebJ1ymXmRhpKImImOio2LkYkFjouOipyJj4qjiI6LlYqMipmKjYqPi5KJjYueiZWLk6KMj42QjpaNj46Vi42OlAWMjY2VjI+NkoyOkqaNkIuQjpOLjo6Vj56Mm4vziayJim2DiIqGioiKhYl9h4WKBYWIg4mJioeKfryQjY+MlI6QjJWPkIyOjI6MlY6Oi5OOm4+Vjp+PkouWiZCKjokFjomQho2Gj4GMho5zjGWMb4teim+Jdoh7ioiKhYqHiYOLiYZ6gmeKh4d9iomJggWKh4qKioeGeoqKiYOIgYqKi4qKiYqIi4mKioqHh4SDfYaFh4iHiX6IiIpwjIWMBYiLgoyJi4mMfI2Ii4aMh4uDjYWLgYyFjIWLh4yAjYaMgoxtkXyQhY6HjYKUhpAFeKKIj4WUioyBmoCbhZR9pIeSiox+pYOgiZCKlIuOio+LkoqOi5KKlom9iruLtwWMo4yQi5GMl42ai4+OmY6Sj5KMj5CTkJSbooyOkJGMjYyMlpuNjoyNkJKTlpugBYuMnKGZm5iWkY+ek5KNm5CZj46Mp5KNi5SOjouWjo6LjoyOjJONjIuYjo6MnY4FDvko+GT5lRXDhYpaimuKhQWLg4b7BItcjHGNVYxvizKNUYt5jIaLfIx/i4WPS41ZVI2LjIn3Fon3GYm/iaeLkYqXBYuRipOLkYqZi5aIioaLiIqEioiKhIuFiYWLZ4aHi4OKiIuGioiLfoqIi4aKhosFa4aBiYmLd4WIi4SJiIuGiYeLg4mBiYiKh4uIioWKhYqDioeKiYuGioSKgol0hwWOcYyDjX2LhIyCjISMhox8i4mMhYuJjXKLiIyEi4iPUIuIjISOaYuDjX+Lg4yHBYuIjIeLiI9ri4iOd4uEWIqKj4qhio2Lj4i1iZ+Ljomai46KkouOipKLjoqSi44FipGLj4mZi4+Kl4uOipCKloqSipaKkouOipKLjombi42KmIuOiZeLjoqRi46GrgWLjomZi5SInoqiipGLk4qOi5qKjYuXio2Lk4qNip2Kk4uTipOKnIqYipqLjobhBb+CBo2Ci4iMgouIjIOLh4yHi4WMg4uHjIWMfY2BjHyLiI9RjU6MiZKLjoyQjI6LkowFjYyTjI2LkYyNjJGLjYyQi46MkIyUjI6MjouWjZmOj4uRjYyLlo6SjI2LvZGTjQWSjI6LjoySjI6LjYyXjY6MjouNjJSNkIyMi46MkoyZjpeNjYuTjI2MlYyN3Yz3BAUO+Sj4QPmcFY5YBoqHhoqEiwWJiluJc4phjIaKjUmNKYuFjV+MY44+i3+J+xeJV4uHinGKeYpvk4qOi46KlIuPigWPi5GKj4uPio+LlYqbio+Km4qTi6mHjouoh46LlYqPi5OJj4uXiouKioiDXIWLBYeMh4t9jIeLh4yHi4eMhYuBjIiLiIyFi3uMgIx7i3+MiYyBi3OOiYyHi4mMhosFfo6EjISNg4tvjF2JUYmOv6iLqYqYi52Mi6aMs4y7jMWNrY2ni5WMjYuTjKmLvwWJwYmji5GIv4qpi5OKkYnai46EiYWJgIiIimCAh4mFioeJh4uHiYeKiIqDiYiKBYaKgcGYjo6Lk46TjJONjYyWjo6LkIyulJaPkIuXjp2MsoyjjMWSj4uNjI6LkowFDvko9yD5lRWMBpSJlIqQiYyLk4mOi42Kj4uOipGKj4qQio6KjIuSipaJjYuVio2Kj4oFj4uTiqOKkYuNipqKkIqUi5CKkYuSio6LnoqNio+Lj4qXi5GKj4u1hY+Lk4qPiwWRio+LkYqSi4NXhYuGjIiLhoyIi4aMgIuGjImLjGOMhouGjIKLho5PjImLg4yJBYt/jIOLg4yJjHeMiYuBjIOLg4yJi4eMg4x5i4mMg4uJjH+LiYxzjImMd453i4cFjH+MhI17jXWLfYl6h3GIf4uIiYaLiYRviomLiYmHhnuGfYuKh4OIhoeFh4eGhwV8hISIiIuIioWJh4qBiIGJiot5h2qFeomFioWKf4uGjImMho6DjoiMdZiIjYKRBYiNh42JjIiNg5GJjIGSfpWGkIyLiI6Cl4iThZOEmomOiY9+ooyMjYy2nqpUkoIFj4iOiKR7j4mVhJyCj4iOipCJpY6Oi46Mo4+bj46Mm4+NjJqPjo2Rm46XjpSMjgWOlouNjZKMko+cjJaNkouTjJKLk4qOi5SKjYuXio+LkYqNi5GKj4uRio+LkYqPBYuRipOJ0Ym7io+Ll4qPi5uJr4uRipeLkYmfi5GIu4qdipGLl2yNdY2JjICMiIwFiIt8jn6NiYyHi4mMdY6DjXqNiIxyjomMg4uJjH6NiIyGi4iMiIuIjIiLiIyGjAUO+Sj2+YsVuYWNi4lUijeKZ4p5i4GIYa2dlI+NjaWYjYwFlJCNjJiRjY2ako6NjoyXkpCNr56hm6Ocjo2Rj6egkpCOjYyMm5eRjo6OjIzFtAWMi6VfjIqHiGhxhoeGh32BVGKJiYWHeX5qc0prhohufYaJcn6IiomJfIRyfpKIBY2JrHuQh8Rgj4eZgKxxpHeOipGFkIaqabRdxk24XIyJi4pjbIaPTNKJjW6shpAFh49srIGXhpCEkomOhpCDk4SQhZB9lYWQfJeIjXGeiY6IjISRgZNnpoSPYaCMegWMf4uFj0uLf4yHi3mP+ySOSF6MiIyKkIucipSLkIqUi5CKnIuQiaOLkYmriNGLjwWKoYqTi5GJs4qNi5eKjYuWio6LloqOi5aKjomvi5CKlI2zjaCLkJDfjJuMkY2zBY0HDvko9xP5jRWTirqEiWCKiYp4i4iIYIuIiXCKiQWLgYqDioOKeYp9i4OKiYp9i4WKg4uDioOKfYhzin6LiYqFi4OJfouIioaLgoqGBYuCioaJdouFiomKdYqJi32KiYp1iX2KfIqGi4KKhouCioaLiIqGi4aKhYqEi4gFioSKfol2i4iJeYuKlHSMipGMjYyRi42MkYuNjI+LjYyQjI6LjoyUjI6MkYyVjAWNjJOMm46SjJCMkIyOi5KMjoyYjY2LkYyNjJeMjYyQi46MkIyOi5CMjoyQi46MBZCLjYyZjY2Mj4uXjZyNjoySjI6MkouOjJKMjYyTi4+MlYyPjJOMkYyQjIuCjmAFh4cHiIpziPtWc4WJhouIioaLiYqHi4eKfYmJioWLiYp+iYiKfooFiIqGioiLhoqJioWLiYqFi4eKhIuIjIaNiI2HkImNh5OFmoqNio6BoYqSi5KMmAWPvYyOi5GMkoyUi5KMk42qjJKLmIyOi5aMjouSjI6LkoyUjJyLjo6yjJSMlIyQBYuUjJCLlIyNi5GMjYuTjJCLk4yOi5CMlIuSjI6MpoyOj8aLkY/Xi5GQzouOjJYFDvlG+Nn5mxWQBpCKkYiQiI6IjoaNhoyFi3uJd4uFiXMFi4WJZ4uFg/sQi4mIXIqIimyKiIpwioiKcIqJim+KiYp7iiWL+xZXkIr3epHni5GNowWLkY2ji5CMoIuQjaCLkI65i5GMm4uRjJ+Lj4N+h4OFgoJ7iIeCfIiGhoGHhYN9BYmJhH6JiYR/iYiGgoiGfHGFgoiHiYeGg4mIhoKBe4F6iYeIhoeGiIWHhYeDiIcFh4WIhYeFg36GhV5YgoCIiYeIiYqGioWKhI2GjoaPfZyBloaRfpqGk4ObiZCKjgWLjYmRiJaJk4qMipKKjImTiZGKkoqMipGKjYmSiZKGnYuMio6Kj4qPiZCJk4uMBYWhiZCKkImRipCJkoqQiJGKkIuNhpyJkIdai4WKh4p7ioeKfIqAi4KKhop8iokFi3+JgIuCiomLf4qJin+LiYp/ioaJVIuHinmLh4pzioeLc4qHinOLh4puioaJTAWKigdYkYuUjKCLnIyQi5yMkIucjJCLloyQi5yMkIucjJCLm4ycBYuPjJeLm4yPjK+OpIycjJCLjoyQi5SMjYyfjI+Lj4yPi5OMlYuNjaCMkIuUjI4FjJuMjYuUjI2MmYuTjJCMlIyYjJSLjYyZjJCLlI2Xi5WMj42fi5CMlo2cjJKOkQWNjY+OjY2PjZCMkYuRipGIjomOiIyIjYiNhJJzjYSNgY6EjISNhY2EjoKRdIyGBY2DjImOf4yKjIeMiI2DjIaNgo2GjYOMiZJyi4mOgIyKjIeMiIyGjImLiIyIjYUFi4qOgI6CjIaMiYyHi4qNg42FjYSNhY2Di4qWZZJ8mXyRg42Kr7SQlZKWpbiXnwWUmoyNkJSRlcbxkJOapY2OmaWOjpWemqSUm42PqLyOkIyPjY2Nj46Oj46OjI+NBQ75KPiq+ZkVkYq1hI2KiX2KfIqGinyLhop8iomLh4qGinyLhop8ioaKfIqGinwFioaLiIlyioKLiYhkioaLiIVdioGHbYuIioWLiIdpi4iKg4uJhmmLiIqCi4mHbQWLiIZoi4KIdYuIhVyKg4l9i4iKgouJiYOJhoWFiYmHiYWJhIuFjIWOhZGJjYmPBYqOipCJj4eXio6FnYmPi42Ik4qPioyKj4qMiJWKjYiTio+Ik4qOhpmKjoqPio0FiJWKjIqOiY+GmoqNio6IlIiTio+KjoqNhpqKjYeYiY+KjoiTh5mJjoqPio2FnAWIk4eZio2DoYiTf7FC2oqMdaOKjEnTi2aN+wSKeIuBiWiLgYqHi3uKh4uFin2LewWKh4t/in2Lf4p9in+Lh4hPi4eKeYuHinmLh4pzi4eKbYqHimeKiYqKW5KLkIydBYybjJOLm4yTjK+Mk42vi5uNo423i4+S9z6E92iLkIySjI+Njo2Oj4+OjY+NjoyQjAWQi4+Kj4qPiY+Im3ugdLVekIaNiZCFpXDNQ5SCjIqTgoyJlIOSg4+FjIeMh4yJBYyJlG2Mio2Ej3+MiouJjImTc4yJjoGMiJZpjImNhI2IjYWMiJJ3jIeNhYyIjYUFjIiNhI2JkHuOgo2EjImNhJB+i4yMkIyVi46QsYuOjZWLjZG9i46Nl4uOksKLjwWTx4yZjJGLkYyNjJ6NmouOjJCLloySjJaMkIuOjJKNpoySjJaLjY6qjJKMlo2gBZAHDvko97T5rBWXBpGJkIuYh6WGBZKJjYuTiY2LkomOipKJjouUiY+KjYqRipKJjouViI+LjoqbiJGIjomRhZN7jYkFjIqNh42HjYmTfY2Ij4SMio+El3iMipR8jIiQgo+GoGeVdo+BjoOMe4xyimWKhwWLiIqAi4aKhIqEioSLhIqFioOKg4uJhmOJf4l8ioiLhYqHioKKiIuGioiLiImGBYuJioaLh4mDhXCKioiAiYaEgYSCd3hxdYKEiYl2e4aHiImGh36Cd3yDhXh/goQFeYGGiHqDhYl0i4KNhoyBjYSNg42HjIaMeJKIjISOiouGjYeNh42Bj3mWho6GkAWEkoiPiY+FmYSoi46JkIiZi42Kj4qRio6LjomSi46ImYuNiZGLjIqOi4+ImYuOBYWpipiKjomYio+Kk4qQipaJlYuOipGLjoqVipuLmIyZjI+Mm46ji46MjoyVj8MFjZuLkI2ajJKMmY2RjJeMj42YjpuPmI6QlJabnKSim5iVk5eVnpicl5eRjYyTjAWWVBWIBoiJfYGIiX2ABX+CgoSGhoCCeXt9fYiHioeKhomEiHqFV4uIiXyKhIuFiXyKc4qKiXOKiYl7ioMFiXmKfoyHi4KMhouFjIWLiYyJi4iMgYyGjH6NhIuEjImNeoyIi4eMiYuIjIiLiAWOeoyHjn6LiY57i4mMhoyFjYSMhI2Ai4qQeIuJjYSOf42FkIeago6Km4STiJaHBZSIj4qPiZWJkoqSiZWLk4+fl5WRlpOYlJOQo52QjpKQqqOin52ckpOOk42Ti40FjZWOmIuNjI+NlYyWjI6MkIuOjJCMjYuTjI+NmYyRkK+Ljo2ci42OpIyfjJCLvwWKmYaWg5uDl4eSgJyJj4GahpOJj4WViY2JjoqNhpSIjomOhpOIkIiPh5OGk3OPBYiMiYuHjIGNioyHi4iMiIuIjIeMh4yJi3yPiIuIjIqLhoyKi4SNhYyEjYaLiIwFiQYO+Sj3kfmxFZwGlImRiJCIj4mweZKHkImUhY6KmISOiZqDjIqXhJCIoX+XgwWOiY2Jk4aZgJGGjYiNh5J4jIaNgoyIi4iMh4uJjYeMfoyIjIGMh417i4iMhYuHBYyFi4eMiYt9jXmLgIqCi4aKiIqGiIaAenZzgYGHiH5+cHN4f4iJh4p1h4KKiIsFhoqIi4iKX4pxi4iKfYmFi4GJeouHjIeLg4yDjnySeZaKi4xxjIWKVopdhvsGiVsFgYoHV5GKjIuMjaWLkYyTjKWLk4yajJSMpIyokPCLlomli/cWirWIxYq3i/cGBaGPjoyRi5ONkYuRjY6LjoyMi5KMjoyOi5CMjoyOi5uOlI2SjJaMkIyTjI6LjYwFl1gVhIqIi4GKiIqEiomKh4uFin6JdIYFiIuIinuIjTyLTIpdiTGZg4yLn4CRiJOGkYiSiqiOjYySjJCMoIuPjKOMj4udjAWTjJOMmY2UkYyMpKCXlpOTlJSRkpKSkJOLjoyPi6qIrYqRi5CIo4qNi5GIlouOBYmQiJODkoaNhJCIjYeNbp2IjIWOgJGHjYCRg5B3lIiNfpKEjoaNh42FjoOOh40FDvko+GX5mhWRBo6KjoqQiY+IjYiOh42HkXGMh42AjImQdoyFj36LiI5/jIiNgYyHjoGLiI6BBYuIjYSMhY99jIOQeIyAjoGLh4yCjYWLUopTimuLf4lbinuKf4Z7iIKJhIN4i4kFiYeJhoV9i4qKiIV+ioiIhH5uoXOxX4yJZW2Ki3ubf5h8nIOTiIiEiIeJgYeKiwV5hYiLhomJi4aKiIqHioOKiYqHi4WJg4uJioKKiIp2iIiKe4mIi4SKgIuIinSLBYWNh4x9knmZdZ14nnSjdqN+m4eSio2IkYeZiKOLj4qViauKo4vBjJSMpoyOjJoFi42Ml42ZjZGRmoyOm6qfrYyNjo+Qk42Olp+YnoyOjo6TmZykkpWSlo6Pjo+QkwWeo5aZkI+SkJCNkY+QjaSTl42UjpCMkIyNi5iOjIuOjJeNjoyWjaaQkIyZjpKNBX9TFXeHiIsFf4h/ioiKcoZ3h4mKg4mIioiLiImIi4iKh4qChoKBhIKFhHduiYl0aXtxhYOJiAWKiYiGiYeHhX93dmd+coZ+iHuJb4pti1+NaYyJjHWNg4uIjHyMiYyGjISQhJGFBY6Gm3qjc516l4GOiJmAjoqOiZWLlYyRi4+Mj4uVjI2Mk4yNi5OMj4ySjJaNkowFjoyOi46MjIuTjI6MnI+Zj4qMg5Z+nHajgpaCk4uMsKuWf5OCpHSVgZCVjZGNjwWNj46Sj5aPko6Vj5WMjIyOjI2LjZCZjZGMlYybi5ONqYudjKuNw4u3iZeKkYuNBYmQipKInIqNhqCLjoSmi46IlYuPiZOKjoiVi46IlouOiJOLkImSio6JlIqOiZMFjwcO+Sj33PmRFaYGkIqZhqR+j4iRiJCIj4iThpiDmoCNiYyLlYMFjYqShZKDjYaOhIyDi2aKiIuEioiLiIqDi4iJeoh7i4WFdYZ9iYaGhoCCg4d+hAVvf3WCfIaEiIeJioukZKNZn2WQg42Gj4WVd5prjImMiY+CmmyMiY2IjoaOha5OBaBhjIqKilh2i4yJjnqti42HkVn1eLB/oYmOhZaJkImNgpuKjYKciY+El3mwf5sFeKd+mIqLbo+JjIWLh4x5jYmMhoyIi4SMiIx8jYiMfI2Ji4WMiouNb4yGi4KMiQWLhYyGi4KMhouCjIaLiI18i4GMg4uJjH+LhY13i4aMeouGjIKLeIyDi4WNZYx/BYuHjHmMdYxljHeLhFqMipqLkYqNi4+Kj4uVipWLj4qPi4+KkYuOipCLjoqQi5MFipaKkIuOipCLlIqUi5KKjom0h+2IuoqOiaSKlIuOipqLmoyji5WS84uQjaiNtgWLoYygoYyMjI+LlYyPi5eNj4uTjI+LmY2Pi5GMl4uPjI+Lj4yOi5CMlIuUjLeOBapVFW+Kg4qIi4CKiIuEioOLiYqBi4mKh4uHinuKg4uJigWHi4OKg4uDinGJiouKcok8iE+LhpSJkoqSipOJjouSiZiJpYaTio2KlIqOipKKBZCKloqRi4+KkYuajY2Mj4uXjpeQlY+OjJGOkI2XkKGWkY6Qjo6NjZKLjI2VjZcFi46MkoyMi5CMk4uOjJSMk4uNjJeLnXyXiYx7loSPiI2GjoiMiox7lIGQiI2EjgUO+Sj32PmUFaQGj4qPip2CnnyUg5OFjoiQh6dykoWncpt9oXiNiGRkdJ4FbaeDkoSSiI2Alnicd5x6mIaOf4t1iImLhYqFioGJh4qHioaIhYiBhnqChoeKiwWJiYR/ioiIh4R9f3GAcoN1iYSLiI2FkHyNhoyJi4iPg5R0jYaMiZJ6l3KRgo6IBZx+tW6NiZ99mICag6V9moGYf6N7onmNipGGjYqShY+Jk4WNiapylYKQh5aAj4UFjoaMh4t6iYWKiImDiomIg39zf3aFgoeGiomFhICBhYiFiYSKhYmDioeLh4qHiwWFioWLY4hnimeKg4qHi4eKeouFjICPhY5/kXCbiY2AkXSah46JjHSZiY2HjYeOBay4mIOOibltlIaThpCIjoicgo+JjYqRi52Mu4yli6OMk4ubjI2Ml4uUjY6NlJgFlp2WoI6WjIyKjX2XbKNgrGqifpZ6lYqMcJqEjoaOe5hNtXyWgpOGkImOhpOKjAWHkoSZiY+JkIqNhZmKjImPio6JkH2sgamJlIqQi46KjYuRjI6Ol4uNjIyMkY+TBY6WjY+Mjo2NjJCOkZGZkJWSm5qmkJOMjpCQj4+ZlqOYkY6Tj5WPlo+RjZaMjowFDvko9wH5iRWVipOKj4uXiY6Ly4OPi5WKj4sFkYqPi4+Kj4uVirSJ0Ye9ibWIkYuNipuKj4qVi4+KlYuPio+LjYqPi5OKlYuSigWVioNXiIxrjYaLe4w7jneNiYt7jIGNh4t6jYiMioqJeoqIi4aKiIqGi4iKhIqIBYuGiomKg4qJiXaKhoRWi4WGZ4uHhVd8J4VBi4SIcouIioWKgYmBi4GHb4qBioMFi4iIcIqEioWLgYl+i4iKg1iUi42Ml4uPjI+NpYyPi5GOnYuQjJKLkoyRjJGMkQWLkYyRjaGMlYuRjJWLkY2Xi5qMnouQjayNko2di46MkoyNi5GMjY2Xi42OmouMBYySjpiLkI6ZjI+NlYuOjZKMlIyOjJSMjYyZjI2Mk4yNjJaMjo2cjI+QtYyVjI8Fk8yDi4mMeYx/i4mMf4uFjGmNhYuJjHuMh4x/i4eMh4uHjIaLhIyIi3qNiIuEjAWGjgYO+Sjn+YYVt4oFkX4GjH+LhYx/i4WMf4uFjIOLhQWMf4uFjIOLhYx7i4WMd4uGkS+MiYx3i4WMf4uJjXGLiYx/i4mMg4uJjW+LhYyJBYuDjIWLRY2Bj36Nh4uKjIiMiIyIjIiPf5CBi4mVc5dzkn6Oh5OHq36OipyEooQFjYqRiY6Jk4mMio2Lk4iNi5KIm4eUiZKIkIuQio6LkIyWjZmSnJWWkY6Oj42algWRkY2PkpuLjY+VlKWRnYyNjZCOloyNjJKQmIuQjpOMloubib6Ljoikio6JnYqRBYieio+Km4qNiZmKj4qZio+JmIqTipeKjoeqio+JmYuNh6qKj4mXipGKmYqPiZ0Fio2IoIuOiZe5jo6LjISMiYyCjIaMhIuIjIKMiIyEjImLg4yJjIOMiYuDjImMhAWMiIuEjIiMhouIjISMiIyEjIeLhYyHjIWLiYyDjImMg4uJjISMiIyEjIaLhoyIBYyCjIiMgouJjIGMiY52jIiMgIyGjIKMhox+jIeNeYyHjIONgYxnjHuKcoqHioEFh3yKiImCh36FeYuIiYaFeYqKiIGKiYuJioqKhoiFi4mIhYqJiYaHf4WAiId/fwV3fXV9g4Z+hIKGhIh/h3SHgouIjIiLiIyDjGqUh42Ji4eMiIx7kH6Qfo9rloiMBYWOiItwl3yThZCIjoOVgJ6IkYiQg56Gl4qOiY+KjYuNhpaLjomOhpqIk4eciY4FiJ+LroywipOLkYmzi5GJp4uXipOKoYqZi5uKj4uVia+KmYuaipSKmoqii5CE8wUO+Sj4m/mZFbhtWzeGgXdqgXmKiYmHa1SKiHZlhXyKioqGhXmJhYV4hnuJhgWLiYZ9ioeFeouIhHiJgoeBioaGfomEiIGKiYiAiYSHgIqIiYWKh4qKi4mIg4uKBYmFiYKJiIqFiYiLiIR3i4qKiIqHioiJhYd9iICIfYqGiYKGdYuIiIKJgIqIi4kFioWJiIiHhoaGiIiKhoqGi4WMho2IjoeOiY97roaXio6HlYmNiJOJkomRiZWJlgWLjIqOi4yJlYuNiZWLjYiYipOKjouMio6Lj4qPiJyImoqOi46ImouMiJuKkImYBYqOiJqJmoqNi4+HnIqSiJuLjoediJ+JkYuMipKLjIiZi4+IlYqbiZKHnoqOiZUFio2JlIqPiZSLjoiTi42JkouPiJSLjomSi46JkoqOh5uLj4eZi42JkIuPiZGJlgWKkIqOipCJlomPi46Il7+TjYuOfoyHj32Lh498i4mPfYyHjoGLho6AjIeOgIuJBZFyjIiNgouJjoOLh46Ci4iNhIuJjoKLiI95jnWMh4yEjIiMhIuJjIONg4uJjIcFjISMiY53jIiMhIuIjniMh4uJjYGLiYyHi4mMh457jIaLiY2Bi4mMh42AjIaMggWNhIyCjIWNgoyEjIaOfIuHj3aMiYuIj3iLiY93i4qMiIuQjpOOlY2SjZGLjI6RBYuPjpGLjIyOjpWNkIuNkqCTpIyNjI2LjJOjjpGLjY+XjI6RnYyOkJmMjYuNjIwFkqKPloyQkJmMjYyOjpSQm4uNkJmMj5CXjZKOlIyOjI2Mj4+TkJObqpWbkJaOjwWSmY6PjZGOj42Pjo+MjpOajpCNj5KZjo+Rl4+RjZCRloyOlJmMj5efjZGTmY2OBQ75Wub5hhWNiAaQcYyHjYGMiIuKjIWMhYyIjYAFi4eNg4uKjoCLho2Di4mMiYuJjYWLho2Gi4qNgIyGjIeLiY2BjIWNg4yGjX6LigWNhYyBjYeLiY2BjIaNgouKjYGMhY2DjIGNhIuJjYCLio2Fi4mMiIuIjYGLiY2EBYyFjYSLho2Ei4iOgYuJjIWLioyGi4qOfouGjImMhYuJjIOMiYuFjImMhIyIi4YFjIiLho2FjYGMiIyGj3iMiI59i4qMiZFtjIyetY+Si4yPk4yMn7WMkJCYi4yQlgWMjperjI6MjIyQjI2LjIyNj5aMjpCai4yOk46Tjo6Pj42Nj42SjJGLkIqQiJCGBY+HkH6fWo6EjIeMiI2GjIiNh4yIjYaLiI2Jj36NiIyHkn6NiY+DjYmdapR9kYEFjImPg42JmXKPhZl0ufcei4+Ol4uMjp+MkYyOi46NlZn3B42RjaOMkoyQj6aMj42jBY2RjaOMj46gjJKOooyRjqGMkY6ljJOPi7yAYvvYioSKf4qIioSKgIqFioiKg4qHBYuJioeKg4qHi4mKiIqFiX6CcoqJiYSKiIqIioiKiId/iYWJh4mEioiJhIiFioUFiYiIgouKiomLioeBioeIhIqIioeEeIiDioiKh4qIiISKh4qIiISIh4iHh4mGiQWHioSKh4yHjYWOhZCJjl3ciY99o4iReqmJjoOahZV7p4qOhpqKjoiTio6Kj4mPBYqOiJOKjomPi42JkIiEi4qJhouJiYmCcIeDi4qKiIiDi4qKioiDg3qGgYiFi4kFhH2Ig4B1eGKJhoN6iYeLiYmIi4qFfoiIiYiHiIeKhImDi4eNiIyHjomOiI6JjwWIlIuQiZKKkImQipKKkIqPhp+LjYqPipCJj4qRio+KkoqOhqCKjoqUg6mKlImZBYmTi5CKjoqQi46JmIqOi46JlYuNiY+LjYqRipGKjomViZSLjIaji5GJk4uMiJYFi4yKkIuMipGKkYmTi42Hn4qQio6JloibipCKj4mVio6KkomSipKKkoqRiZKLjgWIl4mVio+KkYqOipWKjoqOipKJloqOi46JkoqSio2Jl4qMipSKjIicio+LjYmSBYyMBw75KPdF+X4VjIqMiZF+joOPhJdxjYiOg42Hi4qNiI2FolvC+wCsqI+PqqWQkAWfnJOTjo6+uZORjY2cmrazjIqoZm9xamxyc15ecHJqbXN2iIiBfpV4jYaMiI+CBZF/j4SPhJF/jYiMiIyIlneMiZCBlXmNhoyJkn2VeJV3jYm4Mrc1joWKiV55iosFa8iJjnS4iY6KjYSZio1/o4aTio6HkYqOh5GKjoiQiY92sIqOhZaIkIeTiJCDmgWJjoiRiZB+o32oiouAdYqIeGWFfoB2iomJhoiHhHuIhYeDe22KiYmIiISJiGZDBYeCiYl4ZouKYaWOkI2Pl6SNkI6RjIycr42PjpGMjsL3AJaijpKMjI6SrNGZoI+RBYqPh5KLjYiQh5aJjomQh5OJkICiio2IkoqNiJKKjIqOiJGKjWrQhZaHk4aUas4FDvko+I35oBWNirFvd2qKioiGiYmHg4mIgHmGg3tvh4eGgomHh4SHhgWGgoeFgHiKiX93hYKDfoiGg36EfoR/jWOLbIlpi1WMZotxinOKb4tojG+Lh4x1BYuHjHKJi1ePipCMkYuTjJeMrYv3CIjBi+OKj4qpi6d9l4CUiYxqqWGwfZl/lImOBYKTYbFNxq+toHqQho6Ij4iUhJeBjoiThLxhtmOZfZWCnXqpcJOZjpCMjJOajo8FlJmZoY2PjIyOj5SZjY6Yn42OmaGMjY6PjI6MjI2Ok5iQk4+SjpCNjZGXkJKRlgUO+Sj3FfmXFY2KoYWbiNB5lIqNipGKj4qPi42KkIuOipOKsYnHh5CLBfcIhJaLkomQiY6JjoeOh42GjIaLhoqIioiKh4aEem6GhIiGiIaHhIiHhoKJiIiFBYaEhH+KioWAem+Jh4aDh4WKiYWBhoSEfoiHioiBe352iomCfIiGiYiHhYmHiIcFiYaHhomIfnaKiImIc2SCgWtuhX+IiIeEiomHhYmHh4SJiYWBioqJhoeFiIeHgwWDf4mIiIWFgomGiYl5bYyKj4qQio2LkYmOi5CJlIqQiZaJj4qOi5CJjouWiJCKBZOKj4qniO+Hj4udio+LnYqZiquKlIqEV4uIRI6Gi4CMe4t9jIWLh4x/i3mMZ40FfY2Ii4SMiYyDjImLg4yJjIaLgI6HjHuPgY1BnoWOh46HjoiQiY6Kj4uSjJGQkwWSlpOaj5CTmY6PkpeQk42OmKCOkJacjI6Oj4+RjY6OkZGUj5GNj5WbkJGNjayrBZCTkZWQk46PjIyQlZOXjpGQk5WcjY6RlZSbkpeMjI+SkZSRl5ackpmOj5GVjpAFnKiNjpKYkZSPk4+QkJWPkY6QmKF9jIWLe4yFi22NhYuDjHeLg4x8jH2LhoyGiwVyjICMhoyCjIeMg4uHjIOMiYyAjHqQiYtolImLepCIi4KNg46Gi4SNhoyKjIqMBQ76fPhZ+Y8VvIcFjGiNTYteiU+LRZBjjmqLgYyJi4eMhYuBjIOLh4yBjIWLh4yFjH6LiI1/i4liigWDjAaJnoPLi46Kk4qZipCLjoqRipOHrYqPi5uJw4uvjeuMrwXJ/NsVkAaQipGJj4iOiI6HjYaMhgWLhoqGiYaIh4iHh4iFiYaKhouGjIaNh46Ij4iPiZCKkIuQjJCNkI6Pjo6PjpCNBQ76fPic+awVkQach6iAo4GSh42Ll4WYg4+IjoePh5F+jIaNhI6CkHgFkG6LeIqGhH6Jh3x1fXiKiYeHioiGhouKgn+FhIGCfoF6e4eGinmLVIxRi2hYjwWKqQaK04vQjJCMkI6Rjo+QkI+Rnp2amZSUkpSmso2Ok5iNjwWLj4mZio6KkIuMiZSKj4uNiJeJkIaOg5CIjIeNcpeEjomMf5CFjIiMiouDioOKBXGIg4mHi4mKhYqDioiKg4qAiYmKg4p9h4mIg4B6b4eDioqFgoWCYqqMjJKWk5kFjIyOj5CTjI6NjJCUjo6MjpOVlJORkJOOoJGPi6WQmI2OjJSMjoyOi46MpI6RjQWj/RoVkAaQipCJj4iPiI2HjoaMhgWLhoqGiIaJh4eHh4iGiYaKhouGjIaNh46Hj4mPiJCKkIuQjJCOkI2Pj46PjpCNBQ4AAAAAAQAAAAPtkWhR9YBfDzz1CAMD6AAAAADm50eAAAAAAOc0M3sAHP9rBC8DsgAAAAMAAgAAAAAAAAPoAMgEsAE1BLAAxgSwAQwEsAFhBLAArQSwAOQEsAEQBLABFwSwAR8EsADyBLABdwSwARMEsADTBLABIQSwAMsEsAF9BLABSQSwAQkEsAEPBLAA9ASwAP4EsADGBLAAwwSwANQEsADxBLABEwSwATYEsAG4BLAAygSwARsEsADuBLAA0wSwAPYEsADuBLAA2ASwANUEsAFABLABCASwALcEsAGaBLAA7wSwAMIEsAD2BLABOwSwAPAEsAC2BLABJASwATsEsADSBLAA7ASwAR0EsAC1BLABfgSwARoEsAEhBLABDQSwAOUEsACIBLAA8QSwAQMEsAFjBLABKASwAQIEsAC6BLABCgSwAOUEsAE5ApQAYwKUALAClABtApQAfgKUAG0ClAB8ApQAegKUAHAClACJApQAeQKUADUClABVApQAaAKUAGAClABiApQASAKUAFcClABMApQAdwKUAFoClABZApQAUAKyAEAClABsApQAZAKUAGIClABpApQAcAKUAHwClABjApQAXAKUAGACxgAnApQAVgKUAFsClABvA+gBwAE+AAAAAQAABDj+wAAABLAAHAAtBC8AAQAAAAAAAAAAAAAAAAAAAGkAAwSkAZAABQAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABCAAAAAAAABAAAAAAPz8/PwBAADD/HwQ4/sAAZARMAUAAAAABAAAAAAAAAAAAAAAgAAAAAAALAIoAAwABBAkAAABwAAAAAwABBAkAAQA0AHAAAwABBAkAAgAOAKQAAwABBAkAAwBKALIAAwABBAkABABEAPwAAwABBAkABQAaAUAAAwABBAkABgA+AVoAAwABBAkACgCcAZgAAwABBAkADQGIAjQAAwABBAkAEAA0AHAAAwABBAkAEQAOAKQAQwBvAHAAeQByAGkAZwBoAHQAIAAoAEMAKQAgADIAMAAyADYAIABaAGgAdQBvAHoAaQAgAEcAbwBuAGcAZgBhAG4AZwAuACAAQQBsAGwAIAByAGkAZwBoAHQAcwAgAHIAZQBzAGUAcgB2AGUAZAAuAFMAdAByAG8AawBlACAAQwBvAGQAZQAgAFMAdAByAHUAYwB0AHUAcgBlACAAdgAzADIAOABSAGUAZwB1AGwAYQByAFMAdAByAG8AawBlAEMAbwBkAGUAUwB0AHIAdQBjAHQAdQByAGUAVgAzADIAOAAtAFIAZQBnAHUAbABhAHIALQAzAC4AOQAyADgAUwB0AHIAbwBrAGUAIABDAG8AZABlACAAUwB0AHIAdQBjAHQAdQByAGUAIAB2ADMAMgA4ACAAUgBlAGcAdQBsAGEAcgBWAGUAcgBzAGkAbwBuACAAMwAuADkAMgA4AFMAdAByAG8AawBlAEMAbwBkAGUAUwB0AHIAdQBjAHQAdQByAGUAVgAzADIAOAAtAFIAZQBnAHUAbABhAHIAdgAzAC4AMgA4ACAAYgBhAHMAZQBkACAAbwBuACAAdgAzAC4AMgA3ADoAIABnAGwAeQBwAGgAIABzAHQAcgB1AGMAdAB1AHIAZQAgAGEAbgBkACAAdwBhAGwAawBpAG4AZwAgAHIAYQBkAGkAYwBhAGwAIABvAHYAZQByAGwAYQBwACAAcgBlAGYAaQBuAGUAbQBlAG4AdABzAC4ARgByAGUAZQAgAGYAbwByACAAcABlAHIAcwBvAG4AYQBsACAAbgBvAG4ALQBjAG8AbQBtAGUAcgBjAGkAYQBsACAAdQBzAGUALgAgAEMAbwBtAG0AZQByAGMAaQBhAGwAIAB1AHMAZQAgAHIAZQBxAHUAaQByAGUAcwAgAGEAIABwAGEAaQBkACAAbABpAGMAZQBuAHMAZQAsACAAdwBpAHQAaAAgAGEAIABvAG4AZQAtAHQAaQBtAGUAIABwAHUAcgBjAGgAYQBzAGUAIAB2AGEAbABpAGQAIABsAG8AbgBnAC0AdABlAHIAbQAgAHcAaQB0AGgAaQBuACAAdABoAGUAIABhAGcAcgBlAGUAZAAgAHMAYwBvAHAAZQAuACAATgBvACAAcgBlAGQAaQBzAHQAcgBpAGIAdQB0AGkAbwBuAC4AIABTAGUAZQAgAHQAaABlACAAYQBjAGMAbwBtAHAAYQBuAHkAaQBuAGcAIABMAEkAQwBFAE4AUwBFAC4AdAB4AHQALgAAAAAAAgAAAAMAAAAUAAMAAQAAABQABAJMAAAAjgCAAAYADgA5AFpOAE4DTglOC04qTi1OXU6GToxOkk6UTqROrk7KT2BP4VFDUWtRbVGZUfpSElKoU0FTR1QNVhhW21kaWRxZKVuJW6NbxFwBXnRhYmIRYmtipWU2ZVlmDmZaZwlnZW1BdoR35XgBecF7LIhMi6GL9I13jeiN84/Hj9uQU5ZQlpCW9pidntH/Af8f//8AAAAwAEFOAE4DTglOC04qTi1OXU6GToxOkk6UTqROrk7KT2BP4VFDUWtRbVGZUfpSElKoU0FTR1QNVhhW21kaWRxZKVuJW6NbxFwBXnRhYmIRYmtipWU2ZVlmDmZaZwhnZW1BdoR35XgBecF7LIhMi6GL9I13jeiN84/Hj9uQU5ZQlpCW9pidntH/Af8f//8AFAANsj2yI7Ifsiqx47IWsbuxlrF/sX6xoLFwsW2xTLDEsFeu/a6XrrKunq4Krf+tYKzqrOOsFqoiqVSm76cgpwekeKSYpE6kC6Gxnr+eIp2+nV6a9pq8mhSZ2AAAmLWS3YmCiF2IH4ZthNt37XRydDlysHIxcj5wR3A8b7Jp5mmuaSdnbWE+AWcBSgABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAMgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABBAD8AAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA==) format('woff2');font-display:swap}
+:root{--gi-bg:#0d1329;--gi-ink:#f5f0e6;--gi-soft:rgba(245,240,230,.62);--gi-moon-glow:rgba(255,214,140,.5)}
+body.gn-intro-on .gn-moon{visibility:hidden}
+.gn-intro{position:fixed;inset:0;z-index:999;display:flex;align-items:center;justify-content:center;
+  background:var(--gi-bg);color:var(--gi-ink);overflow:hidden;transition:opacity .9s ease,visibility .9s}
+.gn-intro.is-out{opacity:0;visibility:hidden;pointer-events:none;
+    /* 旧内核（夸克/via）opacity 过渡可能残留半幅，强制撤掉背景 */
+    background:transparent!important}
+  .gn-intro.is-out>*{display:none!important}
+.gn-intro-skip{position:absolute;right:22px;top:18px;z-index:3;padding:6px 13px;font-family:'ZhibiIntro',sans-serif;
+  font-size:15px;letter-spacing:.08em;color:var(--gi-soft)!important;background:transparent!important;
+  border:1px solid var(--gi-soft)!important;border-radius:999px;cursor:pointer;
+  -webkit-text-fill-color:var(--gi-soft)!important;text-shadow:none!important;box-shadow:none!important}
+.gn-intro-copy{position:absolute;top:16%;left:0;right:0;text-align:center;opacity:1;animation:giRiseIn 1s .3s ease both}
+.gn-intro-copy span{display:block;font-size:12px;letter-spacing:.42em;color:var(--gi-soft)}
+.gn-intro-copy b{display:block;margin-top:10px;font-family:'ZhibiIntro',sans-serif;font-weight:400;
+  font-size:clamp(26px,4vw,36px);letter-spacing:.16em}
+.gn-intro-star{position:absolute;width:22px;height:22px;opacity:0;animation:giTwinkle 3.4s ease-in-out infinite}
+.gn-intro-star.a{left:22%;top:26%;animation-delay:.4s}
+.gn-intro-star.b{right:24%;top:34%;animation-delay:1.2s}
+.gn-intro-star.c{right:32%;top:18%;width:14px;height:14px;animation-delay:2s}
+.gn-intro-star path{stroke:var(--gi-ink);fill:none;stroke-width:1.6;stroke-linecap:round}
+.gn-intro-cloud{position:absolute;width:150px;height:46px;opacity:.42;animation:giDrift 9s ease-in-out infinite alternate}
+.gn-intro-cloud.c1{left:12%;top:48%}
+.gn-intro-cloud.c2{right:10%;top:60%;width:110px;animation-duration:11s;animation-direction:alternate-reverse}
+.gn-intro-cloud path{stroke:var(--gi-ink);fill:none;stroke-width:1.4;stroke-linecap:round}
+.gn-intro-horizon{position:absolute;left:-6%;right:-6%;bottom:-30px;width:112%;height:190px;z-index:6}
+.gn-intro-horizon path{stroke:var(--gi-ink);fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.5}
+.gn-intro-horizon .gn-intro-hill{fill:var(--gi-bg);stroke:none;opacity:1!important}
+.gn-intro-whisper{position:absolute;top:38%;left:0;right:0;text-align:center;font-family:'ZhibiIntro',sans-serif;
+  font-size:22px;letter-spacing:.3em;color:var(--gi-soft);animation:giRise 1s 1.2s ease both}
+/* 开屏月亮：gn 月面造型，屏幕底部升起 */
+/* morph 态：脱离开屏容器、fixed 定位，平滑移动到首页月亮位置 */
+.gn-intro-moon.gn-moon-morph{position:fixed;z-index:1200;bottom:auto;margin-left:0}
+.gn-intro-moon{position:absolute;left:50%;bottom:6%;width:176px;height:176px;margin-left:-88px;z-index:5;
+  border-radius:50%;background:url('/themes/theme-nucma/assets/css/gn-moon-real.png') center/contain no-repeat;
+  /* 与 gn 首屏月亮同款：drop-shadow 才产生圆形柔光，box-shadow 会出方形边 */
+  filter:drop-shadow(0 0 7px rgba(255,248,236,.55))
+         drop-shadow(0 0 22px rgba(255,238,212,.26))
+         drop-shadow(0 0 48px rgba(255,228,190,.13));
+  animation:giMoonRise 2.6s .2s cubic-bezier(.22,.62,.2,1) forwards}
+@keyframes giTwinkle{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.08)}}
+@keyframes giRise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+@keyframes giRiseIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+@keyframes giDrift{0%{transform:translateX(-8px)}100%{transform:translateX(12px)}}
+@keyframes giMoonRise{
+  0%{opacity:0;transform:translateY(200px) rotate(-10deg)}
+  18%{opacity:1}
+  78%{opacity:1;transform:translateY(-4px) rotate(2deg)}
+  100%{opacity:1;transform:translateY(0) rotate(0)}
+}
+@media(prefers-reduced-motion:reduce){
+  .gn-intro{display:none}
+  .gn-intro-moon,.gn-intro-copy,.gn-intro-whisper,.gn-intro-star,.gn-intro-cloud{animation:none}
+}
+</style>
+    <script>
+      document.documentElement.classList.add('gn-light');
+      if(document.body)document.body.classList.add('gn-intro-on');
+      document.documentElement.classList.remove('dark');
+      document.documentElement.setAttribute('data-theme','light');
+      document.documentElement.setAttribute('data-color-scheme','light');
+      (function(){
+        function mark(){if(document.body)document.body.classList.add('gn-page-mode')}
+        mark();document.addEventListener('DOMContentLoaded',mark);
+      })();
+    </script>
+
+    <script defer th:src="@{/assets/js/goodnight-sky.js(v=20261208e)}"></script>
+    <script defer th:src="@{/assets/js/goodnight-foil.js(v=20261208c)}"></script>
 </head>
 <body>
-<th:block th:fragment="content"
-            th:with="gnBgmOn=${theme.config.pages?.goodnight_bgm_enabled != false},gnBgmUrl=${(theme.config.pages?.goodnight_bgm_url != null and !#strings.isEmpty(theme.config.pages.goodnight_bgm_url)) ? theme.config.pages.goodnight_bgm_url : '/themes/theme-nucma/assets/audio/goodnight-bgm.mp3'},gnBgmCustom=${theme.config.pages?.goodnight_bgm_url != null and !#strings.isEmpty(theme.config.pages.goodnight_bgm_url)},gnBgmTracks=${theme.config.pages?.goodnight_bgm_tracks},gnMoonPhase=${(theme.config.pages?.goodnight_moon_phase != null and !#strings.isEmpty(theme.config.pages.goodnight_moon_phase)) ? theme.config.pages.goodnight_moon_phase : 'auto'}">
-  <!-- 星树夜语开屏：静态首帧立即可见（无白屏），JS 生成星芒并跑 8s 时间轴；每会话一次 -->
-  <div class="gn-splash" id="gnSplash" role="dialog" aria-modal="false" aria-label="星树夜语开屏动画">
-    <svg class="gs-scene" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-      <defs>
-        <linearGradient id="gsSky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#070F25"/><stop offset="1" stop-color="#192743"/>
-        </linearGradient>
-        <linearGradient id="gsWater" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stop-color="#192743"/><stop offset="1" stop-color="#070E20"/>
-        </linearGradient>
-        <linearGradient id="gsTail" x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0" stop-color="#BFAF74" stop-opacity="0"/>
-          <stop offset="1" stop-color="#FFF3C4" stop-opacity=".95"/>
-        </linearGradient>
-      </defs>
-      <rect x="0" y="0" width="1200" height="800" fill="url(#gsSky)"/>
-      <g class="gs-clouds" aria-hidden="true">
-        <rect x="90" y="300" width="360" height="12" rx="6" fill="#445778" opacity=".30"/>
-        <rect x="720" y="340" width="290" height="9" rx="5" fill="#445778" opacity=".24"/>
-        <rect x="380" y="264" width="220" height="8" rx="4" fill="#445778" opacity=".20"/>
-      </g>
-      <path class="gs-mountain" d="M0 470 L120 420 L236 458 L360 396 L488 452 L620 388 L760 448 L900 404 L1040 456 L1200 410 L1200 800 L0 800 Z"/>
-      <rect class="gs-water" x="0" y="580" width="1200" height="220" fill="url(#gsWater)"/>
-      <rect x="120" y="640" width="270" height="2" rx="1" fill="#445778" opacity=".28"/>
-      <rect x="760" y="690" width="320" height="2" rx="1" fill="#445778" opacity=".22"/>
-      <path class="gs-shore" d="M0 700 Q160 658 340 692 Q520 726 700 684 Q900 638 1200 692 L1200 800 L0 800 Z"/>
-      <g class="gs-tree" aria-hidden="true">
-        <path class="gs-branch" stroke-width="16" d="M602 700 Q608 600 600 508 Q592 440 606 372"/>
-        <path class="gs-branch" stroke-width="9" d="M600 540 Q554 496 518 456 Q490 424 470 388"/>
-        <path class="gs-branch" stroke-width="8" d="M603 500 Q652 458 690 424 Q722 396 746 356"/>
-        <path class="gs-branch" stroke-width="6" d="M602 448 Q576 404 560 366 Q550 340 542 312"/>
-        <path class="gs-branch" stroke-width="6" d="M604 420 Q638 380 656 344 Q670 316 676 288"/>
-        <path class="gs-branch" stroke-width="4" d="M554 494 Q534 470 510 452 M650 474 Q674 448 696 432"/>
-        <path class="gs-branch" stroke-width="4" d="M566 400 Q540 380 522 358 M642 392 Q664 368 682 352"/>
-        <path class="gs-branch" stroke-width="3" d="M548 348 Q532 330 518 318 M660 340 Q678 322 690 308"/>
-      </g>
-      <g id="gsStars" aria-hidden="true"></g>
-    </svg>
-    <div class="gs-brand"><div class="gs-brand-title">星树夜语</div><div class="gs-brand-sub">A LITTLE LIGHT, FOR TONIGHT</div></div>
-    <button class="gs-skip" id="gsSkip" type="button">跳过开屏</button>
-  </div>
+<th:block th:fragment="content">
+
+
+
+<!-- 入场动画 -->
+<div class="gn-intro" id="gnIntro" aria-label="晚安计划入场动画">
+  <button class="gn-intro-skip" id="gnIntroSkip" type="button">跳过 ›</button>
+  <div class="gn-intro-moon" aria-hidden="true"></div>
+  <div class="gn-intro-copy"><span>GOOD NIGHT</span><b>月亮慢慢升起来</b></div>
+  <div id="gnMeteors" style="position:absolute;inset:0;pointer-events:none;z-index:5"></div>
+
+  <svg class="gn-intro-star a" viewBox="0 0 24 24"><path d="M12 2 L13.5 10 L21 12 L13.5 14 L12 22 L10.5 14 L3 12 L10.5 10 Z"/></svg>
+  <svg class="gn-intro-star b" viewBox="0 0 24 24"><path d="M12 4 L13.5 10 L20 12 L13.5 14 L12 20 L10.5 14 L4 12 L10.5 10 Z"/></svg>
+  <svg class="gn-intro-star c" viewBox="0 0 24 24"><path d="M12 5 L13 11 L19 12 L13 13 L12 19 L11 13 L5 12 L11 11 Z"/></svg>
+
+  <svg class="gn-intro-cloud c1" viewBox="0 0 150 46"><path d="M14 30 C30 10 52 12 62 26 C74 8 106 10 112 30 C126 26 138 30 142 38 C96 44 48 42 8 38 C8 34 10 32 14 30 Z"/></svg>
+  <svg class="gn-intro-cloud c2" viewBox="0 0 110 46"><path d="M10 32 C22 16 44 16 52 28 C64 12 90 16 94 32 C102 30 106 34 108 38 C74 42 36 40 6 38 C6 35 8 33 10 32 Z"/></svg>
+
+  <svg class="gn-intro-horizon" viewBox="0 0 1200 190" preserveAspectRatio="none">
+    <!-- 不透明遮罩：沿地平线填到画布底部，盖住线以下的月亮，形成「从线背后露头」 -->
+    <path class="gn-intro-hill" d="M-20 150 C180 92 360 132 560 104 C760 76 980 118 1220 86 L1220 200 L-20 200 Z"/>
+    <path d="M-20 150 C180 92 360 132 560 104 C760 76 980 118 1220 86"/>
+    <path d="M-20 174 C220 140 420 170 650 142 C860 116 1040 154 1220 128"/>
+    <path d="M180 142 q14 -26 28 0 M900 112 q12 -22 24 0"/>
+  </svg>
+
+  <div class="gn-intro-whisper">嘘 · 天黑了</div>
+</div>
+
+
+
+
+
   <article class="gn-page">
     <section class="gn-stage">
       <div class="gn-hero">
         <div class="gn-halo" aria-hidden="true"></div>
         <svg class="gn-sky" viewBox="0 0 1200 900" preserveAspectRatio="none" aria-hidden="true"></svg>
         <div class="gn-petals" aria-hidden="true"></div>
-        <div class="gn-petals-reflect" aria-hidden="true"></div>
-        <div class="gn-moon"
-             data-moon-geometry="64,64,58"
-             th:attr="data-bgm-toggle=${gnBgmOn} ? '1' : null,role=${gnBgmOn} ? 'button' : null,tabindex=${gnBgmOn} ? '0' : null,aria-label=${gnBgmOn} ? '暂停晚安音乐，点击月亮切换' : null,title=${gnBgmOn} ? '点击月亮播放 / 暂停晚安音乐' : null,data-moon-phase=${gnMoonPhase}">
-          <svg class="gn-moon-phase" viewBox="0 0 128 128" data-moon-phase-svg aria-hidden="true">
-            <defs>
-              <linearGradient id="gnMoonGold" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0" stop-color="#fff4cf"/>
-                <stop offset=".55" stop-color="#ffd98a"/>
-                <stop offset="1" stop-color="#e8a94f"/>
-              </linearGradient>
-              <clipPath id="gnMoonLitClip"><path data-moon-lit-clip/></clipPath>
-            </defs>
-            <circle class="gn-moon-dark" cx="64" cy="64" r="58"/>
-            <path class="gn-moon-lit" data-moon-lit d=""/>
-            <g class="gn-moon-texture" clip-path="url(#gnMoonLitClip)">
-              <circle cx="44" cy="48" r="9"/><circle cx="78" cy="42" r="6"/>
-              <circle cx="86" cy="74" r="11"/><circle cx="52" cy="86" r="7"/>
-            </g>
-          </svg>
-          <div class="gn-player" th:if="${gnBgmOn}">
-            <span class="gn-player-name" data-bgm-track-name>月色</span>
-            <div class="gn-player-ctrl">
-              <button class="gn-player-btn" type="button" data-bgm-prev aria-label="上一首晚安曲">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6h2v12H6zM9 12l9-6v12z"/></svg>
-              </button>
-              <button class="gn-player-btn play" type="button" data-bgm-playpause aria-label="播放或暂停晚安音乐">
-                <svg class="ico-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>
-                <svg class="ico-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
-              </button>
-              <button class="gn-player-btn" type="button" data-bgm-next aria-label="下一首晚安曲">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 6h2v12h-2zM15 12l-9-6v12z"/></svg>
-              </button>
-            </div>
-          </div>
-        </div>
-        <canvas id="gnFx" aria-hidden="true"></canvas>
-        <canvas id="gnFxMirror" aria-hidden="true"></canvas>
+        <div class="gn-moon" aria-hidden="true"></div>
+        <canvas id="gnFx" aria-hidden="true" style="display:none"></canvas>
+        <div class="gn-meteors" id="gnHeroMeteors" aria-hidden="true"></div>
         <svg class="gn-city-front" preserveAspectRatio="none" aria-hidden="true"></svg>
         <div class="gn-city" aria-hidden="true"><div class="layer back"></div><div class="layer front"></div><div class="antennae"></div><div class="win"></div></div>
         <div class="gn-hero-in">
@@ -744,29 +666,26 @@
               <form id="gnSignup" novalidate>
                 <div class="gn-grid">
                   <div class="gn-field">
-                    <label class="lbl" for="gnEmail"><span class="gn-lbl-row"><span class="gn-idx">01</span><span class="gn-tip gn-tip--inline" data-gn="field.email.tip">只用于这五封信，不会打扰你</span></span></label>
-                    <div class="gn-ctrl ff-field">
+                    <label class="lbl" for="gnEmail"><span class="gn-lbl-row"><span class="gn-idx">01</span><span data-gn="field.email.title">邮箱地址</span><span class="req">*</span></span><span class="gn-tip" data-gn="field.email.tip">只用于这五封信，不会打扰你</span></label>
+                    <div class="gn-ctrl">
                       <svg class="gn-ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
-                      <input class="gn-input input" type="email" id="gnEmail" name="email" required data-gn-ph="field.email.ph" placeholder="用于接收这五封信" autocomplete="email">
-                      <label class="ff-label" for="gnEmail" data-gn="field.email.title">邮箱地址</label>
+                      <input class="gn-input" type="email" id="gnEmail" name="email" data-gn-ph="field.email.ph" placeholder="用于接收这五封信" autocomplete="email">
                     </div>
                   </div>
                   <div class="gn-field">
-                    <label class="lbl" for="gnNick"><span class="gn-lbl-row"><span class="gn-idx">02</span><span class="gn-tip gn-tip--inline" data-gn="field.nick.tip">会出现在写给你的信里</span></span></label>
-                    <div class="gn-ctrl ff-field">
+                    <label class="lbl" for="gnNick"><span class="gn-lbl-row"><span class="gn-idx">02</span><span data-gn="field.nick.title">你的称呼</span><span class="req">*</span></span><span class="gn-tip" data-gn="field.nick.tip">会出现在写给你的信里</span></label>
+                    <div class="gn-ctrl">
                       <svg class="gn-ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-                      <input class="gn-input input" type="text" id="gnNick" name="nickname" required data-gn-ph="field.nick.ph" placeholder="我们该怎样称呼你" autocomplete="nickname">
-                      <label class="ff-label" for="gnNick" data-gn="field.nick.title">你的称呼</label>
+                      <input class="gn-input" type="text" id="gnNick" name="nickname" data-gn-ph="field.nick.ph" placeholder="我们该怎样称呼你" autocomplete="nickname">
                     </div>
                   </div>
                   <div class="gn-field">
-                    <label class="lbl" for="gnWallInput"><span class="gn-lbl-row"><span class="gn-idx">03</span><span class="gn-tip gn-tip--inline" data-gn="field.wall.tip">来自联盟成员校墙，找不到可选「其他」</span></span></label>
+                    <label class="lbl" for="gnWallInput"><span class="gn-lbl-row"><span class="gn-idx">03</span><span data-gn="field.wall.title">所属校墙</span><span class="req">*</span></span><span class="gn-tip" data-gn="field.wall.tip">来自联盟成员校墙，找不到可选「其他」</span></label>
                     <div class="gn-ctrl">
                       <svg class="gn-ico" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/></svg>
-                      <div class="gn-wall ff-field" id="gnWall">
+                      <div class="gn-wall" id="gnWall">
                         <div class="gn-wall-display" id="gnWallDisplay" aria-hidden="true"></div>
-                        <input class="gn-wall-input input" id="gnWallInput" type="text" required data-gn-ph="field.wall.ph" placeholder="输入校墙名称搜索…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="gnWallMenu">
-                        <label class="ff-label" for="gnWallInput" data-gn="field.wall.title">所属校墙</label>
+                        <input class="gn-wall-input" id="gnWallInput" type="text" data-gn-ph="field.wall.ph" placeholder="输入校墙名称搜索…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="gnWallMenu">
                         <button class="gn-wall-clear" id="gnWallClear" type="button" aria-label="清除选择">×</button>
                         <span class="gn-wall-caret" aria-hidden="true"></span>
                         <div class="gn-wall-menu" id="gnWallMenu" role="listbox">
@@ -777,11 +696,10 @@
                     <select id="gnSchool" name="school" hidden></select>
                   </div>
                   <div class="gn-field gn-field--wide">
-                    <label class="lbl" for="gnWish"><span class="gn-lbl-row"><span class="gn-idx">04</span></span><span class="gn-tip" data-gn="field.wish.tip" hidden></span></label>
-                    <div class="gn-ctrl ff-field ff-field--textarea">
+                    <label class="lbl" for="gnWish"><span class="gn-lbl-row"><span class="gn-idx">04</span><span data-gn="field.wish.title">寄出你的晚安</span><span class="req">*</span></span><span class="gn-tip" data-gn="field.wish.tip">你的这句话，也许会成为某封信的开头</span></label>
+                    <div class="gn-ctrl">
                       <svg class="gn-ico gn-ico--ta" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
-                      <textarea class="gn-textarea textarea" id="gnWish" name="wish" rows="3" required data-gn-ph="field.wish.ph" placeholder="想说的话，都写在这里…"></textarea>
-                      <label class="ff-label" for="gnWish" data-gn="field.wish.title">写一句晚安</label>
+                      <textarea class="gn-textarea" id="gnWish" name="wish" rows="3" data-gn-ph="field.wish.ph" placeholder="想说的话，都写在这里…"></textarea>
                       <span class="gn-count" id="gnCount" aria-hidden="true"><b>还差 20 字</b></span>
                     </div>
                   </div>
@@ -830,7 +748,7 @@
     <div class="gn-modal" role="dialog" aria-modal="true" aria-labelledby="gnModalTitle">
       <button class="gn-x" id="gnX" type="button" aria-label="关闭">×</button>
       <h3 id="gnModalTitle" data-gn="modal.title">验证邮箱</h3>
-      <p class="sub"><span data-gn="modal.sub.before">验证码已发送至 </span><b id="gnMailTo"></b><span data-gn="modal.sub.after">，填好后自动提交报名。</span></p>
+      <p class="sub"><span data-gn="modal.sub.before">验证码已发送至 </span><b id="gnMailTo"></b><span data-gn="modal.sub.after">，请在下方填写 6 位验证码完成报名。</span></p>
       <div class="gn-code-boxes" id="gnCodeBoxes">
         <input class="gn-code-cell" type="text" inputmode="numeric" maxlength="1" autocomplete="one-time-code">
         <input class="gn-code-cell" type="text" inputmode="numeric" maxlength="1">
@@ -842,6 +760,7 @@
       <div class="gn-msg" id="gnMsg"></div>
       <div class="gn-modal-actions">
         <button class="gn-btn gn-btn--ghost" id="gnCancel" type="button" data-gn="modal.cancel">取消</button>
+        <button class="gn-btn" id="gnVerify" type="button" data-gn="modal.verify">确认提交</button>
       </div>
       <button class="gn-resend" id="gnResend" type="button" data-gn="modal.resend">重新发送验证码</button>
     </div>
@@ -860,16 +779,132 @@
     </div>
   </div>
 
-  <audio id="gnBgm" th:src="${gnBgmUrl}" th:attr="data-custom=${gnBgmCustom},data-tracks=${gnBgmTracks}" loop muted autoplay playsinline preload="auto" th:if="${gnBgmOn}"></audio>
+  <!-- 晚安音乐：右下角黑胶，点一下暂停 / 继续 -->
+  <button class="gn-bgm" id="gnBgmDisc" type="button" aria-label="暂停晚安音乐" title="点击暂停 / 继续晚安音乐">
+    <svg viewBox="0 0 100 100" aria-hidden="true">
+      <defs>
+        <radialGradient id="gnBgmBody" cx="44%" cy="30%" r="76%">
+          <stop offset="0" stop-color="#ffb884"/><stop offset="30%" stop-color="#f08a5e"/>
+          <stop offset="62%" stop-color="#c85b66"/><stop offset="88%" stop-color="#6d2a4c"/>
+          <stop offset="100%" stop-color="#2d1132"/>
+        </radialGradient>
+        <radialGradient id="gnBgmLabel" cx="38%" cy="30%" r="74%">
+          <stop offset="0" stop-color="#ffc79a"/><stop offset="52%" stop-color="#e87a63"/>
+          <stop offset="100%" stop-color="#8b3a5c"/>
+        </radialGradient>
+        <linearGradient id="gnBgmMetal" x1="10%" y1="0%" x2="90%" y2="100%">
+          <stop offset="0" stop-color="#fff0d8"/><stop offset="48%" stop-color="#e0b98d"/>
+          <stop offset="100%" stop-color="#a4734d"/>
+        </linearGradient>
+      </defs>
+      <circle cx="50" cy="50" r="48" fill="none" stroke="rgba(255,196,143,.18)" stroke-width="1"/>
+      <g class="gn-bgm-disc">
+        <circle cx="50" cy="50" r="46" fill="url(#gnBgmBody)"/>
+        <g fill="none" stroke="#fff6ea" stroke-opacity=".62" stroke-width=".85" stroke-linejoin="round">
+<path d="M66 50 L66 51 L66 52 L66 53 L66 53 L65 54 L65 55 L65 56 L65 57 L64 57 L64 58 L63 59 L63 59 L63 60 L62 61 L61 61 L61 62 L60 62 L59 63 L59 63 L58 64 L57 64 L57 66 L55 64 L55 65 L54 65 L53 66 L53 66 L52 66 L51 66 L50 66 L49 66 L48 66 L47 66 L47 66 L46 65 L45 65 L44 65 L43 65 L43 64 L42 64 L41 63 L41 63 L40 62 L39 62 L39 61 L38 61 L38 60 L37 59 L37 59 L36 58 L36 57 L35 57 L35 56 L35 55 L35 54 L34 53 L34 53 L34 52 L34 51 L34 50 L34 49 L32 48 L36 48 L34 47 L35 46 L35 45 L35 44 L35 43 L36 43 L36 42 L36 41 L37 41 L38 40 L38 39 L39 39 L39 38 L40 38 L41 37 L41 37 L42 36 L43 36 L43 35 L44 35 L45 35 L46 35 L47 34 L47 34 L48 34 L49 34 L50 34 L51 34 L52 34 L53 34 L53 34 L54 35 L55 35 L56 35 L57 35 L57 36 L58 36 L59 37 L60 36 L59 39 L61 38 L61 39 L62 39 L62 40 L63 41 L63 41 L64 42 L64 43 L65 43 L65 44 L65 45 L65 46 L66 47 L66 47 L66 48 L66 49 L66 50Z"/>
+<path d="M75 50 L75 51 L75 53 L75 54 L74 55 L74 56 L74 58 L73 59 L73 60 L72 61 L72 62 L71 64 L70 65 L70 66 L69 67 L68 68 L67 69 L66 69 L65 70 L64 71 L62 71 L61 72 L61 75 L58 72 L58 74 L56 74 L55 74 L54 75 L53 75 L51 75 L50 75 L49 75 L47 75 L46 75 L45 74 L44 74 L42 74 L41 73 L40 73 L39 72 L38 72 L36 71 L35 70 L34 69 L33 69 L32 68 L31 67 L31 66 L30 65 L29 64 L28 62 L28 61 L27 60 L27 59 L26 58 L26 56 L26 55 L25 54 L25 53 L25 51 L25 50 L25 49 L23 47 L27 46 L25 45 L26 44 L26 42 L27 41 L27 40 L28 39 L28 38 L29 36 L30 35 L31 34 L31 33 L32 32 L33 31 L34 31 L35 30 L36 29 L37 28 L39 28 L40 27 L41 27 L42 26 L44 26 L45 26 L46 25 L47 25 L49 25 L50 25 L51 25 L53 25 L54 25 L55 26 L56 26 L58 26 L59 27 L60 27 L61 28 L62 29 L64 29 L66 28 L65 32 L67 31 L68 32 L69 33 L69 34 L70 35 L71 36 L72 38 L73 39 L73 40 L73 41 L74 42 L74 44 L74 45 L75 46 L75 47 L75 49 L75 50Z"/>
+<path d="M84 50 L84 52 L84 54 L84 55 L83 57 L83 59 L82 61 L82 62 L81 64 L80 65 L79 67 L79 69 L78 70 L77 71 L75 73 L74 74 L73 75 L71 76 L70 78 L69 79 L67 79 L65 80 L65 83 L61 80 L61 83 L59 83 L57 83 L55 84 L54 84 L52 84 L50 84 L48 84 L46 84 L45 84 L43 83 L41 83 L39 82 L38 82 L36 81 L35 80 L33 79 L31 79 L30 78 L29 76 L27 75 L26 74 L25 73 L24 71 L22 70 L21 69 L21 67 L20 65 L19 64 L18 62 L18 61 L17 59 L17 57 L16 55 L16 54 L16 52 L16 50 L16 48 L14 46 L18 45 L16 43 L17 41 L18 39 L18 38 L19 36 L20 35 L21 33 L21 31 L22 30 L24 29 L25 27 L26 26 L27 25 L29 24 L30 22 L31 21 L33 21 L35 20 L36 19 L38 18 L39 18 L41 17 L43 17 L45 16 L46 16 L48 16 L50 16 L52 16 L54 16 L55 16 L57 17 L59 17 L61 18 L62 18 L64 19 L65 20 L67 21 L69 21 L71 21 L70 25 L73 24 L74 26 L75 27 L76 29 L78 30 L79 31 L79 33 L81 34 L81 36 L82 38 L82 39 L83 41 L83 43 L84 45 L84 46 L84 48 L84 50Z"/>
+<path d="M93 50 L93 52 L93 54 L92 57 L92 59 L92 61 L91 63 L90 65 L89 67 L88 70 L87 72 L86 73 L85 75 L84 77 L82 79 L80 80 L79 82 L77 83 L75 85 L73 86 L71 87 L70 88 L69 92 L65 88 L63 91 L61 92 L59 92 L57 92 L54 93 L52 93 L50 93 L48 93 L45 93 L43 92 L41 92 L39 92 L37 91 L35 90 L33 89 L30 88 L29 87 L27 86 L25 85 L23 83 L21 82 L20 80 L18 79 L17 77 L15 75 L14 73 L13 72 L12 70 L10 68 L10 65 L9 63 L8 61 L8 59 L8 57 L7 54 L7 52 L7 50 L7 48 L5 45 L10 44 L7 41 L8 39 L9 37 L10 35 L11 33 L12 30 L13 29 L14 26 L15 25 L17 23 L18 21 L20 20 L21 18 L23 17 L25 15 L27 14 L28 13 L30 12 L33 11 L35 10 L37 9 L39 8 L41 8 L43 8 L46 7 L48 7 L50 7 L52 7 L55 7 L57 7 L59 8 L61 8 L63 9 L65 10 L67 11 L70 12 L71 13 L73 14 L77 13 L76 18 L79 18 L80 20 L82 21 L83 23 L85 25 L86 27 L87 29 L89 30 L89 32 L90 35 L91 37 L92 39 L92 41 L92 43 L93 46 L93 48 L93 50Z"/>
+        </g>
+        <circle cx="50" cy="50" r="12" fill="url(#gnBgmLabel)"/>
+        <circle cx="50" cy="50" r="12" fill="none" stroke="#ffd9b4" stroke-opacity=".34"/>
+        <circle cx="50" cy="50" r="2" fill="#fff6e8"/>
+      </g>
 
-  <script>
+      <!-- 唱臂：从右上支点垂下来，针落在盘面上 -->
+      <g class="gn-bgm-arm">
+        <line x1="90" y1="16" x2="90" y2="4" stroke="#e8c39c" stroke-width="2.4" stroke-linecap="round"/>
+        <rect x="86" y="-3" width="8" height="10" rx="3" fill="url(#gnBgmMetal)"/>
+        <line x1="90" y1="16" x2="79" y2="63" stroke="url(#gnBgmMetal)" stroke-width="2.8" stroke-linecap="round"/>
+        <circle cx="90" cy="16" r="5.5" fill="#2a1611" stroke="#ffe4c4" stroke-opacity=".5"/>
+        <circle cx="90" cy="16" r="2.8" fill="#120807" stroke="#ffe4c4" stroke-opacity=".3"/>
+        <g transform="rotate(142 79 63)">
+          <rect x="73" y="59" width="12" height="6" rx="1.4" fill="url(#gnBgmMetal)"/>
+          <rect x="73" y="59" width="12" height="3.5" rx="1.2" fill="#fff6e6" opacity=".5"/>
+          <rect x="73" y="63" width="4" height="3" rx="1" fill="#3a2020" opacity=".85"/>
+        </g>
+        <circle cx="76" cy="65" r="1" fill="#fff8f2"/>
+      </g>
+    </svg>
+  </button>
+  <audio id="gnBgm" src="/themes/theme-nucma/assets/audio/goodnight-bgm.mp3" loop muted autoplay playsinline preload="auto"></audio>
+
+  
+
+<script>
+/* gnMeteorEngine — 轻量版：单条渐变彗尾，手机 DPR=1 */
+(function(){
+  if(window.gnMeteorEngine)return;
+  window.gnMeteorEngine=function(host,opt){
+    opt=opt||{};
+    if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches)return {stop:function(){}};
+    window.__gnMeteors=window.__gnMeteors||{};
+    var mobile=Math.min(window.innerWidth,window.innerHeight)<700;
+    var cv=document.createElement('canvas');
+    cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:'+(opt.z||5);
+    host.appendChild(cv);
+    var ctx=cv.getContext('2d'),W=0,H=0,dpr=mobile?1:Math.min(window.devicePixelRatio||1,2),
+        mets=[],raf=0,alive=true,next=0,t0=0;
+    function resize(){W=host.clientWidth;H=host.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
+    function spawn(){
+      var x,y;
+      if(Math.random()<.38){x=W*(Math.random()<.5?(.04+Math.random()*.14):(.66+Math.random()*.30));y=-8-Math.random()*40}
+      else{x=W+8+Math.random()*40;y=H*(.02+Math.random()*.40)}
+      var shrinking=Math.random()<.4;
+      mets.push({x:x,y:y,sp:3.8+Math.random()*3,len:shrinking?(80+Math.random()*70):(24+Math.random()*30),
+        grow:shrinking?-(.7+Math.random()*.7):(.7+Math.random()*.9),
+        maxLen:130+Math.random()*90,life:1,decay:.0011+Math.random()*.0008});
+    }
+    function draw(m){
+      var vis=m.life*Math.min(1,m.len/40);if(vis<=.01)return;
+      var a=162*Math.PI/180,vx=Math.cos(a),vy=Math.sin(a),hx=m.x,hy=m.y,
+          tx=hx-vx*m.len,ty=hy-vy*m.len;
+      var g=ctx.createLinearGradient(tx,ty,hx,hy);
+      g.addColorStop(0,'rgba(255,235,195,0)');
+      g.addColorStop(.5,'rgba(255,240,204,'+(vis*.4)+')');
+      g.addColorStop(1,'rgba(255,250,232,'+(vis*.9)+')');
+      ctx.strokeStyle=g;ctx.lineWidth=1.5;ctx.lineCap='round';
+      ctx.beginPath();ctx.moveTo(tx,ty);ctx.lineTo(hx,hy);ctx.stroke();
+      ctx.fillStyle='rgba(255,255,252,'+vis+')';
+      ctx.beginPath();ctx.arc(hx,hy,1.6,0,6.283);ctx.fill();
+    }
+    function frame(now){
+      if(!alive)return;raf=requestAnimationFrame(frame);
+      if(document.visibilityState!=='visible')return;
+      if(!t0)t0=now;var t=now-t0;
+      if(t>=next){spawn();next=t+1400+Math.random()*1800}
+      if(!mets.length){if(!ctx._c){ctx.clearRect(0,0,W,H);ctx._c=true}return}
+      ctx._c=false;ctx.clearRect(0,0,W,H);
+      var a=162*Math.PI/180,vx=Math.cos(a),vy=Math.sin(a);
+      for(var i=mets.length-1;i>=0;i--){
+        var m=mets[i];m.x+=vx*m.sp;m.y+=vy*m.sp;
+        m.len=Math.max(m.grow<0?6:0,Math.min(m.maxLen,m.len+m.grow));
+        m.life-=m.decay*(m.grow<0&&m.len<=7?3.2:1);
+        if(m.life<=0||m.x<-90||m.y>H+70){mets.splice(i,1);continue}
+        draw(m);
+      }
+    }
+    resize();
+    var rt;window.addEventListener('resize',function(){clearTimeout(rt);rt=setTimeout(resize,160)});
+    next=0;raf=requestAnimationFrame(frame);
+    var inst={id:opt.id||('m'+Math.random().toString(36).slice(2,7)),mets:mets,W:W,H:H,
+      stop:function(){alive=false;cancelAnimationFrame(raf);if(cv.remove)cv.remove()},
+      transfer:function(to){if(!to||!to.mets)return;var sx=to.W/W,sy=to.H/H;
+        mets.forEach(function(m){if(m.life>0&&m.x>-50&&m.x<W+50&&m.y<H+50){
+          to.mets.push({x:m.x*sx,y:m.y*sy,sp:m.sp,len:m.len*sx,grow:m.grow,maxLen:m.maxLen*sx,life:m.life,decay:m.decay})}});
+        mets.length=0;}};
+    window.__gnMeteors[inst.id]=inst;return inst;
+  };
+})();
+
+</script>
+<script>
   (function(){
     /* 站点 layout 会先输出一个不带缩放锁定的 viewport，浏览器只认第一个。
        这里把所有 viewport meta 统一成锁定值，防止装饰层溢出时整页缩小、聚焦输入框时放大。 */
     Array.prototype.forEach.call(document.querySelectorAll('meta[name=viewport]'),function(m){
       m.setAttribute('content','width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');
     });
-    /* 静态夜空，无入场动画：月亮静止在 .gn-hero 内，明暗不写偏好。 */
     var form=document.getElementById('gnSignup');
     if(!form) return;
 
@@ -896,17 +931,7 @@
       var mt=document.getElementById('gnModalTitle');if(mt)mt.textContent=tx('modal.title',mt.textContent);
     }
     /* ---- 隐私说明弹层：插件 texts 下发 privacy.*，缺键时用下方默认全文 ---- */
-    var PRIVACY_FALLBACK='<p>感谢你参与「晚安计划」。这份说明告诉你：报名时我们会收集哪些信息、用来做什么、保存多久，以及你可以怎样查询或删除它们。请在勾选同意前完整阅读。</p>'
-      +'<h4>一、我们收集哪些信息</h4><ul><li><b>报名信息</b>：邮箱地址、你希望被称呼的名字、所属校墙与学校、你写下的晚安内容。</li><li><b>验证记录</b>：邮箱验证码的发送与校验结果，仅用于确认邮箱真实有效。</li><li><b>防刷与统计信息</b>：提交时间、IP 地址、浏览器随机生成的设备标识，仅用于限流、名额统计与防止重复报名。</li></ul>'
-      +'<h4>二、我们如何使用这些信息</h4><ul><li>在跨年的夜晚，按活动安排向你发送晚安邮件。</li><li>核验邮箱归属，避免误投、冒用，以及他人邮箱被恶意提交。</li><li>统计各校墙报名人数与名额使用情况，向校墙反馈汇总数字（不包含个人邮箱）。</li><li>排查异常提交、保障活动稳定运行。</li></ul>'
-      +'<h4>三、内容交换与公开展示</h4><p>你写下的晚安内容可能参与活动的「内容交换」：与其他报名者随机配对，或以匿名形式出现在活动页面与邮件中。展示时我们不会附带你的邮箱；若你在晚安内容里自行写明了姓名、学校、联系方式，这些信息会随内容一并展示，请你自行斟酌。</p>'
-      +'<h4>四、邮件与退订</h4><p>我们只用你的邮箱发送本活动相关邮件，不发送广告，也不将邮箱提供给第三方用于营销。每封邮件底部均提供退订方式；你也可以通过下方联系方式要求退订或删除信息，我们会在核验后 7 个工作日内处理。退订后你仍可浏览活动页面，但不再收到晚安邮件。</p>'
-      +'<h4>五、保存期限与安全</h4><p>报名数据保存在本活动使用的服务器与数据库中，仅限活动运营人员因发信、统计、答疑而访问。我们通过账号权限控制、最小化授权与访问日志等方式保护数据。活动结束后 90 天内，我们将删除或匿名化处理报名数据；法律法规另有规定或你另行同意的除外。</p>'
-      +'<h4>六、共享与披露</h4><p>我们不会出售、出租你的个人信息。仅在以下情形进行必要共享：（1）为投递邮件，向邮件服务提供方传输收件地址；（2）取得你的单独同意；（3）法律法规要求，或应司法机关、监管部门的合法要求。</p>'
-      +'<h4>七、你的权利</h4><p>你可以要求查询、更正、删除你的报名信息，也可以撤回同意、退订邮件。请通过活动页面公布的联系邮箱联系我们，我们核验身份后处理；若你无法确认报名时使用的邮箱，可提供大致提交时间与校墙，协助我们定位。</p>'
-      +'<h4>八、未成年人</h4><p>若你未满 14 周岁，请在监护人同意与指导下报名。监护人可联系我们更正或删除相关信息。</p>'
-      +'<h4>九、本说明的更新</h4><p>活动调整时我们可能更新本说明，更新版本在本页面公布并自公布之日起生效；涉及收集范围、使用目的等重大变化时，我们会在报名页显著提示并重新征得同意。</p>'
-      +'<p>如对本说明有任何疑问，欢迎通过活动页面公布的联系邮箱（默认 hi@nucma.cn）与我们联系。</p>';
+    var PRIVACY_FALLBACK="<p>感谢你参与「晚安计划」。这份说明告诉你：报名时我们会收集哪些信息、用来做什么、保存多久，以及你可以怎样查询、更正或删除它们。</p>\n<h4>一、我们收集哪些信息</h4>\n<ul>\n<li><b>报名信息</b>：邮箱地址、你希望被称呼的名字、所属校墙与学校、你写下的晚安内容。</li>\n<li><b>验证记录</b>：邮箱验证码的发送与校验结果，仅用于确认邮箱真实有效。</li>\n<li><b>设备与网络信息</b>：提交时间、IP 地址及其归属地（省 / 市）、浏览器随机生成的设备标识，用于限流、防止重复报名、名额统计，以及为晚安来信标注「来自 xx 省市的 xx 来信」。</li>\n</ul>\n<h4>二、我们如何使用这些信息</h4>\n<ul>\n<li>按活动安排向你发送晚安邮件；每天可能发出多封不同的信，我们会把适合的信件分配给报名者，运营也可能为特定邮箱或学校指定某一封。</li>\n<li>核验邮箱归属，避免误投、冒用，以及他人邮箱被恶意提交。</li>\n<li>统计每日发信数量、各校墙报名人数与每位报名者参与的次数，用于活动复盘与向校墙反馈汇总数字（不包含个人邮箱明细）。</li>\n<li>排查异常提交、保障活动稳定运行。</li>\n</ul>\n<h4>三、内容交换与公开展示</h4>\n<p>你写下的晚安内容可能经运营整理、排版后作为「晚安来信」分发给其他报名者，署名格式为「来自 xx 省市的 xx 来信」，其中省市取自报名时的 IP 归属地、昵称取自你填写的称呼。我们不会在信件中附带你的邮箱。若你在晚安内容里自行写明了姓名、学校、联系方式等信息，这些内容可能随信件一并展示，请你自行斟酌后再提交。</p>\n<h4>四、邮件与退订</h4>\n<p>我们只用你的邮箱发送本活动相关邮件，不发送广告，也不将邮箱提供给第三方用于营销。每封邮件底部都有退订链接；点击后需二次确认，确认后该邮箱会从发信名单中移除，不再收到晚安邮件。你也可以通过下方联系邮箱要求退订或删除信息，我们会核验后处理。退订记录（邮箱、退订时间、来源）会被保存，用于确保退订持续生效。</p>\n<h4>五、保存期限与安全</h4>\n<p>报名数据保存在本活动使用的服务器与数据库中，仅限活动运营人员因发信、统计、答疑而访问。我们通过账号权限控制、最小化授权与访问日志等方式保护数据。活动结束后 90 天内，我们将删除或匿名化处理报名数据；法律法规另有规定或你另行同意的除外。</p>\n<h4>六、共享与披露</h4>\n<p>我们不会出售、出租你的个人信息。仅在以下情形进行必要共享：</p>\n<ul>\n<li>（1）为投递邮件，向邮件服务提供方传输收件地址；</li>\n<li>（2）取得你的单独同意；</li>\n<li>（3）法律法规要求，或应司法机关、监管部门的合法要求。</li>\n</ul>\n<h4>七、你的权利</h4>\n<p>你可以要求查询、更正、删除你的报名信息（包括邮箱填错后的修正），也可以撤回同意、退订邮件。请通过活动页面公布的联系邮箱联系我们，我们核验身份后处理；若你无法确认报名时使用的邮箱，可提供大致提交时间与校墙，协助我们定位。</p>\n<h4>八、未成年人</h4>\n<p>若你未满 14 周岁，请在监护人同意与指导下报名。监护人可联系我们更正或删除相关信息。</p>\n<h4>九、本说明的更新</h4>\n<p>活动调整时我们可能更新本说明，更新版本在本页面公布并自公布之日起生效；涉及收集范围、使用目的等重大变化时，我们会在报名页显著提示并重新征得同意。</p>\n<p>如对本说明有任何疑问，欢迎通过活动页面公布的联系邮箱（默认 hi@nucma.cn）与我们联系。</p>";
     var policyMask=document.getElementById('gnPolicyMask');
     /* 隐私正文里的邮箱自动抓出来高亮成可点的 mailto（后台改文案也会自动生效） */
     function linkMails(root){
@@ -1169,8 +1194,6 @@
       /* desynchronized 是给手写笔那种低延迟场景的，它绕开合成器同步；
          整屏背景特效走这条路径反而更容易撕裂、抖动，退回正常合成 */
       var ctx=cv.getContext('2d',{alpha:true});
-      var mirror=cv.id==='gnFx'?document.getElementById('gnFxMirror'):null;
-      var mctx=mirror&&mirror.getContext('2d');
       var W=0,H=0;
       var mobile=window.innerWidth<720;
       /* 手机 dpr 1.2：整块画布每帧都要 clear + 合成，像素数本身就是成本；
@@ -1183,10 +1206,7 @@
            整块显存并清空内容——这是滚动时"突然抖一下"的来源。宽度没变、高度变化
            不到 120px 就不重建，横竖屏切换（宽度变）照常走。 */
         if(cv.width&&dw===0&&(mobile?dh<120:dh===0))return;
-        W=w;H=h;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
-        /* 倒影半分辨率就够：水波本来就模糊，省一半显存和每帧填充 */
-        if(mirror){mirror.width=Math.max(1,Math.round(W));mirror.height=Math.max(1,Math.round(H));
-          mctx.setTransform(1,0,0,1,0,0);}}
+        W=w;H=h;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);}
       resize();window.addEventListener('resize',resize,{passive:true});
       /* 暖色系烟花：金/橙/桃/珊瑚/玫瑰/绯红，不引入冷色，融入晚霞 */
       var schemes=[
@@ -1222,49 +1242,17 @@
          而降频既让输入不跟动画抢主线程，眼睛看上去火星还在动 */
       var slowFor=0;
       var launchGap=(mobile?1150:1700)/density;
-      function launch(){if(parts.length>cap)return;var sc=schemes[Math.floor(Math.random()*schemes.length)];
-        var x=rnd(W*.55,W*.93),ty=rnd(H*.08,H*.42);
-        /* 手机这块画布只有 390 宽，右侧 .55~.93W 那条竖带正好把月亮圈在中间，
-           每朵都炸在月亮脸上。改成六成落在月亮左上方的暗空、四成随机——月亮余光那侧
-           底色是橙的，火星靠 lighter 叠加才透得出来，所以那里不多放。 */
-        if(mobile&&Math.random()<.6){x=rnd(W*.30,W*.64);ty=rnd(H*.16,H*.28);}
-        rockets.push({x:x,y:H+8,ty:ty,vx:rnd(-.5,.5),vy:-rnd(7.5,10.5),sc:sc,trail:[]});}
-      function explode(x,y,sc){
-        flashes.push({x:x,y:y,life:1,c:sc[0]});
-        /* 30% 概率混入第二套暖色，单朵烟花层次更丰富 */
-        var alt=Math.random()<.3?schemes[Math.floor(Math.random()*schemes.length)]:null;
-        var n=Math.round(rnd(32,44)*(mobile?.62:1));
-        for(var i=0;i<n;i++){
-          /* 手机把初速收到 1.5~3.2：原来 2.4~5.2 在 30fps 下每帧就走 5~10px，
-             三十帧就铺满半个天空，颗粒散到能数清缝，读起来像撒彩纸而不是一朵烟花 */
-          var a=(Math.PI*2/n)*i+rnd(-.03,.03),sp=mobile?rnd(1.5,3.2):rnd(2.4,5.2);
-          var q=Math.random(),src=alt&&q<.26?alt:sc;
-          var col=q<.62?src[0]:(q<.86?src[1]:src[2]),sz=rnd(1.8,3.1);
-          /* 粒子从中心带一圈初始半径散开，避免全挤一点炸成一团白光 */
-          var r0=mobile?rnd(0,3):rnd(2,7);
-          parts.push({x:x+Math.cos(a)*r0,y:y+Math.sin(a)*r0,px:x,py:y,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,life:1,decay:mobile?rnd(.008,.011)*(.55+sp*.22):rnd(.008,.013),
-            col:col,spr:spr(col),sz:sz,g:rnd(.04,.07),drag:.982,flick:Math.random()<.24,trail:!mobile&&sz>2.3});}
-        /* 手机余烬从 6~9 颗减到 4~6 颗、寿命也缩短：发射间隔压到 1.15s 之后，
-           余烬会越攒越多，满屏小点看着像脏东西，而不是烟花的余光 */
-        var m=Math.round(rnd(10,15)*(mobile?.4:1));
-        for(var j=0;j<m;j++){parts.push({x:x+rnd(-10,10),y:y,px:x,py:y,vx:rnd(-1,1),vy:rnd(-1.6,.9),
-          life:1,decay:mobile?rnd(.006,.009):rnd(.004,.007),col:sc[2],spr:spr(sc[2]),sz:rnd(1.2,2),g:rnd(.028,.045),drag:.99,rain:true,trail:false});}
+      /* 流星模式：从右上斜向左下，角度浅（约 18°），不再上升爆炸 */
+      function launch(){
+        if(parts.length>cap)return;
+        var sc=schemes[Math.floor(Math.random()*schemes.length)];
+        var x=rnd(W*.55,W*.96), y=rnd(-10,H*.22);
+        rockets.push({x:x,y:y,ty:H+20,
+          vx:-rnd(4.6,6.4), vy:rnd(1.4,2.0),   /* 左下，浅角度 */
+          sc:sc,trail:[],meteor:true});
       }
-      /* 把天空里的烟花镜像到江面：画布内容一次 drawImage，不做逐粒子重绘。
-         半分辨率 + 低透明度 + CSS 模糊/渐变遮罩，既像水波又不增加烟花主体负担。 */
-      function paintReflection(){
-        if(!mctx)return;
-        mctx.clearRect(0,0,W,H);
-        var riverTop=Math.round(H*.89), riverH=H-riverTop;
-        if(riverH<=0)return;
-        mctx.save();
-        mctx.beginPath();mctx.rect(0,riverTop,W,riverH);mctx.clip();
-        /* 把整段天空压进江面并上下翻转：高处炸开的烟花也能落在水里 */
-        mctx.translate(0,H);mctx.scale(1,-riverH/riverTop);
-        mctx.drawImage(cv,0,0,cv.width,cv.height,0,0,W,riverTop);
-        mctx.restore();
-      }
-      function clearReflection(){if(mctx)mctx.clearRect(0,0,W,H);}
+      function explode(){/* 流星不爆炸 */}
+
       function tick(now){
         if(!alive)return;
         requestAnimationFrame(tick);
@@ -1280,7 +1268,7 @@
         /* 发射节奏并进 rAF：少了 setInterval，标签页被节流时也不会补发一串烟花 */
         if(nextLaunch&&now>=nextLaunch){nextLaunch=now+launchGap;launch();}
         if(!parts.length&&!rockets.length&&!flashes.length){
-          if(!cleared){ctx.clearRect(0,0,W,H);clearReflection();cleared=true;}
+          if(!cleared){ctx.clearRect(0,0,W,H);cleared=true;}
           return;
         }
         cleared=false;
@@ -1294,13 +1282,14 @@
           ctx.drawImage(spr(fl.c),fl.x-rad,fl.y-rad,rad*2,rad*2);}
         for(var i=rockets.length-1;i>=0;i--){var r=rockets[i];
           r.trail.push({x:r.x,y:r.y});if(r.trail.length>8)r.trail.shift();
-          r.x+=r.vx*dt;r.y+=r.vy*dt;r.vy+=.055*dt;
+          r.x+=r.vx*dt;r.y+=r.vy*dt;if(!r.meteor)r.vy+=.055*dt;
           /* 尾迹一次成路径，替代逐点 arc+fill */
           if(r.trail.length>1){ctx.beginPath();ctx.moveTo(r.trail[0].x,r.trail[0].y);
             for(var t=1;t<r.trail.length;t++)ctx.lineTo(r.trail[t].x,r.trail[t].y);
-            ctx.strokeStyle=r.sc[0];ctx.lineWidth=1.2;ctx.globalAlpha=.42;ctx.stroke();}
+            ctx.strokeStyle=r.sc[0];ctx.lineWidth=r.meteor?1.8:1.2;ctx.globalAlpha=r.meteor?.7:.42;ctx.stroke();}
           ctx.globalAlpha=1;ctx.drawImage(spr('#fff6e0'),r.x-5,r.y-5,10,10);
-          if(r.y<=r.ty||r.vy>=-.4){explode(r.x,r.y,r.sc);rockets.splice(i,1);}}
+          if(r.meteor){if(r.y>H+10||r.x<-20){rockets.splice(i,1);}}
+          else if(r.y<=r.ty||r.vy>=-.4){explode(r.x,r.y,r.sc);rockets.splice(i,1);}}
         for(var k=parts.length-1;k>=0;k--){var p=parts[k];p.px=p.x;p.py=p.y;
           var dr=1-(1-p.drag)*dt;
           p.x+=p.vx*dt;p.y+=p.vy*dt;p.vx*=dr;p.vy=p.vy*dr+p.g*dt;p.life-=p.decay*dt;
@@ -1323,8 +1312,7 @@
             ctx.globalAlpha=a;
           }
           ctx.drawImage(p.spr,p.x-rr,p.y-rr,rr*2,rr*2);}
-        ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
-        paintReflection();}
+        ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;}
       requestAnimationFrame(tick);
       function start(){
         running=true; // 庆祝层从隐藏切到显示时，强制启动，不依赖 observer 回调时序
@@ -1334,12 +1322,15 @@
       }
       function stop(){
         alive=false;running=false;nextLaunch=0;
-        if(!cleared){try{ctx.clearRect(0,0,W,H);}catch(e){}clearReflection();cleared=true;}
+        if(!cleared){try{ctx.clearRect(0,0,W,H);}catch(e){}cleared=true;}
       }
       return {start:start,stop:stop,throttle:function(on){slowFor=on?66:0;}};
     }
-    var heroFx=makeFireworks('gnFx',1);
-    if(heroFx) heroFx.start();
+    /* 首页流星：Canvas 渐变彗尾引擎 */
+    (function(){
+      var box=document.getElementById('gnHeroMeteors');
+      if(box&&window.gnMeteorEngine)window.gnMeteorEngine(box,{z:4,id:'home'});
+    })();
     /* 成功庆祝层不再用满屏烟花（两层 canvas 同跑会卡），改用成员黑金卡同款金箔粒子：
        预烘贴片 + drawImage + 30fps 限帧，粒子更密但主线程更轻。 */
     var celebrateFoil=null, celebrateFx=null;
@@ -1361,31 +1352,21 @@
     var wishEl=document.getElementById('gnWish');
     /* 自动增高改为「按行高台阶 + 每帧最多一次」：不再每敲一个字都触发整页重排，
        卡片背后的柔光层也就不会被反复重绘，输入明显更跟手。 */
-    var growRaf=0, manualHeight=false;
+    var growRaf=0;
     function autoGrow(){
-      /* 用户手动拖过右下角手柄后，高度由用户说了算，自动增高让位 */
-      if(growRaf||manualHeight) return;
+      if(growRaf) return;
       growRaf=requestAnimationFrame(function(){
         growRaf=0;
-        var line=22,base=96,max=320;
+        var line=22,base=96,max=200;
         var need=wishEl.scrollHeight+2;
         var h=Math.min(max,Math.max(base,Math.ceil(need/line)*line));
         if(Math.abs(h-(parseFloat(wishEl.style.height)||base))>1) wishEl.style.height=h+'px';
       });
     }
-    /* 拖动右下角 resize 手柄：mousedown 落在最后 18px 视为手动调整 */
-    wishEl.addEventListener('mousedown',function(e){
-      var r=this.getBoundingClientRect();
-      if(e.clientX>=r.right-20&&e.clientY>=r.bottom-20) manualHeight=true;
-    });
-    wishEl.addEventListener('touchstart',function(e){
-      var r=this.getBoundingClientRect(),t=e.touches[0];
-      if(t&&t.clientX>=r.right-24&&t.clientY>=r.bottom-24) manualHeight=true;
-    },{passive:true});
     var wishCount=document.getElementById('gnCount');
     function updCount(){
       if(!wishCount)return;
-      var n=wishEl.value.replace(/\s/g,'').length,left=20-n;
+      var n=wishEl.value.replace(/\s/g,'').length, left=20-n;
       wishCount.querySelector('b').textContent=left>0?('还差 '+left+' 字'):'已满足';
       wishCount.classList.toggle('enough',left<=0);
     }
@@ -1442,13 +1423,14 @@
     var codeCells=[].slice.call(document.querySelectorAll('.gn-code-cell'));
     var msg=document.getElementById('gnMsg');
     var resend=document.getElementById('gnResend');
-    var timer=null, submitting=false, autoTimer=null, codeClearTimer=null;
+    var verifyBtn=document.getElementById('gnVerify');
+    var timer=null, submitting=false;
     function getCode(){
       var s='';
       for(var i=0;i<codeCells.length;i++) s+=codeCells[i].value.replace(/\D/g,'');
       return s;
     }
-    function clearCode(){clearTimeout(autoTimer);clearTimeout(codeClearTimer);for(var i=0;i<codeCells.length;i++) codeCells[i].value='';}
+    function clearCode(){for(var i=0;i<codeCells.length;i++) codeCells[i].value='';}
     function setCodeErr(on){if(codeBoxes) codeBoxes.classList.toggle('err',!!on);}
     function focusCodeStart(){
       for(var i=0;i<codeCells.length;i++){if(!codeCells[i].value){codeCells[i].focus();return;}}
@@ -1511,38 +1493,15 @@
       requestCode(true).then(function(ok){if(ok)startCountdown();});
       setTimeout(focusCodeStart,60);
     }
-    function closeModal(){mask.classList.remove('show');clearInterval(timer);clearTimeout(autoTimer);resend.disabled=false;resend.textContent=tx('modal.resend','重新发送验证码');}
-    /* 6 位填满即提交，不需要提交按钮；短延时避开逐格输入的最后一次赋值。 */
-    function maybeAutoSubmit(){
-      clearTimeout(autoTimer);
-      if(getCode().length!==codeCells.length)return;
-      autoTimer=setTimeout(function(){if(!submitting&&mask.classList.contains('show'))submitSignup();},80);
-    }
+    function closeModal(){mask.classList.remove('show');clearInterval(timer);resend.disabled=false;resend.textContent=tx('modal.resend','重新发送验证码');}
     function showTopError(text){
       msg.textContent=text;setCodeErr(true);
-    }
-    /* 验证码错误：先抖动提示，再清空六格并回到第一格，避免用户手动逐格删。 */
-    function shakeCode(){
-      if(!codeBoxes)return;
-      codeBoxes.classList.remove('shake');
-      void codeBoxes.offsetWidth;
-      codeBoxes.classList.add('shake');
-      setTimeout(function(){codeBoxes.classList.remove('shake');},400);
-    }
-    function rejectCode(text){
-      showTopError(text||tx('err.code','请填写 6 位验证码'));
-      shakeCode();
-      clearTimeout(codeClearTimer);
-      codeClearTimer=setTimeout(function(){
-        for(var i=0;i<codeCells.length;i++) codeCells[i].value='';
-        setCodeErr(false);focusCodeStart();
-      },380);
     }
     function submitSignup(){
       if(submitting)return;
       var code=getCode();
       if(code.length!==6){setCodeErr(true);msg.textContent=tx('err.code','请填写 6 位验证码');return;}
-      submitting=true;
+      submitting=true;verifyBtn.disabled=true;verifyBtn.textContent=tx('modal.submitting','提交中…');
       var payload={email:email.value.trim(),code:code,nickname:nick.value.trim(),
         school:school.value,wall:wallInput.value.trim(),wish:document.getElementById('gnWish').value.trim(),
         deviceId:deviceId()};
@@ -1565,21 +1524,21 @@
             if(res.status===403||res.status===409){
               closeModal();showNotice(m);
             }else{
-              rejectCode(m);
+              msg.textContent=m;setCodeErr(true);
             }
           }
         })
-        .catch(function(){rejectCode(tx('err.network','网络异常，请稍后重试'));})
-        .finally(function(){submitting=false;});
+        .catch(function(){msg.textContent=tx('err.network','网络异常，请稍后重试');})
+        .finally(function(){submitting=false;verifyBtn.disabled=false;verifyBtn.textContent=tx('modal.verify','确认提交');});
     }
     form.addEventListener('submit',function(e){e.preventDefault();if(validate())openModal();});
+    verifyBtn.addEventListener('click',submitSignup);
     codeCells.forEach(function(cell,i){
       cell.addEventListener('input',function(){
         var v=cell.value.replace(/\D/g,'');
         cell.value=v.slice(-1);
-        clearTimeout(codeClearTimer);setCodeErr(false);msg.textContent='';
+        setCodeErr(false);msg.textContent='';
         if(cell.value&&i<codeCells.length-1) codeCells[i+1].focus();
-        maybeAutoSubmit();
       });
       cell.addEventListener('keydown',function(e){
         if(e.key==='Backspace'&&!cell.value&&i>0){codeCells[i-1].value='';codeCells[i-1].focus();e.preventDefault();}
@@ -1592,9 +1551,8 @@
         if(!text)return;
         e.preventDefault();
         for(var j=0;j<codeCells.length;j++) codeCells[j].value=text.charAt(j)||'';
-        clearTimeout(codeClearTimer);setCodeErr(false);msg.textContent='';
+        setCodeErr(false);msg.textContent='';
         codeCells[Math.min(text.length,codeCells.length)-1].focus();
-        maybeAutoSubmit();
       });
       cell.addEventListener('focus',function(){try{cell.select();}catch(err){}});
     });
@@ -1611,75 +1569,44 @@
      iOS 的 audio.volume 是只读的，改 volume 无效——必须用 Web Audio 的 GainNode
      才能做出真实的音量渐入渐出。 */
   (function(){
-    var bgm=document.getElementById('gnBgm'), disc=document.querySelector('[data-bgm-toggle]');
+    var bgm=document.getElementById('gnBgm'), disc=document.getElementById('gnBgmDisc');
     if(!bgm||!disc)return;
     var want=true, unlocked=false, graph=false;
     var TARGET=0.6, FADE_IN=1.6, FADE_OUT=0.5;
     var actx=null, gain=null;
-    /* 播放列表：后台每行「名称|地址」；为空时用两首内置曲目。
-       data-custom 只描述首曲，切歌后按当前曲目地址重算（跨域外链不能进 Web Audio）。 */
-    var BUILTIN='/themes/theme-nucma/assets/audio/';
-    function parseTracks(){
-      var raw=bgm.getAttribute('data-tracks')||'', out=[];
-      raw.split(/\r?\n/).forEach(function(line){
-        line=line.trim(); if(!line)return;
-        var bar=line.indexOf('|'), name=bar<0?'晚安曲':line.slice(0,bar).trim(),
-            src=bar<0?line:line.slice(bar+1).trim();
-        if(src)out.push({name:name||'晚安曲',src:src});
-      });
-      if(!out.length){
-        out=[{name:'月色',src:BUILTIN+'goodnight-bgm.mp3'},
-             {name:'星河',src:BUILTIN+'goodnight-bgm-2.wav'}];
-      }
-      /* 后台填了「音乐地址」且不是内置曲：把它排在最前，不丢管理员配置 */
-      var first=bgm.getAttribute('src')||'';
-      if(first && first.indexOf(BUILTIN)!==0 && !out.some(function(t){return t.src===first})){
-        out.unshift({name:'我的晚安曲',src:first});
-      }
-      return out;
+    /* 黑胶转速：逐帧驱动角速度，起转和停转都带惯性。
+       CSS 动画只能靠 animation-play-state 硬停，按下暂停唱片会瞬间定住，
+       那一下就是"生硬"的来源；改成物理式的加减速才跟唱针落/抬对得上。 */
+    var vinyl=disc.querySelector('.gn-bgm-disc');
+    var spinA=0, spinV=0, spinRaf=0, spinLast=0;
+    var SPIN_MAX=360/4.2;   /* 4.2s 一圈 */
+    var spinStill=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function spinFrame(t){
+      if(!spinLast)spinLast=t;
+      var dt=Math.min(64,t-spinLast)/1000;spinLast=t;
+      var tgt=want?SPIN_MAX:0;
+      spinV+=(tgt-spinV)*(1-Math.exp(-dt/0.28));
+      if(!want&&spinV<1.2){spinV=0;spinRaf=0;spinLast=0;return;}
+      spinA=(spinA+spinV*dt)%360;
+      vinyl.style.transform='rotate('+spinA.toFixed(2)+'deg)';
+      spinRaf=requestAnimationFrame(spinFrame);
     }
-    var tracks=parseTracks(), idx=0, failed={};
-    function isCustom(src){return !/^\/themes\//.test(src) && !/^\/(?!\/)/.test(src)}
-    var custom=isCustom(bgm.getAttribute('src')||tracks[0].src);
-    var nameEl=document.querySelector('[data-bgm-track-name]');
+    function setSpin(){
+      if(!vinyl)return;
+      if(spinStill){vinyl.style.transform='';return;}
+      if(spinRaf)return;
+      spinLast=0;spinRaf=requestAnimationFrame(spinFrame);
+    }
     function paint(){
       disc.classList.toggle('playing',want);
       disc.setAttribute('aria-label',want?'暂停晚安音乐':'播放晚安音乐');
-      if(nameEl)nameEl.textContent=tracks[idx].name;
-      bgm.setAttribute('data-playlist',tracks.map(function(t){return t.name+'|'+t.src}).join('\n'));
-    }
-    /* 切歌：记住播放意图，换 src 后按 want 决定继续播还是停住；失败自动跳下一首。 */
-    function step(dir){
-      var from=idx, j=from;
-      for(var k=1;k<=tracks.length;k++){
-        j=((from+dir*k)%tracks.length+tracks.length)%tracks.length;
-        if(!failed[j]){idx=j;break}
-      }
-      var t=tracks[idx];
-      custom=isCustom(t.src);
-      bgm.setAttribute('data-custom',custom?'true':'false');
-      bgm.src=t.src;
-      try{bgm.load()}catch(e){}
-      if(want&&unlocked){
-        if(actx&&actx.state!=='running'&&actx.resume){try{actx.resume()}catch(e){}}
-        var p=bgm.play(); if(p&&p.then)p.catch(function(){});
-      }
-      paint();
-    }
-    function bindTrackButtons(){
-      var p=document.querySelector('[data-bgm-prev]'), n=document.querySelector('[data-bgm-next]'),
-          play=document.querySelector('[data-bgm-playpause]');
-      if(p)p.addEventListener('click',function(e){e.stopPropagation();step(-1)});
-      if(n)n.addEventListener('click',function(e){e.stopPropagation();step(1)});
-      /* 中间播放/暂停按钮：阻止冒泡到月亮的 click，单独走同一套 toggle */
-      if(play)play.addEventListener('click',function(e){e.stopPropagation();toggle()});
+      setSpin();
     }
     /* 只有在 AudioContext 已经 running 时才把 <audio> 接进图。
        createMediaElementSource 不可逆——接进一个没跑起来的 context 会彻底没声，
        所以宁可退回原生播放（有声、无渐变），也不能把音乐弄没。 */
     function ensureGraph(){
       if(graph)return true;
-      if(custom)return false;
       if(!actx||actx.state!=='running')return false;
       try{
         var src=actx.createMediaElementSource(bgm);
@@ -1692,7 +1619,6 @@
     }
     /* 在手势里唤醒 context；真的 running 了才回调，否则什么都不做（调用方退回原生播放） */
     function wake(cb){
-      if(custom){cb();return;}
       var AC=window.AudioContext||window.webkitAudioContext;
       if(!AC)return;
       try{ if(!actx)actx=new AC(); }catch(e){actx=null;return;}
@@ -1737,10 +1663,8 @@
     function unlock(){
       if(unlocked)return;
       unlocked=true;
-      /* 首次交互若为暂停意图：直接停住，不建图、不出声，绝不留一段"点了还在响"。 */
-      if(!want){ try{bgm.pause();}catch(e){} paint(); return; }
-      /* want=true 才往下走解锁出声。页面其它位置的首次交互经 once() 调进来时
-         want 仍是默认值 true，保持原行为。已经在出声就只接图、不重播。 */
+      want=true;
+      /* 已经在出声（浏览器放行了自动播放）就只是接图，不重播 */
       var already=!bgm.paused&&!bgm.muted;
       if(!already){
         /* 静音试播可能已经跑了大半分钟，直接解锁会从"半截"开始，听起来像音乐乱了。
@@ -1751,40 +1675,26 @@
         if(ensureGraph()){
           bgm.muted=false;
           gain.gain.value=already?TARGET:0;
-          /* want=false（首次点月亮=暂停）时只建图、不播放 */
-          if(want){
-            var p=bgm.play();
-            if(p&&p.then)p.catch(function(){});
-            if(!already&&!rampTo(TARGET,FADE_IN))gain.gain.value=TARGET;
-          }
+          var p=bgm.play();
+          if(p&&p.then)p.catch(function(){});
+          if(!already&&!rampTo(TARGET,FADE_IN))gain.gain.value=TARGET;
         }else{
           /* 建不了图（浏览器不给 running 的 context）→ 原生播放，有声、无渐变 */
-          if(want){
-            bgm.muted=false;
-            var q=bgm.play();
-            if(q&&q.then)q.catch(function(){});
-          }
+          bgm.muted=false;
+          var q=bgm.play();
+          if(q&&q.then)q.catch(function(){});
         }
       });
-      /* 兜底：700ms 还没建起图就直接出声，绝不留静音；暂停态不补播 */
+      /* 兜底：700ms 还没建起图就直接出声，绝不留静音 */
       setTimeout(function(){
-        if(want&&!graph&&!already){bgm.muted=false;var p=bgm.play();if(p&&p.then)p.catch(function(){});}
+        if(!graph&&!already){bgm.muted=false;var p=bgm.play();if(p&&p.then)p.catch(function(){});}
       },700);
       /* 复核：渐变被系统打断、音量卡在 0 时补一次渐变（不硬跳，免得音量突兀） */
       setTimeout(function(){ if(want&&graph&&gain&&gain.gain.value<.02)rampTo(TARGET,.5); },1600);
       paint();
     }
     function toggle(){
-      if(!unlocked){
-        /* 首次点击按「音频是否真的在出声」决定，两种真机场景都要对：
-           · 已在响（浏览器放行自动播放）→ 这次是暂停，必须能停；
-           · 静音/没播（被自动播放策略拦下）→ 这次解锁出声，不能翻成暂停。
-           之后 unlocked=true，普通翻转处理暂停/播放。 */
-        want=!( !bgm.paused && !bgm.muted );
-        unlock();
-        paint();
-        return;
-      }
+      if(!unlocked){unlock();return}
       want=!want;
       if(want){
         bgm.muted=false;
@@ -1806,29 +1716,12 @@
       paint();
     }
     disc.addEventListener('click',toggle);
-    disc.addEventListener('keydown',function(e){
-      if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}
-    });
     bgm.addEventListener('play',function(){paint()});
     bgm.addEventListener('pause',function(){paint()});
-    /* 当前曲目失效：标记后用 step 跳到下一首可用曲目；全挂则回内置第一首。 */
-    bgm.addEventListener('error',function(){
-      failed[idx]=true;
-      var live=tracks.some(function(t,i){return !failed[i]});
-      if(!live){
-        failed={};idx=0;custom=false;
-        bgm.setAttribute('data-custom','false');
-        bgm.src=BUILTIN+'goodnight-bgm.mp3';
-        try{bgm.load()}catch(e){}
-        if(want)autoStart();
-      }else step(1);
-      paint();
-    });
-    bindTrackButtons();
     paint(); autoStart();
     function once(e){
-      /* 点在月亮上就交给 toggle 自己处理，否则会出现"点一下先响起再立刻暂停" */
-      if(e&&e.target&&e.target.closest&&e.target.closest('[data-bgm-toggle],[data-bgm-prev],[data-bgm-next],[data-bgm-playpause]'))return;
+      /* 点在唱片上就交给 toggle 自己处理，否则会出现"点一下先响起再立刻暂停" */
+      if(e&&e.target&&e.target.closest&&e.target.closest('#gnBgmDisc'))return;
       document.removeEventListener('pointerdown',once,true);
       document.removeEventListener('touchstart',once,true);
       document.removeEventListener('keydown',once,true);
@@ -1845,78 +1738,95 @@
     });
   })();
   </script>
-  <script>
-  /* 星树夜语开屏：首帧树+枝已在 SVG 中静态可见，JS 补星芒并跑 8s 飘散时间轴。
-     每会话一次（sessionStorage）；跳过或播完淡出，reduced-motion 只给静帧。 */
+<script>
+(function(){
+  var intro=document.getElementById('gnIntro'),
+      skip=document.getElementById('gnIntroSkip'),
+      moon=document.querySelector('.gn-intro-moon'),
+      homeMoon=document.querySelector('.gn-moon'),
+      page=document.querySelector('.gn-page'),
+      done=false;
+  if(!intro)return;
+  if(homeMoon)homeMoon.style.visibility='hidden';
+  if(!moon||!homeMoon||!page){ /* 缺元素则直接淡出 */
+    setTimeout(function(){intro.classList.add('is-out');document.body.style.overflow='';
+      setTimeout(function(){intro.remove()},950)},400);
+    return;
+  }
+  function park(){
+    /* moon 在 morph 时已移到 body，必须单独移除；只删 intro 会留下第二个月亮 */
+    if(moon&&moon.parentNode&&moon.parentNode.removeChild)moon.parentNode.removeChild(moon);
+    if(intro&&intro.remove)intro.remove();
+    homeMoon.style.visibility='';document.body.classList.remove('gn-intro-on');
+  }
+  function settle(){
+    /* 开屏淡出前立刻把未飞完的流星交给首页，避免淡出的 1 秒里流星凭空消失再重现 */
+    if(window.__gnMeteors&&window.__gnMeteors.intro&&window.__gnMeteors.home){
+      window.__gnMeteors.intro.transfer(window.__gnMeteors.home);
+      if(window.__gnMeteors.intro.stop)window.__gnMeteors.intro.stop();
+    }
+    /* 月亮已 morph 到首页位置：开屏淡出，gn 原生月亮接管 */
+    if(intro)intro.classList.add('is-out');
+    setTimeout(park,950);
+  }
+  function morph(){
+    var r=homeMoon.getBoundingClientRect();
+    /* 1) 记录月亮当前视觉位置（升起动画结束后的屏幕坐标） */
+    var cur=moon.getBoundingClientRect();
+    /* 2) 脱离容器、切成 fixed，先钉死在当前视觉位置 */
+    document.body.appendChild(moon);
+    moon.classList.add('gn-moon-morph');
+    moon.style.transition='none';
+    moon.style.animation='none';
+    moon.style.transform='none';
+    moon.style.left=cur.left+'px';
+    moon.style.top=cur.top+'px';
+    moon.style.width=cur.width+'px';
+    moon.style.height=cur.height+'px';
+    moon.style.marginLeft='0';
+    moon.style.bottom='auto';
+    void moon.offsetWidth; /* 强制 reflow，让浏览器记住起点 */
+    /* 3) 再开启 transition 平滑移到首页月亮位置 */
+    moon.style.transition='left 1500ms cubic-bezier(.25,.6,.2,1),top 1500ms cubic-bezier(.25,.6,.2,1),width 1500ms cubic-bezier(.25,.6,.2,1),height 1500ms cubic-bezier(.25,.6,.2,1)';
+    moon.style.left=r.left+'px';
+    moon.style.top=r.top+'px';
+    moon.style.width=r.width+'px';
+    moon.style.height=r.height+'px';
+    homeMoon.style.visibility='hidden';
+    setTimeout(settle,1500);
+  }
+  function end(){
+    if(done)return;done=true;
+    document.body.style.overflow='';
+    if(document.body.contains(moon)&&homeMoon){morph()}else{settle()}
+  }
+  if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){end();return}
+  document.body.style.overflow='hidden';
+  if(skip)skip.addEventListener('click',end);
+  setTimeout(end,3500); /* 升起动画 3.1s+0.3s 延迟，结束后 morph */
+})();
+
+/* v1 开屏加流星 */
+(function(){
+  var box=document.getElementById("gnMeteors");
+  if(box&&window.gnMeteorEngine)window.gnMeteorEngine(box,{z:5,id:'intro'});
+  /* 兜底：无论何种方式结束开屏，只要 intro 被移除就把未飞完的流星交给首页 */
   (function(){
-    var splash=document.getElementById('gnSplash'), layer=document.getElementById('gsStars'),
-        skip=document.getElementById('gsSkip');
-    if(!splash||!layer)return;
-    var KEY='gn-splash-seen', seen=false, done=false;
-    try{seen=sessionStorage.getItem(KEY)==='1'}catch(e){}
-    var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
-    if(seen){splash.hidden=true;return;}
-
-    function finish(){
-      if(done)return; done=true;
-      try{sessionStorage.setItem(KEY,'1')}catch(e){}
-      splash.classList.add('gs-out');
-      splash.setAttribute('aria-hidden','true');
-      setTimeout(function(){splash.hidden=true;},reduce?0:820);
-    }
-
-    /* 五角星路径（中心 0,0，外半径 7 / 内半径 3.1），生成一次复用 */
-    function starPath(r,ir){
-      var p=[];
-      for(var i=0;i<10;i++){
-        var a=-Math.PI/2+i*Math.PI/5, rr=(i%2)?ir:r;
-        p.push((Math.cos(a)*rr).toFixed(2)+','+(Math.sin(a)*rr).toFixed(2));
+    var intro=document.getElementById('gnIntro');if(!intro||!window.MutationObserver)return;
+    var ob=new MutationObserver(function(){
+      if(!document.body.contains(intro)){
+        var r=window.__gnMeteors||{};
+        if(r.intro&&r.home)r.intro.transfer(r.home);
+        ob.disconnect();
       }
-      return 'M'+p.join(' L')+' Z';
-    }
-    var NS='http://www.w3.org/2000/svg', SP=starPath(7,3.1), stars=[];
-    for(var i=0;i<52;i++){
-      stars.push({x:470+Math.random()*290,y:296+Math.random()*250,r:.7+Math.random()*.7});
-    }
-    /* 右上方的星先离枝：按 x 从大到小排，再分到 B/C/D 三段 */
-    stars.sort(function(a,b){return b.x-a.x});
-    stars.forEach(function(s,i){
-      var holder=document.createElementNS(NS,'g');
-      holder.setAttribute('transform','translate('+s.x.toFixed(1)+' '+s.y.toFixed(1)+') scale('+s.r.toFixed(2)+')');
-      var g=document.createElementNS(NS,'g');
-      g.setAttribute('class','gs-star');
-      var delay,dur;
-      if(i<6){delay=1.5+Math.random()*1.3;dur=2.6+Math.random()*.6}
-      else if(i<34){delay=3+Math.random()*1.8;dur=2.2+Math.random()*.8}
-      else{delay=5+Math.random()*1.2;dur=1.9+Math.random()*.7}
-      g.style.setProperty('--dx',(140+Math.random()*320).toFixed(0)+'px');
-      g.style.setProperty('--dy',(-(140+Math.random()*260)).toFixed(0)+'px');
-      g.style.setProperty('--delay',delay.toFixed(2)+'s');
-      g.style.setProperty('--dur',dur.toFixed(2)+'s');
-      g.style.setProperty('--tw',(2.2+Math.random()*2).toFixed(2)+'s');
-      g.style.setProperty('--td',(-Math.random()*3).toFixed(2)+'s');
-      var tail=document.createElementNS(NS,'path');
-      tail.setAttribute('class','gs-tail');
-      tail.setAttribute('d','M0 0 L -54 34');
-      tail.setAttribute('stroke-width','3');
-      var shape=document.createElementNS(NS,'g');
-      shape.setAttribute('class','gs-shape');
-      var poly=document.createElementNS(NS,'path');
-      poly.setAttribute('class','gs-star-shape');
-      poly.setAttribute('d',SP);
-      var core=document.createElementNS(NS,'circle');
-      core.setAttribute('class','gs-star-core');
-      core.setAttribute('cx','0');core.setAttribute('cy','0');core.setAttribute('r','2.2');
-      shape.appendChild(poly);shape.appendChild(core);
-      g.appendChild(tail);g.appendChild(shape);
-      holder.appendChild(g);
-      layer.appendChild(holder);
     });
-
-    if(skip)skip.addEventListener('click',finish);
-    setTimeout(finish,reduce?1600:8200);
+    ob.observe(document.body,{childList:true,subtree:true});
   })();
-  </script>
+})();
+</script>
 </th:block>
+
+
+
 </body>
 </html>
