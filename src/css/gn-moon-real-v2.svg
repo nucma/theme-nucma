@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="mBase" cx="38%" cy="32%" r="72%">
+      <stop offset="0" stop-color="#fbf8f0"/>
+      <stop offset=".48" stop-color="#e6e2d7"/>
+      <stop offset=".82" stop-color="#bcb8ad"/>
+      <stop offset="1" stop-color="#8e8b84"/>
+    </radialGradient>
+    <radialGradient id="mLimb" cx="38%" cy="32%" r="70%">
+      <stop offset=".55" stop-color="#000" stop-opacity="0"/>
+      <stop offset="1" stop-color="#232028" stop-opacity=".36"/>
+    </radialGradient>
+    <radialGradient id="mHole" cx="42%" cy="38%" r="60%">
+      <stop offset="0" stop-color="#8f8b82" stop-opacity=".62"/>
+      <stop offset=".7" stop-color="#aaa69c" stop-opacity=".28"/>
+      <stop offset="1" stop-color="#aaa69c" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="mClip"><circle cx="256" cy="256" r="250"/></clipPath>
+  </defs>
+  <g clip-path="url(#mClip)">
+    <circle cx="256" cy="256" r="250" fill="url(#mBase)"/>
+    <g fill="url(#mHole)">
+      <ellipse cx="176" cy="150" rx="78" ry="58" transform="rotate(-18 176 150)"/>
+      <ellipse cx="316" cy="196" rx="62" ry="86" transform="rotate(22 316 196)"/>
+      <ellipse cx="214" cy="322" rx="92" ry="56" transform="rotate(-12 214 322)"/>
+      <ellipse cx="356" cy="352" rx="56" ry="44"/>
+      <ellipse cx="120" cy="286" rx="38" ry="52"/>
+      <ellipse cx="268" cy="94" rx="44" ry="28"/>
+      <ellipse cx="404" cy="124" rx="34" ry="26"/>
+      <ellipse cx="150" cy="414" rx="46" ry="30"/>
+    </g>
+    <g fill="none">
+      <circle cx="132" cy="118" r="27" stroke="#fff" stroke-opacity=".5" stroke-width="3"/>
+      <circle cx="132" cy="118" r="22" stroke="#6f6b64" stroke-opacity=".42" stroke-width="2"/>
+      <circle cx="228" cy="196" r="18" stroke="#fff" stroke-opacity=".52" stroke-width="2.6"/>
+      <circle cx="228" cy="196" r="14" stroke="#6f6b64" stroke-opacity=".4" stroke-width="2"/>
+      <circle cx="360" cy="260" r="34" stroke="#fff" stroke-opacity=".46" stroke-width="3.4"/>
+      <circle cx="360" cy="260" r="28" stroke="#6f6b64" stroke-opacity=".38" stroke-width="2.4"/>
+      <circle cx="292" cy="132" r="12" stroke="#fff" stroke-opacity=".5" stroke-width="2"/>
+      <circle cx="292" cy="132" r="9" stroke="#6f6b64" stroke-opacity=".4" stroke-width="1.6"/>
+      <circle cx="184" cy="252" r="22" stroke="#fff" stroke-opacity=".44" stroke-width="2.8"/>
+      <circle cx="184" cy="252" r="17" stroke="#6f6b64" stroke-opacity=".36" stroke-width="2"/>
+      <circle cx="406" cy="356" r="16" stroke="#fff" stroke-opacity=".46" stroke-width="2.4"/>
+      <circle cx="406" cy="356" r="12" stroke="#6f6b64" stroke-opacity=".38" stroke-width="1.8"/>
+      <circle cx="106" cy="228" r="11" stroke="#fff" stroke-opacity=".48" stroke-width="2"/>
+      <circle cx="106" cy="228" r="8" stroke="#6f6b64" stroke-opacity=".4" stroke-width="1.6"/>
+      <circle cx="250" cy="392" r="26" stroke="#fff" stroke-opacity=".44" stroke-width="3"/>
+      <circle cx="250" cy="392" r="21" stroke="#6f6b64" stroke-opacity=".36" stroke-width="2"/>
+      <circle cx="330" cy="430" r="14" stroke="#fff" stroke-opacity=".44" stroke-width="2"/>
+      <circle cx="330" cy="430" r="10" stroke="#6f6b64" stroke-opacity=".36" stroke-width="1.6"/>
+      <circle cx="196" cy="94" r="9" stroke="#fff" stroke-opacity=".46" stroke-width="1.8"/>
+      <circle cx="196" cy="94" r="6" stroke="#6f6b64" stroke-opacity=".36" stroke-width="1.4"/>
+      <circle cx="450" cy="208" r="13" stroke="#fff" stroke-opacity=".42" stroke-width="2"/>
+      <circle cx="450" cy="208" r="9" stroke="#6f6b64" stroke-opacity=".34" stroke-width="1.6"/>
+      <circle cx="78" cy="340" r="15" stroke="#fff" stroke-opacity=".42" stroke-width="2"/>
+      <circle cx="78" cy="340" r="11" stroke="#6f6b64" stroke-opacity=".34" stroke-width="1.6"/>
+      <circle cx="278" cy="288" r="8" stroke="#fff" stroke-opacity=".5" stroke-width="1.6"/>
+      <circle cx="278" cy="288" r="5" stroke="#6f6b64" stroke-opacity=".4" stroke-width="1.2"/>
+    </g>
+    <g fill="#fff" fill-opacity=".26">
+      <circle cx="130" cy="115" r="3"/><circle cx="226" cy="193" r="2.4"/>
+      <circle cx="356" cy="255" r="4"/><circle cx="290" cy="129" r="2"/>
+      <circle cx="182" cy="249" r="3"/><circle cx="248" cy="389" r="3.4"/>
+    </g>
+    <circle cx="256" cy="256" r="250" fill="url(#mLimb)"/>
+  </g>
+</svg>

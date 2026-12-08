@@ -555,10 +555,13 @@ export function createMemberNetwork(options) {
       hoverEase: 0,
       reveal: 0,
       delay: 0,
-      // 标签布局状态：记住上帧选中的候选槽位与像素位置，避免自转时名字在四个方位间乱跳
+      // 标签布局状态：记住上帧槽位与「相对头像」的偏移。
+      // 偏移而不是绝对坐标，快速拖动时名字才会跟着头像走，不会慢半拍。
       labelSlot: -1,
       labelX: null,
-      labelY: null
+      labelY: null,
+      labelOX: null,
+      labelOY: null
     };
   }
 
@@ -3196,32 +3199,37 @@ export function createMemberNetwork(options) {
         y = clamp(node.sy + gap + size, size + 8, height - 10);
         chosenSlot = 0;
       }
+      var prevSlot = node.labelSlot;
       node.labelSlot = chosenSlot;
-      /* 入场期间（头像还在 reveal 放大）名字直接贴着当前算出的目标位置落位，
-         不做帧间插值 —— 否则首帧会用上一视图残留的 labelX/labelY 当起点，
-         名字看起来就是「统一从左上滑到头像旁」，比头像慢半拍。
-         入场结束后才启用插值：那时槽位万一切换（撞到别的头像）仍是平滑滑动。 */
-      if (node.reveal < 1) {
-        node.labelX = x;
-        node.labelY = y;
-      } else if (node.labelX == null || node.labelY == null) {
-        node.labelX = x;
-        node.labelY = y;
+      /* 名字必须贴着头像走：插值只作用在「相对头像的偏移」上，不作用在绝对坐标上。
+         快速拖动 / 自转时 node.sx/sy 每帧变化，名字用同一帧的头像位置加偏移，
+         所以不会再比头像慢半拍；只有槽位切换（避让别的头像）时偏移才平滑滑动。 */
+      var targetOX = x - node.sx;
+      var targetOY = y - node.sy;
+      if (node.reveal < 1 || node.labelOX == null || node.labelOY == null || prevSlot !== chosenSlot) {
+        node.labelOX = targetOX;
+        node.labelOY = targetOY;
       } else {
-        var dx = (x - node.labelX) * 0.26;
-        var dy = (y - node.labelY) * 0.26;
-        // 单帧位移上限：槽位失效被迫换边时（下方↔右侧可能差上百像素），
-        // 插值首帧仍会跳几十像素。限幅到 11px/帧，让标签滑过去而不是跳过去。
+        var dx = (targetOX - node.labelOX) * 0.26;
+        var dy = (targetOY - node.labelOY) * 0.26;
         var dist = Math.sqrt(dx * dx + dy * dy);
         if (dist > 11) {
           dx = dx / dist * 11;
           dy = dy / dist * 11;
         }
-        node.labelX += dx;
-        node.labelY += dy;
+        node.labelOX += dx;
+        node.labelOY += dy;
       }
+      node.labelX = node.sx + node.labelOX;
+      node.labelY = node.sy + node.labelOY;
       rect = { x: node.labelX - 3, y: node.labelY - size, w: textWidth + 6, h: size * 1.4 };
       labelRects.push(rect);
+      /* 调试钩子：默认不存在；测试注入数组后可核对名字相对头像的偏移是否跟手。 */
+      var dbg = window.__NUCMA_NETWORK_DEBUG__;
+      if (dbg && dbg.length < 4000) {
+        dbg.push({ name: node.name, slot: node.labelSlot,
+          sx: node.sx, sy: node.sy, lx: node.labelX, ly: node.labelY });
+      }
 
       /* 名字跟随头像的入场进度一起从无到有：node.reveal 是头像 scale 用的同一条
          easeOutBack 进度。它在 revealT<=0 时是 0.001（几乎全透明），完成后到 1。
@@ -4034,6 +4042,8 @@ export function createMemberNetwork(options) {
         for (var li = 0; li < nodes.length; li++) {
           nodes[li].labelX = null;
           nodes[li].labelY = null;
+          nodes[li].labelOX = null;
+          nodes[li].labelOY = null;
           nodes[li].labelSlot = -1;
         }
         // 先让入场动画与整页明暗在同一帧起步：replayEnter 里的 offsetWidth 会强制同步布局，

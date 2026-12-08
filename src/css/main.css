@@ -11377,7 +11377,7 @@ html.ns-open { overflow: hidden; }
 .ff-field > .submit-field__input:not(:placeholder-shown) + .ff-label {
   top: 0;
   transform: translateY(-50%) scale(0.78);
-  padding: 0 0.32rem;
+  padding: 0 0.18rem;
   background: var(--ff-notch-bg, var(--bg-primary));
   font-size: 0.78rem;
   color: var(--primary);
@@ -11429,4 +11429,50 @@ html.ns-open { overflow: hidden; }
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* ============================================================
+   成员自助申请弹窗（member-apply-widget，插件注入 DOM）
+   - 插件私有浮动标签把 label 停在框内，这里统一到与前台通用表单
+     .ff-field 完全一致：空值在框内文字位，聚焦或有值上浮压框线 notch
+   - 用足够高的特异性盖住插件样式；notch 背景用 --bg-primary 跟随主题
+   - 间距按 8px 网格：label 左 16，notch padding 8，组间 24
+   ============================================================ */
+.member-apply-widget-modal-box .maw-field {
+  position: relative;
+}
+.member-apply-widget-modal-box .maw-field .member-apply-widget-form-input {
+  width: 100%;
+  padding-top: 24px;
+  padding-bottom: 8px;
+  line-height: 1.5;
+}
+.member-apply-widget-modal-box .maw-field .member-apply-widget-form-input::placeholder {
+  color: transparent;
+  transition: color 0.15s ease;
+}
+.member-apply-widget-modal-box .maw-field:focus-within .member-apply-widget-form-input::placeholder {
+  color: var(--text-tertiary);
+}
+.member-apply-widget-modal-box .maw-field .maw-float-label {
+  left: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  transform-origin: left center;
+  font-size: 14px;
+  color: var(--text-tertiary);
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+  transition: top 0.16s ease, transform 0.16s ease, font-size 0.16s ease, color 0.16s ease;
+}
+.member-apply-widget-modal-box .maw-field:focus-within .maw-float-label,
+.member-apply-widget-modal-box .maw-field .member-apply-widget-form-input:not(:placeholder-shown) + .maw-float-label {
+  top: 0;
+  transform: translateY(-50%) scale(0.78);
+  padding: 0 8px;
+  margin-left: -8px;
+  background: var(--bg-primary);
+  font-size: 12px;
+  color: var(--primary);
 }

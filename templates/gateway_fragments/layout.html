@@ -198,5 +198,20 @@
       root.style.setProperty('--auth-primary', 'color-mix(in srgb, ' + primary + ' 68%, #ffffff)');
     })();
   </script>
+
+  <!-- 浮动标签：密码框由 Halo 生成、没有 placeholder，补一个空格占位，
+       让 auth.css 的 :placeholder-shown 能判定「空值」，从而与前台通用表单行为一致。
+       只处理认证页里确实没有占位的文本类输入，不碰 checkbox / hidden / submit。 -->
+  <script th:if="${authOn}">
+    (function () {
+      var root = document.getElementById('auth-ui');
+      if (!root) return;
+      root.querySelectorAll('.halo-form input').forEach(function (el) {
+        var t = el.getAttribute('type') || 'text';
+        if (t === 'checkbox' || t === 'radio' || t === 'hidden' || t === 'submit' || t === 'button') return;
+        if (!el.hasAttribute('placeholder')) el.setAttribute('placeholder', ' ');
+      });
+    })();
+  </script>
 </body>
 </html>

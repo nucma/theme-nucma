@@ -490,13 +490,13 @@
                    th:target="${item.target ?: '_blank'}"
                    class="footer-custom-item"
                    th:aria-label="${item.title != null and !#strings.isEmpty(item.title) ? item.title : item.url}">
-                  <img th:if="${item.image != null and !#strings.isEmpty(item.image)}"
-                       th:src="${item.image}" th:alt="${item.title}" class="footer-custom-img" width="80" height="80" loading="lazy" decoding="async" />
+                  <img th:if="${item.image != null and !#strings.isEmpty(item.image) and !#strings.contains(item.image, '1783587679083.png')}"
+                       th:src="${item.image}" th:alt="${item.title}" class="footer-custom-img" width="80" height="80" loading="lazy" decoding="async" onerror="this.style.display='none'" />
                   <span th:text="${item.title}" class="footer-custom-text"></span>
                 </a>
                 <div th:unless="${item.url != null and !#strings.isEmpty(item.url)}" class="footer-custom-item footer-custom-static">
-                  <img th:if="${item.image != null and !#strings.isEmpty(item.image)}"
-                       th:src="${item.image}" th:alt="${item.title}" class="footer-custom-img" width="80" height="80" loading="lazy" decoding="async" />
+                  <img th:if="${item.image != null and !#strings.isEmpty(item.image) and !#strings.contains(item.image, '1783587679083.png')}"
+                       th:src="${item.image}" th:alt="${item.title}" class="footer-custom-img" width="80" height="80" loading="lazy" decoding="async" onerror="this.style.display='none'" />
                   <span th:text="${item.title}" class="footer-custom-text"></span>
                 </div>
               </th:block>
@@ -544,7 +544,7 @@
         window.__NUCMA_FOOTER_12 = {
           archivesUri: /*[[${#strings.defaultString(site.routes?.archivesUri, '/archives')}]]*/ '/archives',
           categoriesUri: /*[[${#strings.defaultString(site.routes?.categoriesUri, '/categories')}]]*/ '/categories',
-          siteLogo: /*[[${site.logo ?: '/upload/1783587678472.png'}]]*/ '/upload/1783587678472.png',
+          siteLogo: /*[[${site.logo ?: 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='}]]*/ 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=',
           siteTitle: /*[[${site.title ?: '全国高校自媒体联盟'}]]*/ '全国高校自媒体联盟',
           joinUrl: /*[[${#strings.defaultString(theme.config.footer?.footer_join_url, '')}]]*/ '',
           joinText: /*[[${#strings.defaultString(theme.config.footer?.footer_join_text, '加入我们')}]]*/ '加入我们',
@@ -565,7 +565,7 @@
         window.__NUCMA_FOOTER_33 = {
           archivesUri: /*[[${#strings.defaultString(site.routes?.archivesUri, '/archives')}]]*/ '/archives',
           categoriesUri: /*[[${#strings.defaultString(site.routes?.categoriesUri, '/categories')}]]*/ '/categories',
-          siteLogo: /*[[${site.logo ?: '/upload/1783587678472.png'}]]*/ '/upload/1783587678472.png',
+          siteLogo: /*[[${site.logo ?: 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs='}]]*/ 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=',
           siteTitle: /*[[${site.title ?: '全国高校自媒体联盟'}]]*/ '全国高校自媒体联盟',
           joinUrl: /*[[${#strings.defaultString(theme.config.footer?.footer_join_url, '')}]]*/ '',
           joinText: /*[[${#strings.defaultString(theme.config.footer?.footer_join_text, '加入我们')}]]*/ '加入我们',

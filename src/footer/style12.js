@@ -7,7 +7,7 @@
 (function(){
   var CFG = window.__NUCMA_FOOTER_12 || {};
   var NAV=[ ["首页","/"], ["文章", CFG.archivesUri || '/archives'], ["分类", CFG.categoriesUri || '/categories'], ["成员","/members"] ];
-  var SITE_LOGO = CFG.siteLogo || '/upload/1783587678472.png';
+  var SITE_LOGO = CFG.siteLogo || 'data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
   var SITE_TITLE = CFG.siteTitle || '全国高校自媒体联盟';
   var JOIN_URL = CFG.joinUrl || '';
   var JOIN_TEXT = CFG.joinText || '加入我们';
