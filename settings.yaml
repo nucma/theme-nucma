@@ -2928,44 +2928,6 @@ spec:
                           value: true
                           help: 开启时关系卡与连线提示里会写出这条关系的判断依据（模型给出的理由）；关掉只留关系名、强度与结构标签，卡片更紧凑。
                           if: $get('globe_affinity_enabled').value != false
-                    - $el: div
-                      key: pages-cell-members_badge_foil_desktop
-                      attrs:
-                        class: nc-cell
-                      children:
-                        - $formkit: select
-                          name: members_badge_foil_desktop
-                          id: members_badge_foil_desktop
-                          key: pages-members_badge_foil_desktop
-                          label: 工作证金箔 · 电脑
-                          value: video
-                          options:
-                            - label: 视频（推荐｜主线程零开销）
-                              value: video
-                            - label: Canvas（不占流量）
-                              value: canvas
-                            - label: 关闭（只留暗底）
-                              value: none
-                          help: 金箔只在打开黑金工作证时才加载。视频约 32MB，硬解码；同一版本第二次打开走浏览器缓存，不再下载。
-                    - $el: div
-                      key: pages-cell-members_badge_foil_mobile
-                      attrs:
-                        class: nc-cell
-                      children:
-                        - $formkit: select
-                          name: members_badge_foil_mobile
-                          id: members_badge_foil_mobile
-                          key: pages-members_badge_foil_mobile
-                          label: 工作证金箔 · 手机
-                          value: canvas
-                          options:
-                            - label: Canvas（推荐｜0 流量）
-                              value: canvas
-                            - label: 视频（更省 CPU，但吃流量）
-                              value: video
-                            - label: 关闭（只留暗底）
-                              value: none
-                          help: 窄屏（<1024px）或触摸设备走这一项。选 Canvas 时不请求任何视频文件。
             - $el: div
               attrs:
                 class: nc-card

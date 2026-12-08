@@ -110,6 +110,22 @@ import { createFoil } from './modules/foil.js';
     var triggers = Array.from(document.querySelectorAll('[data-member-preview]'));
     var overlay = document.getElementById('memberBadge');
     if (!triggers.length || !overlay) return;
+
+    /* 黑金工作证金箔设置已搬到「成员管理插件」后台（前台展示分组）。
+       异步fetch插件配置覆盖模板上的默认值（data-foil-*），失败则保留模板值，
+       保证插件未升级/接口不可用时仍按老主题设置工作。 */
+    (function loadFoilFromMembersPlugin(){
+      var api='/apis/api.plugin.halo.run/v1alpha1/plugins/PluginMembers/config';
+      fetch(api,{credentials:'same-origin'})
+        .then(function(r){return r.ok?r.json():null})
+        .then(function(cfg){
+          if(!cfg||!cfg.display)return;
+          var modes={video:1,canvas:1,none:1};
+          var d=cfg.display.badgeFoilDesktop, m=cfg.display.badgeFoilMobile;
+          if(modes[d])overlay.setAttribute('data-foil-desktop',d);
+          if(modes[m])overlay.setAttribute('data-foil-mobile',m);
+        }).catch(function(){});
+    })();
     if (!document.getElementById('badge') || typeof window.__badgeSetMember !== 'function') return;
 
     /* 电脑卡顿优化：弹层没打开时物理+织带循环纯属空转（笔记本集显每帧白烧一个核）。

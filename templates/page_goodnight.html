@@ -4,19 +4,19 @@
 <head th:fragment="headExtra">
     <!-- 锁定缩放：防止装饰层溢出时浏览器缩小整页、也防止聚焦输入框时自动放大 -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <!-- 告诉浏览器（含手机系统深色模式下的自动加深）本页固定浅色基准，不要强制反色 -->
-    <meta name="color-scheme" content="light">
+    <!-- 本页为深色夜空设计：声明 dark，让系统深色/浅色下浏览器都不强制反色，页面用自身写死的深色配色 -->
+    <meta name="color-scheme" content="dark">
     <meta name="theme-color" content="#0b1330">
     <style>
       /* 本页强制浅色基底：JS 加 gn-light 类（不用 :has()，兼容旧内核） */
-      html.gn-light{color-scheme:light!important}
+      html.gn-light{color-scheme:dark!important}
       html.gn-light{
         --bg-primary:#ffffff;--bg-secondary:#f7f8fa;--bg-tertiary:#eef1f5;
         --text-primary:#2b2b28;--text-secondary:#5e6369;--text-tertiary:#8a9099;
         --border-color:rgba(43,43,40,.14);--shadow-md:0 10px 30px rgba(30,35,50,.12)
       }
       /* ===== 整页深色 + 全屏 + 透明 header：仅本页 ===== */
-      html{background:#060b1c!important;color-scheme:light!important}
+      html{background:#060b1c!important;color-scheme:dark!important}
       body.gn-page-mode{background:#060b1c!important}
       body.gn-page-mode{color:#e9eefb}
       body.gn-page-mode .site-bg{display:none!important}
@@ -570,11 +570,14 @@ body.gn-intro-on .gn-moon{visibility:hidden}
 }
 </style>
     <script>
+      /* 跟随系统明暗：data-theme 反映系统偏好；本页视觉始终为写死的深色夜空，
+         color-scheme:dark 让浏览器不再按系统强制反色 */
+      var dark=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;
       document.documentElement.classList.add('gn-light');
       if(document.body)document.body.classList.add('gn-intro-on');
-      document.documentElement.classList.remove('dark');
-      document.documentElement.setAttribute('data-theme','light');
-      document.documentElement.setAttribute('data-color-scheme','light');
+      document.documentElement.classList.toggle('dark',dark);
+      document.documentElement.setAttribute('data-theme',dark?'dark':'light');
+      document.documentElement.setAttribute('data-color-scheme',dark?'dark':'light');
       (function(){
         function mark(){if(document.body)document.body.classList.add('gn-page-mode')}
         mark();document.addEventListener('DOMContentLoaded',mark);
