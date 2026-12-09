@@ -372,11 +372,197 @@
       .gn-policy-ft{flex:0 0 auto;padding:14px 26px;border-top:1px solid rgba(180,196,245,.14);text-align:right}
       .gn-policy-ok{border:none;border-radius:9px;padding:9px 22px;cursor:pointer;font-family:inherit;font-size:13px;font-weight:600;
         background:linear-gradient(135deg,#e85358,#c32f36);color:#fff}
-      .gn-done{display:none;text-align:center;padding:60px 10px}
-      .gn-done .ok{width:58px;height:58px;border-radius:50%;background:rgba(255,208,138,.12);
-        color:#ffd08a;font-size:28px;display:flex;align-items:center;justify-content:center;margin:0 auto 18px}
-      .gn-done h3{font-family:var(--font-display);font-size:27px;color:#fff6e8;font-weight:400;margin-bottom:10px}
-      .gn-done p{font-size:13px;color:#aab4cf}
+      /* ---------- 报名成功：小票机（纸从楼群与水面的交界处吐出来） ---------- */
+      /* 破晓像素体：小票专用，12px 方格字形，放到 2 的整数倍最清楚 */
+      @font-face{font-family:'PoXiaoPixel';
+        src:url('/themes/theme-nucma/assets/fonts/poxiao-pixel-12px-square.woff2') format('woff2');
+        font-display:swap;font-weight:400;font-style:normal}
+      .gn-done{display:none}
+      /* 预览态（?pv=success）：报名表单从第一帧起就不该出现，
+         否则刷新时会先闪一下表单、再被小票顶掉，整页跟着跳一截。 */
+      html.gn-pv #gnFormBody{display:none!important}
+      html.gn-pv:not(.gn-go) #gnSheet{visibility:hidden}
+      /* 出纸口压在 hero/sheet 的交界线上：向上吃掉 sheet 的顶部内边距 */
+      .gn-machine{position:relative;width:min(462px,86vw);margin:-26px auto 0;scroll-margin-top:76px}
+
+      /* 机器本体：一块深色金属感卡片，底部带出纸槽 */
+      .gn-device{position:relative;z-index:9;display:flex;align-items:center;gap:10px;
+        height:58px;padding:0 18px;border-radius:13px;
+        background:linear-gradient(180deg,#242c49 0%,#151b30 52%,#090d1a 100%);
+        border:1px solid rgba(255,255,255,.10);
+        box-shadow:0 18px 46px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.13),
+          inset 0 -2px 7px rgba(0,0,0,.65)}
+      .gn-dev-dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto;background:#ffd08a;
+        box-shadow:0 0 10px rgba(255,208,138,.85);animation:gnDevPulse 2.4s ease-in-out infinite}
+      @keyframes gnDevPulse{0%,100%{opacity:.45}50%{opacity:1}}
+      .gn-dev-title{font-size:12px;letter-spacing:.14em;color:#c8d0e6}
+      .gn-dev-state{margin-left:auto;display:inline-flex;align-items:center;gap:6px;
+        font-size:12px;letter-spacing:.06em;color:#ffd9a6}
+      .gn-dev-state i{width:16px;height:16px;border-radius:50%;font-style:normal;font-size:10px;
+        display:inline-flex;align-items:center;justify-content:center;
+        background:rgba(255,208,138,.15);border:1px solid rgba(255,208,138,.5);color:#ffd08a}
+      /* 出纸槽：贴在机器下沿，纸从它后面走 */
+      .gn-device::after{content:'';position:absolute;left:15px;right:15px;bottom:-7px;height:11px;
+        border-radius:5px;
+        background:linear-gradient(180deg,#05070f 0%,#0e1426 45%,#04060e 100%);
+        box-shadow:inset 0 2px 5px rgba(0,0,0,.95),0 1px 0 rgba(255,255,255,.07)}
+      /* 出纸：整张纸自上游出纸口往下走（真机就是「先切好、再吐出来」）。
+         纸是一个刚体，下沿先出、一路往下淌，最后纸头停在缝口下 —— 所以内容是从票尾读回票头的，
+         这才是「从下开始出」。用 clip 只放窗口不放纸，纸头钉在缝口不动，看着像凭空长出来，不对。
+         overflow 裁剪会吃掉投影，所以下面留 58px 内边距再把布局拉回去。 */
+      .gn-slot{position:relative;overflow:hidden;padding-bottom:58px;margin-bottom:-58px}
+      .gn-ticket{margin:0 25px;position:relative;
+        transform:translateY(-101%);
+        animation:gnFeed 3.6s cubic-bezier(.34,.02,.26,1) .12s both}
+      @keyframes gnFeed{
+        0%{transform:translateY(-101%)}
+        58%{transform:translateY(-13%)}   /* 前半段匀速走纸 */
+        78%{transform:translateY(1.5%)}
+        88%{transform:translateY(-.6%)}
+        95%{transform:translateY(.4%)}
+        100%{transform:translateY(0)}
+      }
+
+      /* 暖白热敏纸 */
+      .gn-paper{position:relative;isolation:isolate;padding:20px 26px 15px;color:#332c3a;
+        font-family:'PoXiaoPixel',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+        font-size:12px;line-height:1.85;font-weight:400;
+        -webkit-font-smoothing:none;text-rendering:geometricPrecision;
+        /* 热敏纸是近乎白的暖纸，只在两端收一点点灰，别做成黄色渐变 */
+        background:linear-gradient(180deg,#fdfdfa 0%,#fbfaf5 38%,#f7f5ee 100%);
+        /* 刚出缝的那一截永远在机器阴影里：顶部一道内阴影，纸才像「从缝里出来」。
+           外阴影只用 box-shadow 往下打：drop-shadow 会把左右两侧也糊上一圈黑边。 */
+        box-shadow:inset 0 15px 18px -15px rgba(34,26,54,.55),
+                   0 22px 26px -19px rgba(0,0,0,.62)}
+      /* 纸纤维：极细噪点，比横纹更像纸 */
+      .gn-paper::before{content:'';position:absolute;inset:0;pointer-events:none;
+        opacity:.5;mix-blend-mode:multiply;
+        background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E")}
+      /* 纸的两侧一点点受光，让边缘不至于平得像色块 */
+      .gn-paper::after{content:'';position:absolute;inset:0;pointer-events:none;
+        background:linear-gradient(90deg,rgba(120,105,90,.05),transparent 6%,transparent 94%,rgba(120,105,90,.05))}
+
+      /* 撕口齿边：SVG 三角贴片，宽度自适应 */
+      .gn-teeth{display:block;height:9px;
+        background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='9'%3E%3Cpath d='M0 9 L9 0 L18 9 Z' fill='%23fdfdfa'/%3E%3C/svg%3E") repeat-x 0 0/18px 9px}
+      .gn-teeth.bot{transform:scaleY(-1);margin-top:-1px;
+        background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='9'%3E%3Cpath d='M0 9 L9 0 L18 9 Z' fill='%23f7f5ee'/%3E%3C/svg%3E")}
+
+      .gn-tk-brand{text-align:center;padding:2px 0 12px}
+      .gn-tk-brand .nm{display:block;font-size:16px;font-weight:400;letter-spacing:.4em;
+        margin-left:.4em;color:#2b2433}
+      .gn-tk-brand .sub{display:block;margin-top:6px;font-size:11px;letter-spacing:.14em;color:#6b6072}
+      .gn-tk-brand .en{display:block;margin-top:3px;font-size:8.5px;letter-spacing:.3em;color:#a095a6}
+
+      /* 分隔线全场只有一种：细点线，且只由 .gn-tk-cut 生成。
+         任何区块都不许再自带 border —— 之前 .gn-tk-wish 的上下边框叠上 cut，
+         就成了「两行 hr」，票据上不会出现两条贴这么近的横线。 */
+      .gn-tk-cut{height:1px;margin:11px 0;
+        background:repeating-linear-gradient(90deg,#bdb2a6 0 6px,transparent 6px 11px)}
+      .gn-tk-cut.dashed{background:repeating-linear-gradient(90deg,#c9bfb1 0 5px,transparent 5px 10px)}
+
+      /* 流水信息：单号、时间。小票的时间戳永远在票头，不在票尾 */
+      .gn-tk-meta{display:block;text-align:center;
+        font-size:10px;letter-spacing:.06em;color:#7d7284;font-variant-numeric:tabular-nums}
+      /* gap 只作用于 flex 直接子元素，这里的标签和码在同一个 span 里，
+         得用 margin-right 才能真正把两者分开 */
+      .gn-tk-meta .tk-lb{margin-right:12px;font-size:10.5px;letter-spacing:.14em;color:#8b8094}
+      .gn-tk-meta b{font-size:12px;font-weight:400;letter-spacing:.14em;color:#8b8094}
+
+
+      .gn-tk-rows{margin:0;padding:0}
+      .gn-tk-rows>div{display:grid;grid-template-columns:5.4em 1fr;gap:10px;
+        padding:3px 0;align-items:baseline}
+      .gn-tk-rows dt{color:#8b8094;font-size:11.5px;letter-spacing:.05em}
+      .gn-tk-rows dd{margin:0;color:#2f2837;font-weight:400;word-break:break-all}
+
+      /* 寄出内容：票据上的备注行，只靠左侧一条细竖线做缩进，不加边框/不加引号 */
+      .gn-tk-wish{margin:0}
+      .gn-tk-wish .lab{display:block;font-size:10.5px;letter-spacing:.16em;color:#9a8fa2;margin-bottom:6px}
+      .gn-tk-wish p{margin:0;padding-left:9px;border-left:2px solid #ddd2c0;
+        font-size:13px;line-height:1.75;color:#2f2837;
+        max-height:7.4em;overflow:hidden;word-break:break-word}
+
+      .gn-tk-count{text-align:center}
+      .gn-tk-count .lab{display:block;font-size:11px;letter-spacing:.14em;color:#8b8094}
+      .gn-tk-count b{display:block;margin:7px 0 6px;font-size:14px;line-height:1.5;
+        letter-spacing:.02em;color:#2b2433;font-variant-numeric:tabular-nums;white-space:nowrap}
+      .gn-tk-count .sub{display:block;font-size:10.5px;letter-spacing:.1em;color:#8b8094;line-height:1.9}
+      .gn-tk-count .sub em{font-style:normal;color:#a8802f;font-weight:700}
+
+      /* 条形码：宽度随机但由单号决定，画成 svg 后按容器拉伸铺满 */
+      .gn-tk-code{height:34px;margin:11px 0 8px;opacity:.86}
+      .gn-tk-code svg{display:block;width:100%;height:100%}
+
+      /* 撕口下的电话号码/地址位留给一句道晚安 */
+      .gn-tk-thx{text-align:center;margin:0;font-size:11.5px;letter-spacing:.2em;color:#6b6072}
+
+      /* 内容不做任何淡入：热敏纸是「先印好再从缝里走纸」，
+         字必须跟纸一起被推出来，纸停才出现字就假了。 */
+
+      @media(max-width:680px){
+        .gn-machine{margin-top:-14px;width:min(400px,88vw)}
+        .gn-device{height:52px;padding:0 14px;border-radius:11px}
+        .gn-dev-title,.gn-dev-state{font-size:11px}
+        .gn-slot{padding-top:0}
+        .gn-ticket{margin:0 18px}
+        .gn-paper{padding:18px 18px 16px;font-size:12px}
+        .gn-tk-brand .nm{font-size:14px;letter-spacing:.34em}
+        .gn-tk-count b{font-size:14px}
+        .gn-tk-rows>div{grid-template-columns:5em 1fr;gap:8px}
+        .gn-tk-meta{font-size:9px}
+      }
+      @media(prefers-reduced-motion:reduce){
+        .gn-ticket,.gn-paper>*{animation:none}
+        .gn-ticket{transform:none;clip-path:none}
+        .gn-dev-dot{animation:none;opacity:.8}
+      }
+      /* ---------- 分享：生成海报 ---------- */
+      .gn-share{margin:26px auto 0;display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
+      /* 两个按钮尺寸完全一致：同样的字号、内边距、最小宽度，只有配色区分主次 */
+      .gn-back-btn,.gn-share-btn{box-sizing:border-box;display:inline-flex;align-items:center;
+        justify-content:center;gap:9px;min-width:204px;
+        padding:12px 22px;border-radius:999px;
+        font-family:inherit;font-size:13px;line-height:1.4;letter-spacing:.06em;
+        text-decoration:none;transition:color .2s,border-color .2s,background .2s,
+        box-shadow .2s,transform .2s}
+      .gn-back-btn svg,.gn-share-btn svg{width:15px;height:15px;stroke:currentColor;fill:none;
+        stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+      .gn-back-btn{color:rgba(214,220,238,.78);cursor:pointer;
+        border:1px solid rgba(180,196,245,.24);background:rgba(255,255,255,.035)}
+      .gn-back-btn:hover{color:#ffe9c6;border-color:rgba(255,208,138,.42);
+        background:rgba(255,208,138,.08)}
+      .gn-share-btn{cursor:pointer;color:#ffe9c6;
+        background:linear-gradient(158deg,rgba(255,208,138,.16),rgba(255,208,138,.07));
+        border:1px solid rgba(255,208,138,.42);
+        box-shadow:0 10px 30px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.12);
+        transition:transform .22s ease,box-shadow .22s ease,background .22s ease}
+      .gn-share-btn:hover{transform:translateY(-1px);
+        background:linear-gradient(158deg,rgba(255,208,138,.24),rgba(255,208,138,.1));
+        box-shadow:0 14px 36px rgba(0,0,0,.42),0 0 26px rgba(255,208,138,.16),inset 0 1px 0 rgba(255,255,255,.16)}
+      .gn-share-btn:active{transform:translateY(0)}
+
+      .gn-poster-mask{position:fixed;inset:0;z-index:420;display:none;
+        align-items:center;justify-content:center;padding:16px;
+        background:rgba(4,6,14,.9);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+      .gn-poster-mask.show{display:flex;animation:gnFadeIn .26s ease both}
+      .gn-poster-box{position:relative;width:min(420px,92vw);max-height:100%;
+        display:flex;flex-direction:column;align-items:center;gap:12px}
+      /* 让 canvas 自己按可用高度缩放，容器不要再 overflow:hidden —— 否则海报底部会被裁掉 */
+      .gn-poster-stage{width:100%;display:flex;justify-content:center;align-items:center}
+      .gn-poster-stage canvas{display:block;max-width:100%;max-height:68vh;width:auto;height:auto;
+        border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.6);background:#0b1330}
+      .gn-poster-x{position:absolute;right:0;top:-38px;width:32px;height:32px;border:none;
+        background:none;color:#cfd6e8;font-size:24px;line-height:1;cursor:pointer}
+      .gn-poster-tip{margin:0;font-size:11.5px;color:#8e97b3;letter-spacing:.04em;text-align:center}
+      .gn-poster-acts{display:flex;gap:10px;width:100%}
+      .gn-pbtn{flex:1 1 0;padding:12px 10px;border-radius:10px;cursor:pointer;font-family:inherit;
+        font-size:13px;letter-spacing:.05em;border:1px solid transparent;font-weight:600;
+        background:linear-gradient(135deg,#f2d39a,#d8a84c);color:#3a2b12}
+      .gn-pbtn.ghost{background:rgba(255,255,255,.06);color:#e7ecf8;
+        border-color:rgba(255,255,255,.18);font-weight:400}
+      .gn-pbtn:disabled{opacity:.5;cursor:default}
+
       /* 报名成功庆祝层：全屏烟花 + 恭喜大字 */
       .gn-celebrate{position:fixed;inset:0;z-index:200;display:none;overflow:hidden;
         background:radial-gradient(circle at 50% 30%,#4a3a72 0%,#2b2a5e 45%,#11162e 100%)}
@@ -584,6 +770,21 @@ body.gn-intro-on .gn-moon{visibility:hidden}
       })();
     </script>
 
+    <script th:src="@{/assets/js/qr-encoder.js(v=20261209a)}"></script>
+    <script>
+      /* 预览态要在第一帧就定下来：等 DOMContentLoaded 再藏表单，
+         刷新时会先闪一下报名表单、再被小票顶掉，整页跟着跳。 */
+      (function(){
+        if(!/[?&]pv=success(?:&|$)/.test(location.search))return;
+        document.documentElement.className+=' gn-pv';
+        /* 保险：万一预览脚本没跑起来，6s 后把遮罩解开，不让页面一直空着 */
+        setTimeout(function(){document.documentElement.classList.remove('gn-pv');},6000);
+      })();
+    </script>
+    <script th:inline="javascript">
+      /* 海报二维码指向 goodnight 首页：优先用站点对外地址，没有就退回当前域名 */
+      window.GN_SITE_BASE = /*[[${site.url}]]*/ '';
+    </script>
     <script defer th:src="@{/assets/js/goodnight-sky.js(v=20261208e)}"></script>
     <script defer th:src="@{/assets/js/goodnight-foil.js(v=20261208c)}"></script>
 </head>
@@ -637,7 +838,7 @@ body.gn-intro-on .gn-moon{visibility:hidden}
             <span class="gn-eyebrow"><span class="dot"></span><span data-gn="hero.eyebrow">跨年特别企划 · 2027</span></span>
             <h1 data-gn="hero.title">晚安计划</h1>
             <div class="gn-en" data-gn="hero.en">Good Night, Every Night</div>
-            <p class="gn-lead" data-gn-html="hero.lead">这一年，你辛苦了。<br>跨年的五个夜晚，我们想为你写五封信——<br>关于<b>告别、陪伴，和重新开始的勇气</b>。每晚 22:00，一封写给你的信，陪你入睡。</p>
+            <p class="gn-lead" data-gn-html="hero.lead">这一年，你辛苦了。<br>跨年的五个夜晚，我们想为你写五封信——<br>关于<b>告别、陪伴，和重新开始的勇气</b>。每晚 20:00，一封写给你的信，陪你入睡。</p>
             <div class="gn-sig" data-gn="hero.sig">— 互动宣教 · 多元交流</div>
           </div>
           <div class="gn-window" id="gnWindow" hidden>
@@ -664,7 +865,7 @@ body.gn-intro-on .gn-moon{visibility:hidden}
               <header class="gn-form-head">
                 <h2 data-gn="form.title">报名参与晚安计划</h2>
                 <p class="desc" data-gn="form.desc">留下联系方式，五个夜晚的来信，就从今晚开始。</p>
-                <span class="gn-required" data-gn-html="form.required"><i>*</i> 为必填项 · 每晚 22:00 送达</span>
+                <span class="gn-required" data-gn-html="form.required"><i>*</i> 为必填项 · 每晚 20:00 送达</span>
               </header>
               <form id="gnSignup" novalidate>
                 <div class="gn-grid">
@@ -725,14 +926,80 @@ body.gn-intro-on .gn-moon{visibility:hidden}
             </div>
           </div>
           <div class="gn-done" id="gnDone">
-            <div class="ok">✓</div>
-            <h3 data-gn="done.title">报名成功</h3>
-            <p data-gn="done.desc">今晚 22:00，第一封晚安会如约抵达。</p>
+            <!-- 小票机：出纸口开在楼群与水面的交界处，纸从缝里吐出来 -->
+            <div class="gn-machine" id="gnMachine">
+              <!-- 机器本体：「报名成功」是设备状态，印在这里才对，不该印在纸上 -->
+              <div class="gn-device">
+                <span class="gn-dev-dot" aria-hidden="true"></span>
+                <span class="gn-dev-title">晚安计划 · 2027</span>
+                <span class="gn-dev-state"><i>✓</i>报名成功</span>
+              </div>
+              <div class="gn-slot" id="gnSlot">
+                <div class="gn-ticket" id="gnTicket">
+                                  <div class="gn-paper">
+                    <div class="gn-tk-brand">
+                      <span class="nm">NUCMA</span>
+                      <span class="sub">跨年特别企划 · 2027</span>
+                      <span class="en">GOOD NIGHT PLAN</span>
+                    </div>
+                    <div class="gn-tk-cut" aria-hidden="true"></div>
+                    <div class="gn-tk-meta">
+                      <span id="gnTkNo"><span class="tk-lb">防伪码</span><b>QWERTYUIOPQWER</b></span>
+                    </div>
+                    <div class="gn-tk-cut dashed" aria-hidden="true"></div>
+                    <dl class="gn-tk-rows">
+                      <div><dt>收件人</dt><dd id="gnTkNick">—</dd></div>
+                      <div><dt>收件邮箱</dt><dd id="gnTkMail">—</dd></div>
+                      <div><dt>所属校墙</dt><dd id="gnTkWall">—</dd></div>
+                    </dl>
+                    <div class="gn-tk-cut dashed" aria-hidden="true"></div>
+                    <div class="gn-tk-wish">
+                      <span class="lab">寄出内容</span>
+                      <p id="gnTkWish">—</p>
+                    </div>
+                    <div class="gn-tk-cut dashed" aria-hidden="true"></div>
+                    <div class="gn-tk-count">
+                      <span class="lab">首封寄出</span>
+                      <b id="gnTkWhen">2026 年 12 月 27 日 20:00</b>
+                      <span class="sub">距现在还有 <em id="gnTkLeft">—</em> · 共 5 封</span>
+                      <span class="sub">12 月 27 – 31 日 · 每晚 20:00</span>
+                    </div>
+                    <div class="gn-tk-cut dashed" aria-hidden="true"></div>
+                    <div class="gn-tk-code" id="gnTkCode" aria-hidden="true"></div>
+                    <p class="gn-tk-thx">晚安，好梦。</p>
+                  </div>
+                  <i class="gn-teeth bot" aria-hidden="true"></i>
+                </div>
+              </div>
+            </div>
+            <div class="gn-share">
+              <a class="gn-back-btn" th:href="@{/goodnight}" href="/goodnight">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="m11 18-6-6 6-6"/></svg>
+                <span>返回报名页面</span>
+              </a>
+              <button class="gn-share-btn" id="gnPosterBtn" type="button">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4"/><path d="m7.5 8.5 4.5-4.5 4.5 4.5"/><path d="M5 14.5V18a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3.5"/></svg>
+                <span>生成海报 · 分享这一刻</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
     </section>
   </article>
+
+  <!-- 海报弹层：canvas 画好后在这里预览 / 保存 / 分享 -->
+  <div class="gn-poster-mask" id="gnPosterMask" role="dialog" aria-modal="true" aria-label="分享海报">
+    <div class="gn-poster-box">
+      <button class="gn-poster-x" id="gnPosterX" type="button" aria-label="关闭">×</button>
+      <div class="gn-poster-stage"><canvas id="gnPosterCv"></canvas></div>
+      <p class="gn-poster-tip" id="gnPosterTip">长按图片保存，或点下面的按钮分享</p>
+      <div class="gn-poster-acts">
+        <button class="gn-pbtn ghost" id="gnPosterSave" type="button">保存图片</button>
+        <button class="gn-pbtn" id="gnPosterShareBtn" type="button">分享给朋友</button>
+      </div>
+    </div>
+  </div>
 
   <!-- 醒目提示条：名额满 / 学校未参与等 -->
   <div class="gn-notice" id="gnNotice" role="alert"></div>
@@ -743,7 +1010,7 @@ body.gn-intro-on .gn-moon{visibility:hidden}
     <div class="gn-celebrate-in">
       <div class="gc-mark">✓</div>
       <h2 data-gn="celebrate.title">恭喜你报名成功！</h2>
-      <p data-gn-html="celebrate.desc">今晚 22:00，第一封晚安会如约抵达。<br>愿这个跨年，有人陪你一起入睡。</p>
+      <p data-gn-html="celebrate.desc">12 月 27 日晚 20:00，第一封晚安会如约抵达。<br>愿这个跨年，有人陪你一起入睡。</p>
     </div>
   </div>
 
@@ -1334,6 +1601,311 @@ body.gn-intro-on .gn-moon{visibility:hidden}
       var box=document.getElementById('gnHeroMeteors');
       if(box&&window.gnMeteorEngine)window.gnMeteorEngine(box,{z:4,id:'home'});
     })();
+    /* ---------- 报名成功：小票机（内容填充 + 出纸时序） ---------- */
+    function tkEsc(v){return String(v==null?'':v).replace(/[&<>"']/g,function(c){
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+    function tkSet(id,val,placeholder){
+      var el=document.getElementById(id);
+      if(!el)return;
+      var v=(val==null?'':String(val)).trim();
+      el.textContent=v||(placeholder||'—');
+      if(!v)el.classList.add('empty');else el.classList.remove('empty');
+    }
+    function tkPad(n){return (n<10?'0':'')+n;}
+    /* 只有五个夜晚：2026 年 12 月 27、28、29、30、31 日，每晚 20:00 寄出一封 */
+    var TK_FIRST_SEND=new Date(2026,11,27,20,0,0,0);
+    /* 票据是静态凭证：只在出票那一刻算一次。每秒跳动的才是电子屏。 */
+    function tkWhenLabel(t){
+      return t.getFullYear()+' 年 '+(t.getMonth()+1)+' 月 '+t.getDate()+' 日 '+
+        tkPad(t.getHours())+':'+tkPad(t.getMinutes());
+    }
+    function startTicketClock(){
+      var when=document.getElementById('gnTkWhen');
+      if(when)when.textContent=tkWhenLabel(TK_FIRST_SEND);
+      var el=document.getElementById('gnTkLeft');
+      if(!el)return;
+      var ms=TK_FIRST_SEND-new Date();
+      if(ms<=0){el.textContent='已寄出';return;}
+      var d=Math.floor(ms/86400000), h=Math.floor(ms%86400000/3600000), m=Math.floor(ms%3600000/60000);
+      el.textContent=(d>0?d+' 天 ':'')+((d>0||h>0)?h+' 小时 ':'')+m+' 分';
+    }
+    /* 时间戳逐位换成大写字母：yyyyMMddHHmmss 一共 14 位，
+       每一位按固定字母表一对一替换，所以码长 14 位、和时间戳一一对应。 */
+    var TK_CIPHER='QWERTYUIOP';   /* 0→Q 1→W … 9→P */
+    function tkLetterCode(ts){
+      var d=new Date(ts);
+      var digits=''+d.getFullYear()+tkPad(d.getMonth()+1)+tkPad(d.getDate())+
+        tkPad(d.getHours())+tkPad(d.getMinutes())+tkPad(d.getSeconds());
+      var out='';
+      for(var i=0;i<digits.length;i++)out+=TK_CIPHER.charAt(+digits.charAt(i));
+      return out;
+    }
+    function tkStamp(){
+      var d=new Date();
+      var code=tkLetterCode(d.getTime());
+      var no=document.getElementById('gnTkNo');
+      if(no)no.innerHTML='<span class="tk-lb">防伪码</span><b>'+code+'</b>';
+      tkBarcode(code);
+    }
+    /* 条形码：宽度由单号推出来，同一张票永远是同一条码；画成 svg 再拉伸铺满票宽 */
+    function tkBarcode(seedText){
+      var box=document.getElementById('gnTkCode');
+      if(!box)return;
+      var seed=0,i;
+      seedText=String(seedText||'GN-2027');
+      for(i=0;i<seedText.length;i++)seed=(seed*31+seedText.charCodeAt(i))&0x7fffffff;
+      function rnd(){seed=(seed*1103515245+12345)&0x7fffffff;return seed/0x7fffffff;}
+      var x=0,h=34,rects=[];
+      for(i=0;i<54;i++){
+        var w=1+Math.round(rnd()*3);
+        rects.push('<rect x="'+x+'" y="0" width="'+w+'" height="'+h+'"/>');
+        x+=w+1+Math.round(rnd()*3);
+      }
+      box.innerHTML='<svg viewBox="0 0 '+x+' '+h+'" preserveAspectRatio="none" fill="#2b2433">'+
+        rects.join('')+'</svg>';
+    }
+    function fillTicket(d){
+      d=d||{};
+      tkSet('gnTkMail',d.email,'—');
+      tkSet('gnTkNick',d.nickname,'未填写');
+      tkSet('gnTkWall',d.wall||d.school,'—');
+      tkSet('gnTkWish',d.wish,'没有写下寄语');
+      tkStamp();
+    }
+    /* 唯一的成功入口：真实报名和 ?pv=success 预览都走这里，避免两边各写一套 */
+    function showSuccess(data){
+      var sheet=document.getElementById('gnSheet');
+      var formBody=document.getElementById('gnFormBody');
+      var done=document.getElementById('gnDone');
+      if(!sheet||!done)return null;
+      sheet.hidden=false;
+      document.body.classList.remove('gn-nosheet');
+      if(formBody){formBody.classList.add('gn-hold');formBody.style.display='none';}
+      fillTicket(data);
+      posterData={rank:(data&&data.rank)||0,nickname:(data&&data.nickname)||'',
+        wall:(data&&data.wall)||(data&&data.school)||''};
+      done.style.display='block';
+      startTicketClock();
+      return done;
+    }
+    window.gnShowSuccess=showSuccess;
+    window.openPoster=openPoster;window.closePoster=closePoster;
+    window.savePoster=savePoster;window.sharePoster=sharePoster;
+
+    /* ---------- 分享海报：canvas 合成，导出图片 ---------- */
+    var posterData={rank:0,nickname:'',wall:''};
+    var posterImg=null, posterBlob=null;
+    function loadPosterBg(cb){
+      if(posterImg&&posterImg.complete&&posterImg.naturalWidth)return cb(posterImg);
+      var im=new Image();
+      im.onload=function(){posterImg=im;cb(im);};
+      im.onerror=function(){cb(null);};
+      im.src='/themes/theme-nucma/assets/img/gn-poster-bg.jpg';
+    }
+    function fitText(ctx,str,maxW,size,weight,family){
+      var px=size;
+      while(px>18){
+        ctx.font=weight+' '+px+'px '+family;
+        if(ctx.measureText(str).width<=maxW)break;
+        px-=3;
+      }
+      return px;
+    }
+    /* 右下角二维码：白底圆角 + 深色模块，扫出来直接进 goodnight 首页 */
+    function drawQr(ctx,qx,qy,size,text){
+      if(!window.qrcode)return false;
+      try{
+        var qr=window.qrcode(0,'M');   /* 0 = 自动版本 */
+        qr.addData(text);
+        qr.make();
+        var n=qr.getModuleCount();
+        var pad=8, cell=size/n, r=0;   /* 对齐参考海报：直角、窄白边 */
+        var x0=qx-pad, y0=qy-pad, w=size+pad*2, h=size+pad*2;
+        ctx.save();
+        ctx.fillStyle='#ffffff';
+        ctx.beginPath();
+        ctx.moveTo(x0+r,y0);
+        ctx.arcTo(x0+w,y0,x0+w,y0+h,r);
+        ctx.arcTo(x0+w,y0+h,x0,y0+h,r);
+        ctx.arcTo(x0,y0+h,x0,y0,r);
+        ctx.arcTo(x0,y0,x0+w,y0,r);
+        ctx.closePath();ctx.fill();
+        ctx.fillStyle='#0c0f1e';
+        for(var row=0;row<n;row++){
+          for(var col=0;col<n;col++){
+            if(qr.isDark(row,col)){
+              ctx.fillRect(qx+col*cell,qy+row*cell,Math.ceil(cell),Math.ceil(cell));
+            }
+          }
+        }
+        ctx.restore();
+        return true;
+      }catch(e){return false;}
+    }
+    /* 海报：和活动海报同一套版式 —— 四角细框、左上 logo、左下文案、右下二维码。
+       标题只写「2027 特别企划 + 晚安计划」，名次只留一行小字，不做大字；
+       品牌只在左上出现一次，底部不再重复第二个 NUCMA。 */
+    /* 海报：严格按他们的宣传海报排版 ——
+       左上 NUCMA / 跨年特别企划；左侧三行大字「这一年 / 你辛苦了。/ 晚安。」；
+       下方三行问候 + 一小段横线；左下「晚安计划」+ 官方 logo + 全国高校自媒体联盟；
+       右下二维码 + 扫码报名。无四角装饰（原海报就是干净的四角）。 */
+    function drawPoster(){
+      var cv=document.getElementById('gnPosterCv');
+      if(!cv)return;
+      var W=1080,H=1920;
+      cv.width=W;cv.height=H;
+      var x=cv.getContext('2d');
+      var d=posterData||{};
+      var BRUSH='KuaiKanShiJieTi,"PingFang SC",sans-serif';
+      var SANS='"PingFang SC","Microsoft YaHei",system-ui,sans-serif';
+      function track(px){ if('letterSpacing' in x)x.letterSpacing=px+'px'; }
+      function paint(im,logo){
+        x.clearRect(0,0,W,H);
+        if(im){x.drawImage(im,0,0,W,H);}
+        else{
+          var g=x.createLinearGradient(0,0,0,H);
+          g.addColorStop(0,'#0a0d24');g.addColorStop(.5,'#1b1c3d');g.addColorStop(1,'#23234a');
+          x.fillStyle=g;x.fillRect(0,0,W,H);
+        }
+        x.textBaseline='alphabetic';x.textAlign='start';
+
+        /* 左上：品牌 */
+        x.fillStyle='rgba(235,238,250,.72)';
+        x.font='400 26px '+SANS; track(9);
+        x.fillText('NUCMA',92,132);
+        x.fillStyle='rgba(247,211,160,.72)';
+        x.font='400 22px '+SANS; track(2);
+        x.fillText('跨年特别企划 · 2027',92,176);
+        track(0);
+
+        /* 三行大字，字形实际高度定位，行距压紧一点更像原海报 */
+        var lines=[
+          {t:'这一年',   c:'#F7EFE1', y:640, s:176},
+          {t:'你辛苦了。',c:'#F7EFE1', y:855, s:176},
+          {t:'晚安。',   c:'#F7D3A0', y:1070,s:176}
+        ];
+        for(var i=0;i<lines.length;i++){
+          var ln=lines[i];
+          var sz=fitText(x,ln.t,946,ln.s,'400',BRUSH);
+          x.fillStyle=ln.c;
+          x.font='400 '+sz+'px '+BRUSH;
+          x.fillText(ln.t,92,ln.y);
+        }
+
+        /* 问候语 */
+        x.fillStyle='rgba(224,229,244,.72)';
+        x.font='400 30px '+SANS;
+        x.fillText('今晚早点睡。',98,1192);
+        x.fillText('跨年的五个夜晚，我们为你写五封信，',98,1246);
+        x.fillText('每晚 20:00，一封写给你的信。',98,1300);
+
+        /* 个人化信息跟问候语同字号、同区块，不再单独掉在下面 */
+        var rank=d.rank|0;
+        x.font='400 30px '+SANS; track(0);
+        if(rank>0){
+          var a='你是第 ',b=''+rank,c=' 位加入晚安计划的晚安人',px=98;
+          x.fillStyle='rgba(224,229,244,.72)';
+          x.fillText(a,px,1354); px+=x.measureText(a).width;
+          /* 数字用「晚安。」那个金色，并加粗 */
+          x.font='700 30px '+SANS;
+          x.fillStyle='#F7D3A0';
+          x.fillText(b,px,1354); px+=x.measureText(b).width;
+          x.font='400 30px '+SANS;
+          x.fillStyle='rgba(224,229,244,.72)';
+          x.fillText(c,px,1354);
+        }else{
+          x.fillStyle='rgba(224,229,244,.72)';
+          x.fillText('你已加入晚安计划',98,1354);
+        }
+        x.fillStyle='rgba(224,229,244,.72)';
+        x.font='400 30px '+SANS;
+        x.fillText('邀请好友一起，分享此刻的喜悦',98,1408);
+
+        /* 一小段横线：压在这两行下面 */
+        x.strokeStyle='rgba(255,255,255,.24)';
+        x.lineWidth=1;
+        x.beginPath();x.moveTo(98,1450);x.lineTo(280,1450);x.stroke();
+
+        /* 左下：晚安计划 + 官方 logo + 联盟名 */
+        x.fillStyle='rgba(224,229,244,.62)';
+        x.font='400 26px '+SANS;
+        x.fillText('晚安计划',92,1748);
+        if(logo){try{x.drawImage(logo,92,1772,46,46);}catch(e){}}
+        x.fillStyle='rgba(214,220,238,.72)';
+        x.font='500 26px '+SANS; track(2);
+        x.fillText('全国高校自媒体联盟',152,1804);
+        track(0);
+
+        /* 右下：报名二维码 */
+        var base=(window.GN_SITE_BASE||'').replace(/\/+$/,'')||location.origin;
+        /* 白底总宽约 182（模块 166 + 两侧各 8），和参考海报的二维码一致 */
+        var QS=166, QX=814, QY=1611;
+        if(drawQr(x,QX,QY,QS,base+'/goodnight')){
+          x.textAlign='center';
+          x.fillStyle='rgba(224,229,244,.55)';
+          x.font='400 21px '+SANS;
+          x.fillText('扫码报名',QX+QS/2,QY+QS+56);
+          x.textAlign='start';
+        }
+      }
+      var pending=2,bg=null,logo=null;
+      function go(){
+        if(--pending>0)return;
+        if(document.fonts&&document.fonts.ready){
+          document.fonts.ready.then(function(){paint(bg,logo);});
+        }else{
+          paint(bg,logo);
+        }
+      }
+      loadPosterBg(function(im){bg=im;go();});
+      var lg=new Image();
+      lg.onload=function(){logo=lg;go();};
+      lg.onerror=function(){logo=null;go();};
+      lg.src='/themes/theme-nucma/assets/img/nucma-logo.png';
+    }
+
+    function openPoster(){
+      var mask=document.getElementById('gnPosterMask');
+      if(!mask)return;
+      drawPoster();
+      mask.classList.add('show');
+      document.body.style.overflow='hidden';
+    }
+    function closePoster(){
+      var mask=document.getElementById('gnPosterMask');
+      if(!mask)return;
+      mask.classList.remove('show');
+      document.body.style.overflow='';
+    }
+    function withPosterBlob(cb){
+      var cv=document.getElementById('gnPosterCv');
+      if(!cv||!cv.toBlob)return;
+      cv.toBlob(function(b){posterBlob=b;cb(b);},'image/jpeg',0.92);
+    }
+    function savePoster(){
+      withPosterBlob(function(b){
+        if(!b)return;
+        var a=document.createElement('a');
+        a.href=URL.createObjectURL(b);
+        a.download='晚安计划-海报.jpg';
+        document.body.appendChild(a);a.click();a.remove();
+        setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+      });
+    }
+    function sharePoster(){
+      withPosterBlob(function(b){
+        if(!b)return;
+        var f=null;
+        try{f=new File([b],'晚安计划-海报.jpg',{type:'image/jpeg'});}catch(e){}
+        if(f&&navigator.canShare&&navigator.canShare({files:[f]})&&navigator.share){
+          navigator.share({files:[f],title:'晚安计划',text:'我在晚安计划等你，一起把晚安写进跨年。'}).catch(function(){});
+          return;
+        }
+        /* 不支持文件分享就退回下载，并提示长按保存 */
+        savePoster();
+      });
+    }
+
     /* 成功庆祝层不再用满屏烟花（两层 canvas 同跑会卡），改用成员黑金卡同款金箔粒子：
        预烘贴片 + drawImage + 30fps 限帧，粒子更密但主线程更轻。 */
     var celebrateFoil=null, celebrateFx=null;
@@ -1513,14 +2085,11 @@ body.gn-intro-on .gn-moon{visibility:hidden}
         .then(function(res){
           if(res.ok){
             closeModal();
-            // 报名成功：显示全屏庆祝层（金箔），并停掉背后仍在跑的首屏烟花，避免两层动画叠加卡顿
-            var cel=document.getElementById('gnCelebrate');
-            cel.classList.add('show');
-            document.body.classList.add('gn-celebrating');
+            /* 报名成功：首屏不动，表单区原地换成回执卡；顺手停掉首屏烟花，把帧让给金箔 */
             if(heroFx) heroFx.stop();
-            if(window.requestAnimationFrame) requestAnimationFrame(startCelebrateFx);
-            else startCelebrateFx();
-            document.body.style.overflow='hidden';
+            showSuccess({email:payload.email,nickname:payload.nickname,school:payload.school,
+              wall:payload.wall,wish:payload.wish,
+              rank:(res.data&&res.data.rank)||0});
           }else{
             var m=res.data&&res.data.message||'提交失败，请稍后重试';
             // 名额已满 / 学校未参与 / 重复设备：不在弹窗里留红字，关闭弹窗用顶部横幅单独提示
@@ -1825,6 +2394,94 @@ body.gn-intro-on .gn-moon{visibility:hidden}
     });
     ob.observe(document.body,{childList:true,subtree:true});
   })();
+})();
+
+/* 海报按钮：元素在小票里，父级 display:none 不影响绑定 */
+(function(){
+  var btn=document.getElementById('gnPosterBtn');
+  var mask=document.getElementById('gnPosterMask');
+  var x=document.getElementById('gnPosterX');
+  var save=document.getElementById('gnPosterSave');
+  var share=document.getElementById('gnPosterShareBtn');
+  if(btn)btn.addEventListener('click',function(){
+    if(window.openPoster){window.openPoster();}
+  });
+  if(x)x.addEventListener('click',function(){if(window.closePoster)window.closePoster();});
+  if(mask)mask.addEventListener('click',function(e){if(e.target===mask&&window.closePoster)window.closePoster();});
+  if(save)save.addEventListener('click',function(){if(window.savePoster)window.savePoster();});
+  if(share)share.addEventListener('click',function(){if(window.sharePoster)window.sharePoster();});
+  document.addEventListener('keydown',function(e){
+    if(e.key==='Escape'&&mask&&mask.classList.contains('show')&&window.closePoster)window.closePoster();
+  });
+})();
+
+/* ===== 本地预览钩子：?pv=success 直接进入报名成功态（不影响正常访问） =====
+   仅当 URL 显式带 pv=success 时生效；等开屏 morph 结束后再切，避免被开屏脚本覆盖。 */
+(function(){
+  if(!/[?&]pv=success(?:&|$)/.test(window.location.search))return;
+
+  /* 预览只要成功界面，不要开屏。但开屏的月亮有两套：
+     .gn-intro-moon 是 CSS 画的假月亮，morph 时会挂到 body 上 position:fixed、z-index:1200，
+     干等着会一直钉在真月亮的位置还跟着视口不滚；真月亮 .gn-moon（gn-moon-real.png）则被
+     置成 visibility:hidden，要等 park() 才恢复。所以这里必须两件事一起做，缺一就是「月亮不对」。 */
+  function settleMoon(){
+    var home=document.querySelector('.gn-moon');
+    var fake=document.querySelector('.gn-moon-morph');
+    if(fake&&fake.parentNode)fake.parentNode.removeChild(fake);
+    var intro=document.getElementById('gnIntro');
+    if(intro&&intro.parentNode)intro.parentNode.removeChild(intro);
+    document.body.classList.remove('gn-intro-on');
+    document.body.style.overflow='';
+    if(home)home.style.visibility='';       /* 恢复真月亮，和 /goodnight 完全一致 */
+    if(window.__gnMeteors&&window.__gnMeteors.intro&&window.__gnMeteors.home){
+      window.__gnMeteors.intro.transfer(window.__gnMeteors.home);
+      if(window.__gnMeteors.intro.stop)window.__gnMeteors.intro.stop();
+    }
+  }
+
+  function enter(){
+    /* 调试开关：&anim=off 直接落到动画终态，便于静态核查排版（正式流程不会用到） */
+    if(/[?&]anim=off(?:&|$)/.test(window.location.search)){
+      var s=document.createElement('style');
+      s.textContent='.gn-ticket,.gn-paper>*{animation:none!important}'+
+        '.gn-ticket{transform:none!important;clip-path:none!important}'+
+        '.gn-poster-mask.show{animation:none!important;opacity:1!important}';
+      document.head.appendChild(s);
+    }
+    /* 走和真实报名完全相同的入口，预览即线上效果 */
+    document.documentElement.classList.add('gn-go');
+    if(window.gnShowSuccess){
+      window.gnShowSuccess({email:'nucma.demo@example.com',nickname:'小南',
+        school:'南京大学',wall:'南京大学表白墙',rank:128,
+        wish:'希望明年这个时候，还能收到你的晚安。'});
+    }
+  }
+
+  /* 立刻清场：开屏的 3.5s 定时器到点后会自己再走一遍 end/settle/park，都是幂等的，不会冲突 */
+  settleMoon();
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',settleMoon);
+  setTimeout(settleMoon,120);
+  /* 稍等一拍再出成功态：让配置里的报名窗口状态先落定，回执卡的入场动画也从干净状态开始 */
+  setTimeout(enter,160);
+  /* 首屏是 100vh，小票永远在首屏之下：刷新后视口停在顶部，看着像「什么都没有」。
+     直接按文档坐标滚过去（不用 scrollIntoView —— 外层 .gn-sheet 是 overflow:clip，
+     会把它当成滚动容器，结果滚不动）。 */
+  (function(){
+    function align(){
+      var m=document.getElementById('gnMachine');
+      if(!m)return;
+      var d=m.getBoundingClientRect().top-76;
+      if(Math.abs(d)>6)window.scrollTo(0,Math.max(0,(window.pageYOffset||0)+d));
+    }
+    /* 两点收敛：配置接口回来、字体落定都会改一次页面高度，只量一次会滚偏 */
+    setTimeout(align,240);
+    setTimeout(align,760);
+    setTimeout(align,1400);
+  })();
+  /* 调试：&poster=1 直接弹出海报，省得每次手点 */
+  if(/[?&]poster=1(?:&|$)/.test(window.location.search)){
+    setTimeout(function(){if(window.openPoster)window.openPoster();},1200);
+  }
 })();
 </script>
 </th:block>
