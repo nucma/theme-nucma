@@ -97,16 +97,24 @@
     if(/底部菜单/.test(t.textContent)) c.remove();
     else if(/关注/.test(t.textContent)) c.classList.add('l-qr'); });
   var wm=el('div','l-wm','NUCMA');
-  var n=[].filter.call(inner.children,function(c){return c.classList&&c.classList.contains('footer-col')}).length;
-  if(n>4){
-    var desk='1.75fr ', tab='', i=0;
-    while(i!==n-2){ desk+='1fr '; i++; }
-    i=0; while(i!==n-2){ tab+='1fr '; i++; }
-    inner.style.setProperty('--l-cols',desk+'max-content');
+  // 轨道按「实际渲染出来的栏目」生成，不再写死轨数：
+  // 品牌栏 / 关注栏按内容宽 max-content，菜单栏平分剩余 1fr。
+  // 任一栏没配置时，它那条轨道随之消失，其余栏自动重新分布，不会留空轨造成偏移。
+  function relayout(){
+    var realCols=[].filter.call(inner.children,function(c){return c.classList&&c.classList.contains('footer-col')});
+    var desk='', tab='';
+    realCols.forEach(function(c){
+      if(c.classList.contains('f-brand')) desk+='max-content ';          // 品牌贴左，按内容宽
+      else if(c.classList.contains('l-qr')){ desk+='max-content '; tab+='max-content '; } // 关注贴右
+      else { desk+='1fr '; tab+='1fr '; }                                // 菜单平分，窄屏仍参与
+    });
+    inner.style.setProperty('--l-cols',desk.trim()||'max-content');
     inner.style.setProperty('--l-gap','28px');
-    inner.style.setProperty('--l-cols-t',tab+'max-content');
+    inner.style.setProperty('--l-cols-t',tab.trim()||'1fr');
     inner.style.setProperty('--l-gap-t','18px');
   }
+  relayout();
+  window.__NUCMA_FOOTER_12_RELAYOUT=relayout; // 栏位运行时变化（后台改配置/栏目增删）时可重算
   inner.appendChild(wm);
 })();
   }

@@ -327,8 +327,8 @@
 
   <div class="member-badge" id="memberBadge" role="dialog" aria-modal="true" tabindex="-1"
        th:aria-label="#{members.viewDetail}"
-       th:data-foil-desktop="${theme.config.pages?.members_badge_foil_desktop} ?: 'video'"
-       th:data-foil-mobile="${theme.config.pages?.members_badge_foil_mobile} ?: 'canvas'" inert>
+       data-foil-desktop="video"
+       data-foil-mobile="canvas" inert>
     <div class="member-badge-shade" data-member-badge-close></div>
 
     <!-- 黑金氛围层：金箔碎屑飘落（src/js/modules/foil.js 驱动）。
@@ -423,11 +423,12 @@
        th:if="${pluginFinder.available('PluginMembers')}">
     <th:block th:each="g : ${groups != null ? groups : #lists.listOf()}">
       <span class="err404-member" th:each="mm : ${g.members != null ? g.members : #lists.listOf()}"
+            th:with="poolAvatar=${mm.spec.avatar ?: ''}"
             th:attr="data-name=${mm.spec.displayName ?: ''},
                      data-school=${mm.spec.school ?: ''},
                      data-group=${g.spec.displayName ?: #messages.msg('members.ungrouped')},
                      data-gid=${g.metadata.name ?: ''},
-                     data-avatar=${mm.spec.avatar ?: ''},
+                     data-avatar=${#strings.contains(poolAvatar, 'qlogo.cn') ? #strings.replace(poolAvatar, 's=640', 's=160') : poolAvatar},
                      data-qq=${mm.spec.qq ?: ''},
                      data-link=${mm.spec.qqFriendLink ?: ''},
                      data-badge-style=${mm.spec.badgeStyle ?: ''},

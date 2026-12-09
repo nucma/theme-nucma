@@ -9,7 +9,8 @@
 
   <!-- Banner - 校园风格（关闭新版首屏时回退到原横幅） -->
   <section class="banner"
-           th:with="heroConfig = ${theme.config.home_hero},
+           th:with="phUrl = @{/assets/placeholder.svg},
+                     heroConfig = ${theme.config.home_hero},
                      heroLayoutRaw = ${#strings.defaultString(theme.config.home_hero?.layout, 'p42r')},
                      legacyStyle = ${#strings.startsWith(#strings.defaultString(heroLayoutRaw, 'p42r'), 'legacy-') ? #strings.substring(heroLayoutRaw, 7) : 'floaters'},
                      backgrounds = ${heroConfig?.bg_carousel},
@@ -40,7 +41,7 @@
     <!-- 单背景 -->
     <th:block th:if="${!carousel}">
       <div class="banner-bg"
-           th:style="${hasBg ? 'background-image: url(' + singleBgUrl + ')' : ''}"></div>
+           th:style="${hasBg ? 'background-image: url(' + (#strings.contains(singleBgUrl, '~/.halo2/') ? phUrl : singleBgUrl) + ')' : ''}"></div>
     </th:block>
     <!-- 多背景轮播 -->
     <th:block th:if="${carousel}">
@@ -48,8 +49,8 @@
         <div th:each="bg, bgStat : ${backgrounds}"
              class="banner-bg-slide"
              th:classappend="${bgStat.index == 0} ? 'is-active' : ''"
-             th:data-bg-url="${bg.url != null and !#strings.isEmpty(bg.url) ? bg.url : null}"
-             th:style="${bgStat.index == 0 and bg.url != null and !#strings.isEmpty(bg.url) ? 'background-image: url(' + bg.url + ')' : ''}"></div>
+             th:data-bg-url="${bg.url != null and !#strings.isEmpty(bg.url) ? (#strings.contains(bg.url, '~/.halo2/') ? phUrl : bg.url) : null}"
+             th:style="${bgStat.index == 0 and bg.url != null and !#strings.isEmpty(bg.url) ? 'background-image: url(' + (#strings.contains(bg.url, '~/.halo2/') ? phUrl : bg.url) + ')' : ''}"></div>
       </div>
       <!-- 条形指示线 -->
       <div class="banner-bg-indicators" role="tablist" aria-label="背景图轮播指示" th:aria-label="#{home.bannerDots}">
@@ -274,7 +275,9 @@
            th:if="${(homeOrder == null or #lists.contains(homeOrder, 'members')) and pluginFinder.available('PluginMembers')}">
     <!-- 标题计数与成员页同源：都按已审核成员的实际条数算，不在后台手填 -->
     <th:block th:with="groupsResult = ${memberFinder.listApprovedMembers()},
-                       memberTotal = ${groupsResult != null and groupsResult.items != null ? (#aggregates.sum(groupsResult.items.![members.size()]) ?: 0) : 0}">
+                       memberTotal = ${groupsResult != null and groupsResult.items != null ? (#aggregates.sum(groupsResult.items.![members.size()]) ?: 0) : 0},
+                       memberHasPinned = ${memberPinned != null and !#lists.isEmpty(memberPinned)},
+                       memberNoLimit = ${memberLimit <= 0}">
     <div class="section-container">
       <div class="section-header-bar">
         <h2 class="section-title-bar">
@@ -291,8 +294,13 @@
              th:attr="data-limit=${memberLimit},
                       data-pinned-ids=${memberPinned == null or #lists.isEmpty(memberPinned) ? '' : #strings.listJoin(memberPinned, ',')}"
              th:style="${cardColumns != null and cardColumns != '0' and !#strings.isEmpty(cardColumns)} ? '--card-cols: ' + ${cardColumns} : null">
-          <th:block th:each="group : ${groupsResult.items}">
-            <th:block th:each="member : ${group.members}">
+          <!-- 服务端按 member_limit 精确裁剪：无 pinned 且限数量时只渲染前 limit 张，
+               避免把全量成员（含每张 48px 头像与工牌数据）塞进 HTML 再靠 CSS/JS 隐藏。
+               有 pinned 或不限数量时保持全量，由 initGridLimit 重排置顶 + 补足。 -->
+          <th:block th:each="group, gStat : ${groupsResult.items}"
+                    th:with="groupOffset=${gStat.index == 0 ? 0 : #aggregates.sum(groupsResult.items.subList(0, gStat.index).![members.size()])}">
+            <th:block th:each="member, mStat : ${group.members}"
+                      th:if="${memberHasPinned or memberNoLimit or (groupOffset + mStat.index) < memberLimit}">
               <th:block th:replace="~{modules/cards :: memberCard(member=${member}, group=${group}, compact=${false})}"></th:block>
             </th:block>
           </th:block>

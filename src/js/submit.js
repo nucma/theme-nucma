@@ -440,22 +440,27 @@ import { t } from './modules/i18n.js';
     submitLoading.hidden = false;
     clearError();
 
+    var controller = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = controller ? window.setTimeout(function() { controller.abort(); }, 10000) : 0;
+    var options = {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json'
+      },
+      body: JSON.stringify({
+        title: title,
+        content: content,
+        author: author,
+        contact: contact,
+        type: type,
+        url: url || undefined
+      })
+    };
+    if (controller) options.signal = controller.signal;
+
     try {
-      var response = await fetch(API_BASE + '/submissions', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        },
-        body: JSON.stringify({
-          title: title,
-          content: content,
-          author: author,
-          contact: contact,
-          type: type,
-          url: url || undefined
-        })
-      });
+      var response = await fetch(API_BASE + '/submissions', options);
       if (!response.ok) {
         var errBody = await response.json().catch(function() { return {}; });
         throw new Error(errBody.message || ('HTTP ' + response.status));
@@ -464,6 +469,7 @@ import { t } from './modules/i18n.js';
     } catch (error) {
       showError(error && error.message ? error.message : t('submit.web.errorRetry'));
     } finally {
+      if (timer) window.clearTimeout(timer);
       submitButton.disabled = false;
       submitText.hidden = false;
       submitLoading.hidden = true;

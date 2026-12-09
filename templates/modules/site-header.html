@@ -44,7 +44,7 @@
                  useMenu=${navMenu != null and navMenu.menuItems != null and !#lists.isEmpty(navMenu.menuItems)},
                  navItems=${nav?.custom_links},
                  hasNavItems=${navItems != null and !#lists.isEmpty(navItems)},
-                 hasLogoImage=${logoMode == 'image' and logoImage != null and !#strings.isEmpty(logoImage) and !#strings.contains(logoImage, '1783587678472.png')},
+                 hasLogoImage=${logoMode == 'image' and logoImage != null and !#strings.isEmpty(logoImage)},
                  showMark=${logoMode == 'mark'},
                  logoChar=${!#strings.isEmpty(brandEn) ? #strings.substring(brandEn, 0, 1) : (!#strings.isEmpty(brandName) ? #strings.substring(brandName, 0, 1) : 'N')}">
   <a class="nh-brand" th:href="@{/}">

@@ -76,15 +76,23 @@ import { normalizeQqLink, decodeQrFromFile } from './modules/qq-link.js';
   }
 
   async function fetchMemberInfo(claimToken) {
-    var response = await fetch(API_BASE + '/claim/' + encodeURIComponent(claimToken), {
+    var controller = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = controller ? window.setTimeout(function() { controller.abort(); }, 10000) : 0;
+    var options = {
       method: 'GET',
       headers: { 'Accept': 'application/json' }
-    });
-    if (!response.ok) {
-      var error = await response.json().catch(function() { return { message: t('claim.requestFailed') }; });
-      throw new Error(error.message || ('HTTP ' + response.status));
+    };
+    if (controller) options.signal = controller.signal;
+    try {
+      var response = await fetch(API_BASE + '/claim/' + encodeURIComponent(claimToken), options);
+      if (!response.ok) {
+        var error = await response.json().catch(function() { return { message: t('claim.requestFailed') }; });
+        throw new Error(error.message || ('HTTP ' + response.status));
+      }
+      return await response.json();
+    } finally {
+      if (timer) window.clearTimeout(timer);
     }
-    return await response.json();
   }
 
   function setAvatarPreview(url) {
@@ -106,19 +114,27 @@ import { normalizeQqLink, decodeQrFromFile } from './modules/qq-link.js';
       school: profile.school
     };
 
-    var response = await fetch(API_BASE + '/claim/' + encodeURIComponent(claimToken), {
+    var controller = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = controller ? window.setTimeout(function() { controller.abort(); }, 10000) : 0;
+    var options = {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
         'Accept': 'application/json'
       },
       body: JSON.stringify(payload)
-    });
-    if (!response.ok) {
-      var error = await response.json().catch(function() { return { message: t('claim.submitFailed') }; });
-      throw new Error(error.message || ('HTTP ' + response.status));
+    };
+    if (controller) options.signal = controller.signal;
+    try {
+      var response = await fetch(API_BASE + '/claim/' + encodeURIComponent(claimToken), options);
+      if (!response.ok) {
+        var error = await response.json().catch(function() { return { message: t('claim.submitFailed') }; });
+        throw new Error(error.message || ('HTTP ' + response.status));
+      }
+      return await response.json();
+    } finally {
+      if (timer) window.clearTimeout(timer);
     }
-    return await response.json();
   }
 
   function initQrUpload() {

@@ -2,7 +2,7 @@
 
 > 面向校园、青年组织与公共服务门户的多风格 Halo 主题，提供专题化内容模板、成员与友链展示、中英双语界面和完整的响应式阅读体验。
 
-当前版本 **0.2.29**（Halo `>= 2.27.0`；关系网数据需 plugin-members `>= 0.0.45`；申请 Widget 浮动标签需 plugin-members `>= 0.0.54`；晚安计划报名页需 plugin-goodnight `>= 0.0.2`）。变更见 [CHANGELOG.md](CHANGELOG.md)，版本号规则见工作区根 `docs/versioning.md`（跨仓文档，不随本仓发布）。
+当前版本 **0.2.31**（Halo `>= 2.27.0`；关系网数据需 plugin-members `>= 0.0.45`；申请 Widget 浮动标签需 plugin-members `>= 0.0.54`；工作证金箔设置需 plugin-members `>= 0.0.68`；晚安计划报名页需 plugin-goodnight `>= 0.0.2`）。变更见 [CHANGELOG.md](CHANGELOG.md)，版本号规则见工作区根 `docs/versioning.md`（跨仓文档，不随本仓发布）。
 
 前台所有填写框（成员认领/下架、独立认领页、友链申请、投稿表单）统一为浮动标签：空值时标签在框内占位，聚焦或有值时缩小上浮，外框尺寸与同表单的下拉、按钮保持等高。
 
@@ -115,76 +115,28 @@ NUCMA 的产品定位是校园、青年组织与公共服务门户。它适合�
 | 页面 | 关于页区块排序与统计数据、发展历程、服务入口、项目展示、常见问题；成员页评论区、默认视图与关系网连线（阈值与判断依据按开关条件显示）；投稿页的全部引导文案；普通单页与友链页的评论区 |
 | 系统 | 404 的页面风格、文案、按钮、成员工牌、插图、入场动画与织带颜色（工牌与插图的细项按对应开关条件显示）；登录注册页只有一个「启用登录页美化」开关（其余读站点数据） |
 
-### 卡片与两列布局怎么来的（以及为什么不担心 Halo 升级）
+### 后台设置只用 Halo 原生布局
 
-每个分组里，字段按主题分成若干张小卡片（也就是「小节」），卡内短字段（文本框 / 数字 / 下拉 / 开关 / 颜色）自动两列，长字段（多行文本、媒体库、代码、各种列表）独占一行。这不是改 Halo 后台的样式表，而是在 `settings.yaml` 里用 FormKit 的 schema 自己搭的：
+主题设置保持 Halo 自己的表单结构：每组字段直接挂在 `formSchema` 下，按 Halo 的 `formkit-form divide-y` 单列排布。主题不再往表单里塞自定义卡片 / 栅格 / 单元格，也不改 Halo 的框架布局（`display` / `position` / 宽高 / 栅格 / 内外边距都不动）。
+
+`settings.yaml` 每组只注入两段：
 
 ```yaml
-- $el: style                       # 每组第一段：只引一句外部样式
+- $el: style                       # 只引一句外部样式
   children: |-
     @import url('/themes/theme-nucma/assets/console/console.css');
-- $el: div                         # 整组容器
-  key: appearance-root
-  attrs: { class: nc }
-  children:
-    - $el: div                     # 一张卡片 = 一个视觉小节
-      attrs: { class: nc-card }
-      children:
-        - $el: div                 # 小节标题：朱红竖条 + 快看体
-          attrs: { class: nc-head }
-          children:
-            - $el: span
-              attrs: { class: nc-h }
-              children: 外观与配色
-        - $el: div                 # 栅格
-          attrs: { class: nc-grid }
-          children:
-            - $el: div             # 单元格，显示条件挂在这一层
-              key: appearance-cell-default_theme_mode
-              attrs: { class: nc-cell }
-              children:
-                - $formkit: select
-                  name: default_theme_mode
-                  ...
+- $el: script                      # 读配置、管夜间开关
+  attrs:
+    src: /themes/theme-nucma/assets/console/console.js
+- $formkit: select                 # 字段直接平铺，显示条件写在自己身上
+  name: default_theme_mode
+  if: ...
+  ...
 ```
 
-几点是刻意这么设计的：
+`src/console/console.css` 只改颜色、圆角、边框和阴影：输入框描边与聚焦光晕、标签 / 帮助 / 报错字色、页面与卡片底色、标签条与保存栏配色、夜间模式整页压暗。规则全部带 `html.nc-console` 闸门：脚本挂上这个类才生效，离开设置页立刻移除，脚本没跑到就退回 Halo 原样。
 
-- **只用 FormKit 的公开 schema**（`$el` / `attrs` / `if` / `children` / `$formkit`）。Halo 后台就是 FormKit 在渲染 `formSchema`，这条契约不会因为 Halo 换版本而消失；升级最坏的结果是样式失效、退回原生外观，不会报错、不会丢配置。
-- **样式只写一份**：`src/console/console.css`（构建时原样复制到 `templates/assets/console/`），八个分组各自用一句 `@import` 引进来。设置表单区的选择器一律挂在 `.nc` 下，不依赖 Halo 的内部类名，也漏不到后台其它页面。**改配色只改这个文件顶部的变量**（`--nr` 主色、`--nf` 卡片面、`--nshl` 纸面、`--nbg` 页面底、`--nl` 描边、`--nc` 输入框底），亮色暗色各一套；纸面与页面底都是从卡片面 `color-mix()` 推出来的，改一次「卡片底色」整页跟着变。
-- **栅格用 `auto-fit` + `minmax(320px, 1fr)`，不写死列数**：`minmax` 的下限保证 920px 宽的容器里最多两列，窗口窄了自动退回单列，不需要媒体查询（实测 1200px 两列 2×407，1024px 单列 662）。
-- **每个字段外面还要再套一层 `.nc-cell`**：Halo 对相邻的两个 `.formkit-outer` 会加 16px `padding-top`，两个字段直接当兄弟，右边那个会被顶下去（实测对齐差 16px）；套一层之后就没有兄弟关系，两列顶部自然齐平。
-- **连续的短字段合成一个栅格**，不是严格两两配对：奇数个短字段时最后一个自己占一格，不会每个都单占一行、右边空一半。
-- **`if` 挂在单元格上**，同一格栅里各字段可以带各自的显示条件；一张卡片里的字段全被隐藏时卡片会自己消失（`.nc-card:not(:has(.formkit-outer))`），不会留空壳。
-- **要放开 Halo 的单列宽度上限**：单列字段的 `.formkit-inner` 是 512px，数组列表外层还有个 Tailwind `sm:max-w-lg`（也是 512px）。卡片里都放开成 100%，否则长字段只占左边半张卡、右边空一大片。
-- **`$el: style` 注入的是纯文本 CSS**，会落到整页（不只是表单区）。设置页外壳那一层因此靠 `.nc-console` 闸门限定范围，见下一节。
-- `tools/verify-theme.mjs` 把这些约定固化成检查项：每个分组必须有一段注入样式、栅格必须 `auto-fit + minmax(320px, 1fr)`、注入的选择器必须挂在 `.nc` 下、改 Halo 外壳的规则必须带 `html.nc-console` 闸门、`.nc-grid` 的孩子必须是 `.nc-cell` 且一格只放一个字段；并且「按名字取字段」的地方全部改成递归取，否则被包起来的字段会从各种校验里悄悄消失。
-
-### 设置页外壳：标签条、纸卡片、夜间
-
-`$el: style` 注入的 CSS 是落在整页上的，所以除了表单区，也能把 Halo 自己那层外壳调成同一套调子——分组标签条、装表单的纸卡片、底部保存栏，以及夜间模式下的侧栏与顶栏。
-
-这一层动的是 Halo 的类名（`tabbar-*` / `card-*` / `sidebar` / `page-header`），所以全部加了 `html.nc-console` 这道闸门：这个类由 `console.js` 在页面加载时挂到 `<html>` 上，只有本主题的设置页才有。于是——
-
-- 脚本没跑到 → 一条外壳规则都不生效，Halo 保持原样；
-- 将来 Halo 改了类名 → 选择器匹配不到，同样是退回原样。
-
-能这样安全退化的前提是：这一层只改颜色、圆角、内边距、下划线，**不改 `display` / `position` / 宽度**，所以哪怕某几条失效，布局也不会崩。`verify-theme.mjs` 会拦住没有闸门的外壳规则。
-
-具体改了什么：
-
-- **分组标签条**：去掉那条冷灰底，标签收窄到 13px；激活项从「白药丸」改成「朱红文字 + 底部 2px 短线」，和卡片标题的朱红竖条是同一套语言。
-- **纸卡片与页面底**：页面底、纸面都由卡片面 `color-mix()` 推出来，圆角统一到 14px；保存按钮从 Halo 的深藏青换成主色。
-- **夜间**：开关打开时整页变暗，包括侧栏、顶栏、标签条、纸卡片、保存栏，侧栏里的搜索框与当前项高亮改成半透明白。
-
-夜间的开关有两处，改的是同一份配置，走哪个都行：
-
-- **右下角的「夜间 / 日间」按钮**（每组设置页都有）。由 `console.js` 自己 `createElement` 挂到 `<body>`，不依赖 Halo 的任何结构；点一下直接写配置并立刻生效，**不用点保存**，表单里的复选框会同步勾上。
-- **外观 → 后台外观 → 后台夜间模式**（这个卡片排在「外观」组第二张）。改这里要按正常流程点保存，重新进一次设置页生效。
-
-开关写进配置后靠 `console.js` 读出来挂 `nc-night`；拿不到配置就保持浅色，不会半亮半暗。
-
-夜间开关仍然只作用于**设置页**：Halo 2.27 后台本身没有暗色模式（`color-scheme` 是 `normal`、html 上没有 `.dark`），侧栏点出去就回到浅色，整站暗色得装应用商店里的「深色模式」插件。本主题的暗色选择器同时认 `html.nc-night` / `.nc-dark` / `.dark` / `.dark-mode` / `[data-theme=dark]`，插件挂哪个都能接上。
+右上角夜间按钮是主题自己 `createElement` 挂到 `body` 上的，不依赖 Halo 结构；它只写配置，不改布局。`tools/verify-theme.mjs` 固化了这套契约：出现 `nc-card` / `nc-grid` / `nc-cell` 等布局包裹、或 CSS 里出现布局属性，检查直接失败。
 
 ### 后台配色为什么用脚本读配置
 
@@ -199,7 +151,7 @@ Halo 把每个分组渲染成**独立表单**，FormKit 的 `$get()` 只能读�
 ```
 
 每打开一个分组页，脚本跑一次：读 `theme-nucma-config` 里 `appearance` 组的 `console_*`，
-把颜色写到 `:root` 的 `--nc-accent` / `--nc-cardbg` 上，`console.css` 里的 `.nc` 直接 `var()` 取。
+把颜色写到 `:root` 的 `--nc-accent` / `--nc-cardbg` 上，`console.css` 里的规则直接 `var()` 取。
 拿不到配置（没填过、请求失败、未登录）就什么都不做，回落到 CSS 默认值，不影响任何功能。
 
 夜间开关同理：脚本给 `<html>` 挂 `nc-night`，样式表切到深色一套（整页，见上一节）。

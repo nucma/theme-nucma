@@ -4,17 +4,21 @@
 <head th:fragment="headExtra">
     <!-- 锁定缩放：防止装饰层溢出时浏览器缩小整页、也防止聚焦输入框时自动放大 -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="color-scheme" content="dark">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23D13E43'/%3E%3C/svg%3E" />
-    <!-- 明暗恢复 cqxql 逻辑：本页默认浅色；访客若手动切换过主题（站点会写入 localStorage），
-         则尊重其已保存的偏好。本页视觉仍是固定夜色，明暗只影响站点工具按钮等公共部件。 -->
+    <!-- 本页视觉固定为深色夜空：声明 color-scheme:dark，浏览器不再按系统偏好反色。
+         data-theme 仍跟随系统／访客已保存偏好，供站点公共工具按钮使用。 -->
     <script>
       (function(){
         var h=document.documentElement,saved=null;
         try{saved=localStorage.getItem('theme-mode')||localStorage.getItem('theme')}catch(e){}
-        if(saved)return;
-        h.setAttribute('data-theme','light');
-        h.setAttribute('data-color-scheme','light');
-        h.classList.remove('dark');h.classList.add('light');
+        var dark = saved === 'dark' || saved === 'light'
+          ? saved === 'dark'
+          : !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        h.setAttribute('data-theme', dark ? 'dark' : 'light');
+        h.setAttribute('data-color-scheme', dark ? 'dark' : 'light');
+        h.classList.toggle('dark', dark);
+        h.classList.toggle('light', !dark);
       })();
     </script>
     <style>
@@ -149,7 +153,7 @@
       /* 流星水中倒影：江面段(底 11%)内，运动方向与实景垂直镜像——
          实景向右上，倒影向右下；磁铁头在下、彗尾在上，压暗模糊模拟水面。 */
       .gn-petals-reflect{position:absolute;left:0;right:0;bottom:0;height:11%;z-index:2;
-        pointer-events:none;overflow:hidden;opacity:.46;filter:blur(.7px);
+        pointer-events:none;overflow:hidden;opacity:.38;
         -webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,.5),rgba(0,0,0,0));
         mask-image:linear-gradient(to bottom,rgba(0,0,0,.5),rgba(0,0,0,0))}
       .gn-petals-reflect i{position:absolute;top:-10%;width:1px;border-radius:999px;
@@ -189,18 +193,28 @@
           radial-gradient(1.5px 1.5px at 77% 40%,#ffd89a,transparent),radial-gradient(1.5px 1.5px at 83% 68%,#ffe6b8,transparent),
           radial-gradient(1.5px 1.5px at 89% 34%,#ffcf8a,transparent),radial-gradient(1.5px 1.5px at 95% 58%,#ffd89a,transparent);
         animation:gnTwinkle 4s ease-in-out infinite alternate-reverse}
-      /* 烟花层压在月亮(3)之上：DOM 顺序也在月亮之后，粒子不再躲到月亮背后 */
-      /* translateZ(0) 把画布提成独立合成层。这一条是手机端"卡"的真正解药：
-         画布每帧重绘时，如果它和背后的图层共用一个 raster，浏览器就得把后面那层
-         434 个节点的天空 SVG + 星空渐变 + 月亮一起重画一遍；提层之后只是把一张
-         纹理贴上去，背后的内容一次性光栅化后永久缓存。 */
+      /* 烟花层压在月亮(3)之上：DOM 顺序也在月亮之后，粒子不再躲到月亮背后。
+         预烘焙序列帧 + transform 位移：只动 transform（GPU 合成），不碰 background-position
+         （paint 属性，每帧整层重绘）。内层 ::before 宽 N 帧，逐帧 translate3d 走合成层。
+         精灵图尾部多留一帧空白，配合 steps(24,end) 正好落在 24 个可见帧上。 */
       #gnFx{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none;
-        transform:translateZ(0);contain:layout paint style}
-      /* 烟花倒影：镜像画布只在江面区域显示，压暗+模糊模拟水面扰动 */
-      #gnFxMirror{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;
-        transform:translateZ(0);opacity:.34;filter:blur(1.2px);clip-path:inset(89% 0 0 0);
-        -webkit-mask-image:linear-gradient(to bottom,rgba(0,0,0,.72),rgba(0,0,0,0));
-        mask-image:linear-gradient(to bottom,rgba(0,0,0,.72),rgba(0,0,0,0))}
+        overflow:hidden;contain:layout paint style}
+      #gnFx::before{content:'';position:absolute;top:0;left:0;height:100%;width:2500%;
+        will-change:transform;transform:translate3d(0,0,0);
+        background-image:url('/themes/theme-nucma/assets/goodnight-fireworks-desktop.webp?v=0.2.32-fx2');
+        background-repeat:no-repeat;background-size:100% 100%;
+        animation:gnFxSprite 12s steps(24,end) infinite}
+      @keyframes gnFxSprite{from{transform:translate3d(0,0,0)}to{transform:translate3d(-96%,0,0)}}
+      @keyframes gnFxSpriteMobile{from{transform:translate3d(0,0,0)}to{transform:translate3d(-94.12%,0,0)}}
+      @media(max-width:719px){
+        #gnFx::before{width:1700%;
+          background-image:url('/themes/theme-nucma/assets/goodnight-fireworks-mobile.webp?v=0.2.32-fx2');
+          animation-name:gnFxSpriteMobile;animation-duration:10s;animation-timing-function:steps(16,end)}
+      }
+      @media(prefers-reduced-motion:reduce){
+        #gnFx::before{animation:none;transform:translate3d(0,0,0)}
+      }
+      body.gn-celebrating #gnFx::before{animation-play-state:paused}
       /* 楼栋前景层：与天空 SVG 同 viewBox，盖在烟花 canvas 之上，
          让火箭从楼群背后升起，而不是浮在楼前面 */
       .gn-city-front{position:absolute;inset:0;width:100%;height:100%;z-index:4;pointer-events:none;display:block}
@@ -300,8 +314,6 @@
         border:1px solid rgba(255,208,138,.34);box-shadow:inset 0 1px 0 rgba(255,255,255,.10)}
       .gn-field label.lbl .req{color:#ff9a9a;margin-left:1px;font-style:normal}
       .gn-tip{display:block;margin:5px 0 0 30px;font-size:11px;color:#a39cb8;font-weight:400}
-      /* 01 邮箱提示与编号同行：取消块级换行与左缩进 */
-      .gn-tip--inline{display:inline;margin:0;font-size:12px;color:#b0a9c6}
       .gn-ctrl{position:relative}
       /* 菜单弹出时抬高整条字段，避免被英雄区/头部层压住；让菜单盖过后续卡片 */
       .gn-field:has(.gn-wall.open){position:relative;z-index:60}
@@ -330,16 +342,11 @@
         font-size:11px;color:#7d88a9;letter-spacing:.02em;font-variant-numeric:tabular-nums}
       .gn-count b{font-weight:500;color:#a39cb8}
       .gn-count.enough b{color:#ffcf92}
-      /* 浮动标签复用前台统一 ff-field：空值落在框内图标右侧，聚焦/有值上浮压在框线上 */
-      /* notch 底色与输入框自身底色一致，标签压在框线上像框内延伸出来，不出现割裂色块 */
-      .gn-page .ff-field{--ff-notch-bg:rgba(26,20,50,.96)}
-      .gn-page .ff-field:focus-within{--ff-notch-bg:rgba(46,33,68,.98)}
-      .gn-page .ff-field > .ff-label{left:44px;z-index:5;color:#a39cb8;font-size:13.5px}
-      .gn-page .ff-field > .input{height:54px;padding:0 15px 0 44px}
-      .gn-page .ff-field--textarea > .textarea{padding:15px 15px 34px 44px}
-      .gn-page .ff-field:focus-within > .ff-label,
-      .gn-page .ff-field > .input:not(:placeholder-shown) + .ff-label,
-      .gn-page .ff-field > .textarea:not(:placeholder-shown) + .ff-label{color:#ffcf92}
+      /* 普通填写框：字段名固定显示在框上方标签行，框内只用 placeholder 作示例。
+         不再套前台统一 ff-field 浮动标签（空值落框内、聚焦上浮压框线） */
+      .gn-field label.lbl .gn-name{font-size:13.5px;font-weight:500;color:#f0e7d8;letter-spacing:.01em}
+      /* 必填星号用 CSS 生成：文案注入会整体覆盖 data-gn 元素的 textContent，写进标签会被吞 */
+      .gn-field label.lbl .gn-name::after{content:' *';color:#ff9a9a}
       .gn-input::placeholder,.gn-textarea::placeholder,.gn-wall-input::placeholder{color:#7d88a9}
       .gn-input:focus,.gn-textarea:focus,.gn-wall-input:focus{border-color:rgba(255,208,138,.46);background:rgba(46,33,68,.86)}
       /* 选中文字也跟站点暖金走，不用浏览器默认蓝底 */
@@ -703,8 +710,7 @@
             </div>
           </div>
         </div>
-        <canvas id="gnFx" aria-hidden="true"></canvas>
-        <canvas id="gnFxMirror" aria-hidden="true"></canvas>
+        <div id="gnFx" class="gn-fx-sprite" aria-hidden="true"></div>
         <svg class="gn-city-front" preserveAspectRatio="none" aria-hidden="true"></svg>
         <div class="gn-city" aria-hidden="true"><div class="layer back"></div><div class="layer front"></div><div class="antennae"></div><div class="win"></div></div>
         <div class="gn-hero-in">
@@ -744,29 +750,26 @@
               <form id="gnSignup" novalidate>
                 <div class="gn-grid">
                   <div class="gn-field">
-                    <label class="lbl" for="gnEmail"><span class="gn-lbl-row"><span class="gn-idx">01</span><span class="gn-tip gn-tip--inline" data-gn="field.email.tip">只用于这五封信，不会打扰你</span></span></label>
-                    <div class="gn-ctrl ff-field">
+                    <label class="lbl" for="gnEmail"><span class="gn-lbl-row"><span class="gn-idx">01</span><span class="gn-name" data-gn="field.email.title">邮箱地址</span></span></label>
+                    <div class="gn-ctrl">
                       <svg class="gn-ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
-                      <input class="gn-input input" type="email" id="gnEmail" name="email" required data-gn-ph="field.email.ph" placeholder="用于接收这五封信" autocomplete="email">
-                      <label class="ff-label" for="gnEmail" data-gn="field.email.title">邮箱地址</label>
+                      <input class="gn-input" type="email" id="gnEmail" name="email" required data-gn-ph="field.email.ph" placeholder="用于接收这五封信" autocomplete="email">
                     </div>
                   </div>
                   <div class="gn-field">
-                    <label class="lbl" for="gnNick"><span class="gn-lbl-row"><span class="gn-idx">02</span><span class="gn-tip gn-tip--inline" data-gn="field.nick.tip">会出现在写给你的信里</span></span></label>
-                    <div class="gn-ctrl ff-field">
+                    <label class="lbl" for="gnNick"><span class="gn-lbl-row"><span class="gn-idx">02</span><span class="gn-name" data-gn="field.nick.title">你的称呼</span></span></label>
+                    <div class="gn-ctrl">
                       <svg class="gn-ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
-                      <input class="gn-input input" type="text" id="gnNick" name="nickname" required data-gn-ph="field.nick.ph" placeholder="我们该怎样称呼你" autocomplete="nickname">
-                      <label class="ff-label" for="gnNick" data-gn="field.nick.title">你的称呼</label>
+                      <input class="gn-input" type="text" id="gnNick" name="nickname" required data-gn-ph="field.nick.ph" placeholder="我们该怎样称呼你" autocomplete="nickname">
                     </div>
                   </div>
                   <div class="gn-field">
-                    <label class="lbl" for="gnWallInput"><span class="gn-lbl-row"><span class="gn-idx">03</span><span class="gn-tip gn-tip--inline" data-gn="field.wall.tip">来自联盟成员校墙，找不到可选「其他」</span></span></label>
+                    <label class="lbl" for="gnWallInput"><span class="gn-lbl-row"><span class="gn-idx">03</span><span class="gn-name" data-gn="field.wall.title">所属校墙</span></span></label>
                     <div class="gn-ctrl">
                       <svg class="gn-ico" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/></svg>
-                      <div class="gn-wall ff-field" id="gnWall">
+                      <div class="gn-wall" id="gnWall">
                         <div class="gn-wall-display" id="gnWallDisplay" aria-hidden="true"></div>
-                        <input class="gn-wall-input input" id="gnWallInput" type="text" required data-gn-ph="field.wall.ph" placeholder="输入校墙名称搜索…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="gnWallMenu">
-                        <label class="ff-label" for="gnWallInput" data-gn="field.wall.title">所属校墙</label>
+                        <input class="gn-wall-input" id="gnWallInput" type="text" required data-gn-ph="field.wall.ph" placeholder="输入校墙名称搜索…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="gnWallMenu">
                         <button class="gn-wall-clear" id="gnWallClear" type="button" aria-label="清除选择">×</button>
                         <span class="gn-wall-caret" aria-hidden="true"></span>
                         <div class="gn-wall-menu" id="gnWallMenu" role="listbox">
@@ -777,11 +780,10 @@
                     <select id="gnSchool" name="school" hidden></select>
                   </div>
                   <div class="gn-field gn-field--wide">
-                    <label class="lbl" for="gnWish"><span class="gn-lbl-row"><span class="gn-idx">04</span></span><span class="gn-tip" data-gn="field.wish.tip" hidden></span></label>
-                    <div class="gn-ctrl ff-field ff-field--textarea">
+                    <label class="lbl" for="gnWish"><span class="gn-lbl-row"><span class="gn-idx">04</span><span class="gn-name" data-gn="field.wish.title">写一句晚安</span></span><span class="gn-tip" data-gn="field.wish.tip" hidden></span></label>
+                    <div class="gn-ctrl">
                       <svg class="gn-ico gn-ico--ta" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
-                      <textarea class="gn-textarea textarea" id="gnWish" name="wish" rows="3" required data-gn-ph="field.wish.ph" placeholder="想说的话，都写在这里…"></textarea>
-                      <label class="ff-label" for="gnWish" data-gn="field.wish.title">写一句晚安</label>
+                      <textarea class="gn-textarea" id="gnWish" name="wish" rows="3" required data-gn-ph="field.wish.ph" placeholder="想说的话，都写在这里…"></textarea>
                       <span class="gn-count" id="gnCount" aria-hidden="true"><b>还差 20 字</b></span>
                     </div>
                   </div>
@@ -1160,17 +1162,16 @@
     });
     document.addEventListener('click',function(e){if(!wall.contains(e.target))closeMenu();});
 
-    /* ---- Canvas 烟花（节流 + 轻量化）；可用于首屏与成功庆祝层 ---- */
+    /* ---- Canvas 烟花轻量化兜底：仅成功庆祝层在金箔脚本不可用时启用 ----
+       首屏常驻烟花已改为预烘焙序列帧，不再走这条逐帧绘制路径。 */
     function makeFireworks(canvasId,density){
       var cv=document.getElementById(canvasId);
-      if(!cv) return {start:function(){}};
+      if(!cv||!cv.getContext) return {start:function(){}};
       if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches) return {start:function(){}};
       density=density||1;
       /* desynchronized 是给手写笔那种低延迟场景的，它绕开合成器同步；
          整屏背景特效走这条路径反而更容易撕裂、抖动，退回正常合成 */
       var ctx=cv.getContext('2d',{alpha:true});
-      var mirror=cv.id==='gnFx'?document.getElementById('gnFxMirror'):null;
-      var mctx=mirror&&mirror.getContext('2d');
       var W=0,H=0;
       var mobile=window.innerWidth<720;
       /* 手机 dpr 1.2：整块画布每帧都要 clear + 合成，像素数本身就是成本；
@@ -1183,10 +1184,7 @@
            整块显存并清空内容——这是滚动时"突然抖一下"的来源。宽度没变、高度变化
            不到 120px 就不重建，横竖屏切换（宽度变）照常走。 */
         if(cv.width&&dw===0&&(mobile?dh<120:dh===0))return;
-        W=w;H=h;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
-        /* 倒影半分辨率就够：水波本来就模糊，省一半显存和每帧填充 */
-        if(mirror){mirror.width=Math.max(1,Math.round(W));mirror.height=Math.max(1,Math.round(H));
-          mctx.setTransform(1,0,0,1,0,0);}}
+        W=w;H=h;cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);}
       resize();window.addEventListener('resize',resize,{passive:true});
       /* 暖色系烟花：金/橙/桃/珊瑚/玫瑰/绯红，不引入冷色，融入晚霞 */
       var schemes=[
@@ -1250,21 +1248,6 @@
         for(var j=0;j<m;j++){parts.push({x:x+rnd(-10,10),y:y,px:x,py:y,vx:rnd(-1,1),vy:rnd(-1.6,.9),
           life:1,decay:mobile?rnd(.006,.009):rnd(.004,.007),col:sc[2],spr:spr(sc[2]),sz:rnd(1.2,2),g:rnd(.028,.045),drag:.99,rain:true,trail:false});}
       }
-      /* 把天空里的烟花镜像到江面：画布内容一次 drawImage，不做逐粒子重绘。
-         半分辨率 + 低透明度 + CSS 模糊/渐变遮罩，既像水波又不增加烟花主体负担。 */
-      function paintReflection(){
-        if(!mctx)return;
-        mctx.clearRect(0,0,W,H);
-        var riverTop=Math.round(H*.89), riverH=H-riverTop;
-        if(riverH<=0)return;
-        mctx.save();
-        mctx.beginPath();mctx.rect(0,riverTop,W,riverH);mctx.clip();
-        /* 把整段天空压进江面并上下翻转：高处炸开的烟花也能落在水里 */
-        mctx.translate(0,H);mctx.scale(1,-riverH/riverTop);
-        mctx.drawImage(cv,0,0,cv.width,cv.height,0,0,W,riverTop);
-        mctx.restore();
-      }
-      function clearReflection(){if(mctx)mctx.clearRect(0,0,W,H);}
       function tick(now){
         if(!alive)return;
         requestAnimationFrame(tick);
@@ -1280,7 +1263,7 @@
         /* 发射节奏并进 rAF：少了 setInterval，标签页被节流时也不会补发一串烟花 */
         if(nextLaunch&&now>=nextLaunch){nextLaunch=now+launchGap;launch();}
         if(!parts.length&&!rockets.length&&!flashes.length){
-          if(!cleared){ctx.clearRect(0,0,W,H);clearReflection();cleared=true;}
+          if(!cleared){ctx.clearRect(0,0,W,H);cleared=true;}
           return;
         }
         cleared=false;
@@ -1323,8 +1306,7 @@
             ctx.globalAlpha=a;
           }
           ctx.drawImage(p.spr,p.x-rr,p.y-rr,rr*2,rr*2);}
-        ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
-        paintReflection();}
+        ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;}
       requestAnimationFrame(tick);
       function start(){
         running=true; // 庆祝层从隐藏切到显示时，强制启动，不依赖 observer 回调时序
@@ -1334,12 +1316,10 @@
       }
       function stop(){
         alive=false;running=false;nextLaunch=0;
-        if(!cleared){try{ctx.clearRect(0,0,W,H);}catch(e){}clearReflection();cleared=true;}
+        if(!cleared){try{ctx.clearRect(0,0,W,H);}catch(e){}cleared=true;}
       }
       return {start:start,stop:stop,throttle:function(on){slowFor=on?66:0;}};
     }
-    var heroFx=makeFireworks('gnFx',1);
-    if(heroFx) heroFx.start();
     /* 成功庆祝层不再用满屏烟花（两层 canvas 同跑会卡），改用成员黑金卡同款金箔粒子：
        预烘贴片 + drawImage + 30fps 限帧，粒子更密但主线程更轻。 */
     var celebrateFoil=null, celebrateFx=null;
@@ -1414,12 +1394,6 @@
         if(a&&(a.classList&&(a.classList.contains('gn-input')||a.classList.contains('gn-textarea')||a.classList.contains('gn-wall-input'))))a.blur();
       }
     },{passive:true});
-    /* 聚焦表单时把首屏烟花降到 ~15fps：既能避免逐帧绘制和输入重排抢主线程，
-       又不会让上面的动效看起来"停死了"——那一版是直接 pause，观感像坏了 */
-    form.addEventListener('focusin',function(){if(heroFx&&heroFx.throttle)heroFx.throttle(true);});
-    form.addEventListener('focusout',function(){setTimeout(function(){
-      if(!form.contains(document.activeElement)&&heroFx&&heroFx.throttle)heroFx.throttle(false);
-    },150);});
     // 输入法回车不换行提交由 form 处理；自动增高避免拖动 resize 卡顿
     if(window.requestAnimationFrame) requestAnimationFrame(autoGrow);
 
@@ -1551,11 +1525,10 @@
         .then(function(res){
           if(res.ok){
             closeModal();
-            // 报名成功：显示全屏庆祝层（金箔），并停掉背后仍在跑的首屏烟花，避免两层动画叠加卡顿
+            // 报名成功：显示全屏庆祝层（金箔），首屏序列帧暂停，避免两层动画叠加
             var cel=document.getElementById('gnCelebrate');
             cel.classList.add('show');
             document.body.classList.add('gn-celebrating');
-            if(heroFx) heroFx.stop();
             if(window.requestAnimationFrame) requestAnimationFrame(startCelebrateFx);
             else startCelebrateFx();
             document.body.style.overflow='hidden';
