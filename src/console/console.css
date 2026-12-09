@@ -1,388 +1,198 @@
 /* ==========================================================================
-   后台主题设置页样式（Halo console）
+   主题后台设置页样式（Halo console）
    --------------------------------------------------------------------------
-   这份文件覆盖两层东西：
+   只改颜色、圆角、边框、阴影和微动效，不改 Halo 的框架布局：
+   不动 display / position / 栅格 / 内外边距 / 字体尺寸；填写框只限最大宽度。
+   表单字段保持 Halo 原生单列排布，分组、卡片、标签条、保存栏都是 Halo 原样。
 
-   A. 设置表单区（.nc……）
-      卡片、栅格、字段外观、复选框。选择器一律挂在 .nc 下，
-      碰不到 Halo 后台的其它页面。
+   所有规则都带 html.nc-console 闸门：这个类由 console.js 在设置页挂载时加到
+   <html> 上，离开设置页立刻移除。脚本没跑到或 Halo 改了类名时，选择器匹配不到，
+   自动退回 Halo 原样。
 
-   B. 设置页外壳（html.nc-console……）
-      分组标签条、页面底色、纸卡片、保存栏、侧栏与顶栏的暗色。
-      这一层改的是 Halo 自己的类名（tabbar-* / card-* / sidebar / page-header），
-      所以全部加了 html.nc-console 这道闸门 —— 这个类由 console.js 在页面加载时
-      加到 <html> 上，只有本主题的设置页才有。于是：
-         · 脚本没加载成功 → 一个外壳规则都不生效 → 退回 Halo 原样，不会坏；
-         · 以后 Halo 改了类名  → 选择器匹配不到 → 同样是退回原样，不会坏。
-      能安全退化的原因：这里只改颜色、圆角、内边距，不改 display / position / 宽度，
-      就算某几条失效，布局也不会崩。
+   视觉方向：暖纸面 + 主色微光。卡片有极淡的主色晕和发丝级描边，标签条用
+   内嵌下划线强调当前分组，输入框悬停/聚焦有层次反馈；夜间只换色，不换结构。
 
-   C. 夜间模式（html.nc-night.nc-console……）
-      开关打开时把整页压暗：页面底、侧栏、顶栏、标签条、纸卡片、保存栏。
-
-   D. 右下角的「夜间 / 日间」按钮（.nc-console-toggle）
-      由 console.js 自己 createElement 挂到 <body>，不依赖 Halo 的结构。
-
-   它是怎么进来的：settings.yaml 每个分组的第一段都是
-       - $el: style
-         children: |-
-           @import url('/themes/theme-nucma/assets/console/console.css');
-   八组共用同一份（构建时由 src/console/console.css 原样复制到
-   templates/assets/console/）。改样式、改颜色都只改这一个文件。
+   主题自建元素（折叠条、夜间按钮）的间距与尺寸一律走 8px 网格：
+   margin / padding / gap / 固定尺寸只取 4 / 8 / 12 / 16 / 24 / 32 / 48 …，
+   不出现 13px / 15px / 26px 这类随机值。
    ========================================================================== */
 
-/* --------------------------------------------------------------------------
-   调色板
-   主色取的是前台「自定义主色」实际生效的 #dd3333；卡片底走「有点红」的暖粉白，
-   和前台卡片、页脚、404 是同一套调子。页面底色和纸卡片都由卡片底推出来，
-   所以后台改一次「卡片底色」，整页（含标签条、侧栏）一起跟着变。
-   -------------------------------------------------------------------------- */
-.nc,
 html.nc-console {
   /* 文字 */
-  --nk: #342a2b;              /* 正文 / 标题 */
-  --nm: #7c686a;              /* 字段标签 */
-  --nh: #9c888a;              /* 帮助文字 */
+  --nk: #342a2b;
+  --nm: #7c686a;
+  --nh: #a08d8f;
 
   /* 面与线 */
-  --nc: #ffffff;                                        /* 输入框、下拉、代码框的底 */
-  --nf: var(--nc-cardbg, #fdf5f4);                      /* 卡片面（有点红） */
-  --nshl: color-mix(in srgb, var(--nf) 45%, #ffffff);    /* 纸：装卡片的白色外壳 */
-  --nbg: color-mix(in srgb, var(--nf) 88%, #8a6f6b);     /* 页面底 */
-  --nl: #f2e0dc;                                        /* 描边兜底（不认 color-mix 时用它） */
-  --nl: color-mix(in srgb, var(--nf) 86%, #a8877f);
+  --nc: #ffffff;
+  --nf: var(--nc-cardbg, #fdf5f4);
+  --nshl: color-mix(in srgb, var(--nf) 42%, #ffffff);
+  --nshl-2: color-mix(in srgb, var(--nf) 78%, #ffffff);
+  --nbg: color-mix(in srgb, var(--nf) 88%, #8a6f6b);
+  --nl: color-mix(in srgb, var(--nf) 84%, #a8877f);
+  --nline: color-mix(in srgb, var(--nr) 18%, var(--nl));
+  --nhi: color-mix(in srgb, #ffffff 76%, transparent);
+  --nsh: color-mix(in srgb, var(--nr) 7%, transparent);
+  --nbt: #ffffff;
 
-  /* 强调：跟着后台「外观 → 后台外观」里的强调色走（脚本把值写在 :root 上） */
+  /* 强调色跟着后台「外观 → 后台外观」里的设置走 */
   --nr: var(--nc-accent, #dd3333);
-  --nrb: color-mix(in srgb, var(--nr) 13%, transparent);   /* 聚焦光晕 */
-  --nsh: color-mix(in srgb, var(--nr) 7%, transparent);    /* 卡片投影 */
+  --nrb: color-mix(in srgb, var(--nr) 13%, transparent);
 
   color-scheme: light;
 }
 
-/* 暗色一套。
-   触发条件写宽一点，谁先支持就跟谁走：
-     · html.nc-night   —— 本主题自己的夜间开关（console.js 挂的）
-     · .nc-dark        —— 手动挂的钩子
-     · .dark / .dark-mode / [data-theme=dark]
-                       —— 商店里「深色模式」「后台美化」这类插件的常见写法
-   Halo 2.27 的 console 目前是纯浅色（html 无 .dark、color-scheme 为 normal），
-   所以后四种现在不生效，装上插件后才会亮。 */
-html.nc-night .nc,
-html.nc-night.nc-console,
-.nc.nc-dark,
-.dark .nc,
-.dark-mode .nc,
-[data-theme="dark"] .nc {
+html.nc-night.nc-console {
   --nk: #efe9e8;
   --nm: #b6a7a7;
   --nh: #8f8182;
   --nc: #1c1a1b;
   --nf: #221e1f;
-  --nshl: #1c1a1b;
+  --nshl: #221e1f;
+  --nshl-2: #191718;
   --nbg: #141213;
   --nl: #38312f;
-  /* 强调色在深底上要提亮，否则压得看不清；仍保留用户选的那个色相 */
+  --nline: color-mix(in srgb, var(--nr) 26%, var(--nl));
+  --nhi: color-mix(in srgb, #ffffff 7%, transparent);
   --nr: color-mix(in srgb, var(--nc-accent, #dd3333) 74%, #ffffff);
   --nrb: color-mix(in srgb, var(--nr) 18%, transparent);
   --nsh: rgba(0, 0, 0, .25);
+  --nbt: #1c1a1b;
+
   color-scheme: dark;
 }
 
-/* --------------------------------------------------------------------------
-   字体：标题用主题的快看世界体，直接从主题静态资源取（同源，已验证 200）
-   -------------------------------------------------------------------------- */
-@font-face {
-  font-family: 'NcKK';
-  src: url('/themes/theme-nucma/assets/css/KuaiKanShiJieTi.woff2') format('woff2');
-  font-display: swap;
-}
-
-/* ==========================================================================
-   A. 设置表单区
-   ========================================================================== */
-
-/* 外壳 */
-.nc {
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  max-width: 960px;
-  margin: 0 auto;
-  color: var(--nk);
-  font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
-  -webkit-font-smoothing: antialiased;
-}
-
-/* 一张卡片 = 一个视觉小节 */
-.nc .nc-card {
-  background: var(--nf);
-  border: 1px solid var(--nl);
-  border-radius: 14px;
-  padding: 18px 20px 20px;
-  display: flex;
-  flex-direction: column;
-  gap: 15px;
-  box-shadow: 0 1px 2px var(--nsh);
-}
-
-/* 卡片里的字段全被条件隐藏时，卡片自己消失，不留空壳 */
-.nc .nc-card:not(:has(.formkit-outer)) {
-  display: none;
-}
-
-/* 小节标题：朱红竖条 + 快看体 + 灰色副标题 */
-.nc .nc-head {
-  display: flex;
-  align-items: baseline;
-  gap: 9px;
-  margin: 0 0 1px;
-  min-width: 0;
-}
-
-.nc .nc-head:before {
-  content: '';
-  width: 3px;
-  height: 13px;
-  border-radius: 2px;
-  background: var(--nr);
-  flex: none;
-  align-self: center;
-  margin-right: -2px;
-}
-
-.nc .nc-h {
-  font-family: 'NcKK', 'PingFang SC', sans-serif;
-  font-size: 17px;
-  line-height: 1.1;
-  letter-spacing: .02em;
-  color: var(--nk);
-  white-space: nowrap;
-}
-
-.nc .nc-sub {
-  font-size: 11.5px;
-  line-height: 1.4;
-  color: var(--nh);
-  letter-spacing: .01em;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* 栅格：连续短字段两列，窄了自动退回单列
-   下限 320px 保证 920px 宽的卡里最多两列；不写死列数就不需要媒体查询。 */
-.nc .nc-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-  gap: 15px 24px;
-  align-items: start;
-}
-
-/* 单元格只管一件事：把相邻的 .formkit-outer 隔开。
-   Halo 给相邻的 .formkit-outer 加 16px padding-top，两个字段直接当兄弟会被顶下去。 */
-.nc .nc-cell {
-  min-width: 0;
-}
-
-.nc .nc-cell > * {
-  min-width: 0;
-}
-
-/* 字段本体（Halo / FormKit 的类名，只在这里做外观，不改结构） */
-.nc .formkit-outer {
-  padding: 0;
-  max-width: 100%;
-}
-
-.nc .formkit-inner {
-  max-width: 100%;
-}
-
-/* 数组 / 列表外层带 Tailwind 的 sm:max-w-lg（512px），不放开就只占半张卡 */
-.nc [class*="max-w-lg"] {
-  max-width: 100%;
-}
-
-.nc .formkit-wrapper {
-  gap: 7px;
-}
-
-.nc .formkit-label {
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--nm);
-  letter-spacing: .02em;
-}
-
-.nc .formkit-label .formkit-required,
-.nc .formkit-label .text-red-500 {
-  color: var(--nr);
-}
-
-.nc .formkit-help {
-  font-size: 11.5px;
-  line-height: 1.65;
-  color: var(--nh);
-  margin-top: 7px;
-}
-
-.nc .formkit-outer:not(:has(input[type=checkbox])) .formkit-inner {
-  border-radius: 9px;
-  border-color: var(--nl);
-  background: var(--nc);
-  transition: border-color .15s, box-shadow .15s;
-}
-
-.nc .formkit-outer:not(:has(input[type=checkbox])) .formkit-inner:focus-within {
-  border-color: var(--nr);
-  box-shadow: 0 0 0 3px var(--nrb);
-}
-
-.nc input.formkit-input:not([type=checkbox]),
-.nc textarea.formkit-input {
-  border-radius: 9px;
-  background: transparent;
-}
-
-.nc textarea.formkit-input {
-  line-height: 1.7;
-}
-
-.nc .formkit-message,
-.nc .formkit-messages .formkit-message {
-  font-size: 11.5px;
-  color: var(--nr);
-}
-
-/* 复选框：自绘成朱红圆角打勾（原生是蓝色 37,99,235，和这套调子不搭） */
-.nc input[type=checkbox] {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 17px;
-  height: 17px;
-  flex: none;
-  border-radius: 5px;
-  border: 1px solid var(--nl);
-  background: var(--nc);
-  cursor: pointer;
-  display: inline-grid;
-  place-content: center;
-  transition: background .15s, border-color .15s;
-}
-
-.nc input[type=checkbox]:before {
-  content: '';
-  width: 9px;
-  height: 5px;
-  border-left: 2px solid #fff;
-  border-bottom: 2px solid #fff;
-  transform: rotate(-45deg) translateY(-1px);
-  opacity: 0;
-  transition: opacity .12s;
-}
-
-.nc input[type=checkbox]:checked {
-  background: var(--nr);
-  border-color: var(--nr);
-}
-
-.nc input[type=checkbox]:checked:before {
-  opacity: 1;
-}
-
-.nc input[type=checkbox]:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 3px var(--nrb);
-}
-
-/* 数组条目、拖拽手柄、追加按钮：跟着卡片的调子走 */
-.nc .formkit-outer [class*="group/item"],
-.nc .formkit-outer .group\/item {
-  border-radius: 9px;
-}
-
-.nc .formkit-outer button[type=button] {
-  border-radius: 8px;
-}
-
-/* 夜间接管 Halo 自带的白底块与深灰文字：
-   数组行、追加按钮、代码框这些用的是 Tailwind 的 bg-white / text-gray-*，
-   不覆盖的话深色卡里会浮出一排白条，像没做完。
-   取色字段的色块例外（带 aria-label 的那个按钮）：它全靠内联 background-color
-   显示颜色，被 !important 压掉就变成一块死黑，颜色看不见了。 */
-html.nc-night .nc [class*="bg-white"]:not([aria-label]),
-html.nc-night .nc [class*="bg-gray-50"]:not([aria-label]),
-html.nc-night .nc [class*="bg-gray-100"]:not([aria-label]),
-html.nc-night .nc [class*="bg-slate-50"]:not([aria-label]) {
-  background-color: var(--nc) !important;
-}
-
-html.nc-night .nc [class*="text-gray-"]:not([aria-label]),
-html.nc-night .nc [class*="text-slate-"]:not([aria-label]) {
-  color: var(--nk) !important;
-}
-
-html.nc-night .nc [class*="border-gray-"] {
-  border-color: var(--nl) !important;
-}
-
-/* ==========================================================================
-   B. 页面外壳：分组标签条 / 纸卡片 / 保存栏
-   —— 全部走 html.nc-console 闸门，见文件头说明
-   ========================================================================== */
-
-/* 页面底与纸卡片：把 Halo 的冷灰蓝换成和卡片同一家的暖调 */
 html.nc-console body {
-  background: var(--nbg);
+  color: var(--nk);
+  scrollbar-color: var(--nl) transparent;
+  background:
+    radial-gradient(circle at 8% 0%, color-mix(in srgb, var(--nr) 9%, transparent), transparent 28rem),
+    radial-gradient(circle at 92% 8%, color-mix(in srgb, var(--nr) 6%, transparent), transparent 24rem),
+    var(--nbg);
 }
 
+html.nc-console ::selection {
+  background: var(--nrb);
+  color: var(--nk);
+}
+
+/* 表单字段：只改字色、输入底色/描边/圆角、聚焦光圈。
+   填写框不再左右充满上级容器：长文本给 480px，短值（颜色/数字/日期）给 240px，
+   窄屏自动回落到 100%，全部落在 8px 网格上。 */
+html.nc-console .formkit-outer:not(:has(input[type=checkbox])) .formkit-inner {
+  width: 100%;
+  max-width: 480px;
+}
+
+/* 颜色控件内部是按钮 + 文本框，没有 input[type=color]，只能按 data-type 选。
+   选择器带 :not(:has(input[type=checkbox])) 才与上面的通用规则特异度相等，靠顺序覆盖。 */
+html.nc-console .formkit-outer:not(:has(input[type=checkbox]))[data-type=color] .formkit-inner,
+html.nc-console .formkit-outer:not(:has(input[type=checkbox]))[data-type=number] .formkit-inner,
+html.nc-console .formkit-outer:not(:has(input[type=checkbox]))[data-type=date] .formkit-inner {
+  max-width: 240px;
+}
+
+html.nc-console .formkit-label {
+  color: var(--nm);
+}
+
+html.nc-console .formkit-outer:has(input[type=checkbox]) .formkit-label {
+  color: var(--nk);
+}
+
+html.nc-console .formkit-label .formkit-required,
+html.nc-console .formkit-label .text-red-500 {
+  color: var(--nr);
+}
+
+html.nc-console .formkit-help {
+  color: var(--nh);
+}
+
+html.nc-console .formkit-message {
+  color: var(--nr);
+}
+
+html.nc-console .formkit-outer:not(:has(input[type=checkbox])) .formkit-inner {
+  border-color: var(--nl);
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--nc), color-mix(in srgb, var(--nc) 94%, var(--nf)));
+  box-shadow: inset 0 1px 0 var(--nhi), 0 1px 2px var(--nsh);
+  transition: border-color .16s ease, box-shadow .16s ease;
+}
+
+html.nc-console .formkit-outer:not(:has(input[type=checkbox])) .formkit-inner:hover {
+  border-color: var(--nline);
+}
+
+html.nc-console .formkit-outer:not(:has(input[type=checkbox])) .formkit-inner:focus-within {
+  border-color: var(--nr);
+  box-shadow: 0 0 0 3px var(--nrb), inset 0 1px 0 var(--nhi);
+}
+
+html.nc-console input.formkit-input:not([type=checkbox]),
+html.nc-console textarea.formkit-input {
+  border-radius: 12px;
+  background: transparent;
+  color: var(--nk);
+  caret-color: var(--nr);
+}
+
+html.nc-console input.formkit-input::placeholder,
+html.nc-console textarea.formkit-input::placeholder {
+  color: var(--nh);
+}
+
+html.nc-console input.formkit-input:disabled,
+html.nc-console textarea.formkit-input:disabled {
+  color: var(--nh);
+}
+
+html.nc-console input[type=checkbox],
+html.nc-console input[type=radio] {
+  accent-color: var(--nr);
+}
+
+/* 卡片、标签条、保存栏：只改底色、描边、圆角、阴影 */
 html.nc-console .card-wrapper {
-  background: var(--nshl);
-  border-radius: 14px;
-  box-shadow: 0 1px 2px var(--nsh), 0 8px 24px -18px var(--nsh);
+  background:
+    radial-gradient(circle at 100% 0%, color-mix(in srgb, var(--nr) 7%, transparent), transparent 18rem),
+    linear-gradient(180deg, var(--nshl), var(--nshl-2));
+  outline: 1px solid var(--nl);
+  outline-offset: -1px;
+  border-radius: 16px;
+  box-shadow: 0 1px 2px var(--nsh), 0 18px 40px -28px color-mix(in srgb, #000000 42%, transparent);
+}
+
+html.nc-console .card-body {
+  color: var(--nk);
 }
 
 html.nc-console .card-header {
-  border-radius: 14px 14px 0 0;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--nr) 8%, var(--nshl)), var(--nshl) 46%);
   border-bottom-color: var(--nl);
+  border-radius: 16px 16px 0 0;
+  box-shadow: inset 0 1px 0 var(--nhi);
 }
 
 html.nc-console .rounded-b-base {
-  border-radius: 0 0 14px 14px;
+  border-radius: 0 0 16px 16px;
 }
 
-/* 分组标签条（Halo 的 tabbar 组件）
-   原来是一条冷灰底 + 白药丸激活；这里去掉灰底，收窄内边距，
-   激活改成「朱红文字 + 底部短线」——和卡片标题的朱红竖条是同一套语言。 */
 html.nc-console .card-header .tabbar-outline.tabbar-direction-row {
   background: transparent;
   border-radius: 0;
-  padding: 2px 4px 0;
-}
-
-html.nc-console .card-header .tabbar-items {
-  align-items: flex-end;
-  gap: 2px;
-  padding-bottom: 0;
 }
 
 html.nc-console .card-header .tabbar-item {
-  position: relative;
-  padding: 6px 14px;
-  border-radius: 8px;
   background-color: transparent !important;
   box-shadow: none !important;
-  transition: background-color .15s;
+  color: var(--nm);
+  transition: color .16s ease, background-color .16s ease, box-shadow .16s ease;
 }
 
 html.nc-console .card-header .tabbar-item-label {
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: .02em;
   color: var(--nm);
-  transition: color .15s;
 }
 
 html.nc-console .card-header .tabbar-item:hover:not(.tabbar-item-active) {
@@ -393,47 +203,164 @@ html.nc-console .card-header .tabbar-item:hover .tabbar-item-label {
   color: var(--nk);
 }
 
+html.nc-console .card-header .tabbar-item-active {
+  background-color: color-mix(in srgb, var(--nr) 9%, transparent) !important;
+  box-shadow: inset 0 -2px 0 0 var(--nr) !important;
+}
+
 html.nc-console .card-header .tabbar-item-active .tabbar-item-label {
   color: var(--nr);
-  font-weight: 600;
 }
 
-html.nc-console .card-header .tabbar-item-active:after {
-  content: '';
-  position: absolute;
-  left: 14px;
-  right: 14px;
-  bottom: 0;
-  height: 2px;
-  border-radius: 2px 2px 0 0;
-  background: var(--nr);
-}
-
-/* 保存栏：白底条 → 纸色，按钮从 Halo 的深藏青换成朱红 */
 html.nc-console .sticky-element {
-  background: var(--nshl);
-  border-radius: 0 0 14px 14px;
-  box-shadow: 0 -5px 10px -5px var(--nsh);
+  background: linear-gradient(180deg, var(--nshl), var(--nshl-2));
+  outline: 1px solid var(--nl);
+  outline-offset: -1px;
+  border-radius: 0 0 16px 16px;
+  box-shadow: 0 -6px 18px -12px color-mix(in srgb, #000000 42%, transparent);
 }
 
 html.nc-console .sticky-element .btn-secondary {
-  background-color: var(--nr) !important;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--nr) 82%, #ffffff), var(--nr)) !important;
   border-color: var(--nr) !important;
   border-radius: 8px;
-  box-shadow: 0 1px 2px color-mix(in srgb, var(--nr) 30%, transparent);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--nr) 32%, transparent), inset 0 1px 0 var(--nhi);
+  color: var(--nbt);
+  transition: filter .16s ease, box-shadow .16s ease;
 }
 
 html.nc-console .sticky-element .btn-secondary:hover {
-  background-color: color-mix(in srgb, var(--nr) 88%, #000000) !important;
-  border-color: color-mix(in srgb, var(--nr) 88%, #000000) !important;
+  filter: brightness(.94);
 }
 
-/* ==========================================================================
-   C. 夜间模式：把整个设置页（含侧栏、顶栏）一起压暗
-   Halo 2.27 本身没有暗色，这些覆盖只在夜间开关打开、且首页加载过 console.js 时生效。
-   离开设置页就没有这份样式，「亮一半」不会跑到别的页面去。
-   ========================================================================== */
-html.nc-night.nc-console body,
+html.nc-console .btn-default {
+  background: var(--nc);
+  border-color: var(--nl);
+  color: var(--nm);
+}
+
+html.nc-console .btn-default:hover {
+  background: var(--nrb);
+  border-color: var(--nr);
+  color: var(--nr);
+}
+
+/* 侧栏与顶栏：只统一底色与描边，不改宽度、层级或位置 */
+html.nc-console .sidebar,
+html.nc-console .page-header {
+  background: var(--nshl);
+  border-color: var(--nl);
+}
+
+html.nc-console .sidebar .menu-item-title {
+  color: var(--nm);
+}
+
+html.nc-console .sidebar .active.menu-item-title {
+  background: var(--nrb);
+  color: var(--nr);
+}
+
+/* 折叠分组条：details/summary 是 formkit schema 自建元素（非 Halo 原生），
+   重做成一张带主色点缀的标题条。默认收起，点标题展开；箭头用 CSS 画，不依赖图片。
+   这一节需要少量布局属性（箭头定位 / 内边距），已限定在 details 选择器内。 */
+html.nc-console details {
+  border: 1px solid var(--nl);
+  border-radius: 12px;
+  background: linear-gradient(180deg, var(--nshl), var(--nshl-2));
+  margin: 12px 0;
+  overflow: hidden;
+  box-shadow: 0 1px 2px var(--nsh);
+  /* 展开时容器从 12px 圆到 16px，与三角一起过渡，避免半径突变 */
+  transition: border-color .16s ease, border-radius .2s cubic-bezier(.4, 0, .2, 1), box-shadow .16s ease;
+}
+
+html.nc-console details[open] {
+  border-color: var(--nline);
+  border-radius: 16px;
+  box-shadow: 0 1px 2px var(--nsh), 0 12px 28px -24px color-mix(in srgb, #000000 42%, transparent);
+}
+
+html.nc-console details > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 12px 16px;
+  box-sizing: border-box;
+  cursor: pointer;
+  user-select: none;
+  color: var(--nk);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.4;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--nr) 7%, transparent), transparent 62%);
+  transition: color .16s ease, background-color .16s ease;
+}
+
+html.nc-console details > summary::-webkit-details-marker {
+  display: none;
+}
+
+html.nc-console details > summary::marker {
+  content: '';
+}
+
+html.nc-console details > summary::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  flex: none;
+  box-sizing: border-box;
+  margin-left: 4px;
+  border-right: 1.6px solid var(--nr);
+  border-bottom: 1.6px solid var(--nr);
+  transform-origin: 50% 50%;
+  transform: rotate(-45deg);
+  transition: transform .2s cubic-bezier(.4, 0, .2, 1);
+}
+
+html.nc-console details[open] > summary::before {
+  transform: rotate(45deg);
+}
+
+html.nc-console details > summary:hover {
+  color: var(--nr);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--nr) 13%, transparent), transparent 62%);
+}
+
+html.nc-console details[open] > summary {
+  border-bottom: 1px solid var(--nl);
+}
+
+html.nc-console details > summary:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--nrb);
+}
+
+/* 折叠区内的字段与标题左右对齐：各留 16px，不贴折叠条边缘。
+   字段之间的上下间距沿用 Halo 原生（相邻 .formkit-outer 自带顶距），只在首尾补呼吸。 */
+html.nc-console details > .formkit-outer {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+html.nc-console details[open] > .formkit-outer:first-of-type {
+  padding-top: 16px;
+}
+
+html.nc-console details > .formkit-outer:last-of-type {
+  padding-bottom: 16px;
+}
+
+/* 夜间：整页压暗，只覆盖颜色与描边 */
+html.nc-night.nc-console body {
+  background:
+    radial-gradient(circle at 8% 0%, color-mix(in srgb, var(--nr) 10%, transparent), transparent 26rem),
+    var(--nbg);
+}
+
 html.nc-night.nc-console .layout,
 html.nc-night.nc-console .main-content {
   background: var(--nbg);
@@ -448,78 +375,61 @@ html.nc-night.nc-console .rounded-b-base.bg-white {
   background-color: var(--nshl) !important;
 }
 
-html.nc-night.nc-console .page-header,
-html.nc-night.nc-console .sidebar {
-  border-color: var(--nl);
-}
-
-/* 侧栏与顶栏的文字和图标（图标用 currentColor，跟着文字走） */
-html.nc-night.nc-console .sidebar,
-html.nc-night.nc-console .sidebar .menu-item-title,
-html.nc-night.nc-console .sidebar__logo-container svg,
-html.nc-night.nc-console .page-header__title {
-  color: var(--nk);
-}
-
-/* 侧栏里原来的灰底块：搜索框、当前项高亮 */
-html.nc-night.nc-console .sidebar__search,
-html.nc-night.nc-console .sidebar .active.menu-item-title {
-  background-color: color-mix(in srgb, #ffffff 7%, transparent);
-  color: var(--nk);
-}
-
-html.nc-night.nc-console .sidebar__search svg {
-  color: var(--nh);
-}
-
-html.nc-night.nc-console .sidebar .menu-item-title:hover {
-  background-color: color-mix(in srgb, #ffffff 5%, transparent);
-}
-
-/* 顶栏那排小按钮（预览等）在深底上默认是白底，压成半透明白 */
 html.nc-night.nc-console .page-header .btn-default {
   background-color: color-mix(in srgb, #ffffff 8%, transparent) !important;
   border-color: var(--nl) !important;
   color: var(--nk) !important;
 }
 
-/* ==========================================================================
-   D. 右下角的夜间切换按钮
-   由 console.js 自己 createElement 挂到 <body>，不依赖 Halo 的任何结构，
-   所以 Halo 改版也影响不到它；点一下直接写配置并立刻生效，不用点保存。
-   ========================================================================== */
+html.nc-night.nc-console .formkit-outer [class*="bg-white"]:not([aria-label]),
+html.nc-night.nc-console .formkit-outer [class*="bg-gray-50"]:not([aria-label]),
+html.nc-night.nc-console .formkit-outer [class*="bg-gray-100"]:not([aria-label]),
+html.nc-night.nc-console .formkit-outer [class*="bg-slate-50"]:not([aria-label]) {
+  background-color: var(--nc) !important;
+}
+
+html.nc-night.nc-console .formkit-outer [class*="text-gray-"]:not([aria-label]),
+html.nc-night.nc-console .formkit-outer [class*="text-slate-"]:not([aria-label]) {
+  color: var(--nk) !important;
+}
+
+html.nc-night.nc-console .formkit-outer [class*="border-gray-"] {
+  border-color: var(--nl) !important;
+}
+
+/* 主题自建的夜间切换按钮：挂在 body 上，不动 Halo 的任何结构 */
 html.nc-console .nc-console-toggle {
   position: fixed;
-  right: 26px;
+  right: 24px;
   bottom: 96px;
   z-index: 20;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 15px;
+  padding: 8px 16px;
   border-radius: 999px;
   border: 1px solid var(--nl);
-  background: var(--nshl);
+  background: color-mix(in srgb, var(--nshl) 88%, transparent);
+  backdrop-filter: blur(10px);
   color: var(--nm);
   font-family: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', system-ui, sans-serif;
   font-size: 13px;
   font-weight: 500;
   line-height: 1;
   cursor: pointer;
-  box-shadow: 0 8px 24px -14px rgba(0, 0, 0, .4), 0 1px 2px var(--nsh);
-  transition: color .15s, border-color .15s, transform .12s, box-shadow .15s;
+  box-shadow: 0 10px 28px -18px color-mix(in srgb, #000000 55%, transparent), 0 1px 2px var(--nsh), inset 0 1px 0 var(--nhi);
+  transition: color .16s ease, border-color .16s ease, box-shadow .16s ease;
 }
 
-/* 小圆：浅色时空心（日），深色时实心并咬掉一口（月） */
 html.nc-console .nc-console-toggle:before {
   content: '';
-  width: 13px;
-  height: 13px;
+  width: 12px;
+  height: 12px;
   flex: none;
   box-sizing: border-box;
   border-radius: 50%;
   border: 1.5px solid var(--nr);
-  transition: background-color .15s, box-shadow .15s;
+  background: radial-gradient(circle at 65% 35%, color-mix(in srgb, var(--nr) 34%, transparent), transparent 62%);
 }
 
 html.nc-console .nc-console-toggle[aria-pressed="true"]:before {
@@ -541,7 +451,6 @@ html.nc-console .nc-console-toggle:focus-visible {
   box-shadow: 0 0 0 3px var(--nrb);
 }
 
-/* 写配置失败：闪一下红边，界面已退回原状 */
 html.nc-console .nc-console-toggle--err {
   border-color: #c0392b;
   color: #c0392b;
@@ -549,8 +458,19 @@ html.nc-console .nc-console-toggle--err {
 
 @media (max-width: 767px) {
   html.nc-console .nc-console-toggle {
-    right: 14px;
-    bottom: 84px;
-    padding: 9px 13px;
+    right: 16px;
+    bottom: 80px;
+    padding: 8px 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.nc-console .formkit-inner,
+  html.nc-console .card-header .tabbar-item,
+  html.nc-console .sticky-element .btn-secondary,
+  html.nc-console details,
+  html.nc-console details > summary::before,
+  html.nc-console .nc-console-toggle {
+    transition: none;
   }
 }

@@ -107,7 +107,8 @@
                    itemBase=${#strings.endsWith(site.url, '/') ? #strings.substring(site.url, 0, #strings.length(site.url) - 1) : site.url},
                    mAvatarRaw=${member.spec?.avatar != null and !#strings.isEmpty(member.spec.avatar) ? member.spec.avatar : null},
                    mGroup=${group.spec?.displayName != null and !#strings.isEmpty(group.spec.displayName) ? group.spec.displayName : null},
-                   mAvatar=${mAvatarRaw != null ? ((#strings.startsWith(mAvatarRaw, 'http://') or #strings.startsWith(mAvatarRaw, 'https://')) ? mAvatarRaw : itemBase + (#strings.startsWith(mAvatarRaw, '/') ? mAvatarRaw : '/' + mAvatarRaw)) : (mQq != null ? 'https://q1.qlogo.cn/g?b=qq&amp;nk=' + mQq + '&amp;s=640' : null)},
+                   mAvatarRawUrl=${mAvatarRaw != null ? ((#strings.startsWith(mAvatarRaw, 'http://') or #strings.startsWith(mAvatarRaw, 'https://')) ? mAvatarRaw : itemBase + (#strings.startsWith(mAvatarRaw, '/') ? mAvatarRaw : '/' + mAvatarRaw)) : (mQq != null ? 'https://q1.qlogo.cn/g?b=qq&amp;nk=' + mQq + '&amp;s=160' : null)},
+                   mAvatar=${mAvatarRawUrl != null and #strings.contains(mAvatarRawUrl, 'qlogo.cn') ? #strings.replace(mAvatarRawUrl, 's=640', 's=160') : mAvatarRawUrl},
                    mAffiliation=${mSchool != null and !#strings.isEmpty(mSchool) ? {'@type':'EducationalOrganization','name':mSchool} : null},
                    mMemberOf=${mGroup != null ? {'@type':'Organization','name':site.title,'department':{'@type':'Organization','name':mGroup}} : {'@type':'Organization','name':site.title}},
                    mIdentifier=${mQq != null ? {'@type':'PropertyValue','propertyID':'QQ','value':mQq} : null}">

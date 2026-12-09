@@ -16,7 +16,9 @@
      schoolLabel 决定学校文本（alias/name_alias 且填了 schoolAlias 时用简名，否则全名）；
      showName 决定是否显示成员名（name_school/name_alias 时显示）。schoolAlias 需 plugin-members 0.0.15+。 -->
 <div class="member-card-slot" th:fragment="memberCard(member, group, compact)"
-     th:with="memberAvatar=${member.spec.avatar != null and !#strings.isEmpty(member.spec.avatar) ? member.spec.avatar : (member.spec.qq != null and !#strings.isEmpty(member.spec.qq) ? 'https://q1.qlogo.cn/g?b=qq&amp;nk=' + member.spec.qq + '&amp;s=640' : '')},
+     th:with="phUrl=@{/assets/placeholder.svg},
+              memberAvatarRaw=${member.spec.avatar != null and !#strings.isEmpty(member.spec.avatar) ? member.spec.avatar : (member.spec.qq != null and !#strings.isEmpty(member.spec.qq) ? 'https://q1.qlogo.cn/g?b=qq&amp;nk=' + member.spec.qq + '&amp;s=160' : '')},
+              memberAvatar=${!#strings.isEmpty(memberAvatarRaw) and #strings.contains(memberAvatarRaw, 'qlogo.cn') ? #strings.replace(memberAvatarRaw, 's=640', 's=160') : memberAvatarRaw},
               memberJoinedAt=${member.spec.joinedAt != null and !#strings.isEmpty(member.spec.joinedAt) ? member.spec.joinedAt : member.metadata.creationTimestamp},
               schoolDisplayMode=${pluginFinder.available('PluginMembers', '>=0.0.16') ? #strings.defaultString(memberFinder.schoolDisplayMode(), 'name_school') : 'name_school'},
               schoolLabel=${(schoolDisplayMode == 'alias' or schoolDisplayMode == 'name_alias') and member.spec.schoolAlias != null and !#strings.isEmpty(member.spec.schoolAlias) ? member.spec.schoolAlias : member.spec.school},
@@ -32,7 +34,7 @@
      th:attr="data-id=${#strings.defaultString(member.metadata?.name, '')}, data-qq=${member.spec.qq ?: ''}, data-school=${member.spec.school ?: ''}, data-created=${memberJoinedAt ?: ''}, data-group=${group?.spec?.displayName ?: #messages.msg('members.ungrouped')}">
     <span th:if="${member.spec.background != null and !#strings.isEmpty(member.spec.background)}"
           class="member-card-background" aria-hidden="true"
-          th:style="'background-image: url(' + ${member.spec.background} + ')'"> </span>
+          th:style="'background-image: url(' + ${#strings.contains(member.spec.background, '~/.halo2/') ? phUrl : member.spec.background} + ')'"> </span>
     <div class="member-avatar">
       <img th:if="${!#strings.isEmpty(memberAvatar)}" th:src="${memberAvatar}"
            th:classappend="${#strings.isEmpty(member.spec.avatar)} ? 'member-avatar-default' : ''"
@@ -92,7 +94,7 @@
      th:attr="data-id=${#strings.defaultString(member.metadata?.name, '')}, data-qq=${member.spec.qq ?: ''}, data-school=${member.spec.school ?: ''}, data-created=${memberJoinedAt ?: ''}, data-group=${group?.spec?.displayName ?: #messages.msg('members.ungrouped')}">
     <span th:if="${member.spec.background != null and !#strings.isEmpty(member.spec.background)}"
           class="member-card-background" aria-hidden="true"
-          th:style="'background-image: url(' + ${member.spec.background} + ')'"> </span>
+          th:style="'background-image: url(' + ${#strings.contains(member.spec.background, '~/.halo2/') ? phUrl : member.spec.background} + ')'"> </span>
     <div class="member-avatar">
       <img th:if="${!#strings.isEmpty(memberAvatar)}" th:src="${memberAvatar}"
            th:classappend="${#strings.isEmpty(member.spec.avatar)} ? 'member-avatar-default' : ''"
@@ -126,7 +128,7 @@
               th:attr="data-claim-qq=${member.spec.qq},
                        data-claim-name=${member.spec.displayName},
                        data-claim-school=${member.spec.school},
-                       data-claim-avatar=${member.spec.avatar}"
+                       data-claim-avatar=${memberAvatar}"
               title="补全 QQ 加好友链接" th:title="#{members.claimLinkTitle}">
         <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
           <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>

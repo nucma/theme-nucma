@@ -87,20 +87,33 @@
     }
     x += bw + ri(4, 12);
   }
-  /* 主楼栋复制一份到前景层，盖在烟花 canvas 之上：烟花从楼后升起 */
+  /* Freeze per-window flicker on a clone: CSS animations inside a filtered/shadow
+     subtree force the browser to re-run the whole displacement filter every frame.
+     Only the in-sky copy keeps flickering; foreground + reflection are static. */
+  function freezeWindows(group) {
+    var wins = group.querySelectorAll('.gn-winlit');
+    for (var i = 0; i < wins.length; i++) {
+      wins[i].classList.remove('gn-winlit');
+      wins[i].style.animation = 'none';
+    }
+  }
+
+  /* 主楼栋复制一份到前景层，盖在烟花 canvas 之上：烟花从楼后升起。
+     前景不参与闪烁，避免与倒影各带一份 484 盏动画灯重复重绘。 */
   var front = document.querySelector('.gn-city-front');
   if (front) {
     front.setAttribute('viewBox', '0 0 1200 ' + H);
     var cp = city.cloneNode(true);
     cp.removeAttribute('id');
+    freezeWindows(cp);
     front.appendChild(cp);
   }
 
-  // river with animated ripple and mirrored skyline
+  // river with static rippled reflection of a frozen skyline snapshot
   var clip = E('clipPath', { id: 'gnRclip' }, defs);
   E('rect', { x: 0, y: base, width: 1200, height: riverH }, clip);
-  /* Static displacement: rippled reflection without per-frame turbulence.
-     The animated feTurbulence was the main cause of the page feeling sluggish. */
+  /* Static displacement over a STATIC source: computed once, not per frame.
+     Animated feTurbulence / flickering source windows re-ran this every frame. */
   var fw = E('filter', { id: 'gnRwave', x: '-10%', y: '-10%', width: '120%', height: '120%' }, defs);
   E('feTurbulence', { type: 'fractalNoise', baseFrequency: '0.012 0.07', numOctaves: '1', seed: '5', result: 'noise' }, fw);
   E('feDisplacementMap', { in: 'SourceGraphic', in2: 'noise', scale: '7', xChannelSelector: 'R', yChannelSelector: 'G' }, fw);
@@ -111,7 +124,11 @@
   E('rect', { x: 0, y: base, width: 1200, height: riverH, fill: 'url(#gnRfade)' }, rm);
   var riverRect = E('rect', { x: 0, y: base, width: 1200, height: riverH, fill: 'url(#gnRiverG)' }, svg);
   var ref = E('g', { 'clip-path': 'url(#gnRclip)', mask: 'url(#gnRmask)', opacity: '.72' }, svg);
-  E('use', { href: '#gnDuskCity', 'xlink:href': '#gnDuskCity', transform: 'translate(0,' + (2 * base) + ') scale(1,-1)', filter: 'url(#gnRwave)' }, ref);
+  var mirror = city.cloneNode(true);
+  mirror.removeAttribute('id');
+  freezeWindows(mirror);
+  var mirrorUse = E('g', { transform: 'translate(0,' + (2 * base) + ') scale(1,-1)', filter: 'url(#gnRwave)' }, ref);
+  mirrorUse.appendChild(mirror);
 
   /* ripple highlights: plain thin strokes, no per-line blur filter */
   for (var i = 0; i < 20; i++) {

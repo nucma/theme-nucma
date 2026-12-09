@@ -490,12 +490,12 @@
                    th:target="${item.target ?: '_blank'}"
                    class="footer-custom-item"
                    th:aria-label="${item.title != null and !#strings.isEmpty(item.title) ? item.title : item.url}">
-                  <img th:if="${item.image != null and !#strings.isEmpty(item.image) and !#strings.contains(item.image, '1783587679083.png')}"
+                  <img th:if="${item.image != null and !#strings.isEmpty(item.image)}"
                        th:src="${item.image}" th:alt="${item.title}" class="footer-custom-img" width="80" height="80" loading="lazy" decoding="async" onerror="this.style.display='none'" />
                   <span th:text="${item.title}" class="footer-custom-text"></span>
                 </a>
                 <div th:unless="${item.url != null and !#strings.isEmpty(item.url)}" class="footer-custom-item footer-custom-static">
-                  <img th:if="${item.image != null and !#strings.isEmpty(item.image) and !#strings.contains(item.image, '1783587679083.png')}"
+                  <img th:if="${item.image != null and !#strings.isEmpty(item.image)}"
                        th:src="${item.image}" th:alt="${item.title}" class="footer-custom-img" width="80" height="80" loading="lazy" decoding="async" onerror="this.style.display='none'" />
                   <span th:text="${item.title}" class="footer-custom-text"></span>
                 </div>
@@ -587,7 +587,8 @@
   <script th:inline="javascript">
     window.NUCMA_RUNTIME = {
       debug: /*[[${theme.config.appearance?.developer_mode == true}]]*/ false,
-      version: /*[[${theme.spec.version}]]*/ "development"
+      version: /*[[${theme.spec.version}]]*/ "development",
+      placeholder: /*[[@{/assets/placeholder.svg}]]*/ "/assets/placeholder.svg"
     };
   </script>
   <script defer th:src="@{/assets/js/main.js(v=${theme.spec.version})}"></script>

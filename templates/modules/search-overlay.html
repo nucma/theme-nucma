@@ -81,11 +81,13 @@
     <th:block th:if="${extraMemberGroups != null and extraMemberGroups.items != null}">
       <th:block th:each="group : ${extraMemberGroups.items}">
         <span th:each="member : ${group.members}" data-ns-kind="member"
+              th:with="nsAvatarRaw=${member.spec?.avatar != null and !#strings.isEmpty(member.spec.avatar) ? member.spec.avatar : (member.spec?.qq != null and !#strings.isEmpty(member.spec.qq) ? 'https://q1.qlogo.cn/g?b=qq&amp;nk=' + member.spec.qq + '&amp;s=160' : '')},
+                       nsAvatar=${!#strings.isEmpty(nsAvatarRaw) and #strings.contains(nsAvatarRaw, 'qlogo.cn') ? #strings.replace(nsAvatarRaw, 's=640', 's=160') : nsAvatarRaw}"
               th:attr="data-name=${member.spec?.displayName},
                        data-desc=${member.spec?.description},
                        data-group=${group.spec?.displayName},
                        data-school=${member.spec?.school},
-                       data-avatar=${member.spec?.avatar != null and !#strings.isEmpty(member.spec.avatar) ? member.spec.avatar : (member.spec?.qq != null and !#strings.isEmpty(member.spec.qq) ? 'https://q1.qlogo.cn/g?b=qq&amp;nk=' + member.spec.qq + '&amp;s=640' : '')},
+                       data-avatar=${nsAvatar},
                        data-url=@{/members(badge=${member.metadata?.name})}"></span>
       </th:block>
     </th:block>
