@@ -4,6 +4,7 @@
  * 2. 网站投稿在线表单提交（POST 到署名插件的公开投稿 API）。
  */
 import { t } from './modules/i18n.js';
+import { initEmailSuggest } from './modules/email-suggest.js';
 
 (function() {
   'use strict';
@@ -119,6 +120,7 @@ import { t } from './modules/i18n.js';
   var titleInput = formEl.querySelector('#submitTitle');
   var authorInput = formEl.querySelector('#submitAuthor');
   var contactInput = formEl.querySelector('#submitContact');
+  initEmailSuggest(contactInput);
   var contentInput = formEl.querySelector('#submitContent');
   var typeSelect = formEl.querySelector('[data-submit-type]');
   var urlField = formEl.querySelector('[data-submit-url-field]');
@@ -440,27 +442,22 @@ import { t } from './modules/i18n.js';
     submitLoading.hidden = false;
     clearError();
 
-    var controller = typeof AbortController === 'function' ? new AbortController() : null;
-    var timer = controller ? window.setTimeout(function() { controller.abort(); }, 10000) : 0;
-    var options = {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      },
-      body: JSON.stringify({
-        title: title,
-        content: content,
-        author: author,
-        contact: contact,
-        type: type,
-        url: url || undefined
-      })
-    };
-    if (controller) options.signal = controller.signal;
-
     try {
-      var response = await fetch(API_BASE + '/submissions', options);
+      var response = await fetch(API_BASE + '/submissions', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
+        },
+        body: JSON.stringify({
+          title: title,
+          content: content,
+          author: author,
+          contact: contact,
+          type: type,
+          url: url || undefined
+        })
+      });
       if (!response.ok) {
         var errBody = await response.json().catch(function() { return {}; });
         throw new Error(errBody.message || ('HTTP ' + response.status));
@@ -469,7 +466,6 @@ import { t } from './modules/i18n.js';
     } catch (error) {
       showError(error && error.message ? error.message : t('submit.web.errorRetry'));
     } finally {
-      if (timer) window.clearTimeout(timer);
       submitButton.disabled = false;
       submitText.hidden = false;
       submitLoading.hidden = true;

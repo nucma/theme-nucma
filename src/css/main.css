@@ -908,7 +908,7 @@ button { font-family: inherit; line-height: 1.4; }
   text-decoration: none; color: inherit;
   transition: transform .2s, box-shadow .2s;
 }
-.hero-card:hover { transform: translateY(-3px); box-shadow: 0 24px 46px -28px rgba(var(--primary-rgb), .5); }
+.hero-card:hover { /* redskill hover 动效已移除：保持静态 */ }
 .hero-card-k {
   font-size: 10.5px; font-weight: 700; letter-spacing: .2em;
   color: rgba(var(--primary-rgb), .85); margin-bottom: 10px;
@@ -920,7 +920,7 @@ button { font-family: inherit; line-height: 1.4; }
 .hero-card-m { font-size: 11.5px; color: var(--text-tertiary); letter-spacing: .04em; }
 .hero-card-go { margin-top: 14px; font-size: 11.5px; font-weight: 600; color: var(--primary); letter-spacing: .04em; }
 .hero-card-go i { font-style: normal; display: inline-block; transition: transform .2s; }
-.hero-card:hover .hero-card-go i { transform: translateX(3px); }
+.hero-card:hover .hero-card-go i { /* 箭头 hover 位移已移除 */ }
 .hero-card + .hero-card { margin-top: 42px; }
 .hero-card-members { margin-left: 16%; }
 .hero-avatars { display: flex; margin: 2px 0 10px; }
@@ -11393,6 +11393,68 @@ html.ns-open { overflow: hidden; }
 .ff-field > .input[required] + .ff-label:not(.submit-field__label)::after,
 .ff-field > .textarea[required] + .ff-label:not(.submit-field__label)::after {
   content: ' *';
+  color: var(--primary);
+}
+
+/* ============================================================
+   邮箱后缀建议（投稿表单 · 联系邮箱）
+   - 输入前缀时在框下方列出常用域名，QQ 邮箱置顶并带「常用」标记
+   - 绝对定位挂在 .ff-field 下，不改表单高度
+   ============================================================ */
+.submit-email-suggest {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 60;
+  padding: 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-primary);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.08);
+  max-height: 238px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.submit-email-suggest[hidden] {
+  display: none;
+}
+.submit-email-suggest__item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: 8px;
+  font-size: 0.94rem;
+  line-height: 1.3;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+.submit-email-suggest__item:hover,
+.submit-email-suggest__item.is-active {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+.submit-email-suggest__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.submit-email-suggest__text b {
+  color: var(--primary);
+  font-weight: 600;
+}
+.submit-email-suggest__badge {
+  flex: 0 0 auto;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--primary);
+  font-size: 0.7rem;
+  line-height: 1.5;
   color: var(--primary);
 }
 
