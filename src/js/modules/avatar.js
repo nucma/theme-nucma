@@ -7,11 +7,11 @@
  * 避免模板、脚本、插件三处各写一份字符串格式。
  */
 
-/** 与成员自助申请写入的默认头像保持一致（q1.qlogo.cn s=640）。 */
+/** 与成员自助申请写入的默认头像保持一致（q1.qlogo.cn s=160）。 */
 export function defaultQqAvatar(qq) {
   var value = String(qq == null ? '' : qq).trim();
   if (!value) return '';
-  return 'https://q1.qlogo.cn/g?b=qq&nk=' + encodeURIComponent(value) + '&s=640';
+  return 'https://q1.qlogo.cn/g?b=qq&nk=' + encodeURIComponent(value) + '&s=160';
 }
 
 /** QQ 号 → QQ 邮箱；认领验证码只发这里。 */

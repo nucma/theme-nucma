@@ -1,13 +1,25 @@
-footer.site-footer{text-align:left!important}
-footer.site-footer .footer-col{align-items:flex-start!important}
+/* 站点视觉语言：主菜单内容居中；品牌栏整栏居左，关注栏整栏居右（桌面）。
+   手机端沿用下面 640px 媒体查询里的居中规则。 */
+footer.site-footer{text-align:center!important}
+footer.site-footer .footer-col{align-items:center!important}
 footer.site-footer .footer-col>*,footer.site-footer .footer-col-title,
 footer.site-footer .footer-nav,footer.site-footer .footer-nav a,
 footer.site-footer .footer-info,footer.site-footer .footer-info p,
 footer.site-footer .footer-custom-items,footer.site-footer .footer-custom-item,
-footer.site-footer .footer-custom-text{text-align:left!important}
-footer.site-footer .footer-nav{align-items:flex-start!important}
-footer.site-footer .footer-info{align-items:flex-start!important}
-footer.site-footer .footer-custom-items{justify-content:flex-start!important}
+footer.site-footer .footer-custom-text{text-align:center!important}
+footer.site-footer .footer-nav{align-items:center!important}
+footer.site-footer .footer-info{align-items:center!important}
+footer.site-footer .footer-custom-items{justify-content:center!important}
+/* 品牌栏：栏内居左（Logo / 站名 / 标语 / 按钮贴左） */
+footer.site-footer .f-brand,footer.site-footer .f-brand>*{text-align:left!important}
+footer.site-footer .f-brand{align-items:flex-start!important}
+footer.site-footer .f-brand .l-mark{justify-content:flex-start!important}
+footer.site-footer .f-brand a.l-btn{margin-left:0!important}
+/* 关注栏：整栏居右（标题 + 二维码 + 胶囊都贴右） */
+footer.site-footer .l-qr{text-align:right!important}
+footer.site-footer .l-qr .footer-col-title{text-align:right!important}
+footer.site-footer .l-qr .footer-custom-items{justify-content:flex-end!important;align-items:flex-end!important}
+footer.site-footer .l-qr .footer-custom-item{align-items:flex-end!important}
 
 
 footer.site-footer{--n-red:#dd3333;--n-red2:#fb5151;--n-tint:#fff0ee;--n-tint2:#ffe4e1;--n-line:#ffedea;
@@ -37,10 +49,10 @@ footer.site-footer{--n-red:#dd3333;--n-red2:#fb5151;--n-tint:#fff0ee;--n-tint2:#
 
 footer.site-footer{background:linear-gradient(180deg,#fff 55%,#fffaf9)!important;padding:0 0 22px!important;margin-top:76px!important;position:relative}
 footer.site-footer .container{border-top:1px dashed var(--n-dash)}
-footer.site-footer .footer-inner{display:grid!important;grid-template-columns:var(--l-cols,1.75fr 1fr 1fr max-content);
+footer.site-footer .footer-inner{display:grid!important;grid-template-columns:var(--l-cols,max-content 1fr 1fr max-content);
  gap:30px var(--l-gap,34px);padding:38px max(0px,calc((100% - 1152px)/2)) 26px!important;margin:0!important;align-items:start;position:relative;overflow:hidden}
 footer.site-footer .footer-col{width:auto!important;min-width:0!important}
-footer.site-footer .footer-col-title{margin:0 0 14px!important;padding:0!important;display:flex;align-items:center;gap:8px;
+footer.site-footer .footer-col-title{margin:0 0 14px!important;padding:0!important;display:flex;align-items:center;justify-content:center;gap:8px;
  font:600 12px/1 var(--n-k)!important;color:var(--n-t1)!important;letter-spacing:.04em!important;text-transform:none!important}
 footer.site-footer .footer-col-title:after{content:"";order:-1;width:3px;height:13px;border-radius:2px;
  background:linear-gradient(180deg,var(--n-red),var(--n-red2))!important;display:block!important;position:static!important;
@@ -78,13 +90,13 @@ footer.site-footer .footer-custom-item{align-items:flex-start!important;padding:
 footer.site-footer .footer-custom-img{border:1px solid var(--n-line)!important;border-radius:9px!important;padding:5px;background:#fff}
 footer.site-footer .footer-custom-text{display:block;margin-top:7px;width:auto!important;text-align:left!important;
  font-size:10.5px!important;color:var(--n-t3)!important;letter-spacing:.1em}
-/* 关注我们：标题与二维码都顶格，码与码横向并排，胶囊贴在码下沿左侧 */
-footer.site-footer .l-qr .footer-col-title{justify-content:flex-start!important}
-footer.site-footer .l-qr .footer-custom-items{display:flex!important;flex-wrap:wrap;justify-content:flex-start!important;
- align-items:flex-start!important;gap:12px}
-footer.site-footer .l-qr .footer-custom-item{align-items:flex-start!important;flex:0 0 auto}
+/* 关注我们：整栏居右（标题贴右），二维码横向并排且整体靠栏右侧，胶囊贴在码下沿 */
+footer.site-footer .l-qr .footer-col-title{justify-content:flex-end!important}
+footer.site-footer .l-qr .footer-custom-items{display:flex!important;flex-wrap:wrap;justify-content:flex-end!important;
+ align-items:flex-end!important;gap:12px}
+footer.site-footer .l-qr .footer-custom-item{align-items:flex-end!important;flex:0 0 auto}
 footer.site-footer .l-qr .footer-custom-text{margin-top:8px;padding:3px 10px;border:1px solid var(--n-line);border-radius:999px;
- background:#fff;font-size:10px!important;letter-spacing:.06em!important;text-align:left!important;white-space:normal;max-width:100%}
+ background:#fff;font-size:10px!important;letter-spacing:.06em!important;text-align:center!important;white-space:normal;max-width:100%}
 /* 栏目变多时：所有栏目平分同一行，关注我们始终在最右列，压缩而不是换行 */
 footer.site-footer .footer-nav a{overflow-wrap:anywhere}
 footer.site-footer .footer-info a{overflow-wrap:anywhere}

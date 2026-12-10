@@ -262,10 +262,13 @@
   function avatarSrc(m) {
     var raw = String(m.avatar == null ? '' : m.avatar).trim();
     /* 头像同样可能来自前台申请：挡掉伪协议，相对路径（/upload/...）照常可用 */
-    if (raw && !/^(javascript|vbscript|data):/i.test(raw)) return raw;
+    if (raw && !/^(javascript|vbscript|data):/i.test(raw)) {
+      /* 成员池里存的是插件写入的 qlogo 大图（s=640），48px 头像用不到，统一压到 s=160 */
+      return raw.indexOf('qlogo.cn') >= 0 ? raw.replace(/s=640/g, 's=160') : raw;
+    }
     var qq = String(m.qq == null ? '' : m.qq).trim();
     if (!/^\d{5,12}$/.test(qq)) return '';
-    return 'https://q1.qlogo.cn/g?b=qq&nk=' + encodeURIComponent(qq) + '&s=640';
+    return 'https://q1.qlogo.cn/g?b=qq&nk=' + encodeURIComponent(qq) + '&s=160';
   }
   function avatarNode(m, cls, wrapCls) {
     var src = avatarSrc(m);

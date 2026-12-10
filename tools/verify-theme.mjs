@@ -1,4 +1,5 @@
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import * as yaml from 'js-yaml';
 import { collectKeys, render, DICT_PATH } from './gen-i18n-dict.mjs';
@@ -149,35 +150,100 @@ const CONSOLE_CSS_IMPORT = "assets/console/console.css";
 // Halo 自己的界面元素：命中这些词的规则必须带 nc-console 闸门
 const HALO_CHROME = /tabbar|card-wrapper|card-header|card-body|sticky-element|sidebar|page-header|rounded-b-base|\.btn\b/;
 {
-  const rawSettings = read('settings.yaml');
-  const blocks = [...rawSettings.matchAll(/-\s*\$el:\s*style\s*\n\s*children:\s*\|-?\n([\s\S]*?)(?=\n {8}-\s|\n {4}- group:)/g)]
-    .map((m) => m[1].trim());
-  // 一组一段样式：少写一段那组就退回原生外观，所以数量要和分组数对上
-  if (blocks.length !== groups.length) {
-    fail(`$el: style 注入块有 ${blocks.length} 段，分组有 ${groups.length} 个，应一一对应`);
-  }
-  for (const [i, block] of blocks.entries()) {
-    if (!block.includes(CONSOLE_CSS_IMPORT)) {
-      fail(`第 ${i + 1} 段的 $el: style 必须只写 @import url('.../${CONSOLE_CSS_IMPORT}')，样式统一放在 src/console/console.css`);
+  // 后台设置只做配色，不改 Halo 框架布局：表单字段必须直接挂在 formSchema 下，
+  // 不许再套 nc / nc-card / nc-grid / nc-cell / nc-head 这些自定义卡片与栅格。
+  const LAYOUT_CLASSES = ['nc', 'nc-card', 'nc-grid', 'nc-cell', 'nc-head', 'nc-h', 'nc-sub'];
+  for (const form of groups) {
+    let styleCount = 0;
+    let inlineBootCount = 0;
+    walkSchema(form.formSchema, (node) => {
+      const cls = String(node.attrs?.class || '');
+      if (node.$el && LAYOUT_CLASSES.includes(cls)) {
+        fail(`${form.group} 仍在使用自定义布局包裹 .${cls}（后台设置须恢复 Halo 默认布局）`);
+      }
+      if (node.$el === 'style' && String(node.children || '').includes(CONSOLE_CSS_IMPORT)) styleCount++;
+      if (node.$el === 'script' && String(node.children || '').includes('__NC_CONSOLE_BOOT__')) inlineBootCount++;
+    });
+    if (styleCount !== 1) {
+      fail(`${form.group} 应有且仅有一段 console.css 注入，实际 ${styleCount} 段`);
+    }
+    if (inlineBootCount !== 1) {
+      fail(`${form.group} 应有且仅有一段内联 nc-console 即时挂载脚本，实际 ${inlineBootCount} 段`);
     }
   }
 
   const consoleCssRaw = read('src/console/console.css');
-  // 注释先剥掉，否则注释里的 .nc 字样会让下面的前缀检查误判为通过
-  const consoleCss = consoleCssRaw.replace(/\/\*[\s\S]*?\*\//g, '');
-  if (!/repeat\(auto-fit,\s*minmax\(320px,\s*1fr\)\)/.test(consoleCss.replace(/\s+/g, ' '))) {
-    fail('console.css 的栅格必须是 repeat(auto-fit, minmax(320px, 1fr))（920px 容器最多两列、窄屏退回单列）');
+  // console.css 改动必须同步 settings.yaml 的 ?v= 指纹，否则浏览器强缓存旧样式。
+  const cssHash = createHash('sha256').update(consoleCssRaw).digest('hex').slice(0, 8);
+  const cssVersions = [...read('settings.yaml').matchAll(/console\.css\?v=([^'")]+)/g)].map((m) => m[1]);
+  if (cssVersions.length !== 8 || cssVersions.some((v) => !/^\d+\.\d+\.\d+-[0-9a-f]{8}$/.test(v) || !v.endsWith(`-${cssHash}`))) {
+    fail(`settings.yaml 的 console.css?v= 必须 8 处同步为当前内容指纹（应为 <版本>-${cssHash}，实际 ${[...new Set(cssVersions)].join(', ')}）`);
   }
+  // 注释先剥掉，否则注释里的字样会让检查误判
+  const consoleCss = consoleCssRaw.replace(/\/\*[\s\S]*?\*\//g, '');
+  // 布局属性只许出现在主题自建的夜间按钮上；Halo 自己的元素只改颜色/圆角/边框。
+  const LAYOUT_PROPS = /\b(display|position|float|flex|flex-direction|flex-wrap|align-items|justify-content|grid|grid-template|grid-template-columns|grid-gap|gap|width|height|min-width|max-width|min-height|max-height|margin|padding|inset|top|right|bottom|left|overflow|z-index|transform)\s*:/;
+  let currentSel = '';
   for (const [, , sel] of consoleCss.matchAll(/(^|\n)([^@{}\n][^{}\n]*)\{/g)) {
     const s = sel.trim();
-    // @font-face / @media 这类 at-rule 不算选择器；其余必须落在 .nc 作用域内
-    if (s && !s.startsWith('@') && !s.includes('.nc')) {
-      fail(`console.css 里有未挂在 .nc 下的选择器，会漏到 Halo 界面：${s.slice(0, 60)}`);
+    currentSel = s;
+    // @font-face / @media 这类 at-rule 不算选择器；其余必须带 nc-console 闸门
+    if (s && !s.startsWith('@') && !s.includes('nc-console')) {
+      fail(`console.css 里有未挂 nc-console 闸门的选择器，会漏到 Halo 其它页面：${s.slice(0, 60)}`);
     }
-    // 动 Halo 外壳的规则必须同时带 nc-console 闸门，否则会漏到别的后台页面去
     if (s && !s.startsWith('@') && HALO_CHROME.test(s) && !s.includes('nc-console')) {
-      fail(`console.css 里改 Halo 外壳的规则必须加 html.nc-console 闸门（否则离开设置页仍生效）：${s.slice(0, 70)}`);
+      fail(`console.css 里改 Halo 外壳的规则必须加 html.nc-console 闸门：${s.slice(0, 70)}`);
     }
+  }
+  // 逐规则块检查布局属性。例外仅两类：
+  //   1) 夜间按钮是主题自己 createElement 的，允许定位；
+  //   2) details/summary 折叠分组是 formkit schema 自建元素，折叠标题条需要少量布局属性
+  //      （箭头定位 / 内边距），仍须带 nc-console 闸门、不碰 Halo 原生元素。
+  const isFoldRule = (s) => /details|summary/.test(s) && s.includes('nc-console');
+  // 填写框只限最大宽度，不再左右充满上级容器；这是用户明确要求的唯一宽度例外。
+  const isFieldWidthRule = (s) => /\.formkit-inner/.test(s) && s.includes('nc-console');
+  for (const m of consoleCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const sel = m[1].trim();
+    if (!sel || sel.startsWith('@') || sel.includes('nc-console-toggle') || sel.includes('@media')) continue;
+    if (isFoldRule(sel)) continue;
+    if (isFieldWidthRule(sel)) {
+      const bad = m[2].match(/\b(display|position|float|flex|grid|height|margin|padding|inset|top|right|bottom|left|overflow|z-index|transform)\s*:/);
+      if (bad) fail(`console.css 的 ${sel.slice(0, 60)} 除宽度外还改了布局属性：${bad[0]}`);
+      continue;
+    }
+    if (LAYOUT_PROPS.test(m[2])) {
+      fail(`console.css 的 ${sel.slice(0, 60)} 含布局属性（后台设置只改颜色/圆角/边框）`);
+    }
+  }
+  // 主题自建元素（折叠条 / 夜间按钮）的间距与固定尺寸走 8px 网格：
+  // 4 / 8 / 12 / 16 / 24 / 32 / 48 …（8 的整数倍不封顶），不许 13px/15px/26px。
+  // 只查间距与尺寸属性；阴影、圆角、边框、字号的 px 不属于网格，不在这里拦。
+  const GRID_PROPS = /^(?:margin|padding)(?:-(?:top|right|bottom|left|inline|block|inline-start|inline-end|block-start|block-end))?$|^(?:row-|column-)?gap$|^inset(?:-(?:block|inline|block-start|block-end|inline-start|inline-end))?$|^(?:top|right|bottom|left)$|^(?:min-|max-)?(?:width|height)$/;
+  for (const m of consoleCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const sel = m[1].trim();
+    if (!sel || sel.startsWith('@')) continue;
+    for (const decl of m[2].split(';')) {
+      const dm = decl.match(/^\s*([\w-]+)\s*:\s*(.*?)\s*$/);
+      if (!dm || !GRID_PROPS.test(dm[1])) continue;
+      for (const px of dm[2].matchAll(/(-?\d+(?:\.\d+)?)px/g)) {
+        const n = Math.abs(Number(px[1]));
+        if (n === 0 || n === 4 || n === 12 || n % 8 === 0) continue;
+        fail(`console.css 的 ${sel.slice(0, 50)} 把 ${dm[1]} 设为 ${px[0]}，不合 8px 网格（只允许 4/8/12/16/24/32/48…）`);
+      }
+    }
+  }
+  // 折叠动效回归：三角旋转与容器半径都要过渡，不能展开时半径突变
+  const ruleFor = (sel) => [...consoleCss.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+    .find((m) => m[1].trim() === sel)?.[2] || '';
+  const foldRule = ruleFor('html.nc-console details');
+  const foldOpenRule = ruleFor('html.nc-console details[open]');
+  const arrowRule = ruleFor('html.nc-console details > summary::before');
+  const arrowOpenRule = ruleFor('html.nc-console details[open] > summary::before');
+  if (!/transition:[^;]*border-radius/.test(foldRule) || !/border-radius:\s*16px/.test(foldOpenRule)) {
+    fail('折叠容器的圆角必须在展开时过渡（12px -> 16px）');
+  }
+  if (!/transition:\s*transform/.test(arrowRule) || !/rotate\(45deg\)/.test(arrowOpenRule)) {
+    fail('折叠三角必须使用 transform 过渡，展开旋到 45deg');
   }
   // 卡片底色、主色必须是变量，改配色才能只改一处
   for (const v of ['--nr', '--nf', '--nl', '--nc']) {
@@ -185,6 +251,12 @@ const HALO_CHROME = /tabbar|card-wrapper|card-header|card-body|sticky-element|si
     if (hits.length < 2) {
       fail(`console.css 的 ${v} 要在亮色与暗色两套里各定义一次`);
     }
+  }
+  // 打开设置页样式必须立即生效：禁止 800ms 轮询，改用同批节点快照 + MutationObserver。
+  const consoleJs = read('src/console/console.js');
+  if (/setInterval\s*\(/.test(consoleJs)) fail('console.js 不应再用 setInterval 轮询挂载状态');
+  if (!/MutationObserver\s*\(/.test(consoleJs) || !/syncConsoleState\s*\(\s*\)/.test(consoleJs)) {
+    fail('console.js 应在同步挂载后由 MutationObserver 跟进样式节点增删');
   }
 }
 for (const form of groups) {
@@ -200,25 +272,6 @@ for (const form of groups) {
   };
   collectTopFields(form.formSchema);
   walkSchema(form.formSchema, (node) => {
-    const cls = String(node.attrs?.class || '');
-    if (node.$el && cls === 'nc-grid') {
-      if (!Array.isArray(node.children) || node.children.length < 1) {
-        fail(`${form.group}.${node.key || '$el'} 的栅格是空的`);
-      }
-      for (const cell of node.children || []) {
-        if (String(cell.attrs?.class || '') !== 'nc-cell') {
-          fail(`${form.group}.${node.key || '$el'} 的每个孩子都要是 .nc-cell 单元格（${cell.attrs?.class || cell.$el}）`);
-        }
-        const inner = (cell.children || []).filter((c) => c.name);
-        if (inner.length !== 1) {
-          fail(`${form.group}.${node.key || '$el'} 的单元格必须且只能放一个字段`);
-        }
-      }
-    }
-    // 分栏样式不许写回内联 style（否则 Halo 升级后无法统一维护，也躲过了上面的契约检查）
-    if (String(node.attrs?.style || '').includes('grid-template-columns')) {
-      fail(`${form.group} 设置里的分栏应写在 .nc-grid 的注入样式里，不要写内联 style`);
-    }
     if (node.$formkit === 'array' && (!node.itemLabels || node.itemLabels.length === 0)) {      fail(`${form.group}.${node.name} 数组缺少折叠列表显示字段`);
     }
     if (node.if && !node.key) {
@@ -533,6 +586,31 @@ for (const [file, content] of [['templates/modules/layout.html', layout], ['temp
   // 不允许按页面类型自行推导——Halo 的「屏蔽搜索引擎」已经会注入 noindex。
   if (/<meta[^>]*name="robots"[^>]*seoRobots/.test(content) && !content.includes('theme.config.appearance?.noindex_')) {
     fail(`${file} 的 robots 只能由「SEO 与分享 → 首页 / 归档 noindex」开关显式驱动，不得按页面类型推导`);
+  }
+}
+// 全局图片兜底：layout 注入占位图 URL，main.js 引入兜底模块；二者缺一图片失败时只会留空白
+if (!layout.includes('placeholder:') || !layout.includes('/assets/placeholder.svg')) {
+  fail('modules/layout.html 必须向 NUCMA_RUNTIME 注入 placeholder 占位图 URL');
+}
+if (!existsSync(join(root, 'templates/assets/placeholder.svg'))) {
+  fail('主题内置占位图 assets/placeholder.svg 缺失');
+}
+if (!read('src/js/main.js').includes("from './modules/image-fallback.js'")) {
+  fail('main.js 必须引入 image-fallback 兜底模块');
+}
+// 服务端清洗脏封面路径：JS 兜底是事后替换，撤不掉浏览器解析 HTML 时就发出的 404；
+// 拼 background-image 的模板必须在输出前把含 ~/.halo2/ 的脏路径换成占位图。
+for (const file of ['templates/modules/home-hero.html', 'templates/index.html', 'templates/modules/cards.html']) {
+  const tpl = read(file);
+  if (!tpl.includes('@{/assets/placeholder.svg}')) {
+    fail(`${file} 必须注入 phUrl 占位图 URL 用于清洗脏封面路径`);
+  }
+  if (!tpl.includes("'~/.halo2/'")) {
+    fail(`${file} 必须在拼 background-image 前清洗含 ~/.halo2/ 的脏路径`);
+  }
+  // Thymeleaf 变量赋值里 @{...} 不能套 ${...}，否则 SpEL 抛 EL1059E，页面渲染到一半截断
+  if (/\$\{@\{/.test(tpl)) {
+    fail(`${file} 的 th:with 误用 美元符号{@{}：@{...} 会被当 SpEL 解析，整页渲染截断`);
   }
 }
 if (/<meta[^>]*name="description"/.test(pageLayout)) {
@@ -912,7 +990,12 @@ const networkScript = read('src/js/modules/network.js');
 const qqLinkScript = read('src/js/modules/qq-link.js');
 const linksScript = read('src/js/links.js');
 const linksTemplate = read('templates/links.html');
+const submitTemplate = read('templates/submit.html');
 const membersTemplate = read('templates/members.html');
+// 投稿表单已改回普通填写框：标签在框上方，不再用 ff-field / ff-label 浮动定位。
+if (/class="[^"]*\bff-(?:field|label)\b/.test(submitTemplate)) {
+  fail('submit.html 仍在使用 ff-field / ff-label 浮动标签，应改为普通填写框');
+}
 // 成员页弹层（认领弹窗 / 工牌场景）抽到 modules/member-overlays.html，成员页与首页共用
 const memberOverlaysTemplate = read('templates/modules/member-overlays.html');
 // 成员卡与友链卡已抽到 modules/cards.html，三处页面共用；卡片内的字段标记要在这里查
@@ -1215,6 +1298,41 @@ if (existsSync(join(root, 'i18n/default.properties'))) {
     }
   }
 
+  // 晚安首屏烟花必须是预烘焙序列帧，不允许回退到逐帧 canvas + 镜像画布
+  const goodnight = read('templates/page_goodnight.html');
+  for (const needle of [
+    '<div id="gnFx" class="gn-fx-sprite" aria-hidden="true"></div>',
+    '#gnFx::before{content:\'\';position:absolute;top:0;left:0;height:100%;width:2500%',
+    'will-change:transform;transform:translate3d(0,0,0)',
+    'background-size:100% 100%',
+    'animation:gnFxSprite 12s steps(24,end) infinite',
+    '@keyframes gnFxSprite{from{transform:translate3d(0,0,0)}to{transform:translate3d(-96%,0,0)}}',
+    '#gnFx::before{width:1700%',
+    'animation-name:gnFxSpriteMobile',
+    'animation-timing-function:steps(16,end)',
+    'body.gn-celebrating #gnFx::before{animation-play-state:paused}',
+  ]) {
+    if (!goodnight.includes(needle)) fail(`page_goodnight.html 缺少序列帧烟花契约：${needle}`);
+  }
+  // 烟花必须走 transform 合成，不允许 background-position 逐帧 paint
+  for (const forbidden of ['@keyframes gnFxSprite{from{background-position', 'to{background-position:100% 0}}']) {
+    if (goodnight.includes(forbidden)) fail(`page_goodnight.html 烟花回退到 background-position 重绘：${forbidden}`);
+  }
+  for (const forbidden of ['gnFxMirror', "makeFireworks('gnFx'", 'paintReflection', 'clearReflection', 'heroFx']) {
+    if (goodnight.includes(forbidden)) fail(`page_goodnight.html 仍残留实时烟花实现：${forbidden}`);
+  }
+  for (const [asset, maxBytes] of [
+    ['goodnight-fireworks-desktop.webp', 200 * 1024],
+    ['goodnight-fireworks-mobile.webp', 80 * 1024],
+  ]) {
+    const file = join(root, 'templates/assets', asset);
+    if (!existsSync(file)) {
+      fail(`缺少预烘焙烟花素材：templates/assets/${asset}`);
+    } else if (statSync(file).size > maxBytes) {
+      fail(`预烘焙烟花素材过大：${asset} ${statSync(file).size} bytes`);
+    }
+  }
+
   // 脚本里不得留中文字面量；匹配词典 / 内容解析正则用 i18n-ignore 注释圈出例外
   for (const path of walk('src/js', '.js')) {
     const raw = read(path);
@@ -1241,7 +1359,7 @@ if (existsSync(join(root, 'i18n/default.properties'))) {
 }
 
 if (built) {
-  for (const path of ['templates/assets/css/main.css', 'templates/assets/css/KuaiKanShiJieTi.woff2', 'templates/assets/js/main.js', 'templates/assets/js/members.js', 'templates/assets/js/links.js', 'templates/assets/build-info.json']) {
+  for (const path of ['templates/assets/css/main.css', 'templates/assets/css/KuaiKanShiJieTi.woff2', 'templates/assets/js/main.js', 'templates/assets/js/members.js', 'templates/assets/js/links.js', 'templates/assets/build-info.json', 'templates/assets/placeholder.svg']) {
     if (!existsSync(join(root, path))) fail(`构建产物不存在：${path}`);
   }
   // 404 专用资源：模板按文件名引用，缺一个页面就整块失效
@@ -1442,15 +1560,26 @@ if ((columnsChild?.if || '').replace(/\s+/g, ' ') !== "$value.type === 'news' &&
 }
 if (!columnsChild?.key) fail('首页区块子表单 columns 缺少唯一 key');
 
-// ③ 12 号页脚：按 0.0.10 版式（品牌 1.75fr + 其余 1fr + 二维码 max-content）；
-// 后台栏目多于 4 个时由脚本按真实 .footer-col 数覆盖 --l-cols
+// ③ 12 号页脚：品牌栏按内容宽 max-content（不参与 fr 分配，避免过宽），其余 1fr + 二维码 max-content；
+// 轨道按实际渲染出来的 .footer-col 逐个生成（品牌/关注 max-content、菜单 1fr），
+// 任一栏没配置时该轨随之消失、其余栏重新分布——不再写死轨数，也不再只在 n>4 时才重算。
 // 样式与脚本已外置到 src/footer/（layout.html 只留开关与数据注入），断言跟着搬家。
 const footerStyle12 = read('src/footer/style12.css') + read('src/footer/style12.js');
-if (!footerStyle12.includes('1.75fr 1fr 1fr max-content')) {
-  fail('12 号页脚兜底列必须保持 0.0.10 的 1.75fr 1fr 1fr max-content');
+if (!footerStyle12.includes('max-content 1fr 1fr max-content')) {
+  fail('12 号页脚兜底列必须是「品牌 max-content + 1fr + 1fr + 二维码 max-content」');
 }
-if (!footerStyle12.includes('if(n>4){')) {
-  fail('12 号页脚必须按真实 .footer-col 数覆盖 --l-cols');
+const footer12Js = read('src/footer/style12.js');
+if (!footer12Js.includes('function relayout()')) {
+  fail('12 号页脚必须有 relayout() 按实际栏目生成轨道');
+}
+if (!footer12Js.includes("f-brand')) desk+='max-content '")) {
+  fail('12 号页脚品牌栏必须按内容宽 max-content');
+}
+if (!footer12Js.includes("l-qr')){ desk+='max-content '; tab+='max-content '")) {
+  fail('12 号页脚关注栏必须按内容宽 max-content');
+}
+if (/if\(n>4\)/.test(footer12Js)) {
+  fail('12 号页脚不得用 n>4 限制重算：任一栏缺失时其余栏也要重新分布');
 }
 
 // ④ hero → 正文：细线不能压在首屏下沿，否则形成一条全宽硬分界
@@ -1508,6 +1637,49 @@ for (const tpl of ['templates/modules/layout.html', 'templates/layout.html', 'te
     if (!node.key) fail(`settings.yaml 条件节点 ${node.name} 缺少唯一 key`);
   }
   for (const [k, n] of keyCount) if (n > 1) fail(`settings.yaml 条件节点的 key 重复：${k}`);
+}
+
+/* ==========================================================================
+   头像尺寸统一（2026-12-09）：qlogo 头像一律 s=160。
+   48px 卡片头像在 2 倍屏只需 96px；s=640 单张约 117KB，全量成员首屏能吃 4MB+。
+   模板层必须先把插件写入的 s=640 归一到 s=160（不能只改模板拼的 fallback，
+   因为 member.spec.avatar 本身就是带 s=640 的完整 URL）；JS 生成点也直接用 s=160。
+   ========================================================================== */
+const seoTpl = read('templates/modules/seo.html');
+const searchTpl = read('templates/modules/search-overlay.html');
+const overlaysTpl = read('templates/modules/member-overlays.html');
+const avatarScript = read('src/js/modules/avatar.js');
+const err404Script = read('src/err404/err404.js');
+for (const [label, src] of [['成员卡', cardsTemplate], ['SEO 结构化数据', seoTpl], ['站内搜索', searchTpl], ['工牌成员池', overlaysTpl]]) {
+  if (!src.includes("'s=160'")) fail(`${label}头像 fallback 必须直接用 s=160`);
+  if (!src.includes("#strings.replace(") || !src.includes("'qlogo.cn'")) {
+    fail(`${label}必须先把已存 avatar 里的 qlogo s=640 归一为 s=160`);
+  }
+}
+if (!avatarScript.includes("'&s=160'")) fail('defaultQqAvatar 必须产出 s=160');
+if (!err404Script.includes("'&s=160'") || !err404Script.includes('s=640/g')) {
+  fail('工牌头像必须产出 s=160，并把成员池已存的 s=640 归一');
+}
+
+/* ==========================================================================
+   首页成员区服务端裁剪（2026-12-09）：无 pinned 且限数量时只渲染 member_limit 张，
+   不再把全量成员（38 张卡 + 工牌数据）塞进 HTML 靠 CSS/JS 隐藏。
+   有 pinned / 不限数量时仍全量输出，由 initGridLimit 重排置顶 + 补足。
+   ========================================================================== */
+if (!indexTpl.includes('memberHasPinned = ${memberPinned != null and !#lists.isEmpty(memberPinned)}')) {
+  fail('首页成员区缺少 pinned 判定，无法区分「服务端裁剪」与「JS 重排」两条路径');
+}
+if (!indexTpl.includes('memberNoLimit = ${memberLimit <= 0}')) {
+  fail('首页成员区缺少不限数量判定');
+}
+if (!indexTpl.includes('groupOffset + mStat.index) < memberLimit')) {
+  fail('首页成员区必须按跨分组全局序号裁剪到 member_limit');
+}
+if (!indexTpl.includes('memberHasPinned or memberNoLimit or (groupOffset + mStat.index) < memberLimit')) {
+  fail('首页成员区有 pinned / 不限数量时必须保留全量输出交给 JS');
+}
+if (!mainScript.includes('it.el.style.display = i >= remain ? \'none\' : \'\'')) {
+  fail('initGridLimit 的 pinned 补足逻辑被改动，服务端裁剪的兼容前提不再成立');
 }
 
 if (failures.length) {

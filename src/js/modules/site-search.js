@@ -401,7 +401,9 @@ export function initSiteSearch() {
     var token = ++seq;
     var started = Date.now();
     panel.classList.add('is-loading');
-    fetch(ENDPOINT, {
+    var controller = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = controller ? window.setTimeout(function () { controller.abort(); }, 8000) : 0;
+    var options = {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
@@ -410,7 +412,9 @@ export function initSiteSearch() {
         highlightPreTag: '<mark>',
         highlightPostTag: '</mark>'
       })
-    }).then(function (res) {
+    };
+    if (controller) options.signal = controller.signal;
+    fetch(ENDPOINT, options).then(function (res) {
       if (!res.ok) throw new Error('http ' + res.status);
       return res.json();
     }).then(function (data) {
@@ -419,6 +423,8 @@ export function initSiteSearch() {
     }).catch(function () {
       if (token !== seq) return;
       setState(t('search.error'), '');
+    }).finally(function () {
+      if (timer) window.clearTimeout(timer);
     });
   }
 
