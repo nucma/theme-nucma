@@ -100,7 +100,7 @@
          th:classappend="${' nh42-t' + st.count}"
          th:with="nhHref=${b.post != null and !#strings.isEmpty(b.post) ? b.post : (b.category != null and !#strings.isEmpty(b.category) ? b.category : (b.url != null and !#strings.isEmpty(b.url) ? b.url : null))}"
          th:attr="href=${nhHref}"
-         th:style="${'--b:' + (b.color != null and !#strings.isEmpty(b.color) ? b.color : '#f4c09c') + (b.image != null and !#strings.isEmpty(b.image) ? ';background-image:url(' + (#strings.contains(b.image, '~/.halo2/') ? phUrl : b.image) + ')' : '')}">
+         th:style="${'--b:' + (b.color != null and !#strings.isEmpty(b.color) ? b.color : '#f4c09c') + (b.image != null and !#strings.isEmpty(b.image) ? ';background-image:url(' + b.image + ')' : '')}">
         <span class="nh42-idx" th:if="${!#strings.isEmpty(b.meta)}" th:text="${b.meta}"></span>
         <span class="nh42-tag"><s></s><span th:text="${b.title}"></span></span>
       </a>
@@ -160,7 +160,7 @@
 
   <!-- 3 · 校墙封面 -->
   <div class="nhcover" th:if="${heroLayout == 'cover'}">
-    <div class="nhcover-img" th:style="${hasCoverImage ? 'background-image:url(' + (#strings.contains(coverImage, '~/.halo2/') ? phUrl : coverImage) + ')' : ''}" aria-hidden="true"></div>
+    <div class="nhcover-img" th:style="${hasCoverImage ? 'background-image:url(' + coverImage + ')' : ''}" aria-hidden="true"></div>
     <div class="nhcover-veil" aria-hidden="true"></div>
     <div class="nhcover-inner">
       <h1 class="nh-title nhcover-title">
@@ -330,7 +330,7 @@
   <!-- 6 · 双色分栏 -->
   <div class="nhsplit" th:if="${heroLayout == 'p46'}">
     <div class="nhsplit-pan" aria-hidden="true"
-         th:style="${panImage != null and !#strings.isEmpty(panImage) ? '--pan-img:url(' + (#strings.contains(panImage, '~/.halo2/') ? phUrl : panImage) + ')' : ''}">
+         th:style="${panImage != null and !#strings.isEmpty(panImage) ? '--pan-img:url(' + panImage + ')' : ''}">
       <div class="nhsplit-ph"></div>
       <div class="nhsplit-vt" th:if="${!#strings.isEmpty(subtitle)}" th:text="${subtitle}"></div>
       <div class="nhsplit-nm" th:if="${hasStats}">

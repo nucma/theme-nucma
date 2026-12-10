@@ -41,7 +41,7 @@
     <!-- 单背景 -->
     <th:block th:if="${!carousel}">
       <div class="banner-bg"
-           th:style="${hasBg ? 'background-image: url(' + (#strings.contains(singleBgUrl, '~/.halo2/') ? phUrl : singleBgUrl) + ')' : ''}"></div>
+           th:style="${hasBg ? 'background-image: url(' + singleBgUrl + ')' : ''}"></div>
     </th:block>
     <!-- 多背景轮播 -->
     <th:block th:if="${carousel}">
@@ -49,8 +49,8 @@
         <div th:each="bg, bgStat : ${backgrounds}"
              class="banner-bg-slide"
              th:classappend="${bgStat.index == 0} ? 'is-active' : ''"
-             th:data-bg-url="${bg.url != null and !#strings.isEmpty(bg.url) ? (#strings.contains(bg.url, '~/.halo2/') ? phUrl : bg.url) : null}"
-             th:style="${bgStat.index == 0 and bg.url != null and !#strings.isEmpty(bg.url) ? 'background-image: url(' + (#strings.contains(bg.url, '~/.halo2/') ? phUrl : bg.url) + ')' : ''}"></div>
+             th:data-bg-url="${bg.url != null and !#strings.isEmpty(bg.url) ? bg.url : null}"
+             th:style="${bgStat.index == 0 and bg.url != null and !#strings.isEmpty(bg.url) ? 'background-image: url(' + bg.url + ')' : ''}"></div>
       </div>
       <!-- 条形指示线 -->
       <div class="banner-bg-indicators" role="tablist" aria-label="背景图轮播指示" th:aria-label="#{home.bannerDots}">

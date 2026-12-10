@@ -598,15 +598,12 @@ if (!existsSync(join(root, 'templates/assets/placeholder.svg'))) {
 if (!read('src/js/main.js').includes("from './modules/image-fallback.js'")) {
   fail('main.js 必须引入 image-fallback 兜底模块');
 }
-// 服务端清洗脏封面路径：JS 兜底是事后替换，撤不掉浏览器解析 HTML 时就发出的 404；
-// 拼 background-image 的模板必须在输出前把含 ~/.halo2/ 的脏路径换成占位图。
+// 图片数据优先：含 ~/.halo2/ 的路径在生产可直接 200 访问，服务端不得一律替换成占位图；
+// 只有图片真正加载失败时才由前端 image-fallback.js 的 error 探测换占位。
 for (const file of ['templates/modules/home-hero.html', 'templates/index.html', 'templates/modules/cards.html']) {
   const tpl = read(file);
-  if (!tpl.includes('@{/assets/placeholder.svg}')) {
-    fail(`${file} 必须注入 phUrl 占位图 URL 用于清洗脏封面路径`);
-  }
-  if (!tpl.includes("'~/.halo2/'")) {
-    fail(`${file} 必须在拼 background-image 前清洗含 ~/.halo2/ 的脏路径`);
+  if (tpl.includes("'~/.halo2/'")) {
+    fail(`${file} 仍把含 ~/.halo2/ 的真实图片强制替换成占位图（有图应优先用图）`);
   }
   // Thymeleaf 变量赋值里 @{...} 不能套 ${...}，否则 SpEL 抛 EL1059E，页面渲染到一半截断
   if (/\$\{@\{/.test(tpl)) {
@@ -1299,27 +1296,53 @@ if (existsSync(join(root, 'i18n/default.properties'))) {
   }
 
   // 晚安首屏烟花必须是预烘焙序列帧，不允许回退到逐帧 canvas + 镜像画布
+  // 容器保持视口大小（合成层 ~1MB），禁止超宽伪元素 + transform（真机 GPU 纹理 16MB+ 掉帧）
   const goodnight = read('templates/page_goodnight.html');
   for (const needle of [
     '<div id="gnFx" class="gn-fx-sprite" aria-hidden="true"></div>',
-    '#gnFx::before{content:\'\';position:absolute;top:0;left:0;height:100%;width:2500%',
-    'will-change:transform;transform:translate3d(0,0,0)',
-    'background-size:100% 100%',
+    'background-size:2500% 100%',
     'animation:gnFxSprite 12s steps(24,end) infinite',
-    '@keyframes gnFxSprite{from{transform:translate3d(0,0,0)}to{transform:translate3d(-96%,0,0)}}',
-    '#gnFx::before{width:1700%',
-    'animation-name:gnFxSpriteMobile',
+    '@keyframes gnFxSprite{from{background-position:0 0}to{background-position:100% 0}}',
+    'background-size:1700% 100%',
     'animation-timing-function:steps(16,end)',
-    'body.gn-celebrating #gnFx::before{animation-play-state:paused}',
+    'body.gn-celebrating #gnFx{animation-play-state:paused}',
+    'body.gn-ticket-on #gnFx{animation-play-state:paused}',
   ]) {
     if (!goodnight.includes(needle)) fail(`page_goodnight.html 缺少序列帧烟花契约：${needle}`);
   }
-  // 烟花必须走 transform 合成，不允许 background-position 逐帧 paint
-  for (const forbidden of ['@keyframes gnFxSprite{from{background-position', 'to{background-position:100% 0}}']) {
-    if (goodnight.includes(forbidden)) fail(`page_goodnight.html 烟花回退到 background-position 重绘：${forbidden}`);
+  // 禁止超宽合成层方案：伪元素 width:2500%/1700% + translate3d 在真机分配 16MB+ GPU 纹理
+  for (const forbidden of ['width:2500%', 'width:1700%', 'translate3d(-96%', 'translate3d(-94.12%', 'will-change:transform']) {
+    if (goodnight.includes(forbidden)) fail(`page_goodnight.html 烟花使用超宽合成层（真机掉帧）：${forbidden}`);
   }
   for (const forbidden of ['gnFxMirror', "makeFireworks('gnFx'", 'paintReflection', 'clearReflection', 'heroFx']) {
     if (goodnight.includes(forbidden)) fail(`page_goodnight.html 仍残留实时烟花实现：${forbidden}`);
+  }
+  // 报名成功小票机 + 分享海报（cqxql 713ab9f 移植，按 main 的开屏/烟花实现适配）
+  for (const needle of [
+    "font-family:'PoXiaoPixel'",
+    'poxiao-pixel-12px-square.woff2',
+    '<div class="gn-machine" id="gnMachine">',
+    '<div class="gn-ticket" id="gnTicket">',
+    'id="gnTkNo"',
+    'id="gnTkCode"',
+    'id="gnPosterBtn"',
+    'id="gnPosterMask"',
+    '<canvas id="gnPosterCv"></canvas>',
+    'window.gnShowSuccess=showSuccess',
+    'window.openPoster=openPoster',
+    "document.body.classList.add('gn-ticket-on')",
+    'body.gn-ticket-on #gnFx{animation-play-state:paused}',
+    "sessionStorage.setItem('gn-splash-seen','1')",
+    'qr-encoder.js',
+  ]) {
+    if (!goodnight.includes(needle)) fail(`page_goodnight.html 缺少小票/海报契约：${needle}`);
+  }
+  for (const asset of [
+    'fonts/poxiao-pixel-12px-square.woff2',
+    'img/gn-poster-bg.jpg',
+    'img/nucma-logo.png',
+  ]) {
+    if (!existsSync(join(root, 'templates/assets', asset))) fail(`缺少小票/海报素材：${asset}`);
   }
   for (const [asset, maxBytes] of [
     ['goodnight-fireworks-desktop.webp', 200 * 1024],

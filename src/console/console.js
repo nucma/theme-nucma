@@ -29,12 +29,21 @@
   var busy = false;
   var styleSeen = false;
   var observer = null;
+  var styleEl = null; // 缓存命中的 style 节点，避免每次全量遍历
+  var scheduled = false;
 
   function findImport() {
+    // 命中节点仍挂在文档上就复用，设置页滚动/打字时不再全量扫描 style。
+    if (styleEl && styleEl.isConnected &&
+        (styleEl.textContent || '').indexOf(CSS_MARK) >= 0) return styleEl;
     var styles = document.querySelectorAll('style');
     for (var i = 0; i < styles.length; i++) {
-      if ((styles[i].textContent || '').indexOf(CSS_MARK) >= 0) return styles[i];
+      if ((styles[i].textContent || '').indexOf(CSS_MARK) >= 0) {
+        styleEl = styles[i];
+        return styleEl;
+      }
     }
+    styleEl = null;
     return null;
   }
 
@@ -135,8 +144,18 @@
     syncConsoleState();
     if (typeof MutationObserver === 'undefined') return;
     if (!observer) {
-      observer = new MutationObserver(syncConsoleState);
-      observer.observe(root, { childList: true, subtree: true, characterData: true });
+      /* 只关心 style 节点的增删（进出设置页），用 rAF 合并同一帧内的多次变动。
+         不再监听 characterData：表单打字 / 虚拟列表滚动时每个字符都会触发回调，
+         旧实现每次都 querySelectorAll('style') 全量扫描 → 滚动掉帧。 */
+      observer = new MutationObserver(function () {
+        if (scheduled) return;
+        scheduled = true;
+        requestAnimationFrame(function () {
+          scheduled = false;
+          syncConsoleState();
+        });
+      });
+      observer.observe(root, { childList: true, subtree: true });
     }
   }
 
