@@ -33,15 +33,12 @@
       body.gn-page-mode .nh-nav a,
       body.gn-page-mode .nh-cta{color:#f4f6ff!important}
       body.gn-page-mode .nh-mark{background:#d13e43!important;color:#fff!important}
-      /* 滚动后给吸顶头部补一层不透明底色，否则头部透明、正文从下面穿出来互相压字 */
-      body.gn-page-mode.gn-scrolled .nh-hd-shell--page,
-      body.gn-page-mode.gn-scrolled .nh-hd{background:rgba(12,9,28,.94)!important;
-        -webkit-backdrop-filter:blur(10px)!important;backdrop-filter:blur(10px)!important;
-        border-bottom-color:rgba(232,206,232,.16)!important;box-shadow:0 6px 22px rgba(0,0,0,.22)!important}
-      /* 输入框跟手放大镜：本页强制深色变量，避免白色圆角框浮在深色表单上 */
+      /* 只有手机端滚动后给吸顶头部补不透明底；桌面端始终透明，保持首屏一体感 */
       @media (max-width:768px){
         body.gn-page-mode.gn-scrolled .nh-hd-shell--page,
-        body.gn-page-mode.gn-scrolled .nh-hd{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+        body.gn-page-mode.gn-scrolled .nh-hd{background:rgba(12,9,28,.94)!important;
+          border-bottom-color:rgba(232,206,232,.16)!important;
+          box-shadow:0 6px 22px rgba(0,0,0,.22)!important}
       }
       /* 本页关闭输入框跟手放大镜：不再出现白色圆角框，也省掉触摸时的画布重绘 */
       body.gn-page-mode .nucma-input-lens{display:none!important;visibility:hidden!important}
