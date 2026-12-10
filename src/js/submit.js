@@ -4,6 +4,7 @@
  * 2. 网站投稿在线表单提交（POST 到署名插件的公开投稿 API）。
  */
 import { t } from './modules/i18n.js';
+import { initEmailSuggest } from './modules/email-suggest.js';
 
 (function() {
   'use strict';
@@ -119,6 +120,7 @@ import { t } from './modules/i18n.js';
   var titleInput = formEl.querySelector('#submitTitle');
   var authorInput = formEl.querySelector('#submitAuthor');
   var contactInput = formEl.querySelector('#submitContact');
+  initEmailSuggest(contactInput);
   var contentInput = formEl.querySelector('#submitContent');
   var typeSelect = formEl.querySelector('[data-submit-type]');
   var urlField = formEl.querySelector('[data-submit-url-field]');

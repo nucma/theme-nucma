@@ -33,6 +33,18 @@
       body.gn-page-mode .nh-nav a,
       body.gn-page-mode .nh-cta{color:#f4f6ff!important}
       body.gn-page-mode .nh-mark{background:#d13e43!important;color:#fff!important}
+      /* 滚动后给吸顶头部补一层不透明底色，否则头部透明、正文从下面穿出来互相压字 */
+      body.gn-page-mode.gn-scrolled .nh-hd-shell--page,
+      body.gn-page-mode.gn-scrolled .nh-hd{background:rgba(12,9,28,.94)!important;
+        -webkit-backdrop-filter:blur(10px)!important;backdrop-filter:blur(10px)!important;
+        border-bottom-color:rgba(232,206,232,.16)!important;box-shadow:0 6px 22px rgba(0,0,0,.22)!important}
+      /* 输入框跟手放大镜：本页强制深色变量，避免白色圆角框浮在深色表单上 */
+      @media (max-width:768px){
+        body.gn-page-mode.gn-scrolled .nh-hd-shell--page,
+        body.gn-page-mode.gn-scrolled .nh-hd{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+      }
+      /* 本页关闭输入框跟手放大镜：不再出现白色圆角框，也省掉触摸时的画布重绘 */
+      body.gn-page-mode .nucma-input-lens{display:none!important;visibility:hidden!important}
       body.gn-page-mode .nh-nav a:hover,
       body.gn-page-mode .nh-cta:hover{color:#ffd7a0!important}
       body.gn-page-mode .login-avatar-placeholder{background:#d13e43!important;color:#fff!important;border-color:#0d1634!important}
@@ -164,8 +176,13 @@
       .gn-cd-grid{display:flex;gap:10px}
       .gn-cd-cell{flex:1 1 0;min-width:0;padding:14px 4px 11px;text-align:center;border-radius:11px;
         background:rgba(12,10,28,.5);border:1px solid rgba(255,208,138,.22)}
-      .gn-cd-cell b{display:block;font-family:Georgia,serif;font-size:38px;line-height:1.02;color:#ffe0a8;
-        font-variant-numeric:tabular-nums}
+      /* 数字上下翻页：每次变动把新的一页从下方推进来、旧页向上退出 */
+      .gn-cd-roll{position:relative;display:inline-flex;height:42px;overflow:hidden;vertical-align:top;
+        font-family:Georgia,serif;font-size:38px;line-height:42px;color:#ffe0a8;font-variant-numeric:tabular-nums}
+      .gn-cd-track{display:inline-block;min-width:.62em;text-align:center}
+      .gn-cd-track.is-flipping{transition:transform .46s cubic-bezier(.22,.78,.24,1);transform:translateY(-42px)}
+      .gn-cd-digit{display:block;height:42px;line-height:42px}
+      @media (prefers-reduced-motion:reduce){.gn-cd-track.is-flipping{transition:none}}
       .gn-cd-cell i{display:block;margin-top:6px;font-style:normal;font-size:11.5px;color:#a99dc6;letter-spacing:.1em}
 
       /* ---------- 报名区：星云层次背景 ---------- */
@@ -207,14 +224,54 @@
         background:linear-gradient(158deg,rgba(48,34,68,.76),rgba(22,20,46,.84));
         border:1px solid rgba(226,196,220,.18);
         box-shadow:0 26px 74px rgba(0,0,0,.42),inset 0 1px 0 rgba(255,255,255,.07)}
+      .gn-signup[hidden]{display:none}
+      .gn-quota-full{display:grid;grid-template-columns:minmax(0,1fr) minmax(360px,420px);
+        align-items:center;gap:38px;text-align:left;padding:44px 46px}
+      .gn-quota-head{padding-right:34px;border-right:1px solid rgba(255,255,255,.1)}
+      .gn-quota-copy{min-width:0}
+      .gn-quota-eyebrow{display:block;margin-bottom:9px;font-size:10.5px;letter-spacing:.22em;color:#ffcf92}
+      .gn-quota-steps{list-style:none;margin:28px 0 0;padding:0}
+      .gn-quota-steps li{position:relative;display:flex;align-items:flex-start;gap:14px;
+        min-height:62px;padding-bottom:18px}
+      .gn-quota-steps li:last-child{min-height:0;padding-bottom:0}
+      /* 三个节点用一条竖线串起来，形成 1→2→3 的顺序感 */
+      .gn-quota-steps li:not(:last-child)::after{content:'';position:absolute;left:14px;top:32px;bottom:2px;
+        width:1px;background:linear-gradient(180deg,rgba(255,208,138,.5),rgba(255,208,138,.12))}
+      .gn-step-dot{position:relative;z-index:1;width:29px;height:29px;flex:0 0 auto;border-radius:50%;
+        display:flex;align-items:center;justify-content:center;
+        font-family:Georgia,serif;font-size:13px;font-weight:700;color:#ffd08a;
+        background:rgba(43,32,66,.98);border:1px solid rgba(255,208,138,.55)}
+      .gn-quota-steps b{display:block;font-size:14px;font-weight:600;color:#eee7f7;line-height:1.5}
+      .gn-quota-steps small{display:block;font-size:12px;color:#9991ae;line-height:1.6}
+      .gn-quota-full h2{font-family:var(--font-display);font-weight:400;font-size:30px;
+        color:#fff6e8;margin:0 0 8px;letter-spacing:.02em}
+      .gn-quota-head p{margin:0;color:#a9a2be;font-size:13px;line-height:1.85;max-width:380px}
+      .gn-waitlist{width:100%;max-width:420px;margin:0;padding:0;background:none;border:0;text-align:left}
+      .gn-waitlist-title{font-size:15px!important;font-weight:700!important;color:#f2e7d8!important;
+        margin:0 0 8px!important;text-align:left}
+      .gn-waitlist-desc{font-size:12px!important;color:#918aa8!important;margin-bottom:16px!important;text-align:left}
+      .gn-waitlist-emails{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+      .gn-wait-field{min-width:0}
+      .gn-wait-field label{display:block;margin-bottom:8px;font-size:12px;font-weight:600;color:#cabfd9}
+      .gn-wait-ctrl{position:relative}
+      .gn-wait-ico{position:absolute;left:15px;top:50%;transform:translateY(-50%);width:17px;height:17px;
+        color:#93a0c4;pointer-events:none;stroke:currentColor;fill:none;stroke-width:1.8;z-index:1}
+      .gn-waitlist-input{width:100%;margin:0;padding-left:44px}
+      .gn-waitlist-captcha{margin-top:16px}
+      .gn-wait-captcha-row{display:grid;grid-template-columns:104px 1fr;gap:16px;align-items:end}
+      .gn-waitlist-captcha img{width:104px;height:54px;border-radius:9px;cursor:pointer;background:#faf7fd}
+      .gn-waitlist-code{width:100%;height:54px;padding-left:44px;text-transform:uppercase;letter-spacing:.12em}
+      .gn-waitlist-msg{min-height:18px;margin:12px 0 0!important;font-size:12px!important;color:#ffbcbc!important}
+      .gn-waitlist-msg.ok{color:#ffd08a!important}
+      .gn-waitlist-note{margin-top:12px!important;font-size:11px!important;color:#7d88a9!important;text-align:left}
       .gn-signup::before{content:'';position:absolute;inset:0;border-radius:16px;pointer-events:none;
         background:radial-gradient(620px 220px at 100% 0,rgba(255,208,138,.09),transparent 70%)}
       .gn-signup>*{position:relative;z-index:1}
-      .gn-form-head{position:relative;margin-bottom:28px;padding-bottom:22px;border-bottom:1px solid rgba(255,255,255,.1)}
+      .gn-form-head{position:relative;margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid rgba(255,255,255,.1)}
       .gn-form-eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:10.5px;letter-spacing:.2em;
         color:#ffcf92;text-transform:uppercase;margin-bottom:10px}
       .gn-form-eyebrow::before{content:'';width:18px;height:1px;background:#ffcf92}
-      .gn-form-head h2{font-family:var(--font-display);font-weight:400;font-size:32px;color:#fff6e8;margin:0 0 7px;letter-spacing:.02em}
+      .gn-form-head h2{font-family:var(--font-display);font-weight:400;font-size:32px;color:#fff6e8;margin:0;letter-spacing:.02em}
       .gn-form-head .desc{font-size:13px;color:#9fa9c8;margin:0}
       .gn-required{position:absolute;right:0;bottom:24px;font-size:11px;color:#8793b5}
       .gn-required i{color:#ff8a8a;font-style:normal}
@@ -252,13 +309,34 @@
         background:rgba(26,20,50,.72);border:1px solid rgba(232,206,232,.30);border-radius:10px;
         box-shadow:inset 0 1px 3px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.03);outline:none;display:block}
       .gn-input{height:54px;padding:0 15px 0 44px}
+      /* 邮箱后缀建议：输入前缀时列出常用域名，QQ 邮箱置顶 */
+      .gn-suggest{position:absolute;left:0;right:0;top:calc(100% + 8px);z-index:70;padding:6px;
+        border-radius:12px;border:1px solid rgba(232,206,232,.24);background:rgba(30,23,49,.98);
+        box-shadow:0 18px 40px rgba(0,0,0,.46);max-height:236px;overflow-y:auto;overscroll-behavior:contain}
+      .gn-suggest[hidden]{display:none}
+      .gn-suggest-item{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:8px;
+        cursor:pointer;font-size:15px;line-height:1.3;color:#c9c3da;letter-spacing:.01em;
+        transition:background-color .12s ease,color .12s ease}
+      .gn-suggest-item:hover,.gn-suggest-item.is-active{background:rgba(255,208,138,.10);color:#fff8ec}
+      .gn-suggest-text{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+      .gn-suggest-text b{color:#ffd08a;font-weight:600}
+      .gn-suggest-badge{flex:0 0 auto;padding:1px 7px;border-radius:999px;border:1px solid rgba(255,208,138,.42);
+        font-size:10.5px;line-height:1.7;color:#ffd08a;font-weight:600;letter-spacing:.02em}
       .gn-textarea{min-height:96px;max-height:200px;padding:15px 15px 34px 44px;line-height:1.75;resize:none;overflow-y:auto;overflow-x:hidden}
-      /* 晚安字数：右下角轻量计数，不抢焦点 */
-      .gn-count{position:absolute;right:15px;bottom:11px;z-index:1;pointer-events:none;
-        font-size:11px;color:#7d88a9;letter-spacing:.02em;font-variant-numeric:tabular-nums}
-      .gn-count b{font-weight:500;color:#a39cb8}
-      .gn-count.enough b{color:#ffcf92}
-      .gn-input::placeholder,.gn-textarea::placeholder,.gn-wall-input::placeholder{color:#7d88a9}
+      /* 晚安字数：跟在字段标题后面；满足 20 字后直接消失，不再提示 */
+      .gn-wish-hint{margin-left:6px;font-size:11px;font-weight:400;color:#a39cb8;
+        letter-spacing:.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+      .gn-wish-hint[hidden]{display:none}
+      .gn-wish-example-btn{flex:0 0 auto;margin-left:4px;padding:0;border:0;background:none;cursor:pointer;
+        font-family:inherit;font-size:11px;font-weight:500;color:#ffd08a;text-decoration:underline;
+        text-underline-offset:2px;letter-spacing:.02em}
+      .gn-wish-example{margin:-3px 0 10px;padding:9px 12px;border-radius:9px;
+        background:rgba(255,208,138,.07);border:1px solid rgba(255,208,138,.16);
+        color:#a9a1bd;font-size:12px;line-height:1.7;
+        -webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none;
+        -webkit-touch-callout:none;pointer-events:none}
+      .gn-wish-example[hidden]{display:none}
+      .gn-input::placeholder,.gn-textarea::placeholder,.gn-wall-input::placeholder{color:#7d88a9;font-size:12px}
       .gn-input:focus,.gn-textarea:focus,.gn-wall-input:focus{border-color:rgba(255,208,138,.46);background:rgba(46,33,68,.86)}
       /* 选中文字也跟站点暖金走，不用浏览器默认蓝底 */
       .gn-page ::selection{background:rgba(255,208,138,.26);color:#fff8ec}
@@ -309,6 +387,9 @@
         align-items:center;gap:10px;transition:background-color .12s ease-out,color .12s ease-out}
       .gn-wall-opt:hover,.gn-wall-opt:focus{background:rgba(255,208,138,.14);color:#fff;outline:none}
       .gn-wall-opt.sel{background:rgba(209,62,67,.26);color:#fff}
+      .gn-wall-opt.full .gn-wall-nm{opacity:.72}
+      .gn-wall-full{margin-left:6px;padding:1px 6px;border-radius:999px;font-size:10px;
+        color:#ffbcbc;background:rgba(209,62,67,.18);border:1px solid rgba(255,138,138,.32)}
       .gn-wall-av{width:29px;height:29px;border-radius:50%;flex:0 0 auto;overflow:hidden;position:relative;
         background:linear-gradient(135deg,#33406e,#1c2447);display:flex;align-items:center;justify-content:center;
         font-size:12px;color:#cbd5ef}
@@ -331,6 +412,10 @@
         letter-spacing:.05em;transition:filter .15s,transform .1s,box-shadow .15s;
         box-shadow:0 12px 30px rgba(206,76,66,.36),inset 0 1px 0 rgba(255,255,255,.20);
         display:flex;align-items:center;justify-content:center;gap:10px}
+      .gn-btn.gn-waitlist-btn{margin-top:12px;height:44px;font-size:14px;
+        background:rgba(255,208,138,.1);border:1px solid rgba(255,208,138,.45);color:#ffe0ac;
+        box-shadow:none}
+      .gn-btn.gn-waitlist-btn:hover{background:rgba(255,208,138,.18);filter:none;box-shadow:none}
       .gn-btn:hover{filter:brightness(1.08);box-shadow:0 14px 36px rgba(206,76,66,.5)}
       .gn-btn:active{transform:translateY(1px)}
       .gn-btn svg{flex:0 0 auto}
@@ -579,16 +664,37 @@
         color:#ffd08a;font-size:38px;display:flex;align-items:center;justify-content:center;
         box-shadow:0 0 40px rgba(255,208,138,.25);animation:gcPop .6s .1s ease both}
       @keyframes gcPop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
-      /* 顶部醒目提示条（名额满 / 未参与等） */
-      .gn-notice{position:fixed;left:50%;top:18px;transform:translate(-50%,-16px);z-index:300;
-        width:calc(100% - 32px);max-width:520px;opacity:0;pointer-events:none;transition:opacity .28s ease-out,transform .28s ease-out;
-        background:linear-gradient(135deg,#7a2b2b,#5a1f2e);color:#fff5f0;border:1px solid rgba(255,180,170,.5);
-        border-radius:14px;padding:16px 18px 16px 46px;font-size:13px;line-height:1.75;
-        box-shadow:0 18px 50px rgba(0,0,0,.5)}
-      .gn-notice.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
-      .gn-notice::before{content:'!';position:absolute;left:16px;top:14px;width:22px;height:22px;border-radius:50%;
-        background:rgba(255,255,255,.18);color:#fff;text-align:center;line-height:22px;font-weight:700}
-      .gn-notice b{color:#ffd08a}
+      /* 醒目提示：和报名卡片同风格的居中对话卡，不锁页面滚动 */
+      .gn-notice-mask{position:fixed;inset:0;z-index:300;display:none;align-items:center;justify-content:center;
+        padding:20px;background:rgba(10,8,24,.62);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+      .gn-notice-mask.show{display:flex;animation:gnFadeIn .22s ease both}
+      .gn-notice{position:relative;width:100%;max-width:420px;padding:22px 24px 20px;
+        background:linear-gradient(155deg,rgba(43,32,66,.98),rgba(25,20,44,.98));
+        border:1px solid rgba(255,208,138,.22);border-radius:16px;color:#e9e4f4;
+        box-shadow:0 26px 80px rgba(0,0,0,.62),inset 0 1px 0 rgba(255,255,255,.06);
+        animation:gnNoticeIn .24s ease both}
+      @keyframes gnNoticeIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+      .gn-notice-head{display:flex;align-items:center;gap:11px;margin-bottom:12px}
+      .gn-notice-icon{width:30px;height:30px;flex:0 0 auto;border-radius:50%;
+        display:flex;align-items:center;justify-content:center;
+        color:#ffd08a;background:rgba(255,208,138,.12);border:1px solid rgba(255,208,138,.35);
+        font-family:Georgia,serif;font-size:15px;font-weight:700}
+      .gn-notice-title{font-family:var(--font-display);font-size:18px;font-weight:400;color:#fff6e8;letter-spacing:.04em}
+      .gn-notice-body{font-size:13.5px;line-height:1.85;color:#c8c2da}
+      .gn-notice b{color:#ffd08a;font-weight:600}
+      .gn-notice-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:18px}
+      .gn-notice-hint{font-size:11px;color:#918aa8;letter-spacing:.04em;font-variant-numeric:tabular-nums}
+      .gn-notice-hint b{display:inline-block;min-width:1em;color:#ffd08a;font-weight:700;text-align:center}
+      .gn-notice-track{height:2px;margin-top:14px;border-radius:999px;overflow:hidden;background:rgba(255,255,255,.07)}
+      .gn-notice-bar{display:block;height:100%;width:100%;transform-origin:left center;
+        background:linear-gradient(90deg,rgba(255,208,138,.85),rgba(255,208,138,.35))}
+      .gn-notice-mask.show .gn-notice-bar{animation:gnNoticeCountdown 5s linear forwards}
+      @keyframes gnNoticeCountdown{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+      .gn-notice-ok{flex:0 0 auto;min-width:104px;padding:9px 18px;border-radius:9px;cursor:pointer;
+        font-family:inherit;font-size:13px;font-weight:600;letter-spacing:.05em;color:#ffe0ac;
+        background:rgba(255,208,138,.12);border:1px solid rgba(255,208,138,.45);
+        transition:background .18s,border-color .18s}
+      .gn-notice-ok:hover{background:rgba(255,208,138,.2);border-color:rgba(255,208,138,.7)}
       .gn-celebrate h2{font-family:var(--font-display);font-size:clamp(34px,7vw,64px);color:#fff6e8;font-weight:400;
         margin:0 0 14px;text-shadow:0 4px 30px rgba(0,0,0,.5);letter-spacing:2px;animation:gcUp .7s .2s ease both}
       .gn-celebrate p{font-size:15px;color:#c9c2e4;line-height:1.9;margin:0;animation:gcUp .7s .35s ease both}
@@ -645,6 +751,10 @@
         .gn-sheet{padding:24px 20px 60px}
         .gn-signup{padding:28px 22px 30px}
         .gn-form-head h2{font-size:26px}
+        .gn-quota-full{grid-template-columns:1fr;gap:22px;padding:28px 20px 30px}
+        .gn-quota-head{gap:12px;padding:0 0 18px;border-right:0;border-bottom:1px solid rgba(255,255,255,.1)}
+        .gn-waitlist{max-width:520px;margin:0 auto}
+        .gn-waitlist-emails{grid-template-columns:1fr}
         .gn-required{position:static;display:block;margin-top:12px}
         .gn-grid{grid-template-columns:1fr;row-gap:22px}
         .gn-btn{height:52px}
@@ -756,6 +866,12 @@ body.gn-intro-on .gn-moon{visibility:hidden}
 }
 </style>
     <script>
+      /* 刷新后浏览器默认会恢复上次的滚动位置；报名页必须从首屏开始。
+         manual 关掉自动恢复，load 时再显式归零（预览成功态的滚动在后面单独做）。 */
+      if('scrollRestoration' in history)history.scrollRestoration='manual';
+      window.scrollTo(0,0);
+      window.addEventListener('load',function(){window.scrollTo(0,0);},{once:true});
+
       /* 跟随系统明暗：data-theme 反映系统偏好；本页视觉始终为写死的深色夜空，
          color-scheme:dark 让浏览器不再按系统强制反色 */
       var dark=window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -847,10 +963,10 @@ body.gn-intro-on .gn-moon{visibility:hidden}
             <div class="gn-countdown" id="gnCountdown">
               <span class="gn-cd-prefix" data-gn="window.countdown.prefix">距报名开启还有</span>
               <div class="gn-cd-grid">
-                <div class="gn-cd-cell"><b id="gnCdD">00</b><i data-gn="window.unit.day">天</i></div>
-                <div class="gn-cd-cell"><b id="gnCdH">00</b><i data-gn="window.unit.hour">时</i></div>
-                <div class="gn-cd-cell"><b id="gnCdM">00</b><i data-gn="window.unit.min">分</i></div>
-                <div class="gn-cd-cell"><b id="gnCdS">00</b><i data-gn="window.unit.sec">秒</i></div>
+                <div class="gn-cd-cell"><span class="gn-cd-roll" id="gnCdD"><span class="gn-cd-track"><span class="gn-cd-digit">0</span></span><span class="gn-cd-track"><span class="gn-cd-digit">0</span></span></span><i data-gn="window.unit.day">天</i></div>
+                <div class="gn-cd-cell"><span class="gn-cd-roll" id="gnCdH"><span class="gn-cd-track"><span class="gn-cd-digit">0</span></span><span class="gn-cd-track"><span class="gn-cd-digit">0</span></span></span><i data-gn="window.unit.hour">时</i></div>
+                <div class="gn-cd-cell"><span class="gn-cd-roll" id="gnCdM"><span class="gn-cd-track"><span class="gn-cd-digit">0</span></span><span class="gn-cd-track"><span class="gn-cd-digit">0</span></span></span><i data-gn="window.unit.min">分</i></div>
+                <div class="gn-cd-cell"><span class="gn-cd-roll" id="gnCdS"><span class="gn-cd-track"><span class="gn-cd-digit">0</span></span><span class="gn-cd-track"><span class="gn-cd-digit">0</span></span></span><i data-gn="window.unit.sec">秒</i></div>
               </div>
             </div>
           </div>
@@ -861,30 +977,29 @@ body.gn-intro-on .gn-moon{visibility:hidden}
       <div class="gn-sheet" id="gnSheet" hidden>
         <div class="gn-sheet-in">
           <div id="gnFormBody" class="gn-hold">
-            <div class="gn-signup">
+            <div class="gn-signup" id="gnSignupCard">
               <header class="gn-form-head">
                 <h2 data-gn="form.title">报名参与晚安计划</h2>
-                <p class="desc" data-gn="form.desc">留下联系方式，五个夜晚的来信，就从今晚开始。</p>
-                <span class="gn-required" data-gn-html="form.required"><i>*</i> 为必填项 · 每晚 20:00 送达</span>
               </header>
               <form id="gnSignup" novalidate>
                 <div class="gn-grid">
                   <div class="gn-field">
-                    <label class="lbl" for="gnEmail"><span class="gn-lbl-row"><span class="gn-idx">01</span><span data-gn="field.email.title">邮箱地址</span><span class="req">*</span></span><span class="gn-tip" data-gn="field.email.tip">只用于这五封信，不会打扰你</span></label>
+                    <label class="lbl" for="gnEmail"><span class="gn-lbl-row"><span class="gn-idx">01</span><span data-gn="field.email.title">邮箱地址</span><span class="req">*</span></span></label>
                     <div class="gn-ctrl">
                       <svg class="gn-ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
                       <input class="gn-input" type="email" id="gnEmail" name="email" data-gn-ph="field.email.ph" placeholder="用于接收这五封信" autocomplete="email">
+                      <div class="gn-suggest" id="gnEmailSuggest" role="listbox" hidden></div>
                     </div>
                   </div>
                   <div class="gn-field">
-                    <label class="lbl" for="gnNick"><span class="gn-lbl-row"><span class="gn-idx">02</span><span data-gn="field.nick.title">你的称呼</span><span class="req">*</span></span><span class="gn-tip" data-gn="field.nick.tip">会出现在写给你的信里</span></label>
+                    <label class="lbl" for="gnNick"><span class="gn-lbl-row"><span class="gn-idx">02</span><span data-gn="field.nick.title">你的称呼</span><span class="req">*</span></span></label>
                     <div class="gn-ctrl">
                       <svg class="gn-ico" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg>
                       <input class="gn-input" type="text" id="gnNick" name="nickname" data-gn-ph="field.nick.ph" placeholder="我们该怎样称呼你" autocomplete="nickname">
                     </div>
                   </div>
                   <div class="gn-field">
-                    <label class="lbl" for="gnWallInput"><span class="gn-lbl-row"><span class="gn-idx">03</span><span data-gn="field.wall.title">所属校墙</span><span class="req">*</span></span><span class="gn-tip" data-gn="field.wall.tip">来自联盟成员校墙，找不到可选「其他」</span></label>
+                    <label class="lbl" for="gnWallInput"><span class="gn-lbl-row"><span class="gn-idx">03</span><span data-gn="field.wall.title">所属校墙</span><span class="req">*</span></span></label>
                     <div class="gn-ctrl">
                       <svg class="gn-ico" viewBox="0 0 24 24"><path d="M3 21h18M5 21V10l7-5 7 5v11M9 21v-6h6v6"/></svg>
                       <div class="gn-wall" id="gnWall">
@@ -900,28 +1015,81 @@ body.gn-intro-on .gn-moon{visibility:hidden}
                     <select id="gnSchool" name="school" hidden></select>
                   </div>
                   <div class="gn-field gn-field--wide">
-                    <label class="lbl" for="gnWish"><span class="gn-lbl-row"><span class="gn-idx">04</span><span data-gn="field.wish.title">寄出你的晚安</span><span class="req">*</span></span><span class="gn-tip" data-gn="field.wish.tip">你的这句话，也许会成为某封信的开头</span></label>
+                    <label class="lbl" for="gnWish"><span class="gn-lbl-row"><span class="gn-idx">04</span><span data-gn="field.wish.title">寄出你的晚安</span><span class="req">*</span><span class="gn-wish-hint" id="gnWishHint" aria-live="polite">至少20字</span><button class="gn-wish-example-btn" id="gnWishExampleBtn" type="button" aria-expanded="true" aria-controls="gnWishExample">收起</button></span></label>
+                    <div class="gn-wish-example" id="gnWishExample" data-gn="field.wish.example">示例：希望你能在新的一年里，依然保有勇气和温柔，每晚都能安心入睡。</div>
                     <div class="gn-ctrl">
                       <svg class="gn-ico gn-ico--ta" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>
                       <textarea class="gn-textarea" id="gnWish" name="wish" rows="3" data-gn-ph="field.wish.ph" placeholder="想说的话，都写在这里…"></textarea>
-                      <span class="gn-count" id="gnCount" aria-hidden="true"><b>还差 20 字</b></span>
                     </div>
                   </div>
                 </div>
                 <label class="gn-agree">
                   <input class="gn-checkbox" type="checkbox" id="gnConsent" name="consent">
-                  <span class="txt" data-gn-html="agree.text">我已阅读并同意<a href="#" data-gn-open="privacy">《隐私说明》</a>，同意接收晚安计划邮件，并知晓每封邮件均可退订。</span>
+                  <span class="txt" data-gn-html="agree.text">我已阅读并同意<a href="#" data-gn-open="privacy">《隐私说明》</a></span>
                 </label>
                 <button class="gn-btn" type="submit">
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
                   <span class="gn-btn-desktop" data-gn="submit.text">写下晚安 · 收下第一封信</span><span class="gn-btn-mobile">报名晚安计划</span>
                   <span class="arr" aria-hidden="true">→</span>
                 </button>
-                <div class="gn-privacy">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 018 0v3"/></svg>
-                  <span data-gn="privacy.text">邮箱信息受保护 · 随时可退订</span>
-                  <a href="#" data-gn-open="privacy" data-gn="privacy.linktext">《隐私说明》</a>
+              </form>
+            </div>
+            <div class="gn-signup gn-quota-full" id="gnQuotaFull" hidden>
+              <div class="gn-quota-head">
+                <div class="gn-quota-copy">
+                  <span class="gn-quota-eyebrow">GOOD NIGHT PLAN · 2027</span>
+                  <h2>报名名额已满</h2>
+                  <p id="gnQuotaFullMsg"></p>
+                  <ol class="gn-quota-steps">
+                    <li>
+                      <span class="gn-step-dot" aria-hidden="true">1</span>
+                      <div><b>名额已满</b><small>本轮报名已经结束</small></div>
+                    </li>
+                    <li>
+                      <span class="gn-step-dot" aria-hidden="true">2</span>
+                      <div><b>留下邮箱</b><small>在右侧填写并确认邮箱地址</small></div>
+                    </li>
+                    <li>
+                      <span class="gn-step-dot" aria-hidden="true">3</span>
+                      <div><b>等待通知</b><small>下一轮开放时第一时间告诉你</small></div>
+                    </li>
+                  </ol>
                 </div>
+              </div>
+              <form class="gn-waitlist" id="gnWaitlistForm" novalidate>
+                <p class="gn-waitlist-title">下一轮报名通知</p>
+                <p class="gn-waitlist-desc">留下邮箱，下一轮报名开放时第一时间通知你。</p>
+                <div class="gn-waitlist-emails">
+                  <div class="gn-wait-field">
+                    <label for="gnWaitEmail1">邮箱地址</label>
+                    <div class="gn-wait-ctrl">
+                      <svg class="gn-wait-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                      <input class="gn-input gn-waitlist-input" id="gnWaitEmail1" type="email" placeholder="请输入邮箱地址" autocomplete="email">
+                      <div class="gn-suggest" id="gnWaitEmailSuggest" role="listbox" hidden></div>
+                    </div>
+                  </div>
+                  <div class="gn-wait-field">
+                    <label for="gnWaitEmail2">确认邮箱地址</label>
+                    <div class="gn-wait-ctrl">
+                      <svg class="gn-wait-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+                      <input class="gn-input gn-waitlist-input" id="gnWaitEmail2" type="email" placeholder="请再次输入邮箱地址" autocomplete="email">
+                    </div>
+                  </div>
+                </div>
+                <div class="gn-wait-field gn-waitlist-captcha">
+                  <label for="gnWaitCaptchaInput">验证码</label>
+                  <div class="gn-wait-captcha-row">
+                    <img id="gnWaitCaptchaImg" alt="点击刷新验证码" title="点击刷新验证码">
+                    <div class="gn-wait-ctrl">
+                      <svg class="gn-wait-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 5 6v5c0 4.6 2.9 8.4 7 10 4.1-1.6 7-5.4 7-10V6l-7-3Z"/><path d="m9 12 2 2 4-4"/></svg>
+                      <input class="gn-input gn-waitlist-code" id="gnWaitCaptchaInput" type="text" maxlength="4" placeholder="请输入右侧字符">
+                    </div>
+                  </div>
+                  <input type="hidden" id="gnWaitCaptchaToken">
+                </div>
+                <p class="gn-waitlist-msg" id="gnWaitMsg" aria-live="polite"></p>
+                <button class="gn-btn gn-waitlist-btn" type="submit">订阅通知</button>
+                <p class="gn-waitlist-note">仅用于晚安计划报名通知，不会发送广告。</p>
               </form>
             </div>
           </div>
@@ -1001,8 +1169,21 @@ body.gn-intro-on .gn-moon{visibility:hidden}
     </div>
   </div>
 
-  <!-- 醒目提示条：名额满 / 学校未参与等 -->
-  <div class="gn-notice" id="gnNotice" role="alert"></div>
+  <!-- 醒目提示：名额满 / 学校未参与等。居中卡片，点确定或 5 秒后自动关闭 -->
+  <div class="gn-notice-mask" id="gnNoticeMask">
+    <div class="gn-notice" id="gnNotice" role="alertdialog" aria-modal="true">
+      <div class="gn-notice-head">
+        <span class="gn-notice-icon" aria-hidden="true">!</span>
+        <span class="gn-notice-title" id="gnNoticeTitle">报名提示</span>
+      </div>
+      <div class="gn-notice-body" id="gnNoticeText"></div>
+      <div class="gn-notice-foot">
+        <span class="gn-notice-hint">还有 <b id="gnNoticeLeft">5</b> 秒自动关闭</span>
+        <button class="gn-notice-ok" id="gnNoticeOk" type="button">知道了</button>
+      </div>
+      <div class="gn-notice-track" aria-hidden="true"><span class="gn-notice-bar"></span></div>
+    </div>
+  </div>
 
   <!-- 报名成功庆祝层：全屏烟花 + 恭喜 -->
   <div class="gn-celebrate" id="gnCelebrate" aria-live="polite">
@@ -1102,6 +1283,10 @@ body.gn-intro-on .gn-moon{visibility:hidden}
   
 
 <script>
+/* 本页不需要输入框放大镜：提前占位，主脚本就不会注册 touch 监听 */
+window.__nucmaInputMagnifierReady = true;
+</script>
+<script>
 /* gnMeteorEngine — 轻量版：单条渐变彗尾，手机 DPR=1 */
 (function(){
   if(window.gnMeteorEngine)return;
@@ -1114,7 +1299,18 @@ body.gn-intro-on .gn-moon{visibility:hidden}
     cv.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:'+(opt.z||5);
     host.appendChild(cv);
     var ctx=cv.getContext('2d'),W=0,H=0,dpr=mobile?1:Math.min(window.devicePixelRatio||1,2),
-        mets=[],raf=0,alive=true,next=0,t0=0;
+        mets=[],raf=0,alive=true,next=0,t0=0,
+        scrollAt=0,typing=false,visible=true;
+    /* 滚动、打字、画布滚出视口时都别再逐帧清空/重绘整块画布：
+       首屏静止时流星很顺，一滑就卡，就是这几帧和页面合成抢主线程。 */
+    window.addEventListener('scroll',function(){scrollAt=performance.now();},{passive:true});
+    document.addEventListener('focusin',function(e){
+      var n=e.target&&e.target.nodeName;typing=(n==='INPUT'||n==='TEXTAREA');
+    },{passive:true});
+    document.addEventListener('focusout',function(){typing=false;},{passive:true});
+    if(window.IntersectionObserver){
+      new IntersectionObserver(function(es){visible=es[0].isIntersecting;},{threshold:0}).observe(host);
+    }
     function resize(){W=host.clientWidth;H=host.clientHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)}
     function spawn(){
       var x,y;
@@ -1140,7 +1336,7 @@ body.gn-intro-on .gn-moon{visibility:hidden}
     }
     function frame(now){
       if(!alive)return;raf=requestAnimationFrame(frame);
-      if(document.visibilityState!=='visible')return;
+      if(document.visibilityState!=='visible'||!visible||typing||(performance.now()-scrollAt)<180)return;
       if(!t0)t0=now;var t=now-t0;
       if(t>=next){spawn();next=t+1400+Math.random()*1800}
       if(!mets.length){if(!ctx._c){ctx.clearRect(0,0,W,H);ctx._c=true}return}
@@ -1179,6 +1375,92 @@ body.gn-intro-on .gn-moon{visibility:hidden}
     if(!form) return;
 
     var email=document.getElementById('gnEmail');
+
+    /* ---------- 邮箱常用后缀建议 ---------- */
+    function initEmailSuggest(input,box){
+      var EMAIL_DOMAINS=['qq.com','163.com','126.com','foxmail.com','sina.com','sohu.com','aliyun.com',
+        '139.com','yeah.net','gmail.com','outlook.com','hotmail.com','icloud.com'];
+      var TOP_DOMAIN='qq.com';
+      if(!input||!box)return;
+      var items=[],active=-1,open=false;
+
+      function candidates(){
+        var v=input.value.trim();
+        if(!v)return [];
+        var at=v.indexOf('@'),local=at<0?v:v.slice(0,at),typed=at<0?'':v.slice(at+1).toLowerCase();
+        if(!local)return [];
+        var list;
+        if(!typed){list=EMAIL_DOMAINS.slice();}
+        else{list=EMAIL_DOMAINS.filter(function(d){return d.indexOf(typed)===0&&d!==typed;});}
+        return list.map(function(d){return {domain:d,filled:local+'@'+d};});
+      }
+      function close(){box.hidden=true;open=false;active=-1;items=[];input.setAttribute('aria-expanded','false');}
+      function paint(){
+        var rows=box.children;
+        for(var i=0;i<rows.length;i++){
+          if(i===active){rows[i].classList.add('is-active');}else{rows[i].classList.remove('is-active');}
+        }
+      }
+      function pick(i){
+        var it=items[i];if(!it)return;
+        input.value=it.filled;
+        input.dispatchEvent(new Event('input',{bubbles:true}));
+        close();input.focus();
+        try{input.setSelectionRange(input.value.length,input.value.length);}catch(e){}
+      }
+      function render(){
+        var list=candidates();
+        var same=list.length===items.length&&list.every(function(it,i){return it.domain===items[i].domain;});
+        items=list;
+        if(!list.length){close();return;}
+        var local=input.value.trim().split('@')[0];
+        if(!same||box.children.length!==list.length){
+          box.innerHTML='';
+          list.forEach(function(it,idx){
+            var row=document.createElement('div');
+            row.className='gn-suggest-item';row.setAttribute('role','option');
+            var span=document.createElement('span');span.className='gn-suggest-text';
+            span.appendChild(document.createTextNode(''));
+            var b=document.createElement('b');span.appendChild(b);
+            row.appendChild(span);
+            if(it.domain===TOP_DOMAIN){
+              var badge=document.createElement('span');badge.className='gn-suggest-badge';
+              badge.textContent=tx('email.suggest.badge','常用');row.appendChild(badge);
+            }
+            row.addEventListener('mousedown',function(ev){ev.preventDefault();pick(idx);});
+            row.addEventListener('touchstart',function(){active=idx;paint();},{passive:true});
+            box.appendChild(row);
+          });
+        }
+        for(var i=0;i<list.length;i++){
+          var row=box.children[i],b=row.querySelector('b');
+          row.firstChild.firstChild.nodeValue=local+'@';
+          b.textContent=list[i].domain;
+          items[i].filled=list[i].filled;
+        }
+        if(active>=list.length)active=-1;
+        paint();box.hidden=false;open=true;input.setAttribute('aria-expanded','true');
+      }
+      input.addEventListener('focus',render);
+      input.addEventListener('input',render);
+      input.addEventListener('keydown',function(ev){
+        if(!open){if(ev.key==='ArrowDown'){render();if(open)ev.preventDefault();}return;}
+        if(ev.key==='ArrowDown'){ev.preventDefault();active=active+1>=items.length?0:active+1;paint();}
+        else if(ev.key==='ArrowUp'){ev.preventDefault();active=active-1<0?items.length-1:active-1;paint();}
+        else if(ev.key==='Enter'||ev.key==='Tab'){
+          if(active<0&&items.length)active=0;
+          if(active>=0){ev.preventDefault();ev.stopPropagation();pick(active);}
+        }else if(ev.key==='Escape'){ev.preventDefault();close();}
+      });
+      input.addEventListener('blur',function(){window.setTimeout(close,120);});
+      document.addEventListener('click',function(ev){
+        if(!open)return;
+        if(ev.target===input||box.contains(ev.target))return;
+        close();
+      });
+    }
+    initEmailSuggest(document.getElementById('gnEmail'),document.getElementById('gnEmailSuggest'));
+    initEmailSuggest(document.getElementById('gnWaitEmail1'),document.getElementById('gnWaitEmailSuggest'));
     var nick=document.getElementById('gnNick');
     var consent=document.getElementById('gnConsent');
     var school=document.getElementById('gnSchool');
@@ -1194,9 +1476,45 @@ body.gn-intro-on .gn-moon{visibility:hidden}
     var gnConfig={signupOpen:true,allowedSchools:[],notAllowedMessage:'您在的学校未参与，请联系您学校的校墙加入！',totalQuota:0,totalUsed:0,perSchoolQuota:0,perSchoolUsed:{},texts:{}};
     /* 用后台文案覆盖页面可见文字（data-gn 纯文本 / data-gn-html 富文本 / data-gn-ph 占位） */
     function tx(k,fallback){var t=gnConfig.texts||{};return (t[k]!==undefined&&t[k]!==null)?t[k]:fallback;}
+    /* 吸顶头部：滚过首屏后补不透明底，避免透明头部和表单文字叠在一起 */
+    (function(){
+      var pending=false;
+      function sync(){
+        document.body.classList.toggle('gn-scrolled',(window.scrollY||window.pageYOffset)>80);
+        pending=false;
+      }
+      window.addEventListener('scroll',function(){
+        if(!pending){pending=true;requestAnimationFrame(sync);}
+      },{passive:true});
+      sync();
+    })();
+    /* 后台文案可能是纯文本「我已阅读并同意《隐私说明》」，
+       这里按文本节点把《隐私说明》换成锚点，不改其它文案，也不引入 innerHTML 拼接。 */
+    function linkPrivacyInAgreement(root){
+      if(!root||!document.createTreeWalker||root.querySelector('[data-gn-open="privacy"]'))return;
+      var label=tx('privacy.linktext','《隐私说明》');
+      var walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null,false),node;
+      while((node=walker.nextNode())){
+        var text=node.nodeValue||'';
+        var i=text.indexOf(label);
+        if(i<0)continue;
+        var frag=document.createDocumentFragment();
+        if(i>0)frag.appendChild(document.createTextNode(text.slice(0,i)));
+        var a=document.createElement('a');
+        a.href='#';a.setAttribute('data-gn-open','privacy');a.textContent=label;
+        frag.appendChild(a);
+        if(i+label.length<text.length)frag.appendChild(document.createTextNode(text.slice(i+label.length)));
+        if(node.parentNode)node.parentNode.replaceChild(frag,node);
+        return;
+      }
+    }
     function renderTexts(){
       Array.prototype.forEach.call(document.querySelectorAll('[data-gn]'),function(el){el.textContent=tx(el.getAttribute('data-gn'),el.textContent);});
-      Array.prototype.forEach.call(document.querySelectorAll('[data-gn-html]'),function(el){el.innerHTML=tx(el.getAttribute('data-gn-html'),el.innerHTML);});
+      Array.prototype.forEach.call(document.querySelectorAll('[data-gn-html]'),function(el){
+        var k=el.getAttribute('data-gn-html');
+        el.innerHTML=tx(k,el.innerHTML);
+        if(k==='agree.text')linkPrivacyInAgreement(el);
+      });
       Array.prototype.forEach.call(document.querySelectorAll('[data-gn-ph]'),function(el){el.setAttribute('placeholder',tx(el.getAttribute('data-gn-ph'),el.getAttribute('placeholder')||''));});
       var mt=document.getElementById('gnModalTitle');if(mt)mt.textContent=tx('modal.title',mt.textContent);
     }
@@ -1255,7 +1573,7 @@ body.gn-intro-on .gn-moon{visibility:hidden}
     var winBox=document.getElementById('gnWindow');
     var formBody=document.getElementById('gnFormBody');
     var sheetBox=document.getElementById('gnSheet');
-    var cdTimer=null;
+    var cdTimer=null,endTimer=null;
     function fmtBjTime(v){
       var m=/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/.exec(v||'');
       return m?((+m[2])+'月'+(+m[3])+'日 '+m[4]+':'+m[5]):'';
@@ -1266,10 +1584,59 @@ body.gn-intro-on .gn-moon{visibility:hidden}
       return Date.UTC(+m[1],+m[2]-1,+m[3],(+m[4])-8,+m[5]);
     }
     function stopCd(){if(cdTimer){clearInterval(cdTimer);cdTimer=null;}}
+    /* 报名结束也像开始一样实时切换：到点直接切 ended，不等刷新 */
+    function stopEndTimer(){if(endTimer){clearInterval(endTimer);endTimer=null;}}
+    function scheduleEnd(cfg){
+      stopEndTimer();
+      var t=bjToTs(cfg&&cfg.signupEndAt);
+      if(!t)return;
+      function check(){
+        if(Date.now()<t)return;
+        stopEndTimer();
+        gnConfig.signupState='ended';
+        gnConfig.signupOpen=false;
+        applyWindowState(gnConfig);
+      }
+      check();
+      if(t>Date.now())endTimer=setInterval(check,1000);
+    }
+    document.addEventListener('visibilitychange',function(){
+      if(!document.hidden&&gnConfig.signupState==='open')scheduleEnd(gnConfig);
+    });
     function setWinText(titleKey,descKey,timeText){
       var t=document.getElementById('gnWinTitle'),d=document.getElementById('gnWinDesc');
       if(t)t.textContent=tx(titleKey,t.textContent);
       if(d)d.textContent=String(tx(descKey,d.textContent)).replace(/\{time\}/g,timeText||'');
+    }
+    function setRoll(el,val){
+      if(!el)return;
+      var chars=String(val).split(''),tracks=el.children;
+      if(tracks.length!==chars.length){
+        var frag=document.createDocumentFragment();
+        chars.forEach(function(ch){
+          var t=document.createElement('span');t.className='gn-cd-track';
+          var d=document.createElement('span');d.className='gn-cd-digit';d.textContent=ch;
+          t.appendChild(d);frag.appendChild(t);
+        });
+        el.innerHTML='';el.appendChild(frag);return;
+      }
+      var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      for(var i=0;i<chars.length;i++){
+        var track=tracks[i],cur=track.lastElementChild;
+        if(!cur){cur=document.createElement('span');cur.className='gn-cd-digit';track.appendChild(cur);}
+        if(cur.textContent===chars[i])continue;
+        if(reduce){cur.textContent=chars[i];continue;}
+        var next=document.createElement('span');
+        next.className='gn-cd-digit';next.textContent=chars[i];
+        track.appendChild(next);
+        track.classList.add('is-flipping');
+        (function(tr){
+          window.setTimeout(function(){
+            while(tr.children.length>1)tr.removeChild(tr.firstElementChild);
+            tr.classList.remove('is-flipping');
+          },480);
+        })(track);
+      }
     }
     function startCd(target){
       var cd=document.getElementById('gnCountdown');
@@ -1280,9 +1647,49 @@ body.gn-intro-on .gn-moon{visibility:hidden}
         var left=target-Date.now();
         if(left<=0){stopCd();gnConfig.signupState='open';gnConfig.signupOpen=true;applyWindowState(gnConfig);return;}
         var s=Math.floor(left/1000),vals=[Math.floor(s/86400),Math.floor(s%86400/3600),Math.floor(s%3600/60),s%60];
-        for(var i=0;i<4;i++){var el=document.getElementById(ids[i]);if(el)el.textContent=(vals[i]<10?'0':'')+vals[i];}
+        for(var i=0;i<4;i++){setRoll(document.getElementById(ids[i]),(vals[i]<10?'0':'')+vals[i]);}
       }
       tick();stopCd();cdTimer=setInterval(tick,1000);
+    }
+    /* 整场报名是否已满：total 模式看总名额；perSchool 模式看所有参与校墙是否全满 */
+    function totalQuotaFullText(cfg){
+      cfg=cfg||{};
+      if(cfg.quotaMode!=='perSchool'){
+        var tq=Number(cfg.totalQuota||0), tu=Number(cfg.totalUsed||0);
+        return (tq>0&&tu>=tq)
+          ? (cfg.quotaFullMessage||tx('quota.full','本次晚安计划报名名额已满，感谢你的热情支持！'))
+          : '';
+      }
+      var allow=cfg.allowedSchools||[], quotas=cfg.schoolQuotas||{}, used=cfg.perSchoolUsed||{},
+          checked=0;
+      if(!allow.length)return '';
+      for(var i=0;i<allow.length;i++){
+        var s=allow[i], q=(quotas[s]!==undefined&&quotas[s]!==null)
+          ? Number(quotas[s]) : Number(cfg.perSchoolQuota||0);
+        var u=Number(used[s]||0);
+        /* 任一校墙不限额，就不算「全部满」 */
+        if(!(q>0)||u<q)return '';
+        checked++;
+      }
+      return checked
+        ? (cfg.quotaFullMessage||tx('quota.full','本次晚安计划报名名额已满，感谢你的热情支持！'))
+        : '';
+    }
+    function loadWaitlistCaptcha(){
+      var img=document.getElementById('gnWaitCaptchaImg'), token=document.getElementById('gnWaitCaptchaToken');
+      if(!img)return;
+      fetch('/apis/api.plugin.halo.run/v1alpha1/plugins/PluginGoodnight/waitlist/captcha',{credentials:'same-origin'})
+        .then(function(r){return r.ok?r.json():null;})
+        .then(function(d){if(!d)return;img.src=d.svg;if(token)token.value=d.token||'';})
+        .catch(function(){});
+    }
+    function applyQuotaCard(cfg){
+      var full=totalQuotaFullText(cfg), card=document.getElementById('gnSignupCard'),
+          fullCard=document.getElementById('gnQuotaFull'), msg=document.getElementById('gnQuotaFullMsg');
+      if(card)card.hidden=!!full;
+      if(fullCard)fullCard.hidden=!full;
+      if(full&&msg)msg.textContent=full;
+      if(full)loadWaitlistCaptcha();
     }
     function applyWindowState(cfg){
       cfg=cfg||{};
@@ -1292,8 +1699,8 @@ body.gn-intro-on .gn-moon{visibility:hidden}
       document.body.classList.toggle('gn-nosheet',!open);
       if(formBody)formBody.classList.toggle('gn-hold',!open);
       if(winBox)winBox.hidden=open;
-      stopCd();
-      if(open)return;
+      stopCd();stopEndTimer();
+      if(open){applyQuotaCard(cfg);scheduleEnd(cfg);return;}
       var cd=document.getElementById('gnCountdown');
       if(st==='notStarted'){
         setWinText('window.notStarted.title','window.notStarted.desc',fmtBjTime(cfg.signupStartAt));
@@ -1337,17 +1744,26 @@ body.gn-intro-on .gn-moon{visibility:hidden}
         if(q&&it.label.toLowerCase().indexOf(q)<0&&it.school.toLowerCase().indexOf(q)<0) continue;
         var initial=esc(it.label.charAt(0));
         var av=it.avatar?'<img src="'+it.escAvatar+'" alt="" width="29" height="29" onerror="this.style.display=\'none\'">':initial;
-        html+='<div class="gn-wall-opt'+(school.value===it.val?' sel':'')+'" data-val="'+it.escVal+'" data-label="'+it.escLabel+'" role="option" tabindex="0">'
+        var full=wallQuotaFullText(it.school||it.val);
+        html+='<div class="gn-wall-opt'+(school.value===it.val?' sel':'')+(full?' full':'')+'" data-val="'+it.escVal+'" data-label="'+it.escLabel+'" role="option" tabindex="0">'
             +'<span class="gn-wall-av">'+av+'</span>'
-            +'<span class="gn-wall-nm">'+it.escLabel+'<span class="gn-wall-sch">（'+it.escSchool+'）</span></span></div>';
+            +'<span class="gn-wall-nm">'+it.escLabel+'<span class="gn-wall-sch">（'+it.escSchool+'）</span>'
+            +(full?'<span class="gn-wall-full">名额已满</span>':'')+'</span></div>';
         shown++;
       }
       wallOpts.innerHTML=shown?html:'<div class="gn-empty">'+esc(tx('wall.empty','没有匹配的校墙，可直接选「其他 / 未列出」'))+'</div>';
       Array.prototype.forEach.call(wallOpts.querySelectorAll('.gn-wall-opt[data-val]'),function(o){
         o.addEventListener('mousedown',function(e){e.preventDefault();});
-        function pick(){var it=null,v=o.getAttribute('data-val');
+        function pick(e){var it=null,v=o.getAttribute('data-val');
           for(var k=0;k<wallItems.length;k++){if(wallItems[k].val===v){it=wallItems[k];break;}}
-          setWall(it||{val:v,label:o.getAttribute('data-label')});}
+          setWall(it||{val:v,label:o.getAttribute('data-label')});
+          var full=wallQuotaFullText((it&&it.school)||v);
+          if(full){
+            /* 阻止冒泡到全局「点外部关闭提示」，否则提示刚出现就被关掉 */
+            if(e&&e.stopPropagation)e.stopPropagation();
+            showNotice(full);
+          }
+        }
         o.addEventListener('click',pick);
         o.addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();pick();}});
       });
@@ -1379,10 +1795,6 @@ body.gn-intro-on .gn-moon{visibility:hidden}
           html+='<option value="其他">'+esc(otherLabel)+'</option>';
         }
         school.innerHTML=html;
-        if(restricted){
-          var tip=document.querySelector('#gnWall .gn-tip');
-          if(tip) tip.textContent=tx('wall.restricted.tip','仅显示参与本次计划的校墙');
-        }
       }
       // 先读插件配置，再按白名单渲染校墙
       fetch(GN_CONFIG_URL,{credentials:'same-origin'})
@@ -1929,6 +2341,8 @@ body.gn-intro-on .gn-moon{visibility:hidden}
        卡片背后的柔光层也就不会被反复重绘，输入明显更跟手。 */
     var growRaf=0;
     function autoGrow(){
+      var wishEl0=document.getElementById('gnWish');
+      if(wishEl0&&wishEl0.classList.contains('err')&&wishEl0.value.trim().length>=20)wishEl0.classList.remove('err');
       if(growRaf) return;
       growRaf=requestAnimationFrame(function(){
         growRaf=0;
@@ -1938,15 +2352,33 @@ body.gn-intro-on .gn-moon{visibility:hidden}
         if(Math.abs(h-(parseFloat(wishEl.style.height)||base))>1) wishEl.style.height=h+'px';
       });
     }
-    var wishCount=document.getElementById('gnCount');
-    function updCount(){
-      if(!wishCount)return;
-      var n=wishEl.value.replace(/\s/g,'').length, left=20-n;
-      wishCount.querySelector('b').textContent=left>0?('还差 '+left+' 字'):'已满足';
-      wishCount.classList.toggle('enough',left<=0);
+    var wishHint=document.getElementById('gnWishHint');
+    function updWishHint(){
+      if(!wishHint)return;
+      var n=wishEl.value.trim().length, left=20-n;
+      if(n===0){
+        wishHint.textContent='至少20字';
+        wishHint.hidden=false;
+      }else if(left>0){
+        wishHint.textContent='还差'+left+'字';
+        wishHint.hidden=false;
+      }else{
+        wishHint.textContent='';
+        wishHint.hidden=true;
+      }
     }
-    wishEl.addEventListener('input',function(){this.classList.remove('err');autoGrow();updCount();});
-    updCount();
+    wishEl.addEventListener('input',function(){this.classList.remove('err');autoGrow();updWishHint();});
+    updWishHint();
+    var wishExampleBtn=document.getElementById('gnWishExampleBtn'),
+        wishExample=document.getElementById('gnWishExample');
+    if(wishExampleBtn&&wishExample){
+      wishExampleBtn.addEventListener('click',function(){
+        var show=wishExample.hidden;
+        wishExample.hidden=!show;
+        wishExampleBtn.textContent=show?'收起':'示例';
+        wishExampleBtn.setAttribute('aria-expanded',show?'true':'false');
+      });
+    }
     /* 触摸设备上输入框 pointer-events:none，只有轻点容器才解锁并聚焦；
        滑动经过时按钮/输入框都不接管手势，页面正常滚动，不会弹原生浮层。 */
     var coarse=window.matchMedia&&window.matchMedia('(hover:none) and (pointer:coarse)').matches;
@@ -1979,13 +2411,57 @@ body.gn-intro-on .gn-moon{visibility:hidden}
     // 输入法回车不换行提交由 form 处理；自动增高避免拖动 resize 卡顿
     if(window.requestAnimationFrame) requestAnimationFrame(autoGrow);
 
+    /* 候补登记：两次邮箱 + 四位字母验证码；不发送邮件验证码 */
+    (function(){
+      var form=document.getElementById('gnWaitlistForm');
+      if(!form)return;
+      var img=document.getElementById('gnWaitCaptchaImg');
+      if(img)img.addEventListener('click',loadWaitlistCaptcha);
+      form.addEventListener('submit',function(e){
+        e.preventDefault();
+        var e1=document.getElementById('gnWaitEmail1'), e2=document.getElementById('gnWaitEmail2'),
+            code=document.getElementById('gnWaitCaptchaInput'), token=document.getElementById('gnWaitCaptchaToken'),
+            msg=document.getElementById('gnWaitMsg'), btn=form.querySelector('button[type=submit]');
+        if(!msg)return;
+        msg.classList.remove('ok');msg.textContent='';
+        var a=(e1.value||'').trim(), b=(e2.value||'').trim(), c=(code.value||'').trim().toUpperCase();
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a)){msg.textContent='请填写正确的邮箱地址';return;}
+        if(a.toLowerCase()!==b.toLowerCase()){msg.textContent='两次填写的邮箱不一致';return;}
+        if(c.length!==4){msg.textContent='请输入 4 位字母验证码';return;}
+        if(btn)btn.disabled=true;
+        fetch('/apis/api.plugin.halo.run/v1alpha1/plugins/PluginGoodnight/waitlist',{
+          method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({email:a,emailConfirm:b,captcha:c,captchaToken:token?token.value:''})
+        })
+          .then(function(r){return r.json().then(function(d){return {ok:r.ok,data:d};});})
+          .then(function(res){
+            if(res.ok&&res.data&&res.data.ok!==false){
+              msg.classList.add('ok');
+              msg.textContent=res.data.message||'已登记，下一轮开放会通知你';
+              form.reset();loadWaitlistCaptcha();
+            }else{
+              msg.textContent=(res.data&&(res.data.message||res.data.detail))||'登记失败，请稍后重试';
+              loadWaitlistCaptcha();
+            }
+          })
+          .catch(function(){msg.textContent='网络异常，请稍后重试';loadWaitlistCaptcha();})
+          .then(function(){if(btn)btn.disabled=false;});
+      });
+    })();
+
     function validate(){
       var ok=true;
       email.classList.remove('err');nick.classList.remove('err');
       document.getElementById('gnWish').classList.remove('err');wall.classList.remove('err');
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())){email.title=tx('err.email','请填写正确的邮箱地址');email.classList.add('err');ok=false;}
       if(!nick.value.trim()){nick.classList.add('err');ok=false;}
-      if(!document.getElementById('gnWish').value.trim()){document.getElementById('gnWish').classList.add('err');ok=false;}
+      /* 与后端 WISH_MIN=20 对齐：少一个字都不给发验证码 */
+      var wishEl=document.getElementById('gnWish'), wish=wishEl.value.trim(), wishLen=wish.length;
+      if(wishLen<20){
+        wishEl.title=tx('err.wishMin','寄出你的晚安至少写 20 字');
+        wishEl.classList.add('err');ok=false;
+        showNotice(tx('err.wishMin','寄出你的晚安至少写 20 字')+'（当前 '+wishLen+' 字）');
+      }
       if(!school.value){wall.classList.add('err');ok=false;}
       if(!consent.checked) ok=false;
       if(!ok){var f=document.querySelector('.gn-input.err,.gn-textarea.err,.gn-wall.err');if(f)f.scrollIntoView({behavior:'smooth',block:'center'});}
@@ -2032,31 +2508,53 @@ body.gn-intro-on .gn-moon{visibility:hidden}
         })
         .catch(function(){msg.textContent='网络异常，请稍后重试';return false;});
     }
-    var noticeTimer=null;
+    var noticeTimer=null, noticeTickTimer=null, NOTICE_SECONDS=5;
+    function hideNotice(){
+      var mask=document.getElementById('gnNoticeMask');
+      if(!mask)return;
+      mask.classList.remove('show');
+      clearTimeout(noticeTimer);clearInterval(noticeTickTimer);
+      noticeTimer=null;noticeTickTimer=null;
+    }
     function showNotice(text){
-      var el=document.getElementById('gnNotice');
-      if(!el)return;
-      el.innerHTML=text;el.classList.add('show');
-      document.body.style.overflow='hidden';
-      clearTimeout(noticeTimer);
-      noticeTimer=setTimeout(function(){el.classList.remove('show');document.body.style.overflow='';},9000);
+      var mask=document.getElementById('gnNoticeMask'), txt=document.getElementById('gnNoticeText'),
+          leftEl=document.getElementById('gnNoticeLeft');
+      if(!mask||!txt)return;
+      txt.innerHTML=text;mask.classList.add('show');
+      /* 不锁 body：卡片是居中的，用户仍可上下滑动页面 */
+      clearTimeout(noticeTimer);clearInterval(noticeTickTimer);
+      var left=NOTICE_SECONDS;
+      if(leftEl)leftEl.textContent=String(left);
+      noticeTickTimer=setInterval(function(){
+        left--;
+        if(leftEl)leftEl.textContent=String(Math.max(1,left));
+      },1000);
+      noticeTimer=setTimeout(hideNotice,NOTICE_SECONDS*1000);
     }
     document.addEventListener('click',function(e){
-      var el=document.getElementById('gnNotice');
-      if(el&&el.classList.contains('show')&&!el.contains(e.target)){el.classList.remove('show');document.body.style.overflow='';}
+      var mask=document.getElementById('gnNoticeMask');
+      if(!mask||!mask.classList.contains('show'))return;
+      if(e.target.id==='gnNoticeOk'||e.target.id==='gnNoticeMask'){e.preventDefault();hideNotice();}
     });
+    document.addEventListener('keydown',function(e){
+      if(e.key==='Escape')hideNotice();
+    });
+    /* 单个校墙名额是否已满：选择时与提交时共用同一套判断 */
+    function wallQuotaFullText(s){
+      var cfg=gnConfig||{};
+      if(cfg.quotaMode!=='perSchool'||!s)return '';
+      var quotas=cfg.schoolQuotas||{};
+      var q=(quotas[s]!==undefined&&quotas[s]!==null)?Number(quotas[s]):Number(cfg.perSchoolQuota||0);
+      var used=(cfg.perSchoolUsed&&cfg.perSchoolUsed[s])||0;
+      return (q>0&&used>=q)
+        ? (cfg.schoolQuotaFullMessage||tx('err.quotaFull','你所在学校的报名名额已满，请联系校墙申请增加名额。'))
+        : '';
+    }
     /* 本地名额预检：满了直接提示，不弹验证码弹窗、不发验证码邮件 */
     function quotaFullText(){
-      var cfg=gnConfig||{}, s=school.value;
-      if(cfg.quotaMode==='perSchool'){
-        var quotas=cfg.schoolQuotas||{};
-        var q=(quotas[s]!==undefined&&quotas[s]!==null)?Number(quotas[s]):Number(cfg.perSchoolQuota||0);
-        var used=(cfg.perSchoolUsed&&cfg.perSchoolUsed[s])||0;
-        if(q>0&&used>=q) return cfg.schoolQuotaFullMessage||tx('err.quotaFull','你所在学校的报名名额已满，请联系校墙申请增加名额。');
-      }else{
-        var tq=Number(cfg.totalQuota||0), tu=Number(cfg.totalUsed||0);
-        if(tq>0&&tu>=tq) return cfg.quotaFullMessage||tx('err.quotaFull','本次报名名额已满，感谢你的热情支持！');
-      }
+      var cfg=gnConfig||{}, full=totalQuotaFullText(cfg);
+      if(full)return full;
+      if(cfg.quotaMode==='perSchool')return wallQuotaFullText(school.value);
       return '';
     }
     function openModal(){
@@ -2331,15 +2829,28 @@ body.gn-intro-on .gn-moon{visibility:hidden}
     if(intro&&intro.remove)intro.remove();
     homeMoon.style.visibility='';document.body.classList.remove('gn-intro-on');
   }
-  function settle(){
-    /* 开屏淡出前立刻把未飞完的流星交给首页，避免淡出的 1 秒里流星凭空消失再重现 */
+  function handOffMeteors(){
+    /* 开屏结束前把未飞完的流星交给首页，避免淡出的 1 秒里流星凭空消失再重现 */
     if(window.__gnMeteors&&window.__gnMeteors.intro&&window.__gnMeteors.home){
       window.__gnMeteors.intro.transfer(window.__gnMeteors.home);
       if(window.__gnMeteors.intro.stop)window.__gnMeteors.intro.stop();
     }
+  }
+  function settle(){
+    handOffMeteors();
     /* 月亮已 morph 到首页位置：开屏淡出，gn 原生月亮接管 */
     if(intro)intro.classList.add('is-out');
     setTimeout(park,950);
+  }
+  /* 点「跳过」是用户主动要快进：不走 morph 的 1.5s 平滑飞行，也不等淡出，
+     立刻把开屏和假月亮收掉、真月亮接管；只有自动到点才播放平滑过渡。 */
+  function skipNow(){
+    if(done)return;
+    done=true;
+    clearTimeout(autoEndTimer);
+    document.body.style.overflow='';
+    handOffMeteors();
+    park();
   }
   function morph(){
     var r=homeMoon.getBoundingClientRect();
@@ -2374,8 +2885,8 @@ body.gn-intro-on .gn-moon{visibility:hidden}
   }
   if(window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches){end();return}
   document.body.style.overflow='hidden';
-  if(skip)skip.addEventListener('click',end);
-  setTimeout(end,3500); /* 升起动画 3.1s+0.3s 延迟，结束后 morph */
+  if(skip)skip.addEventListener('click',skipNow);
+  var autoEndTimer=setTimeout(end,3500); /* 升起动画 3.1s+0.3s 延迟，结束后 morph */
 })();
 
 /* v1 开屏加流星 */

@@ -11397,6 +11397,68 @@ html.ns-open { overflow: hidden; }
 }
 
 /* ============================================================
+   邮箱后缀建议（投稿表单 · 联系邮箱）
+   - 输入前缀时在框下方列出常用域名，QQ 邮箱置顶并带「常用」标记
+   - 绝对定位挂在 .ff-field 下，不改表单高度
+   ============================================================ */
+.submit-email-suggest {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: 60;
+  padding: 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-primary);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.18), 0 2px 8px rgba(0, 0, 0, 0.08);
+  max-height: 238px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.submit-email-suggest[hidden] {
+  display: none;
+}
+.submit-email-suggest__item {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 0.65rem;
+  border-radius: 8px;
+  font-size: 0.94rem;
+  line-height: 1.3;
+  color: var(--text-secondary);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+.submit-email-suggest__item:hover,
+.submit-email-suggest__item.is-active {
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+}
+.submit-email-suggest__text {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.submit-email-suggest__text b {
+  color: var(--primary);
+  font-weight: 600;
+}
+.submit-email-suggest__badge {
+  flex: 0 0 auto;
+  padding: 0.1rem 0.4rem;
+  border-radius: 999px;
+  border: 1px solid var(--primary);
+  font-size: 0.7rem;
+  line-height: 1.5;
+  color: var(--primary);
+}
+
+/* ============================================================
    移动端输入框跟手放大镜（input-magnifier.js 驱动）
    - 手指按住 input/textarea 滑动时，在手指上方浮出放大预览窗
    - 只在 .is-visible 时可见；位置由 JS 用 transform 更新，不触发重排

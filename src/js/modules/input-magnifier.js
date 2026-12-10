@@ -195,12 +195,7 @@ function hide() {
 }
 
 export function initInputMagnifier() {
-  if (window.__nucmaInputMagnifierReady) return;
-  window.__nucmaInputMagnifierReady = true;
-  const opts = { passive: true, capture: true };
-  document.addEventListener('touchstart', onStart, opts);
-  document.addEventListener('touchmove', onMove, opts);
-  document.addEventListener('touchend', hide, opts);
-  document.addEventListener('touchcancel', hide, opts);
-  window.addEventListener('blur', hide);
+  // 全局关闭：移动端触摸输入框时弹白框、且画布逐帧重绘造成卡顿。
+  // 保留文件以免其它入口引用报错，这里直接不注册任何 touch 监听。
+  return;
 }
