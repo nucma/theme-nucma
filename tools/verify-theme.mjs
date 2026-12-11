@@ -1295,27 +1295,29 @@ if (existsSync(join(root, 'i18n/default.properties'))) {
     }
   }
 
-  // 晚安首屏烟花必须是预烘焙序列帧，不允许回退到逐帧 canvas + 镜像画布
-  // 容器保持视口大小（合成层 ~1MB），禁止超宽伪元素 + transform（真机 GPU 纹理 16MB+ 掉帧）
+  // 晚安首屏采用 cqxql 视觉四件套：heytea 开屏 / 静态真月 / 右下角黑胶 / CSS 流星。
+  // 首屏 #gnFx canvas 保持 display:none（流星走 DOM 彗尾，画布只在报名成功庆祝层短暂出现），
+  // 不允许回到逐帧全屏 canvas + 超宽合成层（真机 GPU 纹理 16MB+ 掉帧）。
   const goodnight = read('templates/page_goodnight.html');
   for (const needle of [
-    '<div id="gnFx" class="gn-fx-sprite" aria-hidden="true"></div>',
-    'background-size:2500% 100%',
-    'animation:gnFxSprite 12s steps(24,end) infinite',
-    '@keyframes gnFxSprite{from{background-position:0 0}to{background-position:100% 0}}',
-    'background-size:1700% 100%',
-    'animation-timing-function:steps(16,end)',
-    'body.gn-celebrating #gnFx{animation-play-state:paused}',
-    'body.gn-ticket-on #gnFx{animation-play-state:paused}',
+    // 开屏：月亮升起 + 跳过 + 每会话一次
+    'id="gnIntro"', 'id="gnIntroSkip"', '@keyframes giMoonRise',
+    'gn-intro-moon', 'gn-intro-on', 'sessionStorage.setItem(SKIP_KEY',
+    // 静态真月图（不再是月亮即开关）
+    "background:url('/themes/theme-nucma/assets/css/gn-moon-real.png')",
+    // 黑胶播放器 + 后台音乐地址/开关
+    'id="gnBgmDisc"', 'gn-bgm-disc', 'gn-bgm-arm', 'th:src="${bgmUrl}"', 'th:if="${bgmOn}"',
+    // CSS 流星彗尾引擎 + 首屏容器
+    'window.gnMeteorEngine', 'id="gnHeroMeteors"', 'class="gn-meteors"',
+    // 首屏画布隐藏，庆祝层仍用 canvas
+    '<canvas id="gnFx" aria-hidden="true" style="display:none"></canvas>',
+    "makeFireworks('gnCelebrateFx'",
   ]) {
-    if (!goodnight.includes(needle)) fail(`page_goodnight.html 缺少序列帧烟花契约：${needle}`);
+    if (!goodnight.includes(needle)) fail(`page_goodnight.html 缺少 cqxql 视觉契约：${needle}`);
   }
-  // 禁止超宽合成层方案：伪元素 width:2500%/1700% + translate3d 在真机分配 16MB+ GPU 纹理
-  for (const forbidden of ['width:2500%', 'width:1700%', 'translate3d(-96%', 'translate3d(-94.12%', 'will-change:transform']) {
-    if (goodnight.includes(forbidden)) fail(`page_goodnight.html 烟花使用超宽合成层（真机掉帧）：${forbidden}`);
-  }
-  for (const forbidden of ['gnFxMirror', "makeFireworks('gnFx'", 'paintReflection', 'clearReflection', 'heroFx']) {
-    if (goodnight.includes(forbidden)) fail(`page_goodnight.html 仍残留实时烟花实现：${forbidden}`);
+  // 禁止超宽合成层 / 旧序列帧残留
+  for (const forbidden of ['width:2500%', 'width:1700%', 'translate3d(-96%', 'translate3d(-94.12%', 'gnFxSprite', 'gn-fx-sprite', 'gnFxMirror', 'paintReflection', 'clearReflection']) {
+    if (goodnight.includes(forbidden)) fail(`page_goodnight.html 残留旧烟花实现（真机掉帧）：${forbidden}`);
   }
   // 报名成功小票机 + 分享海报（cqxql 713ab9f 移植，按 main 的开屏/烟花实现适配）
   for (const needle of [
@@ -1330,9 +1332,6 @@ if (existsSync(join(root, 'i18n/default.properties'))) {
     '<canvas id="gnPosterCv"></canvas>',
     'window.gnShowSuccess=showSuccess',
     'window.openPoster=openPoster',
-    "document.body.classList.add('gn-ticket-on')",
-    'body.gn-ticket-on #gnFx{animation-play-state:paused}',
-    "sessionStorage.setItem('gn-splash-seen','1')",
     'qr-encoder.js',
   ]) {
     if (!goodnight.includes(needle)) fail(`page_goodnight.html 缺少小票/海报契约：${needle}`);
@@ -1344,17 +1343,7 @@ if (existsSync(join(root, 'i18n/default.properties'))) {
   ]) {
     if (!existsSync(join(root, 'templates/assets', asset))) fail(`缺少小票/海报素材：${asset}`);
   }
-  for (const [asset, maxBytes] of [
-    ['goodnight-fireworks-desktop.webp', 200 * 1024],
-    ['goodnight-fireworks-mobile.webp', 80 * 1024],
-  ]) {
-    const file = join(root, 'templates/assets', asset);
-    if (!existsSync(file)) {
-      fail(`缺少预烘焙烟花素材：templates/assets/${asset}`);
-    } else if (statSync(file).size > maxBytes) {
-      fail(`预烘焙烟花素材过大：${asset} ${statSync(file).size} bytes`);
-    }
-  }
+  // 采用 cqxql CSS 流星后不再依赖预烘焙序列帧 webp；素材文件保留不强制存在。
 
   // 脚本里不得留中文字面量；匹配词典 / 内容解析正则用 i18n-ignore 注释圈出例外
   for (const path of walk('src/js', '.js')) {
