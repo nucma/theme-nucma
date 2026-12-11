@@ -4,6 +4,9 @@
 
 ---
 
+## 0.2.34 · 2026-12-11
+- 【小】修复手机端「所属校墙」下拉：展开后滑动页面会让输入框失焦并自动收起。菜单展开时监听 touchmove，短时间内的失焦跳过收起；普通失焦、点外部、选中项仍照常关闭。
+
 > **【合入提示 · 给 main 维护者】**：cqxql 分支的样式改动**已提交并推送**，不要把 main 的旧样式覆盖回去。
 > - 样式/功能提交：`a991cc1`（0.2.32：邮箱建议、逐位翻页倒计时、移动端优化）、`5b9d4ff`（0.2.33：GN header 按设备区分）。
 > - 必须按 cqxql 取的文件：`src/css/main.css`（投稿邮箱建议 `.submit-email-suggest`）、`templates/submit.html`、`templates/page_goodnight.html`（`.gn-suggest` 深色样式、`.gn-cd-track` 翻页、`@media (max-width:768px)` 内的 `gn-scrolled` 补底、桌面端 header 透明）、`src/css/gn-moon-real.png`、`src/audio/goodnight-bgm.mp3`。

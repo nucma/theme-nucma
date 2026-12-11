@@ -1820,6 +1820,14 @@ window.__nucmaInputMagnifierReady = true;
         wallInput.select();
       });
     }
+    /* 手机端手指滑动会让输入框失焦；菜单展开时把这种失焦标记出来，别误关菜单 */
+    var wallScrollBlur=false,wallScrollTimer=null;
+    document.addEventListener('touchmove',function(){
+      if(!wall.classList.contains('open'))return;
+      wallScrollBlur=true;
+      clearTimeout(wallScrollTimer);
+      wallScrollTimer=setTimeout(function(){wallScrollBlur=false;},450);
+    },{passive:true});
     wallDisplay.addEventListener('click',function(){
       editWall();wallInput.focus();wallInput.select();renderOpts('');openMenu();
     });
@@ -1844,6 +1852,10 @@ window.__nucmaInputMagnifierReady = true;
     wallInput.addEventListener('blur',function(){
       setTimeout(function(){
         if(wallBox)wallBox.classList.remove('gn-lit');
+        if(wallScrollBlur&&wall.classList.contains('open')){
+          wallScrollBlur=false;
+          return;
+        }
         closeMenu();
         var v=wallInput.value.trim();
         if(v&&!school.value){
