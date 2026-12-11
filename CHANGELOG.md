@@ -4,6 +4,12 @@
 
 ---
 
+> **【合入提示 · 给 main 维护者】**：cqxql 分支的样式改动**已提交并推送**，不要把 main 的旧样式覆盖回去。
+> - 样式/功能提交：`a991cc1`（0.2.32：邮箱建议、逐位翻页倒计时、移动端优化）、`5b9d4ff`（0.2.33：GN header 按设备区分）。
+> - 必须按 cqxql 取的文件：`src/css/main.css`（投稿邮箱建议 `.submit-email-suggest`）、`templates/submit.html`、`templates/page_goodnight.html`（`.gn-suggest` 深色样式、`.gn-cd-track` 翻页、`@media (max-width:768px)` 内的 `gn-scrolled` 补底、桌面端 header 透明）、`src/css/gn-moon-real.png`、`src/audio/goodnight-bgm.mp3`。
+> - 校验：`git show origin/cqxql:templates/page_goodnight.html | grep -c "gn-cd-track"` 应 > 0；`git show origin/cqxql:src/css/main.css | grep -c "submit-email-suggest"` 应 > 0。
+> - 注意：main 上的头部选择器是 `body:has(.gn-page)`，cqxql 是 `body.gn-page-mode`。合入时请保留 cqxql 的头部规则，否则 0.2.33 的「电脑端透明、手机端滚动补底」会失效。
+
 ## 0.2.33 · 2026-12-10
 - 【小】晚安计划页头部按设备区分：电脑端保持全程透明（滚动后也不补底色/阴影），手机端维持滚动后深色底防滑字的现状。
 
