@@ -901,8 +901,10 @@ body.gn-intro-on .gn-moon{visibility:hidden}
     <script defer th:src="@{/assets/js/goodnight-sky.js(v=${theme.spec.version})}"></script>
     <script defer th:src="@{/assets/js/goodnight-foil.js(v=${theme.spec.version})}"></script>
 </head>
-<body th:with="bgmOn=${theme.config.pages?.goodnight_bgm_enabled != false},bgmUrl=${(theme.config.pages?.goodnight_bgm_url != null and !#strings.isEmpty(theme.config.pages.goodnight_bgm_url)) ? theme.config.pages.goodnight_bgm_url : '/themes/theme-nucma/assets/audio/goodnight-bgm.mp3'},bgmTracks=${theme.config.pages?.goodnight_bgm_tracks},moonPhase=${(theme.config.pages?.goodnight_moon_phase != null and !#strings.isEmpty(theme.config.pages.goodnight_moon_phase)) ? theme.config.pages.goodnight_moon_phase : 'auto'}">
-<th:block th:fragment="content">
+<body>
+<!-- 变量定义必须放在实际渲染的 content 片段上：外层 body 会被 layout 装饰器替换，
+     若把 th:with 挂在 body 上，bgmOn/bgmUrl/moonPhase 在片段内取不到，黑胶与月相设置会被静默裁掉。 -->
+<th:block th:fragment="content" th:with="bgmOn=${theme.config.pages?.goodnight_bgm_enabled != false},bgmUrl=${(theme.config.pages?.goodnight_bgm_url != null and !#strings.isEmpty(theme.config.pages.goodnight_bgm_url)) ? theme.config.pages.goodnight_bgm_url : '/themes/theme-nucma/assets/audio/goodnight-bgm.mp3'},bgmTracks=${theme.config.pages?.goodnight_bgm_tracks},moonPhase=${(theme.config.pages?.goodnight_moon_phase != null and !#strings.isEmpty(theme.config.pages.goodnight_moon_phase)) ? theme.config.pages.goodnight_moon_phase : 'auto'}">
 
 
 
@@ -1820,6 +1822,14 @@ window.__nucmaInputMagnifierReady = true;
         wallInput.select();
       });
     }
+    /* 手机端手指滑动会让输入框失焦；菜单展开时把这种失焦标记出来，别误关菜单 */
+    var wallScrollBlur=false,wallScrollTimer=null;
+    document.addEventListener('touchmove',function(){
+      if(!wall.classList.contains('open'))return;
+      wallScrollBlur=true;
+      clearTimeout(wallScrollTimer);
+      wallScrollTimer=setTimeout(function(){wallScrollBlur=false;},450);
+    },{passive:true});
     wallDisplay.addEventListener('click',function(){
       editWall();wallInput.focus();wallInput.select();renderOpts('');openMenu();
     });
@@ -1844,6 +1854,10 @@ window.__nucmaInputMagnifierReady = true;
     wallInput.addEventListener('blur',function(){
       setTimeout(function(){
         if(wallBox)wallBox.classList.remove('gn-lit');
+        if(wallScrollBlur&&wall.classList.contains('open')){
+          wallScrollBlur=false;
+          return;
+        }
         closeMenu();
         var v=wallInput.value.trim();
         if(v&&!school.value){

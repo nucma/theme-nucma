@@ -1315,6 +1315,16 @@ if (existsSync(join(root, 'i18n/default.properties'))) {
   ]) {
     if (!goodnight.includes(needle)) fail(`page_goodnight.html 缺少 cqxql 视觉契约：${needle}`);
   }
+  // 回归防线：bgmOn/bgmUrl/moonPhase 必须定义在真正渲染的 content 片段上。
+  // 本页走 layout 装饰器（th:replace），外层 <body> 会被替换；把 th:with 挂 body 上
+  // 会让四个变量在片段内取不到，黑胶与月相设置被静默裁掉（0.2.33 事故）。
+  const contentTag = /<th:block[^>]*th:fragment="content"[^>]*>/.exec(goodnight)?.[0] ?? '';
+  if (!contentTag.includes('th:with=') || !contentTag.includes('bgmOn=')) {
+    fail('page_goodnight.html 的 bgmOn/bgmUrl/moonPhase 变量必须定义在 th:fragment="content" 上（不能挂外层 body，会被 layout 替换）');
+  }
+  if (/<body[^>]*th:with=/.test(goodnight)) {
+    fail('page_goodnight.html 外层 body 不得带 th:with（layout 装饰会替换 body，变量取不到）');
+  }
   // 禁止超宽合成层 / 旧序列帧残留
   for (const forbidden of ['width:2500%', 'width:1700%', 'translate3d(-96%', 'translate3d(-94.12%', 'gnFxSprite', 'gn-fx-sprite', 'gnFxMirror', 'paintReflection', 'clearReflection']) {
     if (goodnight.includes(forbidden)) fail(`page_goodnight.html 残留旧烟花实现（真机掉帧）：${forbidden}`);
