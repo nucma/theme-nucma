@@ -685,6 +685,9 @@ const cardsHeadRule = heroCss.match(/\.nh--hd-cards \.nh-hd \{[^}]*\}/s)?.[0] ||
 if (!cardsHeadRule.includes('justify-content: flex-end')) {
   fail('8 号版式页头必须 justify-content: flex-end（否则明暗切换按钮压在品牌下面）');
 }
+if (!heroCss.includes('.nh-brand b, .nh-brand u { display: none; }')) {
+  fail('汉堡出现的窄屏必须只保留 logo（隐藏站点标题与英文小标）');
+}
 if (!heroCss.includes('.nh--hd-cards .nh-tools { margin-right: 42px; }')) {
   fail('8 号版式窄屏必须给工具区让出汉堡宽度（.nh--hd-cards .nh-tools { margin-right: 42px; }）');
 }
@@ -1324,6 +1327,21 @@ if (existsSync(join(root, 'i18n/default.properties'))) {
   }
   if (/<body[^>]*th:with=/.test(goodnight)) {
     fail('page_goodnight.html 外层 body 不得带 th:with（layout 装饰会替换 body，变量取不到）');
+  }
+  // 回归防线：烟花控制器只从 window 上取；裸读未声明的 heroFx 会让提交成功回调抛 ReferenceError，小票出不来。
+  const heroTotal = goodnight.split('heroFx').length - 1;
+  const heroScoped = goodnight.split('window.heroFx').length - 1;
+  if (heroTotal !== heroScoped) fail('page_goodnight.html 的 heroFx 必须全部写成 window.heroFx');
+  // 回归防线：验证码输满自动提交 + 成功后滚到小票机，两项都要保留。
+  const autoSubmitCalls = goodnight.split('maybeAutoSubmit();').length - 1;
+  if (!goodnight.includes('function maybeAutoSubmit') || autoSubmitCalls < 2) {
+    fail('page_goodnight.html 缺少验证码输满自动提交（输入与粘贴都要触发）');
+  }
+  if (goodnight.includes('id="gnVerify"') || goodnight.includes('verifyBtn')) {
+    fail('page_goodnight.html 不应保留手动确认提交按钮');
+  }
+  if (!goodnight.includes('function scrollToTicket') || !goodnight.includes('scrollToTicket();')) {
+    fail('page_goodnight.html 缺少报名成功后滚动到小票机');
   }
   // 禁止超宽合成层 / 旧序列帧残留
   for (const forbidden of ['width:2500%', 'width:1700%', 'translate3d(-96%', 'translate3d(-94.12%', 'gnFxSprite', 'gn-fx-sprite', 'gnFxMirror', 'paintReflection', 'clearReflection']) {

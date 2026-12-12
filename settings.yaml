@@ -8,7 +8,7 @@ spec:
       label: 外观
       formSchema:
         - $el: style
-          children: '@import url(''/themes/theme-nucma/assets/console/console.css?v=0.2.34-e675a500'');'
+          children: '@import url(''/themes/theme-nucma/assets/console/console.css?v=0.2.35-e675a500'');'
         - $el: script
           children: |
             (function(){'use strict';if(window.__NC_CONSOLE_BOOT__)return;window.__NC_CONSOLE_BOOT__=1;var m='assets/console/console.css',r=document.documentElement,s=false;function p(){var a=[].some.call(document.querySelectorAll('style'),function(e){return(e.textContent||'').indexOf(m)>=0});if(a===s)return;s=a;r.classList.toggle('nc-console',a)}p();if(window.MutationObserver)new MutationObserver(p).observe(document,{childList:true,subtree:true,characterData:true})})();
@@ -184,7 +184,7 @@ spec:
       label: 页头
       formSchema:
         - $el: style
-          children: '@import url(''/themes/theme-nucma/assets/console/console.css?v=0.2.34-e675a500'');'
+          children: '@import url(''/themes/theme-nucma/assets/console/console.css?v=0.2.35-e675a500'');'
         - $el: script
           children: |
             (function(){'use strict';if(window.__NC_CONSOLE_BOOT__)return;window.__NC_CONSOLE_BOOT__=1;var m='assets/console/console.css',r=document.documentElement,s=false;function p(){var a=[].some.call(document.querySelectorAll('style'),function(e){return(e.textContent||'').indexOf(m)>=0});if(a===s)return;s=a;r.classList.toggle('nc-console',a)}p();if(window.MutationObserver)new MutationObserver(p).observe(document,{childList:true,subtree:true,characterData:true})})();
@@ -371,7 +371,7 @@ spec:
       label: 首页
       formSchema:
         - $el: style
-          children: '@import url(''/themes/theme-nucma/assets/console/console.css?v=0.2.34-e675a500'');'
+          children: '@import url(''/themes/theme-nucma/assets/console/console.css?v=0.2.35-e675a500'');'
         - $el: script
           children: |
             (function(){'use strict';if(window.__NC_CONSOLE_BOOT__)return;window.__NC_CONSOLE_BOOT__=1;var m='assets/console/console.css',r=document.documentElement,s=false;function p(){var a=[].some.call(document.querySelectorAll('style'),function(e){return(e.textContent||'').indexOf(m)>=0});if(a===s)return;s=a;r.classList.toggle('nc-console',a)}p();if(window.MutationObserver)new MutationObserver(p).observe(document,{childList:true,subtree:true,characterData:true})})();
@@ -1037,7 +1037,7 @@ spec:
       label: 专题
       formSchema:
         - $el: style
-          children: '@import url(''/themes/theme-nucma/assets/console/console.css?v=0.2.34-e675a500'');'
+          children: '@import url(''/themes/theme-nucma/assets/console/console.css?v=0.2.35-e675a500'');'
         - $el: script
           children: |
             (function(){'use strict';if(window.__NC_CONSOLE_BOOT__)return;window.__NC_CONSOLE_BOOT__=1;var m='assets/console/console.css',r=document.documentElement,s=false;function p(){var a=[].some.call(document.querySelectorAll('style'),function(e){return(e.textContent||'').indexOf(m)>=0});if(a===s)return;s=a;r.classList.toggle('nc-console',a)}p();if(window.MutationObserver)new MutationObserver(p).observe(document,{childList:true,subtree:true,characterData:true})})();
@@ -1189,7 +1189,7 @@ spec:
       label: 文章
       formSchema:
         - $el: style
-          children: '@import url(''/themes/theme-nucma/assets/console/console.css?v=0.2.34-e675a500'');'
+          children: '@import url(''/themes/theme-nucma/assets/console/console.css?v=0.2.35-e675a500'');'
         - $el: script
           children: |
             (function(){'use strict';if(window.__NC_CONSOLE_BOOT__)return;window.__NC_CONSOLE_BOOT__=1;var m='assets/console/console.css',r=document.documentElement,s=false;function p(){var a=[].some.call(document.querySelectorAll('style'),function(e){return(e.textContent||'').indexOf(m)>=0});if(a===s)return;s=a;r.classList.toggle('nc-console',a)}p();if(window.MutationObserver)new MutationObserver(p).observe(document,{childList:true,subtree:true,characterData:true})})();
@@ -1431,7 +1431,7 @@ spec:
       label: 页脚
       formSchema:
         - $el: style
-          children: '@import url(''/themes/theme-nucma/assets/console/console.css?v=0.2.34-e675a500'');'
+          children: '@import url(''/themes/theme-nucma/assets/console/console.css?v=0.2.35-e675a500'');'
         - $el: script
           children: |
             (function(){'use strict';if(window.__NC_CONSOLE_BOOT__)return;window.__NC_CONSOLE_BOOT__=1;var m='assets/console/console.css',r=document.documentElement,s=false;function p(){var a=[].some.call(document.querySelectorAll('style'),function(e){return(e.textContent||'').indexOf(m)>=0});if(a===s)return;s=a;r.classList.toggle('nc-console',a)}p();if(window.MutationObserver)new MutationObserver(p).observe(document,{childList:true,subtree:true,characterData:true})})();
@@ -1657,7 +1657,7 @@ spec:
       label: 页面
       formSchema:
         - $el: style
-          children: '@import url(''/themes/theme-nucma/assets/console/console.css?v=0.2.34-e675a500'');'
+          children: '@import url(''/themes/theme-nucma/assets/console/console.css?v=0.2.35-e675a500'');'
         - $el: script
           children: |
             (function(){'use strict';if(window.__NC_CONSOLE_BOOT__)return;window.__NC_CONSOLE_BOOT__=1;var m='assets/console/console.css',r=document.documentElement,s=false;function p(){var a=[].some.call(document.querySelectorAll('style'),function(e){return(e.textContent||'').indexOf(m)>=0});if(a===s)return;s=a;r.classList.toggle('nc-console',a)}p();if(window.MutationObserver)new MutationObserver(p).observe(document,{childList:true,subtree:true,characterData:true})})();
@@ -2113,7 +2113,7 @@ spec:
       label: 系统
       formSchema:
         - $el: style
-          children: '@import url(''/themes/theme-nucma/assets/console/console.css?v=0.2.34-e675a500'');'
+          children: '@import url(''/themes/theme-nucma/assets/console/console.css?v=0.2.35-e675a500'');'
         - $el: script
           children: |
             (function(){'use strict';if(window.__NC_CONSOLE_BOOT__)return;window.__NC_CONSOLE_BOOT__=1;var m='assets/console/console.css',r=document.documentElement,s=false;function p(){var a=[].some.call(document.querySelectorAll('style'),function(e){return(e.textContent||'').indexOf(m)>=0});if(a===s)return;s=a;r.classList.toggle('nc-console',a)}p();if(window.MutationObserver)new MutationObserver(p).observe(document,{childList:true,subtree:true,characterData:true})})();

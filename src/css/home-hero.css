@@ -1395,6 +1395,8 @@
 @media (max-width: 1023px) {
   .nh-nav { display: none !important; }
   .nh-hm { display: flex; }
+  /* 汉堡出现的窄屏只保留 logo，站名与英文小标一起收起 */
+  .nh-brand b, .nh-brand u { display: none; }
   .nh--hd-wall .nh-cta,
   .nh--hd-minimal .nh-cta,
   .nh--hd-aurora .nh-cta,
