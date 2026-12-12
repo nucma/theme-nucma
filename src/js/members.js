@@ -109,7 +109,10 @@ import { createFoil } from './modules/foil.js';
     var options = opts || {};
     var triggers = Array.from(document.querySelectorAll('[data-member-preview]'));
     var overlay = document.getElementById('memberBadge');
-    if (!triggers.length || !overlay) return;
+    /* 以前没有 [data-member-preview] 就整体 return（成员页专属入口）；
+       晚安计划跑马灯没有这些卡片，但同样要用工作证弹层，所以这里不再提前退出：
+       空 triggers 后面的 forEach 本身就是空操作，关闭/保存/焦点绑定仍能装上。 */
+    if (!overlay) return;
 
     /* 黑金工作证金箔设置已搬到「成员管理插件」后台（前台展示分组）。
        异步 fetch 插件配置覆盖模板默认值，失败则保留模板值。 */
@@ -123,6 +126,16 @@ import { createFoil } from './modules/foil.js';
           var d = cfg.display.badgeFoilDesktop, m = cfg.display.badgeFoilMobile;
           if (modes[d]) overlay.setAttribute('data-foil-desktop', d);
           if (modes[m]) overlay.setAttribute('data-foil-mobile', m);
+          /* 诊断：改完成员插件后台、刷新本页后，控制台执行 __nucmaFoilDebug() 看这里 */
+          window.__nucmaFoilDebug = function () {
+            return {
+              fromPlugin: { desktop: d, mobile: m },
+              onOverlay: { desktop: overlay.getAttribute('data-foil-desktop'),
+                           mobile: overlay.getAttribute('data-foil-mobile') },
+              resolved: resolveFoilMode(),
+              reduceMotion: !!reduceMotion
+            };
+          };
         })
         .catch(function() {});
     })();
@@ -418,6 +431,13 @@ import { createFoil } from './modules/foil.js';
         if (typeof window.__badgeMeasure === 'function') window.__badgeMeasure();
       });
     }
+
+    /* 晚安计划跑马灯复用同一套打开流程：必须走 open()，否则 currentCard / bodyScrollY /
+       返回焦点都没设好，关闭、保存工作证、返回列表三件事都会失效。 */
+    window.__nucmaOpenBadge = function (card, trigger) {
+      if (!card || !trigger) return;
+      open(card, trigger);
+    };
 
     function close() {
       if (!overlay.classList.contains('is-open')) return;

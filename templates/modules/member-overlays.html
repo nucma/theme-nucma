@@ -454,7 +454,7 @@
     };
   </script>
   <script th:src="@{/assets/err404/qrcode.js(v=${theme.spec.version})}"></script>
-  <script th:src="@{/assets/err404/err404.js(v=${theme.spec.version})}"></script>
+  <script th:src="@{/assets/err404/err404.js(v=${theme.spec.version},r=20261212b)}"></script>
 
   <!--
     成员页交互（眼睛开工牌 / 网格⇄星图切换 / 筛选 / 二维码）全在 members.js 这一个
@@ -469,8 +469,8 @@
   -->
   <script th:if="${pluginFinder.available('PluginMembers')}" th:inline="javascript">
     (function () {
-      var modUrl = /*[[@{/assets/js/members.js(v=${theme.spec.version})}]]*/ '/assets/js/members.js';
-      var legacyUrl = /*[[@{/assets/js/members.legacy.js(v=${theme.spec.version})}]]*/ '/assets/js/members.legacy.js';
+      var modUrl = /*[[@{/assets/js/members.js(v=${theme.spec.version},r=20261212b)}]]*/ '/assets/js/members.js';
+      var legacyUrl = /*[[@{/assets/js/members.legacy.js(v=${theme.spec.version},r=20261212b)}]]*/ '/assets/js/members.legacy.js';
       var legacyLoading = false;
 
       function booted() {

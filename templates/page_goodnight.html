@@ -264,6 +264,43 @@
       .gn-signup::before{content:'';position:absolute;inset:0;border-radius:16px;pointer-events:none;
         background:radial-gradient(620px 220px at 100% 0,rgba(255,208,138,.09),transparent 70%)}
       .gn-signup>*{position:relative;z-index:1}
+      /* ---------- 参与成员跑马灯：表单与页脚之间 ---------- */
+      .gn-marquee{position:relative;z-index:2;width:100vw;max-width:none;
+        margin:66px 0 78px;margin-left:calc(50% - 50vw);padding:0;text-align:center;}
+      .gn-marquee[hidden]{display:none}
+      .gn-marquee-hd{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:24px;}
+      .gn-marquee-hd b{font-family:var(--font-display);font-weight:400;font-size:17px;letter-spacing:.12em;
+        color:#fff6e8;white-space:nowrap;text-shadow:0 2px 14px rgba(0,0,0,.5);}
+      .gn-marquee-hd i{display:block;width:58px;height:1px;background:linear-gradient(90deg,transparent,#c29b62);}
+      .gn-marquee-hd i:last-child{transform:rotate(180deg);}
+      .gn-marquee-vp{overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 12%,#000 88%,transparent 100%);
+        mask-image:linear-gradient(90deg,transparent 0,#000 12%,#000 88%,transparent 100%);}
+      .gn-marquee-track{display:flex;align-items:center;gap:34px;width:max-content;
+        animation:gnMarquee 24s linear infinite;will-change:transform;}
+      .gn-marquee-set{display:flex;align-items:center;gap:34px;flex:0 0 auto;}
+      .gn-marquee:hover .gn-marquee-track,.gn-marquee:focus-within .gn-marquee-track{animation-play-state:paused;}
+      @keyframes gnMarquee{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+      .gn-marquee-item{appearance:none;border:0;background:none;padding:0;display:flex;flex-direction:row;
+        align-items:center;gap:12px;cursor:pointer;flex:0 0 auto;font:inherit;min-height:62px;}
+      .gn-marquee-av{width:46px;height:46px;border-radius:50%;object-fit:cover;border:2px solid #c29b62;
+        box-shadow:0 0 0 3px rgba(194,155,98,.14);background:#1b1640;flex:0 0 auto;
+        display:flex;align-items:center;justify-content:center;
+        transition:transform .25s,border-color .25s,box-shadow .25s;}
+      .gn-marquee-av.is-fallback{font-family:var(--font-display);font-size:22px;color:#fff6e8;}
+      .gn-marquee-name{font-family:var(--font-display);font-weight:400;font-size:15px;letter-spacing:.04em;
+        color:#fff;white-space:nowrap;text-shadow:0 2px 10px rgba(0,0,0,.55);}
+      .gn-marquee-item:hover .gn-marquee-av,.gn-marquee-item:focus-visible .gn-marquee-av{
+        transform:scale(1.05);border-color:#ffd08a;
+        box-shadow:0 0 0 4px rgba(255,208,138,.2);}
+      .gn-marquee-tip{margin:20px 0 0;font-size:11px;letter-spacing:.12em;color:#7e8ab0;}
+      @media(max-width:768px){
+        .gn-marquee{margin:48px 0 60px;margin-left:calc(50% - 50vw)}
+        .gn-marquee-av{width:40px;height:40px}
+        .gn-marquee-name{font-size:13px}
+        .gn-marquee-track,.gn-marquee-set{gap:26px}
+        .gn-marquee-track{animation-duration:18s}
+      }
+      @media(prefers-reduced-motion:reduce){.gn-marquee-track{animation:none}}
       .gn-form-head{position:relative;margin-bottom:22px;padding-bottom:18px;border-bottom:1px solid rgba(255,255,255,.1)}
       .gn-form-eyebrow{display:inline-flex;align-items:center;gap:9px;font-size:10.5px;letter-spacing:.2em;
         color:#ffcf92;text-transform:uppercase;margin-bottom:10px}
@@ -561,9 +598,11 @@
       /* 寄出内容：票据上的备注行，只靠左侧一条细竖线做缩进，不加边框/不加引号 */
       .gn-tk-wish{margin:0}
       .gn-tk-wish .lab{display:block;font-size:10.5px;letter-spacing:.16em;color:#9a8fa2;margin-bottom:6px}
+      /* 寄出内容可能很长：整段都印在纸上，纸跟着内容变长，不截断。
+         保留用户手动换行；超长串按任意字符断行，避免撑破票宽。 */
       .gn-tk-wish p{margin:0;padding-left:9px;border-left:2px solid #ddd2c0;
         font-size:13px;line-height:1.75;color:#2f2837;
-        max-height:7.4em;overflow:hidden;word-break:break-word}
+        white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
 
       .gn-tk-count{text-align:center}
       .gn-tk-count .lab{display:block;font-size:11px;letter-spacing:.14em;color:#8b8094}
@@ -1469,6 +1508,112 @@ window.__nucmaInputMagnifierReady = true;
     var wallOpts=document.getElementById('gnWallOpts');
     var wallDisplay=document.getElementById('gnWallDisplay');
     var wallItems=[];
+
+    /* 参与成员跑马灯：头像金边用五封信的暖金 #c29b62，名字走快看体（--font-display）。
+       数据就是校墙下拉那份（已按后台白名单过滤），不额外再打一次接口。 */
+    function renderMarquee(){
+      var box=document.getElementById('gnMarquee'),track=document.getElementById('gnMarqueeTrack');
+      if(!box||!track)return;
+      var list=wallItems.filter(function(w){return !!w.label&&w.val!=='其他';});
+      if(!list.length){box.hidden=true;return;}
+      function card(w){
+        var av=w.avatar
+          ? '<img class="gn-marquee-av" src="'+w.escAvatar+'" alt="" loading="lazy" onerror="this.style.display=\'none\'">'
+          : '<span class="gn-marquee-av is-fallback" aria-hidden="true">'+esc(String(w.label).slice(0,1))+'</span>';
+        return '<button type="button" class="gn-marquee-item" data-mid="'+esc(w.mid||'')+'"'
+          +' data-member-id="'+esc(w.mid||'')+'"'
+          +' aria-label="查看 '+w.escLabel+' 的工作证">'+av
+          +'<span class="gn-marquee-name">'+w.escLabel+'</span></button>';
+      }
+      var set='';
+      /* 名单短（甚至只有 1 个成员）时也要铺满一屏，靠复制凑够 30 张，滚动才不断流 */
+      var copies=Math.max(1,Math.ceil(30/list.length));
+      for(var c=0;c<copies;c++)for(var i=0;i<list.length;i++)set+=card(list[i]);
+      /* 两份完全相同的内容 + track 与 set 用同一个 gap，translateX(-50%) 才能无缝接上 */
+      /* 速度走晚安后台设置：8–120 秒一圈，手机端 0.75 倍；缺省 24 秒 */
+      var dur=Number(gnConfig&&gnConfig.marqueeDuration||24);
+      try{var q=new URLSearchParams(location.search).get('marquee');if(q)dur=Number(q);}catch(e){}
+      if(!isFinite(dur)||dur<8||dur>120)dur=24;
+      var mobile=window.matchMedia&&window.matchMedia('(max-width:768px)').matches;
+      track.style.animationDuration=(mobile?Math.round(dur*0.75):dur)+'s';
+      track.innerHTML='<div class="gn-marquee-set">'+set+'</div>'
+        +'<div class="gn-marquee-set" aria-hidden="true">'+set+'</div>';
+      track.onclick=function(e){
+        var b=e.target&&e.target.closest?e.target.closest('.gn-marquee-item'):null;
+        if(!b)return;
+        var mid=b.getAttribute('data-mid')||'';
+        var w=null;
+        for(var i=0;i<wallItems.length;i++){if(wallItems[i].mid===mid){w=wallItems[i];break;}}
+        /* members.js 的 open() 需要一张真实 memberCard 才能保存工作证 / 正确回焦，
+           这里按同结构造一张隐藏卡片，数据就取跑马灯同一份。 */
+        var fake=document.createElement('div');
+        fake.className='member-card gn-marquee-src';
+        fake.setAttribute('data-member-id',mid);
+        fake.setAttribute('data-school',w&&w.school||'');
+        fake.setAttribute('data-group','');
+        fake.setAttribute('data-qq','');
+        fake.innerHTML='<div class="member-name">'+esc(w&&w.label||'')+'</div>'
+          +'<div class="member-avatar"><img src="'+esc(w&&w.avatar||'')+'" alt=""></div>';
+        fake.style.cssText='position:absolute;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none';
+        document.body.appendChild(fake);
+        if(typeof window.__nucmaOpenBadge==='function')window.__nucmaOpenBadge(fake,b);
+        else openBadgeFor(mid,b);
+      };
+      /* GN 页没有「成员列表」可返回：点返回直接去成员页；关闭弹层仍由 members.js 处理 */
+      var overlay=document.getElementById('memberBadge');
+      if(overlay&&!overlay.__gnBackBound){
+        overlay.__gnBackBound=true;
+        overlay.addEventListener('click',function(e){
+          if(e.target&&e.target.closest&&e.target.closest('[data-member-badge-back]')){
+            window.location.href='/members';
+          }
+        },true);
+        /* 真机上空白点击命中的是 .member-badge-scene（物理场景铺满遮罩之上），
+           shade 收不到点击。这里分两种：弹层外 + 场景层空白，统一走关闭。 */
+        function closeOnOutside(e){
+          if(!overlay.classList.contains('is-open'))return;
+          var t=e.target;
+          if(!t)return;
+          if(t.closest&&t.closest('.gn-marquee-item'))return;
+          var outside=!overlay.contains(t);
+          var scene=t.closest&&t.closest('.member-badge-scene');
+          /* 卡片、卡扣、底部按钮、链接都不算空白，拖拽与保存要照常工作 */
+          var onInteractive=t.closest&&t.closest('#badge,#claspWrap,.member-badge-bar,a,button');
+          if(!outside&&(!scene||onInteractive))return;
+          var cb=overlay.querySelector('[data-member-badge-close]');
+          if(cb)cb.click();
+        }
+        document.addEventListener('click',closeOnOutside,true);
+      }
+      box.hidden=false;
+    }
+
+    /* 点成员 → 复用 members 插件的工作证弹层（member-overlays :: badgeScene）。
+       池里按 data-mid 找下标；其余唤醒/起手位/开场的顺序跟 members.js 的 open() 一致，
+       这样物理入场、金箔、关闭与键盘都还是原来那套。 */
+    function openBadgeFor(mid){
+      var overlay=document.getElementById('memberBadge');
+      if(!overlay||typeof window.__badgeSetMember!=='function')return;
+      var pool=document.querySelectorAll('#err404MemberData .err404-member'),idx=0;
+      for(var i=0;i<pool.length;i++){
+        if(pool[i].getAttribute('data-mid')===mid){idx=i;break;}
+      }
+      if(typeof window.__badgeWake==='function')window.__badgeWake();
+      window.__badgeSetMember(idx);
+      var badge=document.getElementById('badge');
+      overlay.classList.toggle('is-gold',!!(badge&&badge.classList.contains('is-gold')));
+      if(typeof window.__badgeRest==='function')window.__badgeRest();
+      if(typeof window.__badgeMeasure==='function')window.__badgeMeasure();
+      if(typeof window.__badgeDrop==='function')window.__badgeDrop();
+      overlay.removeAttribute('inert');
+      overlay.classList.add('is-open');
+      if(typeof window.__badgeHintArm==='function')window.__badgeHintArm();
+      var y=window.pageYOffset||document.documentElement.scrollTop||0;
+      document.documentElement.classList.add('member-badge-open');
+      document.body.style.top=-y+'px';
+      var close=overlay.querySelector('[data-member-badge-close]');
+      if(close&&close.focus)close.focus({preventScroll:true});
+    }
     /* 插件公开配置：报名开关、校墙白名单、未参与提示、名额、前台文案 */
     var gnConfig={signupOpen:true,allowedSchools:[],notAllowedMessage:'您在的学校未参与，请联系您学校的校墙加入！',totalQuota:0,totalUsed:0,perSchoolQuota:0,perSchoolUsed:{},texts:{}};
     /* 用后台文案覆盖页面可见文字（data-gn 纯文本 / data-gn-html 富文本 / data-gn-ph 占位） */
@@ -1782,6 +1927,7 @@ window.__nucmaInputMagnifierReady = true;
           if(!label) continue;
           if(restricted && allow.indexOf(schoolName)<0 && allow.indexOf(label)<0) continue;
           wallItems.push({label:label,val:val,school:schoolName,avatar:String(s.avatar||''),
+            mid:String(items[i].metadata&&items[i].metadata.name||''),
             escLabel:esc(label),escVal:esc(val),escSchool:esc(schoolName),escAvatar:esc(String(s.avatar||''))});
           html+='<option value="'+esc(val)+'">'+esc(label)+'</option>';
         }
@@ -1792,6 +1938,7 @@ window.__nucmaInputMagnifierReady = true;
           html+='<option value="其他">'+esc(otherLabel)+'</option>';
         }
         school.innerHTML=html;
+        renderMarquee();
       }
       // 先读插件配置，再按白名单渲染校墙
       fetch(GN_CONFIG_URL,{credentials:'same-origin'})
@@ -1804,6 +1951,7 @@ window.__nucmaInputMagnifierReady = true;
           renderPrivacy();
           wallItems=[{label:'其他 / 未列出',val:'其他',school:'',avatar:'',escLabel:'其他 / 未列出',escVal:'其他',escSchool:'',escAvatar:''}];
           school.innerHTML='<option value=""></option><option value="其他">其他 / 未列出</option>';
+          renderMarquee();
         });
     })();
     /* 触摸设备：.gn-wall 里的输入框不直接接触摸，轻点容器才解锁；
@@ -2093,6 +2241,20 @@ window.__nucmaInputMagnifierReady = true;
       tkSet('gnTkWish',d.wish,'没有写下寄语');
       tkStamp();
     }
+    /* 报名成功后把小票滚进视口。外层 .gn-sheet 是 overflow:clip，scrollIntoView 会被它
+       当成滚动容器而滚不动，所以按文档坐标直接 scrollTo；小票有出纸动画，量两次收敛。 */
+    function alignTicket(){
+      var m=document.getElementById('gnMachine');
+      if(!m)return;
+      var d=m.getBoundingClientRect().top-76;
+      if(Math.abs(d)<=6)return;
+      var y=Math.max(0,(window.pageYOffset||0)+d);
+      var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      try{window.scrollTo({top:y,behavior:reduce?'auto':'smooth'});}
+      catch(e){window.scrollTo(0,y);}
+    }
+    window.gnAlignTicket=alignTicket;
+
     /* 唯一的成功入口：真实报名和 ?pv=success 预览都走这里，避免两边各写一套 */
     function showSuccess(data){
       var sheet=document.getElementById('gnSheet');
@@ -2107,6 +2269,8 @@ window.__nucmaInputMagnifierReady = true;
         wall:(data&&data.wall)||(data&&data.school)||''};
       done.style.display='block';
       startTicketClock();
+      setTimeout(alignTicket,220);
+      setTimeout(alignTicket,760);
       return done;
     }
     window.gnShowSuccess=showSuccess;
@@ -2327,12 +2491,31 @@ window.__nucmaInputMagnifierReady = true;
       });
     }
 
-    /* 成功庆祝层不再用满屏烟花（两层 canvas 同跑会卡），改用成员黑金卡同款金箔粒子：
-       预烘贴片 + drawImage + 30fps 限帧，粒子更密但主线程更轻。 */
+    /* 成功庆祝层的金箔不再单独配置：跟成员插件「工作证金箔」读同一份公开配置。
+       none=完全不放粒子；canvas/video=用 canvas 粒子（GN 成功层没有视频通道，video 按 canvas 落）。
+       配置没读到时按 canvas 走，保持老行为。接口与 members.js 的 loadFoilFromMembersPlugin 同源。 */
+    var gnFoilMode=null;
+    (function loadGnFoilMode(){
+      var api='/apis/api.plugin.halo.run/v1alpha1/plugins/PluginMembers/config';
+      fetch(api,{credentials:'same-origin'})
+        .then(function(r){return r.ok?r.json():null;})
+        .then(function(cfg){
+          var d=cfg&&cfg.display||{};
+          var mobile=window.matchMedia&&window.matchMedia('(max-width:768px)').matches;
+          var mode=mobile?(d.badgeFoilMobile||'canvas'):(d.badgeFoilDesktop||'video');
+          if(mode==='none'||mode==='canvas'||mode==='video')gnFoilMode=mode;
+        })
+        .catch(function(){});
+    })();
+
+    /* 成功庆祝层改用成员黑金卡同款金箔粒子：预烘贴片 + drawImage + 30fps 限帧，
+       粒子更密但主线程更轻。烟花只在金箔引擎不可用时兜底，不再跟金箔双层同跑。 */
     var celebrateFoil=null, celebrateFx=null;
     function startCelebrateFx(){
       var cel=document.getElementById('gnCelebrateFx');
       if(!cel)return;
+      /* 后台选了「关闭」：成功层不放任何粒子，庆祝文案照常显示 */
+      if(gnFoilMode==='none')return;
       if(window.gnCreateFoil){
         if(!celebrateFoil){
           celebrateFoil=window.gnCreateFoil(cel,{density:3.2,scale:1.5,alpha:.95,colorRatio:.32,
@@ -3004,6 +3187,20 @@ window.__nucmaInputMagnifierReady = true;
   }
 })();
 </script>
+
+  <!-- 参与成员跑马灯：报名表单下方、页脚上方；数据来自校墙成员（白名单已过滤） -->
+  <section class="gn-marquee" id="gnMarquee" hidden aria-label="参与成员">
+    <div class="gn-marquee-hd"><i aria-hidden="true"></i><b>参与成员</b><i aria-hidden="true"></i></div>
+    <div class="gn-marquee-vp"><div class="gn-marquee-track" id="gnMarqueeTrack"></div></div>
+  </section>
+
+  <!-- 复用成员页工作证：成员池由 PluginMembers 服务端渲染，点击跑马灯头像即开 -->
+  <th:block th:if="${pluginFinder.available('PluginMembers')}">
+    <th:block th:with="gnBadgeGroups=${memberFinder.listApprovedMembers()}">
+      <th:block th:replace="~{modules/member-overlays :: badgeScene(groups=${gnBadgeGroups != null ? gnBadgeGroups.items : null})}"></th:block>
+    </th:block>
+  </th:block>
+
 </th:block>
 
 
