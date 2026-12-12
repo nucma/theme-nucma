@@ -1210,7 +1210,6 @@ body.gn-intro-on .gn-moon{visibility:hidden}
       <div class="gn-msg" id="gnMsg"></div>
       <div class="gn-modal-actions">
         <button class="gn-btn gn-btn--ghost" id="gnCancel" type="button" data-gn="modal.cancel">取消</button>
-        <button class="gn-btn" id="gnVerify" type="button" data-gn="modal.verify">确认提交</button>
       </div>
       <button class="gn-resend" id="gnResend" type="button" data-gn="modal.resend">重新发送验证码</button>
     </div>
@@ -2095,6 +2094,19 @@ window.__nucmaInputMagnifierReady = true;
       tkSet('gnTkWish',d.wish,'没有写下寄语');
       tkStamp();
     }
+    /* 成功态在小票机位置；外层 .gn-sheet 是 overflow:clip，必须按文档坐标滚窗口 */
+    function scrollToTicket(){
+      function align(){
+        var m=document.getElementById('gnMachine');
+        if(!m)return;
+        var d=m.getBoundingClientRect().top-76;
+        if(Math.abs(d)>6)window.scrollTo(0,Math.max(0,(window.pageYOffset||0)+d));
+      }
+      if(window.requestAnimationFrame)requestAnimationFrame(function(){requestAnimationFrame(align);});
+      else setTimeout(align,0);
+      setTimeout(align,260);
+      setTimeout(align,760);
+    }
     /* 唯一的成功入口：真实报名和 ?pv=success 预览都走这里，避免两边各写一套 */
     function showSuccess(data){
       var sheet=document.getElementById('gnSheet');
@@ -2109,6 +2121,7 @@ window.__nucmaInputMagnifierReady = true;
         wall:(data&&data.wall)||(data&&data.school)||''};
       done.style.display='block';
       startTicketClock();
+      scrollToTicket();
       return done;
     }
     window.gnShowSuccess=showSuccess;
@@ -2415,9 +2428,9 @@ window.__nucmaInputMagnifierReady = true;
     },{passive:true});
     /* 聚焦表单时把首屏烟花降到 ~15fps：既能避免逐帧绘制和输入重排抢主线程，
        又不会让上面的动效看起来"停死了"——那一版是直接 pause，观感像坏了 */
-    form.addEventListener('focusin',function(){if(heroFx&&heroFx.throttle)heroFx.throttle(true);});
+    form.addEventListener('focusin',function(){if(window.heroFx&&window.heroFx.throttle)window.heroFx.throttle(true);});
     form.addEventListener('focusout',function(){setTimeout(function(){
-      if(!form.contains(document.activeElement)&&heroFx&&heroFx.throttle)heroFx.throttle(false);
+      if(!form.contains(document.activeElement)&&window.heroFx&&window.heroFx.throttle)window.heroFx.throttle(false);
     },150);});
     // 输入法回车不换行提交由 form 处理；自动增高避免拖动 resize 卡顿
     if(window.requestAnimationFrame) requestAnimationFrame(autoGrow);
@@ -2485,18 +2498,28 @@ window.__nucmaInputMagnifierReady = true;
     var codeCells=[].slice.call(document.querySelectorAll('.gn-code-cell'));
     var msg=document.getElementById('gnMsg');
     var resend=document.getElementById('gnResend');
-    var verifyBtn=document.getElementById('gnVerify');
-    var timer=null, submitting=false;
+    var timer=null, submitting=false, autoSubmitTimer=null;
     function getCode(){
       var s='';
       for(var i=0;i<codeCells.length;i++) s+=codeCells[i].value.replace(/\D/g,'');
       return s;
     }
-    function clearCode(){for(var i=0;i<codeCells.length;i++) codeCells[i].value='';}
+    function clearCode(){cancelAutoSubmit();for(var i=0;i<codeCells.length;i++) codeCells[i].value='';}
     function setCodeErr(on){if(codeBoxes) codeBoxes.classList.toggle('err',!!on);}
     function focusCodeStart(){
       for(var i=0;i<codeCells.length;i++){if(!codeCells[i].value){codeCells[i].focus();return;}}
       codeCells[codeCells.length-1].focus();
+    }
+    /* 验证码输满自动提交：没有手动确认按钮，重试/改码会取消排队中的那次 */
+    function cancelAutoSubmit(){if(autoSubmitTimer){clearTimeout(autoSubmitTimer);autoSubmitTimer=null;}}
+    function maybeAutoSubmit(){
+      cancelAutoSubmit();
+      if(!mask||!mask.classList.contains('show')||submitting)return;
+      if(getCode().length!==codeCells.length)return;
+      autoSubmitTimer=setTimeout(function(){
+        autoSubmitTimer=null;
+        if(mask.classList.contains('show')&&getCode().length===codeCells.length)submitSignup();
+      },120);
     }
     function startCountdown(){
       var left=60;resend.disabled=true;resend.textContent=left;
@@ -2577,15 +2600,16 @@ window.__nucmaInputMagnifierReady = true;
       requestCode(true).then(function(ok){if(ok)startCountdown();});
       setTimeout(focusCodeStart,60);
     }
-    function closeModal(){mask.classList.remove('show');clearInterval(timer);resend.disabled=false;resend.textContent=tx('modal.resend','重新发送验证码');}
+    function closeModal(){cancelAutoSubmit();mask.classList.remove('show');clearInterval(timer);resend.disabled=false;resend.textContent=tx('modal.resend','重新发送验证码');}
     function showTopError(text){
       msg.textContent=text;setCodeErr(true);
     }
     function submitSignup(){
+      cancelAutoSubmit();
       if(submitting)return;
       var code=getCode();
       if(code.length!==6){setCodeErr(true);msg.textContent=tx('err.code','请填写 6 位验证码');return;}
-      submitting=true;verifyBtn.disabled=true;verifyBtn.textContent=tx('modal.submitting','提交中…');
+      submitting=true;
       var payload={email:email.value.trim(),code:code,nickname:nick.value.trim(),
         school:school.value,wall:wallInput.value.trim(),wish:document.getElementById('gnWish').value.trim(),
         deviceId:deviceId()};
@@ -2595,7 +2619,7 @@ window.__nucmaInputMagnifierReady = true;
           if(res.ok){
             closeModal();
             /* 报名成功：首屏不动，表单区原地换成回执卡；顺手停掉首屏烟花，把帧让给金箔 */
-            if(heroFx) heroFx.stop();
+            if(window.heroFx) window.heroFx.stop();
             showSuccess({email:payload.email,nickname:payload.nickname,school:payload.school,
               wall:payload.wall,wish:payload.wish,
               rank:(res.data&&res.data.rank)||0});
@@ -2610,19 +2634,19 @@ window.__nucmaInputMagnifierReady = true;
           }
         })
         .catch(function(){msg.textContent=tx('err.network','网络异常，请稍后重试');})
-        .finally(function(){submitting=false;verifyBtn.disabled=false;verifyBtn.textContent=tx('modal.verify','确认提交');});
+        .finally(function(){submitting=false;});
     }
     form.addEventListener('submit',function(e){e.preventDefault();if(validate())openModal();});
-    verifyBtn.addEventListener('click',submitSignup);
     codeCells.forEach(function(cell,i){
       cell.addEventListener('input',function(){
         var v=cell.value.replace(/\D/g,'');
         cell.value=v.slice(-1);
         setCodeErr(false);msg.textContent='';
         if(cell.value&&i<codeCells.length-1) codeCells[i+1].focus();
+        maybeAutoSubmit();
       });
       cell.addEventListener('keydown',function(e){
-        if(e.key==='Backspace'&&!cell.value&&i>0){codeCells[i-1].value='';codeCells[i-1].focus();e.preventDefault();}
+        if(e.key==='Backspace'&&!cell.value&&i>0){cancelAutoSubmit();codeCells[i-1].value='';codeCells[i-1].focus();e.preventDefault();}
         else if(e.key==='Enter'){submitSignup();}
         else if(e.key==='ArrowLeft'&&i>0){codeCells[i-1].focus();}
         else if(e.key==='ArrowRight'&&i<codeCells.length-1){codeCells[i+1].focus();}
@@ -2634,6 +2658,7 @@ window.__nucmaInputMagnifierReady = true;
         for(var j=0;j<codeCells.length;j++) codeCells[j].value=text.charAt(j)||'';
         setCodeErr(false);msg.textContent='';
         codeCells[Math.min(text.length,codeCells.length)-1].focus();
+        maybeAutoSubmit();
       });
       cell.addEventListener('focus',function(){try{cell.select();}catch(err){}});
     });
