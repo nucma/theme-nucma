@@ -1394,9 +1394,11 @@
    5 个菜单 + 2 个 CTA + 4 个工具图标，样张在这一档就收成汉堡 */
 @media (max-width: 1023px) {
   .nh-nav { display: none !important; }
+  /* 窄屏把 CTA 收进汉堡抽屉（抽屉里有同款两枚），页头不再保留副本，
+     给中文站名腾出完整显示空间，避免 390px 下被挤成「全国高.」截断。
+     cards 造型的汉堡是绝对定位，工具区已用 margin-right:42px 单独让位。 */
+  .nh-cta-group { display: none; }
   .nh-hm { display: flex; }
-  /* 汉堡出现的窄屏只保留 logo，站名与英文小标一起收起 */
-  .nh-brand b, .nh-brand u { display: none; }
   .nh--hd-wall .nh-cta,
   .nh--hd-minimal .nh-cta,
   .nh--hd-aurora .nh-cta,
