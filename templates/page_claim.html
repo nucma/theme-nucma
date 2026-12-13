@@ -66,7 +66,7 @@
             <div class="ff-field">
               <input type="text" id="claimSchool" name="school" class="input input-bordered"
                      placeholder="例如：清华大学" th:placeholder="#{members.claimSchoolPlaceholder}" maxlength="100" autocomplete="off" />
-              <label for="claimSchool" class="form-label ff-label" th:text="#{members.school}">学校</label>
+              <label for="claimSchool" class="form-label ff-label" th:text="#{members.schoolFull}">学校全称</label>
             </div>
           </div>
           <div class="form-group">
@@ -91,7 +91,6 @@
 
           <div class="form-actions">
             <p class="claim-hint claim-submit-error" data-submit-error hidden></p>
-            <p class="form-help" style="margin-bottom:8px;" th:text="#{members.claimReviewHint}">提交后需管理员审核，审核通过后方可在成员列表中显示。</p>
             <button type="submit" class="btn btn-primary" data-submit-button>
               <span data-submit-text th:text="#{claim.submit}">提交认领</span>
               <span class="btn-loading" data-submit-loading hidden>

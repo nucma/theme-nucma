@@ -211,7 +211,7 @@
             <div class="mobile-nav-section mobile-nav-section--menu" role="group" aria-label="菜单导航" th:aria-label="#{nav.menuAria}">
               <div class="mobile-menu-links">
                 <a th:each="item : ${menu.menuItems}"
-                   th:if="${!#strings.isEmpty(item.status?.href ?: item.spec?.href)}"
+                   th:if="${!#strings.isEmpty(item.status?.href ?: item.spec?.href) and !#strings.equals(#strings.trim(item.status?.href ?: item.spec?.href), '/submit')}"
                    class="mobile-nav-link mobile-nav-link--menu"
                    th:href="@{${item.status?.href ?: item.spec?.href}}"
                    th:text="${item.status?.displayName ?: item.spec?.displayName}"
@@ -253,6 +253,21 @@
             </div>
           </div>
         </th:block>
+        <!-- 页头两枚 CTA（投稿文章 / 加入联盟）窄屏也进抽屉：桌面端它们在 .nh-cta-group，
+             ≤1023px 被收起（cards/cover 造型更是 display:none），窄屏只剩抽屉这一条路。
+             与页头同源：投稿固定 /submit；加入联盟读 header_cta_text / header_cta_url，
+             没配 CTA 文案时回落到 nav.joinUs，避免出现空链接。 -->
+        <div class="mobile-nav-section mobile-nav-section--cta" role="group" aria-label="快捷入口" th:aria-label="#{nav.quickLinks}"
+             th:with="ctaText=${theme.config.navigation?.header_cta_text},
+                      ctaUrl=${#strings.defaultString(theme.config.navigation?.header_cta_url, '/members')}">
+          <div class="mobile-cta-links">
+            <a class="mobile-cta mobile-cta--submit" th:href="@{/submit}" th:text="#{submit.title}">投稿文章</a>
+            <a th:if="${ctaText != null and !#strings.isEmpty(ctaText)}"
+               class="mobile-cta mobile-cta--join"
+               th:href="@{${ctaUrl}}"
+               th:text="${ctaText}">加入联盟</a>
+          </div>
+        </div>
       </nav>
     </div>
   </div>

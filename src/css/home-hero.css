@@ -1394,6 +1394,10 @@
    5 个菜单 + 2 个 CTA + 4 个工具图标，样张在这一档就收成汉堡 */
 @media (max-width: 1023px) {
   .nh-nav { display: none !important; }
+  /* 窄屏把 CTA 收进汉堡抽屉（抽屉里有同款两枚），页头不再保留副本，
+     给中文站名腾出完整显示空间，避免 390px 下被挤成「全国高.」截断。
+     cards 造型的汉堡是绝对定位，工具区已用 margin-right:42px 单独让位。 */
+  .nh-cta-group { display: none; }
   .nh-hm { display: flex; }
   .nh--hd-wall .nh-cta,
   .nh--hd-minimal .nh-cta,
@@ -2056,4 +2060,10 @@ body[data-template="index"] .nh-hd-shell--page .nh-hd {
 .nh--hd-minimal .nh-cta-group .nh-cta,
 .nh--hd-p83 .nh-cta-group .nh-cta {
   margin-left: 0;
+}
+
+/* 窄屏页头 CTA 收起：投稿/加入联盟只在汉堡抽屉出现，不重复；
+   必须放在上面 .nh-cta-group{display:inline-flex} 之后，否则被其覆盖（0.2.37 修复）。 */
+@media (max-width: 1023px) {
+  .nh-cta-group { display: none; }
 }
