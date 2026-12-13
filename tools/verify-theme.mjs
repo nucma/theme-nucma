@@ -692,6 +692,14 @@ const hd1023Rule = heroCss.match(/@media \(max-width: 1023px\)\s*\{[\s\S]*?\n\}/
 if (!/\.nh-cta-group \{ display: none; \}/.test(hd1023Rule)) {
   fail('窄屏必须隐藏页头 CTA-group（CTA 只在抽屉出现，给站名腾空间）');
 }
+// 层叠顺序防线：cqxql 融合带入的无媒体限定 .nh-cta-group{display:inline-flex}
+// 若排在隐藏规则之后会反覆盖 display:none，真机上页头 CTA 重现、站名被截断。
+// 注入验证用 !important 会掩盖这个 bug，必须在源码层面断言顺序。
+const ctaBasePos = heroCss.indexOf('.nh-cta-group { display: inline-flex;');
+const ctaHidePos = heroCss.lastIndexOf('.nh-cta-group { display: none; }');
+if (ctaBasePos >= 0 && ctaHidePos >= 0 && ctaHidePos < ctaBasePos) {
+  fail('窄屏 CTA 隐藏规则必须排在 .nh-cta-group{display:inline-flex} 基础规则之后（否则被覆盖）');
+}
 if (!heroCss.includes('.nh--hd-cards .nh-tools { margin-right: 42px; }')) {
   fail('8 号版式窄屏必须给工具区让出汉堡宽度（.nh--hd-cards .nh-tools { margin-right: 42px; }）');
 }

@@ -2,7 +2,7 @@
 
 > 面向校园、青年组织与公共服务门户的多风格 Halo 主题，提供专题化内容模板、成员与友链展示、中英双语界面和完整的响应式阅读体验。
 
-当前版本 **0.2.36**（Halo `>= 2.27.0`；关系网数据需 plugin-members `>= 0.0.45`；申请 Widget 浮动标签需 plugin-members `>= 0.0.54`；工作证金箔设置需 plugin-members `>= 0.0.68`；晚安计划报名页需 plugin-goodnight `>= 0.0.2`）。变更见 [CHANGELOG.md](CHANGELOG.md)，版本号规则见工作区根 `docs/versioning.md`（跨仓文档，不随本仓发布）。
+当前版本 **0.2.37**（Halo `>= 2.27.0`；关系网数据需 plugin-members `>= 0.0.45`；申请 Widget 浮动标签需 plugin-members `>= 0.0.54`；工作证金箔设置需 plugin-members `>= 0.0.68`；晚安计划报名页需 plugin-goodnight `>= 0.0.2`）。变更见 [CHANGELOG.md](CHANGELOG.md)，版本号规则见工作区根 `docs/versioning.md`（跨仓文档，不随本仓发布）。
 
 前台所有填写框（成员认领/下架、独立认领页、友链申请、投稿表单）统一为浮动标签：空值时标签在框内占位，聚焦或有值时缩小上浮，外框尺寸与同表单的下拉、按钮保持等高。
 

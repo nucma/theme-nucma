@@ -2061,3 +2061,9 @@ body[data-template="index"] .nh-hd-shell--page .nh-hd {
 .nh--hd-p83 .nh-cta-group .nh-cta {
   margin-left: 0;
 }
+
+/* 窄屏页头 CTA 收起：投稿/加入联盟只在汉堡抽屉出现，不重复；
+   必须放在上面 .nh-cta-group{display:inline-flex} 之后，否则被其覆盖（0.2.37 修复）。 */
+@media (max-width: 1023px) {
+  .nh-cta-group { display: none; }
+}
