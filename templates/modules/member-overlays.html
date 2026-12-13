@@ -26,7 +26,11 @@
            「.claim-modal-box > .absolute 改 sticky」的老规则会把它按回文档流左上角。 -->
       <div class="modal-x-dock">
         <button type="button" class="modal-x-btn"
-                data-claim-modal-close aria-label="关闭" th:aria-label="#{common.close}">✕</button>
+                data-claim-modal-close aria-label="关闭" th:aria-label="#{common.close}">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="M6 6l12 12M18 6 6 18"/>
+          </svg>
+        </button>
       </div>
       <div class="claim-head">
         <span class="claim-head-icon" aria-hidden="true">
@@ -36,7 +40,7 @@
             <path d="M17.8 4.6v3.4M16.1 6.3h3.4"/>
           </svg>
         </span>
-        <h3 class="claim-head-title" th:text="#{members.claimTitle}">补全我的 QQ 链接</h3>
+        <h3 class="claim-head-title" th:text="#{members.claimTitle}">补全链接</h3>
       </div>
 
       <!-- 步骤 1：确认资料 + 输入链接和验证码 -->
@@ -66,7 +70,7 @@
           </div>
           <div class="claim-modal-field">
             <div class="claim-row">
-              <label class="claim-row-label" for="claimSchool" th:text="#{members.school}">学校</label>
+              <label class="claim-row-label" for="claimSchool" th:text="#{members.schoolFull}">学校全称</label>
               <input type="text" id="claimSchool" class="claim-row-input"
                      placeholder="例如：清华大学" th:placeholder="#{members.claimSchoolPlaceholder}" autocomplete="off" maxlength="100" />
             </div>
@@ -80,9 +84,6 @@
             </div>
             <input type="file" accept="image/*" class="claim-file-input" data-qr-input />
             <div class="claim-link-hint">
-              <p class="claim-modal-hint">
-                <span th:text="#{members.claimLinkHint}">支持 qm.qq.com 的加好友链接；</span><a href="https://qm.qq.com/" target="_blank" rel="noopener" class="link link-primary" th:text="#{members.claimLinkHintLink}">前往 QQ 官网获取</a>
-              </p>
               <span class="claim-modal-inline-status" data-qr-status></span>
             </div>
           </div>
@@ -113,7 +114,6 @@
             <p class="claim-modal-hint" id="claimCodeHint" th:text="#{members.claimCodeHint}">验证码将发送至你的 QQ 邮箱（QQ号@qq.com）</p>
           </div>
         </div>
-        <p class="claim-modal-hint claim-modal-hint--review" th:text="#{members.claimReviewHint}">提交后需管理员审核，审核通过后方可在成员列表中显示。</p>
         <div class="claim-modal-actions">
           <button type="button" class="claim-btn claim-btn--ghost" data-claim-modal-close th:text="#{common.cancel}">取消</button>
           <button type="button" class="claim-btn claim-btn--primary" data-claim-submit>
@@ -141,7 +141,6 @@
             <span data-claim-error-message th:text="#{links.submitFailed}">提交失败</span>
           </div>
         </div>
-        <p class="claim-modal-hint claim-modal-hint--review" th:text="#{members.claimReviewHint}">提交后需管理员审核，审核通过后方可在成员列表中显示。</p>
         <div class="claim-modal-actions">
           <button type="button" class="claim-btn claim-btn--ghost" data-claim-modal-close th:text="#{common.close}">关闭</button>
           <button type="button" class="claim-btn claim-btn--primary" data-claim-retry hidden th:text="#{common.retry}">重试</button>

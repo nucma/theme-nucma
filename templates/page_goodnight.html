@@ -1923,19 +1923,58 @@ window.__nucmaInputMagnifierReady = true;
         }
         school.innerHTML=html;
         renderMarquee();
+        // 成功一次就留一份名单：接口偶发失败/返回空时，跑马灯仍有本地兜底
+        try{
+          var save=wallItems.filter(function(w){return w.val!=='其他';}).map(function(w){
+            return {label:w.label,val:w.val,school:w.school,avatar:w.avatar,mid:w.mid};
+          });
+          localStorage.setItem('gn-wall-cache-v1',JSON.stringify({at:Date.now(),items:save}));
+        }catch(e){}
+      }
+      function renderFromCache(){
+        var cached=null;
+        try{
+          var raw=JSON.parse(localStorage.getItem('gn-wall-cache-v1')||'null');
+          if(raw&&raw.items&&raw.items.length&&Date.now()-raw.at<7*24*3600*1000)cached=raw.items;
+        }catch(e){}
+        var allow=gnConfig.allowedSchools||[];
+        var restricted=allow.length>0;
+        var html='<option value=""></option>';
+        wallItems=[];
+        if(cached){
+          for(var i=0;i<cached.length;i++){
+            var w=cached[i];
+            if(restricted&&allow.indexOf(w.school)<0&&allow.indexOf(w.label)<0)continue;
+            wallItems.push({label:w.label,val:w.val,school:w.school||'',avatar:w.avatar||'',mid:w.mid||'',
+              escLabel:esc(w.label),escVal:esc(w.val),escSchool:esc(w.school||''),escAvatar:esc(w.avatar||'')});
+            html+='<option value="'+esc(w.val)+'">'+esc(w.label)+'</option>';
+          }
+        }
+        if(!wallItems.length){
+          var otherLabel=tx('wall.other','其他 / 未列出');
+          wallItems=[{label:otherLabel,val:'其他',school:'',avatar:'',escLabel:esc(otherLabel),escVal:'其他',escSchool:'',escAvatar:''}];
+          if(!restricted)html+='<option value="其他">'+esc(otherLabel)+'</option>';
+        }
+        school.innerHTML=html;
+        renderMarquee();
+      }
+      function loadMembers(retry){
+        return fetch(base+'?size=100&_t='+Date.now(),{credentials:'same-origin',cache:'no-store'})
+          .then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();})
+          .catch(function(err){
+            if(retry)return new Promise(function(res){setTimeout(function(){res(loadMembers(false));},600);});
+            throw err;
+          });
       }
       // 先读插件配置，再按白名单渲染校墙
-      fetch(GN_CONFIG_URL,{credentials:'same-origin'})
+      fetch(GN_CONFIG_URL,{credentials:'same-origin',cache:'no-store'})
         .then(function(r){return r.ok?r.json():null;})
-        .then(function(c){if(c)gnConfig=c;renderTexts();renderPrivacy();applyWindowState(gnConfig);return fetch(base+'?size=100',{credentials:'same-origin'});})
-        .then(function(r){if(!r.ok)throw new Error('http '+r.status);return r.json();})
-        .then(function(d){render(d&&d.items);})
+        .then(function(c){if(c)gnConfig=c;renderTexts();renderPrivacy();applyWindowState(gnConfig);return loadMembers(true);})
+        .then(function(d){if(d&&d.items&&d.items.length)render(d.items);else renderFromCache();})
         .catch(function(){
           applyWindowState(gnConfig);
           renderPrivacy();
-          wallItems=[{label:'其他 / 未列出',val:'其他',school:'',avatar:'',escLabel:'其他 / 未列出',escVal:'其他',escSchool:'',escAvatar:''}];
-          school.innerHTML='<option value=""></option><option value="其他">其他 / 未列出</option>';
-          renderMarquee();
+          renderFromCache();
         });
     })();
     /* 触摸设备：.gn-wall 里的输入框不直接接触摸，轻点容器才解锁；
@@ -3002,15 +3041,8 @@ window.__nucmaInputMagnifierReady = true;
       page=document.querySelector('.gn-page'),
       done=false;
   if(!intro)return;
-  /* 每会话一次：跳过或播完都记下，刷新不再重播开屏（本地体验优化，保住不丢） */
-  var SKIP_KEY='gn-intro-seen', seen=false;
-  try{seen=sessionStorage.getItem(SKIP_KEY)==='1'}catch(e){}
-  if(seen){
-    if(homeMoon)homeMoon.style.visibility='';
-    document.body.classList.remove('gn-intro-on');
-    intro.remove();
-    return;
-  }
+  /* 开屏每次进页面都播：标记仍写入，留作其它逻辑判断，但不再拦截播放 */
+  var SKIP_KEY='gn-intro-seen';
   if(homeMoon)homeMoon.style.visibility='hidden';
   if(!moon||!homeMoon||!page){ /* 缺元素则直接淡出 */
     setTimeout(function(){intro.classList.add('is-out');document.body.style.overflow='';
