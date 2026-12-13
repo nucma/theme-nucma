@@ -1033,7 +1033,7 @@ for (const [feature, source, markers] of [
   ['弹窗滚动条稳定', mainCss, ['scrollbar-gutter: stable']],
   ['认领弹窗表单节奏', membersTemplate + memberOverlaysTemplate + mainCss, ['claim-modal-form', 'claim-modal-field', 'claim-modal-label', 'claim-modal-input', 'claim-modal-actions', 'id="claimCodeHint"']],
   ['认领资料编辑与只读 QQ 头像', membersTemplate + memberOverlaysTemplate + claimTemplate + membersScript + claimScript + mainCss,
-    ['claim-profile', 'data-claim-avatar-preview', 'data-avatar-hint', 'defaultQqAvatar',
+    ['claim-profile', 'data-claim-avatar-preview', 'defaultQqAvatar',
      'setAvatarPreview', 'claim-mini-btn', 'id="claimName"', 'id="claimDisplayName"',
      'id="claimSchool"']],
   ['成员卡片补全链接定位', membersTemplate + cardsTemplate + mainCss, ['member-info-with-claim', '.member-info-with-claim .member-school { padding-right: 4.5rem; }', 'position: absolute;\n  right: 0;\n  bottom: 0;', 'border-radius: 999px;']],

@@ -51,9 +51,7 @@
               </svg>
             </span>
           </div>
-          <div class="claim-avatar-side">
-            <p class="claim-hint" data-avatar-hint th:text="#{members.claimAvatarHint}">头像统一使用你的 QQ 头像，不支持自定义上传</p>
-          </div>
+          <div class="claim-avatar-side"></div>
         </div>
 
         <form id="claimFormElement" class="claim-input-group">
@@ -70,7 +68,6 @@
                      placeholder="例如：清华大学" th:placeholder="#{members.claimSchoolPlaceholder}" maxlength="100" autocomplete="off" />
               <label for="claimSchool" class="form-label ff-label" th:text="#{members.school}">学校</label>
             </div>
-            <p class="form-help" th:text="#{members.claimSchoolHint}">学校用于统计成员分布里的地区，修改后刷新页面生效</p>
           </div>
           <div class="form-group">
             <div class="claim-link-row">

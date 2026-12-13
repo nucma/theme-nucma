@@ -8183,6 +8183,276 @@ h1, h2, h3, h4, h5, h6,
   gap: 0.4rem;
 }
 
+/* ===== 认领弹窗视觉统一：照抄插件「申请加入成员」那一套 =====
+   这套值全部来自 plugin-members 的 MemberApplyWidget：标签在左固定列、输入框浅灰无边框、
+   46 高 13 圆角、提示 12px 缩进到输入框下方、底部一对等宽按钮（灰 / 近黑）。
+   原来的浮动标签（.ff-field）是另一套语言，两个入口并排放着像两个站点的弹窗，
+   这里统一收掉，作用域只到 #claimModal，下架弹窗（共用 .claim-modal-box）不受影响。 */
+#claimModal .claim-modal-box {
+  max-width: 520px;
+  padding: 20px 24px;
+  border-radius: 20px;
+  background: #fff;
+  color: #16131a;
+}
+#claimModal .claim-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  /* 右上角是 0 高 sticky dock 里的关闭键，留出位置免得标题钻到它下面 */
+  padding-right: 34px;
+}
+/* 关闭键跟「图标 + 标题」这一行居中对齐：dock 在 padding 顶部，默认 -14 会把叉号顶到标题上方 */
+#claimModal .modal-x-btn { margin: 8px -10px 0 0; }
+#claimModal .claim-head-icon {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  background: #f3f1f4;
+  color: #3a3640;
+}
+#claimModal .claim-head-icon svg { display: block; width: 21px; height: 21px; }
+#claimModal .claim-head-title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0;
+  color: #16131a;
+}
+#claimModal .claim-head-desc {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #756f7c;
+}
+#claimModal .claim-modal-form {
+  margin-top: 16px;
+  gap: 10px;
+}
+#claimModal .claim-modal-field { gap: 6px; }
+#claimModal .claim-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+/* 标签列按最长的「QQ 加好友链接」定宽，手机上再收一档 */
+#claimModal .claim-row-label {
+  flex: 0 0 84px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #4a4550;
+}
+#claimModal .claim-row-input {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 46px;
+  padding: 0 14px;
+  border: 1.5px solid transparent;
+  border-radius: 13px;
+  background: #f4f2f5;
+  color: #16131a;
+  font-family: inherit;
+  font-size: 15px;
+  line-height: 1.4;
+  transition: background 160ms ease, border-color 160ms ease;
+}
+#claimModal .claim-row-input::placeholder { color: #a9a3ae; }
+#claimModal .claim-row-input:hover { background: #efecef; }
+#claimModal .claim-row-input:focus {
+  outline: none;
+  border-color: #16131a;
+  background: #fff;
+}
+#claimModal .claim-row-input:focus-visible { outline: none; }
+/* 主题给所有 input:focus-visible 挂了一圈朱红外发光，跟这套「白底 + 深色描边」冲突，这里清掉 */
+#claimModal .claim-row-input:focus-visible { box-shadow: none; }
+#claimModal .claim-btn:focus-visible,
+#claimModal .claim-mini-btn:focus-visible,
+#claimModal .claim-send-btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px rgba(22, 19, 26, 0.18);
+}
+/* 行内小按钮（上传二维码 / 换验证码 / 发送验证码）：与输入框同高同圆角 */
+#claimModal .claim-mini-btn,
+#claimModal .claim-send-btn {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  padding: 0 14px;
+  border: 1.5px solid transparent;
+  border-radius: 13px;
+  background: #f3f1f4;
+  color: #3a3640;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 160ms ease, color 160ms ease;
+}
+#claimModal .claim-mini-btn:hover,
+#claimModal .claim-send-btn:hover {
+  background: #eae7ec;
+  border-color: transparent;
+  color: #16131a;
+  opacity: 1;
+}
+#claimModal .claim-mini-btn:disabled,
+#claimModal .claim-send-btn:disabled { opacity: 0.55; cursor: default; }
+#claimModal .claim-mini-btn--captcha { padding: 0; overflow: hidden; }
+#claimModal .claim-mini-btn--captcha img { border-radius: 12px; }
+#claimModal .claim-modal-hint {
+  margin-left: 92px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #8b8691;
+}
+/* 审核提示是独立一段说明，通栏更易读 */
+#claimModal .claim-modal-hint--review {
+  margin: 12px 0 0;
+  color: #756f7c;
+}
+#claimModal .claim-link-hint { align-items: center; }
+#claimModal .claim-modal-inline-status { font-size: 12px; color: #8b8691; }
+#claimModal .claim-profile { gap: 12px; }
+#claimModal .claim-avatar {
+  width: 48px;
+  height: 48px;
+  border: 0;
+  background: #f3f1f4;
+  color: #a8a2ad;
+}
+#claimModal .claim-avatar-side { gap: 3px; align-items: flex-start; }
+/* 卡上没有 QQ 号时只留一个空「QQ：」，看着像坏了，直接整行收掉 */
+#claimModal .claim-qq-display:has(.claim-qq-value:empty) { display: none; }
+#claimModal .claim-qq-display { font-size: 13.5px; font-weight: 600; color: #16131a; }
+#claimModal .claim-qq-label { color: #8b8691; font-weight: 500; }
+#claimModal .claim-qq-value { font-weight: 700; color: #16131a; }
+#claimModal .claim-modal-form .claim-modal-hint { margin-left: 92px; }
+
+#claimModal .claim-modal-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-top: 16px;
+}
+#claimModal .claim-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 13px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 160ms ease, box-shadow 160ms ease, opacity 160ms ease;
+}
+#claimModal .claim-btn--ghost { background: #f3f1f4; color: #4a4550; }
+#claimModal .claim-btn--ghost:hover { background: #eae7ec; }
+#claimModal .claim-btn--primary {
+  background: #16131a;
+  color: #fff;
+  box-shadow: 0 2px 10px rgba(22, 19, 26, 0.18);
+}
+#claimModal .claim-btn--primary:hover { background: #2a2530; box-shadow: 0 6px 18px rgba(22, 19, 26, 0.24); }
+#claimModal .claim-btn:disabled { opacity: 0.55; cursor: default; box-shadow: none; }
+/* 结果页只有一个关闭键：别撑成左右各半，靠右收着 */
+#claimStep2 .claim-modal-actions { display: flex; justify-content: flex-end; }
+#claimStep2 .claim-btn { flex: 0 0 auto; min-width: 132px; }
+/* 结果提示条统一成浅灰卡片：原来的绿/红实心 alert 和上面这套极简风不搭 */
+#claimModal .alert {
+  border: 0;
+  border-radius: 13px;
+  font-size: 13.5px;
+  line-height: 1.55;
+}
+#claimModal .alert-success { background: #f1f7f2; color: #2f6b45; }
+#claimModal .alert-error { background: #fdecec; color: #7f342d; }
+
+@media (max-width: 640px) {
+  #claimModal .claim-modal-box { padding: 16px 18px; }
+  #claimModal .claim-head-icon { width: 40px; height: 40px; border-radius: 13px; }
+  #claimModal .claim-head-icon svg { width: 19px; height: 19px; }
+  #claimModal .claim-head-desc { margin-top: 8px; }
+  #claimModal .claim-row-label { flex-basis: 70px; }
+  #claimModal .claim-row-input { font-size: 16px; padding: 0 12px; }
+  #claimModal .claim-mini-btn,
+  #claimModal .claim-send-btn { padding: 0 12px; }
+  #claimModal .claim-modal-hint,
+  #claimModal .claim-modal-form .claim-modal-hint { margin-left: 78px; }
+  #claimModal .claim-modal-hint--review { margin-left: 0; }
+}
+
+/* 暗色：卡片与控件换成深色，主按钮反白，跟申请弹窗一致 */
+:where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-modal-box {
+  background: #17161d;
+  color: #eceaf2;
+}
+:where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-head-icon {
+  background: #232129;
+  color: #cfcadb;
+}
+:where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-head-title { color: #f2f0f7; }
+:where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-head-desc { color: #a09bab; }
+:where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-row-label { color: #b7b1c0; }
+:where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-row-input {
+  background: #232129;
+  color: #eceaf2;
+}
+:where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-row-input::placeholder { color: #6f6a7a; }
+:where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-row-input:hover { background: #2a2832; }
+:where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-row-input:focus {
+  background: #2a2832;
+  border-color: #e9e6f0;
+}
+:where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-mini-btn,
+:where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-send-btn {
+  background: #232129;
+  color: #cfcadb;
+}
+:where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-mini-btn:hover,
+:where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-send-btn:hover {
+  background: #2a2832;
+  color: #f2f0f7;
+}
+:where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-modal-hint { color: #8f8a99; }
+:where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-modal-hint--review { color: #a09bab; }
+:where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-qq-display,
+:where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-qq-value { color: #eceaf2; }
+:where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-avatar {
+  background: #232129;
+  color: #6f6a7a;
+}
+:where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-btn--ghost {
+  background: #232129;
+  color: #e6e2ee;
+}
+:where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-btn--ghost:hover { background: #2a2832; }
+:where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-btn--primary {
+  background: #fff;
+  color: #16131a;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.4);
+}
+:where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-btn--primary:hover { background: #fff; }
+:where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .alert-success { background: #1d2a21; color: #a9d8b9; }
+:where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .alert-error { background: #3a2327; color: #ffb3ac; }
+
 /* ===== 申请下架弹窗 ===== */
 .withdraw-modal-box { max-width: 440px; }
 

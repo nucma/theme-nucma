@@ -1247,8 +1247,9 @@ import { createFoil } from './modules/foil.js';
 
     function loadCaptcha() {
       if (!captchaImg) return;
+      // 这行只在加载失败时才有内容：常驻的长句说明（发码闸门/防刷）已经从表单里去掉
       captchaHint.classList.remove('text-error');
-      captchaHint.textContent = t('members.captchaLoading');
+      captchaHint.textContent = '';
       captchaChallengeId = '';
       fetch(CAPTCHA_ENDPOINT, {
         method: 'POST',
@@ -1262,9 +1263,8 @@ import { createFoil } from './modules/foil.js';
         .then(function(data) {
           captchaChallengeId = data.challengeId || '';
           if (data.image) captchaImg.src = data.image;
-          // 用「发码闸门」那句说明，而不是通用的「看不清点图片」：
-          // 用户需要知道这张图是发验证码的前提，不是另一种认领方式
-          captchaHint.textContent = t('members.claimCaptchaSendHint');
+          // 成功时不写说明文字：这张图放在「发送验证码」旁边，位置本身已经说明用途
+          captchaHint.textContent = '';
           captchaHint.classList.remove('text-error');
         })
         .catch(function() {

@@ -28,10 +28,16 @@
         <button type="button" class="modal-x-btn"
                 data-claim-modal-close aria-label="关闭" th:aria-label="#{common.close}">✕</button>
       </div>
-      <h3 class="font-bold text-lg" th:text="#{members.claimTitle}">补全我的 QQ 链接</h3>
-      <p class="text-sm text-base-content/60 mt-1" th:text="#{members.claimDesc}">
-        确认头像和个人资料，填入 QQ 加好友链接即可被其他成员添加
-      </p>
+      <div class="claim-head">
+        <span class="claim-head-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11.5" cy="8.6" r="3.3"/>
+            <path d="M4.8 19.1c0-2.9 3-4.8 6.7-4.8s6.7 1.9 6.7 4.8"/>
+            <path d="M17.8 4.6v3.4M16.1 6.3h3.4"/>
+          </svg>
+        </span>
+        <h3 class="claim-head-title" th:text="#{members.claimTitle}">补全我的 QQ 链接</h3>
+      </div>
 
       <!-- 步骤 1：确认资料 + 输入链接和验证码 -->
       <div id="claimStep1" data-claim-step="1">
@@ -48,32 +54,28 @@
             </div>
             <div class="claim-avatar-side">
               <span class="claim-qq-display"><span class="claim-qq-label" th:text="#{members.claimQqLabel}">QQ：</span><span class="claim-qq-value" data-claim-qq-display></span></span>
-              <p class="claim-modal-hint" data-avatar-hint th:text="#{members.claimAvatarHint}">头像统一使用你的 QQ 头像，不支持自定义上传</p>
             </div>
           </div>
           <input type="text" id="claimQq" class="claim-qq-hidden" aria-hidden="true" tabindex="-1" />
           <div class="claim-modal-field">
-            <div class="ff-field">
-              <input type="text" id="claimName" class="input input-bordered claim-modal-input"
+            <div class="claim-row">
+              <label class="claim-row-label" for="claimName" th:text="#{members.claimName}">账号名称</label>
+              <input type="text" id="claimName" class="claim-row-input"
                      placeholder="例如：清华大学表白墙" th:placeholder="#{members.claimNamePlaceholder}" autocomplete="off" maxlength="100" />
-              <label class="claim-modal-label ff-label" for="claimName" th:text="#{members.claimName}">账号名称</label>
             </div>
           </div>
           <div class="claim-modal-field">
-            <div class="ff-field">
-              <input type="text" id="claimSchool" class="input input-bordered claim-modal-input"
+            <div class="claim-row">
+              <label class="claim-row-label" for="claimSchool" th:text="#{members.school}">学校</label>
+              <input type="text" id="claimSchool" class="claim-row-input"
                      placeholder="例如：清华大学" th:placeholder="#{members.claimSchoolPlaceholder}" autocomplete="off" maxlength="100" />
-              <label class="claim-modal-label ff-label" for="claimSchool" th:text="#{members.school}">学校</label>
             </div>
-            <p class="claim-modal-hint" th:text="#{members.claimSchoolHint}">学校用于统计成员分布里的地区，修改后刷新页面生效</p>
           </div>
           <div class="claim-modal-field">
-            <div class="claim-link-row">
-              <div class="ff-field">
-                <input type="url" id="claimLink" class="input input-bordered claim-modal-input"
-                       placeholder="https://qm.qq.com/q/xxxxx" autocomplete="off" />
-                <label class="claim-modal-label ff-label" for="claimLink" th:text="#{members.claimLink}">QQ 加好友链接</label>
-              </div>
+            <div class="claim-row">
+              <label class="claim-row-label" for="claimLink" th:text="#{members.claimLink}">QQ 加好友链接</label>
+              <input type="url" id="claimLink" class="claim-row-input"
+                     placeholder="https://qm.qq.com/q/xxxxx" autocomplete="off" />
               <button type="button" class="claim-mini-btn" data-qr-upload-btn th:text="#{members.claimUploadQr}">上传二维码</button>
             </div>
             <input type="file" accept="image/*" class="claim-file-input" data-qr-input />
@@ -86,28 +88,24 @@
           </div>
           <!-- 图形验证码排在「发送验证码」之前：它是发码闸门，不是另一种认领方式 -->
           <div class="claim-modal-field" data-claim-captcha hidden>
-            <div class="claim-modal-code-row">
-              <div class="ff-field">
-                <input type="text" id="claimCaptchaCode" class="input input-bordered claim-modal-input claim-modal-code-input"
-                       placeholder="输入图中字符" th:placeholder="#{members.claimCaptchaPlaceholder}" autocomplete="off" maxlength="4" />
-                <label class="claim-modal-label ff-label" for="claimCaptchaCode" th:text="#{members.claimCaptcha}">图形验证码</label>
-              </div>
-              <button type="button" class="claim-mini-btn" data-claim-captcha-refresh
+            <div class="claim-row">
+              <label class="claim-row-label" for="claimCaptchaCode" th:text="#{members.claimCaptcha}">图形验证码</label>
+              <input type="text" id="claimCaptchaCode" class="claim-row-input"
+                     placeholder="输入图中字符" th:placeholder="#{members.claimCaptchaPlaceholder}" autocomplete="off" maxlength="4" />
+              <button type="button" class="claim-mini-btn claim-mini-btn--captcha" data-claim-captcha-refresh
                       title="点击刷新验证码" th:title="#{members.claimCaptchaRefresh}" aria-label="刷新验证码" th:aria-label="#{links.captchaRefresh}">
-                <img data-claim-captcha-img alt="图形验证码" th:alt="#{members.claimCaptcha}" width="112" height="38" style="height:38px;width:auto;display:block" />
+                <img data-claim-captcha-img alt="图形验证码" th:alt="#{members.claimCaptcha}" width="112" height="38" style="height:36px;width:auto;display:block" />
               </button>
             </div>
-            <p class="claim-modal-hint" data-claim-captcha-hint th:text="#{members.claimCaptchaSendHint}">发送验证码前需先填这项，用于限制发送频率、防止被恶意刷邮件</p>
+            <!-- 默认空着：只有加载失败时才由 members.js 写入错误文案，不再常驻「这张码是发码闸门」的长句 -->
+            <p class="claim-modal-hint" data-claim-captcha-hint></p>
           </div>
           <div class="claim-modal-field" data-claim-email-field>
-            <div class="claim-modal-code-row">
-              <div class="ff-field">
-                <input type="text" id="claimCode" class="input input-bordered claim-modal-input claim-modal-code-input"
-                       placeholder="输入 6 位验证码" th:placeholder="#{members.claimCodePlaceholder}" autocomplete="off" inputmode="numeric" maxlength="6" />
-                <label class="claim-modal-label ff-label" for="claimCode" th:text="#{members.claimCode}">邮箱验证码</label>
-              </div>
-              <button type="button" id="claimSendCodeBtn" class="btn btn-outline btn-sm claim-modal-send-code"
-                      data-send-code>
+            <div class="claim-row">
+              <label class="claim-row-label" for="claimCode" th:text="#{members.claimCode}">邮箱验证码</label>
+              <input type="text" id="claimCode" class="claim-row-input"
+                     placeholder="输入 6 位验证码" th:placeholder="#{members.claimCodePlaceholder}" autocomplete="off" inputmode="numeric" maxlength="6" />
+              <button type="button" id="claimSendCodeBtn" class="claim-send-btn" data-send-code>
                 <span data-send-code-text th:text="#{members.claimSendCode}">发送验证码</span>
                 <span class="loading loading-spinner loading-xs" data-send-code-loading hidden></span>
               </button>
@@ -115,10 +113,10 @@
             <p class="claim-modal-hint" id="claimCodeHint" th:text="#{members.claimCodeHint}">验证码将发送至你的 QQ 邮箱（QQ号@qq.com）</p>
           </div>
         </div>
-        <p class="claim-modal-hint claim-modal-hint--review" style="margin-top:-4px;" th:text="#{members.claimReviewHint}">提交后需管理员审核，审核通过后方可在成员列表中显示。</p>
+        <p class="claim-modal-hint claim-modal-hint--review" th:text="#{members.claimReviewHint}">提交后需管理员审核，审核通过后方可在成员列表中显示。</p>
         <div class="claim-modal-actions">
-          <button type="button" class="btn btn-ghost" data-claim-modal-close th:text="#{common.cancel}">取消</button>
-          <button type="button" class="btn btn-primary" data-claim-submit>
+          <button type="button" class="claim-btn claim-btn--ghost" data-claim-modal-close th:text="#{common.cancel}">取消</button>
+          <button type="button" class="claim-btn claim-btn--primary" data-claim-submit>
             <span data-claim-submit-text th:text="#{members.claimSubmit}">提交</span>
             <span class="loading loading-spinner loading-sm" data-claim-submit-loading hidden></span>
           </button>
@@ -143,10 +141,10 @@
             <span data-claim-error-message th:text="#{links.submitFailed}">提交失败</span>
           </div>
         </div>
-        <p class="claim-modal-hint claim-modal-hint--review" style="margin-top:-4px;" th:text="#{members.claimReviewHint}">提交后需管理员审核，审核通过后方可在成员列表中显示。</p>
+        <p class="claim-modal-hint claim-modal-hint--review" th:text="#{members.claimReviewHint}">提交后需管理员审核，审核通过后方可在成员列表中显示。</p>
         <div class="claim-modal-actions">
-          <button type="button" class="btn btn-ghost" data-claim-modal-close th:text="#{common.close}">关闭</button>
-          <button type="button" class="btn btn-primary" data-claim-retry hidden th:text="#{common.retry}">重试</button>
+          <button type="button" class="claim-btn claim-btn--ghost" data-claim-modal-close th:text="#{common.close}">关闭</button>
+          <button type="button" class="claim-btn claim-btn--primary" data-claim-retry hidden th:text="#{common.retry}">重试</button>
         </div>
       </div>
     </div>
