@@ -648,6 +648,8 @@ button { font-family: inherit; line-height: 1.4; }
   min-width: 0;
   display: block;
 }
+/* 抽屉里的页头两枚 CTA：投稿实心主色、加入联盟描边，并排等宽、8px 网格。
+   min-height 40px 保证触控目标；窄屏没有页头 CTA 时这里是唯一入口。 */
 .mobile-cta-links {
   display: flex;
   flex-wrap: wrap;
@@ -8208,6 +8210,7 @@ h1, h2, h3, h4, h5, h6,
   color: #6b6674;
 }
 #claimModal .modal-x-btn:hover { color: #16131a; background: #f3f1f4; }
+#claimModal .modal-x-btn:focus-visible { outline: 2px solid #16131a; outline-offset: 2px; box-shadow: none; }
 #claimModal .claim-head-icon {
   flex: 0 0 auto;
   display: flex;
@@ -8327,8 +8330,8 @@ h1, h2, h3, h4, h5, h6,
 /* 审核提示已从补全弹窗移除，保留全局那条给其它弹层用 */
 #claimModal .claim-link-hint { align-items: center; }
 #claimModal .claim-modal-inline-status { font-size: 12px; color: #8b8691; }
-/* 方案 2「身份胶囊」：QQ 由 QQ 号推导、用户改不了，做成只读标识而不是表单字段。
-   头像占标签列（84/70），胶囊正好从输入框那一列起，和下面每一行对齐。 */
+/* 身份胶囊：QQ 由 QQ 号推导、用户改不了，做成只读标识而不是表单字段。
+   头像占标签列，胶囊从输入框那一列起，和下面每一行对齐。 */
 #claimModal .claim-profile { gap: 8px; }
 #claimModal .claim-avatar {
   flex: 0 0 44px;
@@ -8343,8 +8346,8 @@ h1, h2, h3, h4, h5, h6,
 #claimModal .claim-qq-display {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 7px 12px;
+  gap: 8px;
+  padding: 8px 12px;
   border-radius: 999px;
   background: #f4f2f5;
   font-size: 12px;
@@ -8402,7 +8405,7 @@ h1, h2, h3, h4, h5, h6,
 
 @media (max-width: 640px) {
   /* 手机端卡片贴满屏幕左右（实测 left=0 / width=390），和申请弹窗的两边留白不一致 */
-  #claimModal { padding: 14px; }
+  #claimModal { padding: 16px; }
   #claimModal .claim-modal-box { max-width: none; }
   #claimModal .claim-modal-box { padding: 16px 18px; }
   #claimModal .claim-head-icon { width: 40px; height: 40px; border-radius: 13px; }
@@ -8452,12 +8455,13 @@ h1, h2, h3, h4, h5, h6,
 :where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-modal-hint { color: #aaa5b3; }
 :where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .modal-x-btn { color: #b5b0bf; }
 :where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .modal-x-btn:hover { color: #f2f0f7; }
+:where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .modal-x-btn:focus-visible { outline-color: #e9e6f0; box-shadow: none; }
 :where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-qq-display {
   background: #232129;
 }
 :where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-qq-label { color: #b5b0bf; }
-:where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-qq-value { color: #eceaf2; }
 :where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-qq-value:empty::after { color: #8f8a99; }
+:where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-qq-value { color: #eceaf2; }
 :where(html.dark, html[data-theme="dark"], html[data-color-scheme="dark"]) #claimModal .claim-avatar {
   background: #232129;
   color: #6f6a7a;
