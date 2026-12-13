@@ -685,8 +685,12 @@ const cardsHeadRule = heroCss.match(/\.nh--hd-cards \.nh-hd \{[^}]*\}/s)?.[0] ||
 if (!cardsHeadRule.includes('justify-content: flex-end')) {
   fail('8 号版式页头必须 justify-content: flex-end（否则明暗切换按钮压在品牌下面）');
 }
-if (!heroCss.includes('.nh-brand b, .nh-brand u { display: none; }')) {
-  fail('汉堡出现的窄屏必须只保留 logo（隐藏站点标题与英文小标）');
+if (heroCss.includes('.nh-brand b, .nh-brand u { display: none; }')) {
+  fail('窄屏不得隐藏站点标题与英文小标（站名必须显示）');
+}
+const hd1023Rule = heroCss.match(/@media \(max-width: 1023px\)\s*\{[\s\S]*?\n\}/)?.[0] || '';
+if (!/\.nh-cta-group \{ display: none; \}/.test(hd1023Rule)) {
+  fail('窄屏必须隐藏页头 CTA-group（CTA 只在抽屉出现，给站名腾空间）');
 }
 if (!heroCss.includes('.nh--hd-cards .nh-tools { margin-right: 42px; }')) {
   fail('8 号版式窄屏必须给工具区让出汉堡宽度（.nh--hd-cards .nh-tools { margin-right: 42px; }）');
@@ -804,6 +808,20 @@ if (/<th:block[^>]*th:with="mobileHeaderLinks[^>]*th:if=/s.test(layout)) {
 }
 if (!mainCss.includes('.mobile-nav-section + .mobile-nav-section')) {
   fail('移动端菜单导航与自定义链接之间缺少分隔样式');
+}
+// 窄屏抽屉必须自带页头两枚 CTA（投稿 / 加入联盟）：≤1023px 页头 CTA 被收起，
+// cards/cover 造型更是 display:none，抽屉是这两项在窄屏的唯一入口。
+if (!layout.includes('class="mobile-nav-section mobile-nav-section--cta"')) {
+  fail('移动端抽屉缺少 CTA 分区（投稿文章 / 加入联盟）');
+}
+if (!layout.includes('class="mobile-cta mobile-cta--submit" th:href="@{/submit}" th:text="#{submit.title}"')) {
+  fail('移动端抽屉 CTA 缺少投稿文章入口（固定 /submit）');
+}
+if (!layout.includes('class="mobile-cta mobile-cta--join"')) {
+  fail('移动端抽屉 CTA 缺少加入联盟入口');
+}
+if (!mainCss.includes('.mobile-cta {\n  display: inline-flex;')) {
+  fail('移动端抽屉 CTA 缺少样式（.mobile-cta）');
 }
 const mobileCustomLinkRule = mainCss.match(/\.mobile-nav-link--custom\s*\{[^}]*\}/s)?.[0] || '';
 if (/\b(?:border|background)\s*:/.test(mobileCustomLinkRule)) {
@@ -1015,7 +1033,7 @@ for (const [feature, source, markers] of [
   ['弹窗滚动条稳定', mainCss, ['scrollbar-gutter: stable']],
   ['认领弹窗表单节奏', membersTemplate + memberOverlaysTemplate + mainCss, ['claim-modal-form', 'claim-modal-field', 'claim-modal-label', 'claim-modal-input', 'claim-modal-actions', 'id="claimCodeHint"']],
   ['认领资料编辑与只读 QQ 头像', membersTemplate + memberOverlaysTemplate + claimTemplate + membersScript + claimScript + mainCss,
-    ['claim-profile', 'data-claim-avatar-preview', 'data-avatar-hint', 'defaultQqAvatar',
+    ['claim-profile', 'data-claim-avatar-preview', 'defaultQqAvatar',
      'setAvatarPreview', 'claim-mini-btn', 'id="claimName"', 'id="claimDisplayName"',
      'id="claimSchool"']],
   ['成员卡片补全链接定位', membersTemplate + cardsTemplate + mainCss, ['member-info-with-claim', '.member-info-with-claim .member-school { padding-right: 4.5rem; }', 'position: absolute;\n  right: 0;\n  bottom: 0;', 'border-radius: 999px;']],

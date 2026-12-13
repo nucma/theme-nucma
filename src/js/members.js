@@ -109,7 +109,9 @@ import { createFoil } from './modules/foil.js';
     var options = opts || {};
     var triggers = Array.from(document.querySelectorAll('[data-member-preview]'));
     var overlay = document.getElementById('memberBadge');
-    if (!triggers.length || !overlay) return;
+    /* 晚安计划跑马灯没有 [data-member-preview] 卡片，但同样复用工作证弹层；
+       空 triggers 后面的 forEach 本就是空操作，关闭/保存/焦点绑定仍要装上。 */
+    if (!overlay) return;
 
     /* 黑金工作证金箔设置已搬到「成员管理插件」后台（前台展示分组）。
        异步 fetch 插件配置覆盖模板默认值，失败则保留模板值。 */
@@ -418,6 +420,13 @@ import { createFoil } from './modules/foil.js';
         if (typeof window.__badgeMeasure === 'function') window.__badgeMeasure();
       });
     }
+
+    /* 晚安计划跑马灯复用同一套打开流程：必须走 open()，否则 currentCard /
+       bodyScrollY / 返回焦点都没设好，关闭、保存、返回三件事都会失效。 */
+    window.__nucmaOpenBadge = function (card, trigger) {
+      if (!card || !trigger) return;
+      open(card, trigger);
+    };
 
     function close() {
       if (!overlay.classList.contains('is-open')) return;
@@ -1238,8 +1247,9 @@ import { createFoil } from './modules/foil.js';
 
     function loadCaptcha() {
       if (!captchaImg) return;
+      // 这行只在加载失败时才有内容：常驻的长句说明（发码闸门/防刷）已经从表单里去掉
       captchaHint.classList.remove('text-error');
-      captchaHint.textContent = t('members.captchaLoading');
+      captchaHint.textContent = '';
       captchaChallengeId = '';
       fetch(CAPTCHA_ENDPOINT, {
         method: 'POST',
@@ -1253,9 +1263,8 @@ import { createFoil } from './modules/foil.js';
         .then(function(data) {
           captchaChallengeId = data.challengeId || '';
           if (data.image) captchaImg.src = data.image;
-          // 用「发码闸门」那句说明，而不是通用的「看不清点图片」：
-          // 用户需要知道这张图是发验证码的前提，不是另一种认领方式
-          captchaHint.textContent = t('members.claimCaptchaSendHint');
+          // 成功时不写说明文字：这张图放在「发送验证码」旁边，位置本身已经说明用途
+          captchaHint.textContent = '';
           captchaHint.classList.remove('text-error');
         })
         .catch(function() {
