@@ -502,7 +502,9 @@
       html.gn-pv #gnFormBody{display:none!important}
       html.gn-pv:not(.gn-go) #gnSheet{visibility:hidden}
       /* 出纸口压在 hero/sheet 的交界线上：向上吃掉 sheet 的顶部内边距 */
-      .gn-machine{position:relative;width:min(462px,86vw);margin:-26px auto 0;scroll-margin-top:76px}
+      .gn-machine{position:relative;width:min(462px,86vw);margin:-26px auto 0;scroll-margin-top:76px;
+        /* margin-top 负值会盖住上方区域；机器本体是装饰，不拦按钮点击 */
+        pointer-events:none}
 
       /* 机器本体：一块深色金属感卡片，底部带出纸槽 */
       .gn-device{position:relative;z-index:9;display:flex;align-items:center;gap:10px;
@@ -529,7 +531,9 @@
          纸是一个刚体，下沿先出、一路往下淌，最后纸头停在缝口下 —— 所以内容是从票尾读回票头的，
          这才是「从下开始出」。用 clip 只放窗口不放纸，纸头钉在缝口不动，看着像凭空长出来，不对。
          overflow 裁剪会吃掉投影，所以下面留 58px 内边距再把布局拉回去。 */
-      .gn-slot{position:relative;overflow:hidden;padding-bottom:58px;margin-bottom:-58px}
+      .gn-slot{position:relative;overflow:hidden;padding-bottom:58px;margin-bottom:-58px;
+        /* 负 margin 让出纸口压到下面的按钮区，装饰层必须让点击穿过去，否则「返回报名页面」点了没反应 */
+        pointer-events:none}
       .gn-ticket{margin:0 25px;position:relative;
         transform:translateY(-101%);
         animation:gnFeed 3.6s cubic-bezier(.34,.02,.26,1) .12s both}
@@ -661,7 +665,8 @@
       .gn-share-btn:hover{transform:translateY(-1px);
         background:linear-gradient(158deg,rgba(255,208,138,.24),rgba(255,208,138,.1));
         box-shadow:0 14px 36px rgba(0,0,0,.42),0 0 26px rgba(255,208,138,.16),inset 0 1px 0 rgba(255,255,255,.16)}
-      .gn-share-btn:active{transform:translateY(0)}
+      .gn-share-btn:active{transform:translateY(1px) scale(.985);box-shadow:0 6px 18px rgba(0,0,0,.4)}
+      .gn-back-btn:active{transform:translateY(1px) scale(.985);background:rgba(255,208,138,.14)}
 
       .gn-poster-mask{position:fixed;inset:0;z-index:420;display:none;
         align-items:center;justify-content:center;padding:16px;
