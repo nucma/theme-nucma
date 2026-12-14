@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="https://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="dark">
+  <meta name="robots" content="noindex,nofollow">
+  <title th:text="|报名成功界面预览 - ${site.title}|">报名成功界面预览</title>
+  <style>
+    html,body{margin:0;height:100%;background:#0b1330;color:#ffd08a;
+      font:13px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+    body{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px}
+    .dot{width:7px;height:7px;border-radius:50%;background:#ffd08a;animation:p 1s infinite alternate}
+    @keyframes p{from{opacity:.25}to{opacity:1}}
+    a{color:#fff6e8}
+  </style>
+</head>
+<body>
+  <div class="dot"></div>
+  <div th:text="#{gn.previewOpening}">正在打开报名成功界面…</div>
+  <div><a th:href="@{/goodnight(pv=success)}" href="/goodnight?pv=success" th:text="#{gn.previewManual}">如果没有自动跳转，点这里</a></div>
+  <!-- 不在 iframe 里套：iframe 的 vw/vh 与真实视口不同，会让月亮等用 vw 定位的元素整体偏移。
+       直接跳到原生页面，看到的就和 /goodnight 完全一致（同一模板，只是多了 pv=success 钩子）。 -->
+  <script>location.replace('/goodnight?pv=success');</script>
+</body>
+</html>

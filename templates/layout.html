@@ -5,7 +5,7 @@
       data-theme="light" data-color-scheme="auto" data-visual-style="portal">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <meta name="theme-color" th:content="${#strings.defaultString(theme.config.appearance?.primary_color, '#D13E43')}">
   <title th:if="${head == null}" th:text="${site.title}"></title>
   <th:block th:if="${head != null}" th:replace="${head}"></th:block>

@@ -214,6 +214,26 @@ html.theme-transitioning {
   html.theme-transitioning body *::before,
   html.theme-transitioning body *::after { transition: none !important; }
 }
+
+/* Apple Design §14：另外两个独立无障碍信号。系统要「少透明」时把毛玻璃层做实，
+   去掉模糊并提高背景不透明度；要「高对比」时给卡片/控件补可见描边。
+   只改颜色与描边，不动布局、尺寸、间距。 */
+@media (prefers-reduced-transparency: reduce) {
+  /* 通配是唯一能覆盖全部毛玻璃层、又不依赖猜测类名的方式；
+     仅在系统明确要求少透明时生效，正常访问零开销。 */
+  *, *::before, *::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+}
+@media (prefers-contrast: more) {
+  .nh-btn, .gn-btn, .gn-code-cell, input, textarea, select, button {
+    border: 1px solid currentColor !important;
+  }
+  .gn-modal, .mobile-menu, .gn-policy, .member-card, .member-badge {
+    border: 1px solid var(--text-primary) !important;
+  }
+}
 /* overflow-x 用 clip 而不是 hidden：hidden 会让 body 变成滚动容器，
    页面滚动实际发生在 html 上，body 里的 position:sticky 页头就永远粘不住。 */
 body { font-family: var(--font-sans); font-size: 16px; line-height: 1.7; color: var(--text-primary); background: var(--bg-primary); min-height: 100vh; display: flex; flex-direction: column; overflow-x: clip; width: 100%; font-feature-settings: "palt"; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
@@ -984,7 +1004,7 @@ button { font-family: inherit; line-height: 1.4; }
   content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px;
   background: linear-gradient(90deg, var(--primary), rgba(var(--primary-rgb), .06));
 }
-.hero-magazine .hero-title { font-size: clamp(2.3rem, 5.2vw, 4rem); line-height: 1.06; letter-spacing: .01em; }
+.hero-magazine .hero-title { font-size: clamp(2.3rem, 5.2vw, 4rem); line-height: 1.05; letter-spacing: -0.02em; }
 .hero-magazine .hero-eyebrow { color: var(--text-tertiary); }
 .hero-magazine .hero-cards {
   margin-top: 6px; padding-left: clamp(18px, 2.4vw, 30px);
@@ -11790,41 +11810,6 @@ html.ns-open { overflow: hidden; }
   font-size: 0.7rem;
   line-height: 1.5;
   color: var(--primary);
-}
-
-/* ============================================================
-   移动端输入框跟手放大镜（input-magnifier.js 驱动）
-   - 手指按住 input/textarea 滑动时，在手指上方浮出放大预览窗
-   - 只在 .is-visible 时可见；位置由 JS 用 transform 更新，不触发重排
-   - 圆角矩形 + 主题边框 + 阴影，深浅色随主题变量走
-   ============================================================ */
-.nucma-input-lens {
-  position: fixed;
-  left: 0;
-  top: 0;
-  z-index: 2147483000;
-  width: 264px;
-  height: 96px;
-  border: 2px solid var(--primary);
-  border-radius: 14px;
-  background: var(--bg-primary);
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28), 0 2px 8px rgba(0, 0, 0, 0.14);
-  opacity: 0;
-  visibility: hidden;
-  pointer-events: none;
-  overflow: hidden;
-  transform: translate3d(-9999px, -9999px, 0);
-  transition: opacity 0.1s ease, visibility 0.1s ease;
-  will-change: transform, opacity;
-}
-.nucma-input-lens.is-visible {
-  opacity: 1;
-  visibility: visible;
-}
-.nucma-input-lens > canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
 }
 
 /* ============================================================
