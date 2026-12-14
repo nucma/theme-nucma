@@ -289,7 +289,7 @@
         <!-- 首屏就按 member_limit 裁剪，不等 defer 脚本：避免「全部成员闪一下再消失」。
              服务端输出的这条规则只在 limit>0 且无固定项时生效；JS initGridLimit 接管后
              用 inline display 精确控制（pinned 重排 / 补足），inline 优先级高于本规则，行为一致。 -->
-        <style th:inline="text" th:if="${memberLimit > 0 and (memberPinned == null or #lists.isEmpty(memberPinned))}">.member-grid--plain > .member-card-slot:nth-child(n+/*[[${memberLimit + 1}]]*/7){display:none}</style>
+        <style th:inline="text" th:if="${memberLimit > 0 and (memberPinned == null or #lists.isEmpty(memberPinned))}">.member-grid--plain > .member-card-slot:nth-child(n+[[${memberLimit + 1}]]){display:none}</style>
         <div class="member-grid member-grid--plain" th:if="${groupsResult != null and groupsResult.items != null and !#lists.isEmpty(groupsResult.items)}"
              th:attr="data-limit=${memberLimit},
                       data-pinned-ids=${memberPinned == null or #lists.isEmpty(memberPinned) ? '' : #strings.listJoin(memberPinned, ',')}"
