@@ -3126,6 +3126,7 @@ body.gn-intro-on .gn-moon{visibility:hidden}
           save=document.getElementById('gnMineSave'), cancel=document.getElementById('gnMineCancel'),
           close=document.getElementById('gnMineClose'), msg=document.getElementById('gnMineMsg');
       var MINE_URL='/apis/api.plugin.halo.run/v1alpha1/plugins/PluginGoodnight/signups/mine';
+      var MINE_CODE_URL=MINE_URL+'/send-code';
       var tick=null, editable=false, verifiedCode='';
 
       function setMsg(text,ok){msg.textContent=text||'';msg.className='gn-mine-msg'+(ok?' ok':'');}
@@ -3157,7 +3158,7 @@ body.gn-intro-on .gn-moon{visibility:hidden}
         var email=mail.value.trim();
         if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){setMsg('请填写正确的邮箱地址');return;}
         setMsg('正在发送…');
-        fetch(GN_CODE_URL,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},
+        fetch(MINE_CODE_URL,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},
           body:JSON.stringify({email:email})})
           .then(json)
           .then(function(res){
