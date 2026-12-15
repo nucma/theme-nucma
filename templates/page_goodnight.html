@@ -333,6 +333,50 @@
       .gn-form-head .desc{font-size:13px;color:#9fa9c8;margin:0}
       .gn-required{position:absolute;right:0;bottom:24px;font-size:11px;color:#8793b5}
       .gn-required i{color:#ff8a8a;font-style:normal}
+      /* 我的寄语入口：头部右侧的小链接，点开查/改弹层 */
+      .gn-mine-link{display:inline-flex;align-items:center;gap:6px;margin-top:24px;
+        padding:6px 12px;border:1px solid rgba(255,208,138,.32);border-radius:99px;
+        background:rgba(255,208,138,.06);color:#ffdca8;font-family:inherit;font-size:11px;
+        letter-spacing:.04em;cursor:pointer;transition:background .18s,border-color .18s}
+      .gn-mine-link svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8}
+      .gn-mine-link:hover{background:rgba(255,208,138,.14);border-color:rgba(255,208,138,.55)}
+      .gn-mine-link:focus-visible{outline:2px solid #ffd08a;outline-offset:3px}
+      @media(max-width:768px){.gn-required{display:none}.gn-mine-link{margin-top:24px;padding:10px 16px}}
+      /* 查/改寄语弹层 */
+      .gn-mine-mask{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;
+        padding:16px;background:rgba(6,11,28,.78);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+      .gn-mine-dialog{width:min(480px,100%);max-height:88vh;overflow-y:auto;padding:24px;
+        border:1px solid rgba(255,208,138,.2);border-radius:16px;
+        background:#131b3a;color:#e9eefb;box-shadow:0 24px 64px rgba(0,0,0,.5)}
+      .gn-mine-head{display:flex;align-items:center;justify-content:space-between;gap:16px}
+      .gn-mine-head h3{margin:0;font-family:var(--font-display);font-weight:400;font-size:22px;color:#fff6e8}
+      .gn-mine-x{flex:none;width:32px;height:32px;border:0;border-radius:8px;background:rgba(255,255,255,.06);
+        color:#aeb9d8;font-size:20px;line-height:1;cursor:pointer}
+      .gn-mine-x:hover{background:rgba(255,255,255,.12);color:#fff}
+      .gn-mine-sub{margin:8px 0 0;font-size:12px;line-height:19px;color:#9fa9c8}
+      .gn-mine-field{margin-top:16px}
+      .gn-mine-field label{display:block;font-size:12px;color:#b7c2e0;margin-bottom:8px}
+      .gn-mine-input,.gn-mine-area{box-sizing:border-box;width:100%;padding:12px;
+        border:1px solid rgba(255,255,255,.16);border-radius:10px;background:rgba(255,255,255,.05);
+        color:#fff6e8;font:inherit;font-size:14px;line-height:22px}
+      .gn-mine-input:focus,.gn-mine-area:focus{outline:none;border-color:rgba(255,208,138,.6)}
+      .gn-mine-area{min-height:120px;resize:vertical}
+      .gn-mine-row{display:flex;gap:8px;align-items:stretch}
+      .gn-mine-row .gn-mine-input{flex:1;min-width:0}
+      .gn-mine-code{flex:none;padding:0 16px;border:1px solid rgba(255,208,138,.42);border-radius:10px;
+        background:rgba(255,208,138,.1);color:#ffdca8;font:inherit;font-size:12px;cursor:pointer;white-space:nowrap}
+      .gn-mine-code:disabled{opacity:.5;cursor:default}
+      .gn-mine-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:24px}
+      .gn-mine-btn{padding:10px 20px;border:1px solid rgba(255,208,138,.42);border-radius:10px;
+        background:rgba(255,208,138,.12);color:#ffdca8;font:inherit;font-size:13px;cursor:pointer}
+      .gn-mine-btn:hover{background:rgba(255,208,138,.2)}
+      .gn-mine-btn:disabled{opacity:.45;cursor:default}
+      .gn-mine-btn--ghost{border-color:rgba(255,255,255,.18);background:transparent;color:#b7c2e0}
+      .gn-mine-msg{min-height:18px;margin-top:12px;font-size:12px;line-height:18px;color:#ff9d95}
+      .gn-mine-msg.ok{color:#a8e6c0}
+      .gn-mine-result{margin-top:16px;padding:16px;border:1px dashed rgba(255,208,138,.28);border-radius:10px;
+        background:rgba(255,255,255,.03);font-size:13px;line-height:22px;color:#e9eefb;white-space:pre-wrap;word-break:break-word}
+      .gn-mine-result .lab{display:block;margin-bottom:8px;font-size:11px;letter-spacing:.1em;color:#8e9bc0}
 
       .gn-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:24px;row-gap:24px}
       .gn-field{min-width:0}
@@ -1151,6 +1195,10 @@ body.gn-intro-on .gn-moon{visibility:hidden}
             <div class="gn-en" data-gn="hero.en">Good Night, Every Night</div>
             <p class="gn-lead" data-gn-html="hero.lead">这一年，你辛苦了。<br>跨年的五个夜晚，我们想为你写五封信——<br>关于<b>告别、陪伴，和重新开始的勇气</b>。每晚 20:00，一封写给你的信，陪你入睡。</p>
             <div class="gn-sig" data-gn="hero.sig">— 互动宣教 · 多元交流</div>
+            <button class="gn-mine-link" id="gnMineOpen" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/><path d="m17 17 2 2 3-4"/></svg>
+              <span>查/改我的寄语</span>
+            </button>
           </div>
           <div class="gn-window" id="gnWindow" hidden>
             <div class="gn-win-title"><span class="gn-win-dot" aria-hidden="true"></span><span id="gnWinTitle" data-gn="window.notStarted.title">报名尚未开始</span></div>
@@ -1229,6 +1277,7 @@ body.gn-intro-on .gn-moon{visibility:hidden}
                 </button>
               </form>
             </div>
+
             <div class="gn-signup gn-quota-full" id="gnQuotaFull" hidden>
               <div class="gn-quota-head">
                 <div class="gn-quota-copy">
@@ -1288,6 +1337,39 @@ body.gn-intro-on .gn-moon{visibility:hidden}
               </form>
             </div>
           </div>
+
+          <!-- 查/改本人寄语弹层：邮箱验证码确认归属；放在 gnFormBody 外，窗口关闭时仍可查 -->
+          <div class="gn-mine-mask" id="gnMineMask" hidden>
+            <div class="gn-mine-dialog" role="dialog" aria-modal="true" aria-label="查改我的寄语">
+              <div class="gn-mine-head">
+                <h3>查/改我的寄语</h3>
+                <button class="gn-mine-x" id="gnMineClose" type="button" aria-label="关闭">×</button>
+              </div>
+              <p class="gn-mine-sub">用报名时填的邮箱收验证码，即可查看或修改你写下的晚安寄语。</p>
+              <div class="gn-mine-field">
+                <label for="gnMineEmail">报名邮箱</label>
+                <input class="gn-mine-input" id="gnMineEmail" type="email" placeholder="用于接收验证码" autocomplete="email">
+              </div>
+              <div class="gn-mine-field">
+                <label for="gnMineCode">验证码</label>
+                <div class="gn-mine-row">
+                  <input class="gn-mine-input" id="gnMineCode" type="text" maxlength="6" placeholder="6 位数字" autocomplete="one-time-code">
+                  <button class="gn-mine-code" id="gnMineSend" type="button">发送验证码</button>
+                </div>
+              </div>
+              <button class="gn-mine-btn" id="gnMineQuery" type="button" style="width:100%;margin-top:16px">查看我的寄语</button>
+              <div class="gn-mine-msg" id="gnMineMsg" role="status" aria-live="polite"></div>
+              <div class="gn-mine-result" id="gnMineResult" hidden>
+                <span class="lab">你写下的晚安寄语</span>
+                <textarea class="gn-mine-area" id="gnMineWish" rows="5"></textarea>
+                <div class="gn-mine-actions">
+                  <button class="gn-mine-btn gn-mine-btn--ghost" id="gnMineCancel" type="button">取消</button>
+                  <button class="gn-mine-btn" id="gnMineSave" type="button">保存修改</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div class="gn-done" id="gnDone">
             <!-- 小票机：出纸口开在楼群与水面的交界处，纸从缝里吐出来 -->
             <div class="gn-machine" id="gnMachine">
@@ -3033,6 +3115,93 @@ body.gn-intro-on .gn-moon{visibility:hidden}
     mask.addEventListener('click',function(e){if(e.target===mask)closeModal();});
     resend.addEventListener('click',function(){if(!resend.disabled)requestCode(false);});
     document.addEventListener('keydown',function(e){if(e.key==='Escape'&&mask.classList.contains('show'))closeModal();});
+
+    /* ---- 查/改我的寄语：邮箱验证码确认归属 ---- */
+    (function(){
+      var open=document.getElementById('gnMineOpen'), m=document.getElementById('gnMineMask');
+      if(!open||!m)return;
+      var mail=document.getElementById('gnMineEmail'), code=document.getElementById('gnMineCode'),
+          send=document.getElementById('gnMineSend'), query=document.getElementById('gnMineQuery'),
+          result=document.getElementById('gnMineResult'), wish=document.getElementById('gnMineWish'),
+          save=document.getElementById('gnMineSave'), cancel=document.getElementById('gnMineCancel'),
+          close=document.getElementById('gnMineClose'), msg=document.getElementById('gnMineMsg');
+      var MINE_URL='/apis/api.plugin.halo.run/v1alpha1/plugins/PluginGoodnight/signups/mine';
+      var tick=null, editable=false, verifiedCode='';
+
+      function setMsg(text,ok){msg.textContent=text||'';msg.className='gn-mine-msg'+(ok?' ok':'');}
+      function reset(){result.hidden=true;wish.value='';editable=false;save.hidden=true;cancel.hidden=true;
+        verifiedCode='';setMsg('');}
+      function show(){
+        // 弹层初始在 gnSheet 内，报名窗口关闭时整个 sheet 会隐藏；
+        // 打开时挂到 body 下，保证任何窗口状态都能查。
+        if(m.parentNode!==document.body)document.body.appendChild(m);
+        m.hidden=false;reset();setTimeout(function(){mail.focus();},0);
+      }
+      function hide(){m.hidden=true;if(tick){clearInterval(tick);tick=null;}send.disabled=false;send.textContent='发送验证码';}
+      function countdown(){
+        var left=60;send.disabled=true;send.textContent=left+'s';
+        clearInterval(tick);
+        tick=setInterval(function(){left--;if(left<=0){clearInterval(tick);tick=null;send.disabled=false;send.textContent='发送验证码';}
+          else{send.textContent=left+'s';}},1000);
+      }
+      function json(r){return r.text().then(function(t){try{return JSON.parse(t);}catch(e){return null;}})
+        .then(function(d){return {ok:r.ok,status:r.status,data:d};});}
+
+      open.addEventListener('click',show);
+      close.addEventListener('click',hide);
+      cancel.addEventListener('click',function(){result.hidden=true;setMsg('');});
+      m.addEventListener('click',function(e){if(e.target===m)hide();});
+      document.addEventListener('keydown',function(e){if(e.key==='Escape'&&!m.hidden)hide();});
+
+      send.addEventListener('click',function(){
+        var email=mail.value.trim();
+        if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){setMsg('请填写正确的邮箱地址');return;}
+        setMsg('正在发送…');
+        fetch(GN_CODE_URL,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({email:email})})
+          .then(json)
+          .then(function(res){
+            if(!res.ok){setMsg(res.data?.message||'验证码发送失败，请稍后再试');return;}
+            setMsg('验证码已发送，请查收邮件',true);countdown();code.focus();
+          })
+          .catch(function(){setMsg('网络异常，请稍后重试');});
+      });
+
+      query.addEventListener('click',function(){
+        var email=mail.value.trim(), c=code.value.trim();
+        if(!email||!c){setMsg('请填写邮箱和验证码');return;}
+        setMsg('正在查询…');result.hidden=true;
+        fetch(MINE_URL+'?email='+encodeURIComponent(email)+'&code='+encodeURIComponent(c),
+          {credentials:'same-origin'})
+          .then(json)
+          .then(function(res){
+            if(!res.ok){setMsg(res.data?.message||'查询失败，请检查验证码');return;}
+            wish.value=res.data?.wish||'';
+            editable=!!res.data?.editable;verifiedCode=c;
+            save.hidden=!editable;cancel.hidden=!editable;
+            result.hidden=false;
+            setMsg(editable?'报名仍开放，寄语可修改':'报名已结束，寄语仅供查看',true);
+          })
+          .catch(function(){setMsg('网络异常，请稍后重试');});
+      });
+
+      save.addEventListener('click',function(){
+        var email=mail.value.trim(), text=wish.value.trim();
+        if(!verifiedCode){setMsg('请先查询并验证');return;}
+        if(text.length<20){setMsg('寄语至少 20 个字');return;}
+        setMsg('正在保存…');
+        fetch(MINE_URL,{method:'PUT',credentials:'same-origin',headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({email:email,code:verifiedCode,wish:text})})
+          .then(json)
+          .then(function(res){
+            if(!res.ok){setMsg(res.data?.message||'保存失败，请重试');return;}
+            wish.value=res.data?.wish||text;
+            verifiedCode='';save.hidden=true;cancel.hidden=true;
+            setMsg('寄语已更新',true);
+          })
+          .catch(function(){setMsg('网络异常，请稍后重试');});
+      });
+    })();
   })();
   </script>
 
