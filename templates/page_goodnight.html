@@ -862,6 +862,14 @@
       /* 错误行放在标题下、输入框上（与参考视频一致），无内容时不占位 */
       .gn-msg{font-size:13px;color:#b8453c;line-height:1.5;margin:14px 0 0}
       .gn-msg:empty{display:none}
+      /* 邮箱填完即核验：输入框下的轻提示，不占位 */
+      .gn-email-check{font-size:12px;line-height:18px;margin:8px 0 0;color:#c9a566;display:none}
+      .gn-email-check.show{display:block}
+      .gn-email-check.ok{color:#7fb59a}
+      .gn-email-check b{font-weight:600}
+      .gn-email-check .gn-ec-link{color:#ffd08a;text-decoration:underline;cursor:pointer;margin-left:8px}
+      :where(html.dark,html[data-theme="dark"],html[data-color-scheme="dark"]) .gn-email-check{color:#d4b073}
+      :where(html.dark,html[data-theme="dark"],html[data-color-scheme="dark"]) .gn-email-check.ok{color:#8fd4b1}
       /* 提交按钮行默认隐藏（输满 6 位自动提交）；仅当提交失败时露出重试 */
       .gn-modal-actions{display:none;gap:10px;margin-top:18px}
       .gn-modal-actions.show{display:flex}
@@ -1232,6 +1240,7 @@ body.gn-intro-on .gn-moon{visibility:hidden}
                       <svg class="gn-ico" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
                       <input class="gn-input" type="email" id="gnEmail" name="email" data-gn-ph="field.email.ph" placeholder="用于接收这五封信" autocomplete="email">
                       <div class="gn-suggest" id="gnEmailSuggest" role="listbox" hidden></div>
+                      <p class="gn-email-check" id="gnEmailCheck" role="status" aria-live="polite"></p>
                     </div>
                   </div>
                   <div class="gn-field">
@@ -1347,8 +1356,12 @@ body.gn-intro-on .gn-moon{visibility:hidden}
               </div>
               <p class="gn-mine-sub">用报名时填的邮箱收验证码，即可查看或修改你写下的晚安寄语。</p>
               <div class="gn-mine-field">
-                <label for="gnMineEmail">报名邮箱</label>
-                <input class="gn-mine-input" id="gnMineEmail" type="email" placeholder="用于接收验证码" autocomplete="email">
+                  <label for="gnMineEmail">报名邮箱</label>
+                  <div class="gn-ctrl">
+                    <input class="gn-mine-input" id="gnMineEmail" type="email" placeholder="用于接收验证码" autocomplete="email">
+                    <div class="gn-suggest" id="gnMineEmailSuggest" role="listbox" hidden></div>
+                  </div>
+                  <p class="gn-email-check" id="gnMineEmailCheck" role="status" aria-live="polite"></p>
               </div>
               <div class="gn-mine-field">
                 <label for="gnMineCode">验证码</label>
@@ -1663,21 +1676,22 @@ body.gn-intro-on .gn-moon{visibility:hidden}
     var email=document.getElementById('gnEmail');
 
     /* ---------- 邮箱常用后缀建议 ---------- */
-    function initEmailSuggest(input,box){
+    function initEmailSuggest(input,box,domainRef){
       var EMAIL_DOMAINS=['qq.com','163.com','126.com','foxmail.com','sina.com','sohu.com','aliyun.com',
         '139.com','yeah.net','gmail.com','outlook.com','hotmail.com','icloud.com'];
       var TOP_DOMAIN='qq.com';
       if(!input||!box)return;
       var items=[],active=-1,open=false;
+      function domains(){return domainRef&&domainRef.length?domainRef:EMAIL_DOMAINS;}
 
       function candidates(){
         var v=input.value.trim();
         if(!v)return [];
         var at=v.indexOf('@'),local=at<0?v:v.slice(0,at),typed=at<0?'':v.slice(at+1).toLowerCase();
         if(!local)return [];
-        var list;
-        if(!typed){list=EMAIL_DOMAINS.slice();}
-        else{list=EMAIL_DOMAINS.filter(function(d){return d.indexOf(typed)===0&&d!==typed;});}
+        var source=domains(),list;
+        if(!typed){list=source.slice();}
+        else{list=source.filter(function(d){return d.indexOf(typed)===0&&d!==typed;});}
         return list.map(function(d){return {domain:d,filled:local+'@'+d};});
       }
       function close(){box.hidden=true;open=false;active=-1;items=[];input.setAttribute('aria-expanded','false');}
@@ -1747,6 +1761,67 @@ body.gn-intro-on .gn-moon{visibility:hidden}
     }
     initEmailSuggest(document.getElementById('gnEmail'),document.getElementById('gnEmailSuggest'));
     initEmailSuggest(document.getElementById('gnWaitEmail1'),document.getElementById('gnWaitEmailSuggest'));
+    /* 查改弹层：后缀联想只取已报名邮箱的域名，不提示通用后缀 */
+    var gnMineDomains=[];
+    initEmailSuggest(document.getElementById('gnMineEmail'),document.getElementById('gnMineEmailSuggest'),gnMineDomains);
+    fetch('/apis/api.plugin.halo.run/v1alpha1/plugins/PluginGoodnight/signups/email-domains',{credentials:'same-origin'})
+      .then(function(r){return r.ok?r.json():null;})
+      .then(function(d){if(d&&Array.isArray(d.domains)){gnMineDomains.length=0;d.domains.forEach(function(x){gnMineDomains.push(x);});}})
+      .catch(function(){});
+
+    /* ---- 邮箱填完即核验报名状态：blur 后查一次，不用等写完长文案 ---- */
+    (function(){
+      var CHECK_URL='/apis/api.plugin.halo.run/v1alpha1/plugins/PluginGoodnight/signups/check';
+      function query(email, hint){
+        if(!hint)return;
+        var value=email.value.trim();
+        if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)){hint.className='gn-email-check';hint.textContent='';return;}
+        hint.className='gn-email-check show';hint.textContent='正在核验报名状态…';
+        fetch(CHECK_URL+'?email='+encodeURIComponent(value),{credentials:'same-origin'})
+          .then(function(r){return r.ok?r.json():null;})
+          .then(function(d){
+            if(!d){hint.className='gn-email-check';hint.textContent='';return;}
+            if(d.registered){
+              hint.className='gn-email-check show';
+              hint.innerHTML='<b>该邮箱已报名</b>，无需重复填写。<span class="gn-ec-link" data-gn-mine-open>查看或修改我的寄语</span>';
+            }else{
+              hint.className='gn-email-check show ok';
+              hint.innerHTML='<b>该邮箱尚未报名</b>，可以继续填写。';
+            }
+          })
+          .catch(function(){hint.className='gn-email-check';hint.textContent='';});
+      }
+      function bind(inputId,hintId){
+        var input=document.getElementById(inputId),hint=document.getElementById(hintId);
+        if(!input||!hint)return;
+        input.addEventListener('blur',function(){window.setTimeout(function(){query(input,hint);},140);});
+        hint.addEventListener('click',function(e){
+          if(!e.target.hasAttribute('data-gn-mine-open'))return;
+          var b=document.getElementById('gnMineOpen'),mine=document.getElementById('gnMineEmail');
+          var carried=input.value.trim();
+          if(b)b.click();
+          if(mine){mine.value=carried;window.setTimeout(function(){mine.dispatchEvent(new Event('blur'));},80);}
+        });
+      }
+    bind('gnEmail','gnEmailCheck');
+    bind('gnMineEmail','gnMineEmailCheck');
+
+    /* 邮箱输入框禁止中文/非 ASCII：输入法、粘贴、拖入都拦 */
+    ['gnEmail','gnWaitEmail1','gnWaitEmail2','gnMineEmail'].forEach(function(id){
+      var input=document.getElementById(id);if(!input)return;
+      function strip(){
+        var clean=input.value.replace(/[^\x20-\x7E]/g,'');
+        if(clean!==input.value){
+          var pos=input.selectionStart;
+          input.value=clean;
+          try{input.setSelectionRange(pos,pos);}catch(e){}
+        }
+      }
+      input.addEventListener('input',strip);
+      input.addEventListener('paste',function(){window.setTimeout(strip,0);});
+      input.addEventListener('compositionend',strip);
+    });
+    })();
     var nick=document.getElementById('gnNick');
     var consent=document.getElementById('gnConsent');
     var school=document.getElementById('gnSchool');
