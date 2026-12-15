@@ -1906,8 +1906,9 @@ import { createFoil } from './modules/foil.js';
       hasMailbox = btn.getAttribute('data-withdraw-mail') !== '0';
       var name = (btn.getAttribute('data-withdraw-name') || '').trim();
       var avatar = (btn.getAttribute('data-withdraw-avatar') || '').trim();
-      // 仅作发码前的兜底展示，真实地址在发码成功后用服务端返回的脱敏值覆盖
-      mailAddress = targetQq ? targetQq + '@qq.com' : '';
+      // 收件地址以服务端发码响应为准（含脱敏），不在前端用 QQ 号瞎猜——
+      // 成员登记的邮箱未必是 QQ 邮箱，猜错会把用户指到错的信箱查验证码。
+      mailAddress = '';
 
       resetForm();
       applyEmailGate();
@@ -2017,7 +2018,8 @@ import { createFoil } from './modules/foil.js';
           if (data && data.mail) mailAddress = data.mail;
           if (codeHint) {
             codeHint.classList.remove('text-error');
-            codeHint.textContent = (data && data.message) || t('members.withdrawMailTo', mailAddress);
+            // 服务端 message 自带脱敏地址；没有时用通用文案，不再拿前端猜的地址兜底。
+            codeHint.textContent = (data && data.message) || t('members.sent');
           }
           closeCaptchaSheet();
           setError('');
@@ -2060,7 +2062,9 @@ import { createFoil } from './modules/foil.js';
         return;
       }
       setError('');
-      if (confirmMailEl) confirmMailEl.textContent = t('members.withdrawConfirmMail', mailAddress);
+      if (confirmMailEl) confirmMailEl.textContent = mailAddress
+        ? t('members.withdrawConfirmMail', mailAddress)
+        : t('members.withdrawConfirmMailNoAddr');
       setStep('confirm');
       if (confirmBtn) confirmBtn.focus();
     }
@@ -2087,7 +2091,9 @@ import { createFoil } from './modules/foil.js';
         })
         .then(function() {
           stopCountdown();
-          if (doneMailEl) doneMailEl.textContent = t('members.withdrawDoneMail', mailAddress);
+          if (doneMailEl) doneMailEl.textContent = mailAddress
+            ? t('members.withdrawDoneMail', mailAddress)
+            : t('members.withdrawDoneMailNoAddr');
           setStep('done');
           // 入口按钮标记为已提交，关掉弹窗后不会对着同一张卡重复点
           var current = targetMember
