@@ -1328,6 +1328,17 @@ if (existsSync(join(root, 'i18n/default.properties'))) {
   // 首屏 #gnFx canvas 保持 display:none（流星走 DOM 彗尾，画布只在报名成功庆祝层短暂出现），
   // 不允许回到逐帧全屏 canvas + 超宽合成层（真机 GPU 纹理 16MB+ 掉帧）。
   const goodnight = read('templates/page_goodnight.html');
+  // 晚安页样式已外置到 src/goodnight/page.css（构建复制到 assets/css/goodnight-page.css）。
+  // MCP Server 1.4.1 的 halo_get_theme_template 读取模板有 256KiB（262,144 字节）上限：
+  // 模板本体必须留在此上限内，大段样式/字体 base64 一律放外置 CSS。
+  const goodnightBytes = Buffer.byteLength(goodnight, 'utf8');
+  if (goodnightBytes > 262144) {
+    fail(`page_goodnight.html 体积 ${goodnightBytes} 字节，超过 MCP 模板读取上限 262,144；请把大段样式外置到 src/goodnight/page.css`);
+  }
+  if (!goodnight.includes('assets/css/goodnight-page.css')) {
+    fail('page_goodnight.html 必须外链 assets/css/goodnight-page.css');
+  }
+  const goodnightAll = `${goodnight}\n${read('src/goodnight/page.css')}`;
   for (const needle of [
     // 开屏：月亮升起 + 跳过 + 每会话一次
     'id="gnIntro"', 'id="gnIntroSkip"', '@keyframes giMoonRise',
@@ -1342,7 +1353,7 @@ if (existsSync(join(root, 'i18n/default.properties'))) {
     '<canvas id="gnFx" aria-hidden="true" style="display:none"></canvas>',
     "makeFireworks('gnCelebrateFx'",
   ]) {
-    if (!goodnight.includes(needle)) fail(`page_goodnight.html 缺少 cqxql 视觉契约：${needle}`);
+    if (!goodnightAll.includes(needle)) fail(`page_goodnight.html 缺少 cqxql 视觉契约：${needle}`);
   }
   // 回归防线：bgmOn/bgmUrl/moonPhase 必须定义在真正渲染的 content 片段上。
   // 本页走 layout 装饰器（th:replace），外层 <body> 会被替换；把 th:with 挂 body 上
@@ -1388,7 +1399,7 @@ if (existsSync(join(root, 'i18n/default.properties'))) {
     'window.openPoster=openPoster',
     'qr-encoder.js',
   ]) {
-    if (!goodnight.includes(needle)) fail(`page_goodnight.html 缺少小票/海报契约：${needle}`);
+    if (!goodnightAll.includes(needle)) fail(`page_goodnight.html 缺少小票/海报契约：${needle}`);
   }
   for (const asset of [
     'fonts/poxiao-pixel-12px-square.woff2',
