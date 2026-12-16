@@ -1361,7 +1361,6 @@ body.gn-intro-on .gn-moon{visibility:hidden}
                     <input class="gn-mine-input" id="gnMineEmail" type="email" placeholder="用于接收验证码" autocomplete="email">
                     <div class="gn-suggest" id="gnMineEmailSuggest" role="listbox" hidden></div>
                   </div>
-                  <p class="gn-email-check" id="gnMineEmailCheck" role="status" aria-live="polite"></p>
               </div>
               <div class="gn-mine-field">
                 <label for="gnMineCode">验证码</label>
@@ -1800,11 +1799,11 @@ body.gn-intro-on .gn-moon{visibility:hidden}
           var b=document.getElementById('gnMineOpen'),mine=document.getElementById('gnMineEmail');
           var carried=input.value.trim();
           if(b)b.click();
-          if(mine){mine.value=carried;window.setTimeout(function(){mine.dispatchEvent(new Event('blur'));},80);}
+          if(mine)mine.value=carried;
         });
       }
     bind('gnEmail','gnEmailCheck');
-    bind('gnMineEmail','gnMineEmailCheck');
+    /* 查改弹层不做邮箱查重：它本就是给已报名者用的，查重提示是废话且多耗一次限流额度 */
 
     /* 邮箱输入框禁止中文/非 ASCII：输入法、粘贴、拖入都拦 */
     ['gnEmail','gnWaitEmail1','gnWaitEmail2','gnMineEmail'].forEach(function(id){
