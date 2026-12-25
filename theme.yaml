@@ -12,7 +12,7 @@ spec:
   homepage: https://nucma.cn
   repo: https://gitee.com/nucma/theme-nucma
   issues: https://qm.qq.com/q/YEqkx4fa0M
-  version: "0.2.42"
+  version: "0.2.43"
   requires: ">=2.27.0"
   settingName: theme-nucma-setting
   configMapName: theme-nucma-config
@@ -30,6 +30,9 @@ spec:
       - name: 认领页
         description: 成员自助认领 QQ 链接（配合 plugin-members 0.0.4+）
         file: page_claim.html
+      - name: 抽卡翻信
+        description: cardflip 抽卡翻信互动页（22 个卡包半圆陈列，拆包翻牌 + 图鉴）
+        file: page_cardflip.html
     category:
       - name: 归档列表
         description: 照归档页排版，按年份分组、带小封面的单列列表
