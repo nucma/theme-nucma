@@ -34,7 +34,7 @@
      th:attr="data-id=${#strings.defaultString(member.metadata?.name, '')}, data-qq=${member.spec.qq ?: ''}, data-school=${member.spec.school ?: ''}, data-created=${memberJoinedAt ?: ''}, data-group=${group?.spec?.displayName ?: #messages.msg('members.ungrouped')}">
     <span th:if="${member.spec.background != null and !#strings.isEmpty(member.spec.background)}"
           class="member-card-background" aria-hidden="true"
-          th:style="'background-image: url(' + ${#strings.contains(member.spec.background, '~/.halo2/') ? phUrl : member.spec.background} + ')'"> </span>
+          th:style="'background-image: url(' + ${member.spec.background} + ')'"> </span>
     <div class="member-avatar">
       <img th:if="${!#strings.isEmpty(memberAvatar)}" th:src="${memberAvatar}"
            th:classappend="${#strings.isEmpty(member.spec.avatar)} ? 'member-avatar-default' : ''"
@@ -94,7 +94,7 @@
      th:attr="data-id=${#strings.defaultString(member.metadata?.name, '')}, data-qq=${member.spec.qq ?: ''}, data-school=${member.spec.school ?: ''}, data-created=${memberJoinedAt ?: ''}, data-group=${group?.spec?.displayName ?: #messages.msg('members.ungrouped')}">
     <span th:if="${member.spec.background != null and !#strings.isEmpty(member.spec.background)}"
           class="member-card-background" aria-hidden="true"
-          th:style="'background-image: url(' + ${#strings.contains(member.spec.background, '~/.halo2/') ? phUrl : member.spec.background} + ')'"> </span>
+          th:style="'background-image: url(' + ${member.spec.background} + ')'"> </span>
     <div class="member-avatar">
       <img th:if="${!#strings.isEmpty(memberAvatar)}" th:src="${memberAvatar}"
            th:classappend="${#strings.isEmpty(member.spec.avatar)} ? 'member-avatar-default' : ''"

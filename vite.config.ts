@@ -31,6 +31,8 @@ export default defineConfig({
       apply: 'build',
       buildStart: () => {
         rmSync(resolve(rootDir, 'templates/assets/css/main.css'), { force: true })
+        // 晚安报名页外置样式：由 src/goodnight/page.css 原样复制，模板以 <link> 引入
+        rmSync(resolve(rootDir, 'templates/assets/css/goodnight-page.css'), { force: true })
         // 分包文件名带 hash，逐个删除会让上一轮的死分包留在包里，只能整目录重建。
         rmSync(resolve(rootDir, 'templates/assets/js'), { recursive: true, force: true })
         rmSync(resolve(rootDir, 'templates/assets/fonts/KuaiKanShiJieTi.woff2'), { force: true })
@@ -263,9 +265,17 @@ export default defineConfig({
             copyFileSync(resolve(consoleSrc, file), resolve(consoleOut, file))
           }
         }
+        // 晚安报名页专用样式：源文件手写 CSS（不经过 Tailwind），原样复制到 assets/css/。
+        // 外置后模板本体从 ~332KB 降到 ~144KB，低于 MCP Server 读取模板的 256KiB 上限。
+        const gnPageSrc = resolve(rootDir, 'src/goodnight/page.css')
+        if (existsSync(gnPageSrc)) {
+          const cssOut = resolve(rootDir, 'templates/assets/css')
+          mkdirSync(cssOut, { recursive: true })
+          copyFileSync(gnPageSrc, resolve(cssOut, 'goodnight-page.css'))
+        }
         writeFileSync(
           resolve(rootDir, 'templates/assets/build-info.json'),
-          `${JSON.stringify({ theme: packageJson.name, version: packageJson.version, assets: ['css/main.css', 'js/main.js', 'js/members.js', 'js/members.legacy.js', 'js/links.js', 'js/claim.js', 'js/submit.js', 'err404/err404.css', 'err404/err404.js', 'err404/foil-loop.webm', 'js/qr-encoder.js', 'auth/auth.css', 'footer/style12.css', 'footer/style12.js', 'footer/style33.css', 'footer/style33.js', 'console/console.css', 'console/console.js'] }, null, 2)}\n`,
+          `${JSON.stringify({ theme: packageJson.name, version: packageJson.version, assets: ['css/main.css', 'css/goodnight-page.css', 'js/main.js', 'js/members.js', 'js/members.legacy.js', 'js/links.js', 'js/claim.js', 'js/submit.js', 'err404/err404.css', 'err404/err404.js', 'err404/foil-loop.webm', 'js/qr-encoder.js', 'auth/auth.css', 'footer/style12.css', 'footer/style12.js', 'footer/style33.css', 'footer/style33.js', 'console/console.css', 'console/console.js'] }, null, 2)}\n`,
           'utf8',
         )
         console.log('\nJS bundle completed!')

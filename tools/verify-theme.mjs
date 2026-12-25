@@ -598,15 +598,12 @@ if (!existsSync(join(root, 'templates/assets/placeholder.svg'))) {
 if (!read('src/js/main.js').includes("from './modules/image-fallback.js'")) {
   fail('main.js 必须引入 image-fallback 兜底模块');
 }
-// 服务端清洗脏封面路径：JS 兜底是事后替换，撤不掉浏览器解析 HTML 时就发出的 404；
-// 拼 background-image 的模板必须在输出前把含 ~/.halo2/ 的脏路径换成占位图。
+// 图片数据优先：含 ~/.halo2/ 的路径在生产可直接 200 访问，服务端不得一律替换成占位图；
+// 只有图片真正加载失败时才由前端 image-fallback.js 的 error 探测换占位。
 for (const file of ['templates/modules/home-hero.html', 'templates/index.html', 'templates/modules/cards.html']) {
   const tpl = read(file);
-  if (!tpl.includes('@{/assets/placeholder.svg}')) {
-    fail(`${file} 必须注入 phUrl 占位图 URL 用于清洗脏封面路径`);
-  }
-  if (!tpl.includes("'~/.halo2/'")) {
-    fail(`${file} 必须在拼 background-image 前清洗含 ~/.halo2/ 的脏路径`);
+  if (tpl.includes("'~/.halo2/'")) {
+    fail(`${file} 仍把含 ~/.halo2/ 的真实图片强制替换成占位图（有图应优先用图）`);
   }
   // Thymeleaf 变量赋值里 @{...} 不能套 ${...}，否则 SpEL 抛 EL1059E，页面渲染到一半截断
   if (/\$\{@\{/.test(tpl)) {
@@ -687,6 +684,21 @@ for (const marker of ['--nh-hx:', '.nh--hd-plain .nh-hd { height: 70px; top: 0; 
 const cardsHeadRule = heroCss.match(/\.nh--hd-cards \.nh-hd \{[^}]*\}/s)?.[0] || '';
 if (!cardsHeadRule.includes('justify-content: flex-end')) {
   fail('8 号版式页头必须 justify-content: flex-end（否则明暗切换按钮压在品牌下面）');
+}
+if (heroCss.includes('.nh-brand b, .nh-brand u { display: none; }')) {
+  fail('窄屏不得隐藏站点标题与英文小标（站名必须显示）');
+}
+const hd1023Rule = heroCss.match(/@media \(max-width: 1023px\)\s*\{[\s\S]*?\n\}/)?.[0] || '';
+if (!/\.nh-cta-group \{ display: none; \}/.test(hd1023Rule)) {
+  fail('窄屏必须隐藏页头 CTA-group（CTA 只在抽屉出现，给站名腾空间）');
+}
+// 层叠顺序防线：cqxql 融合带入的无媒体限定 .nh-cta-group{display:inline-flex}
+// 若排在隐藏规则之后会反覆盖 display:none，真机上页头 CTA 重现、站名被截断。
+// 注入验证用 !important 会掩盖这个 bug，必须在源码层面断言顺序。
+const ctaBasePos = heroCss.indexOf('.nh-cta-group { display: inline-flex;');
+const ctaHidePos = heroCss.lastIndexOf('.nh-cta-group { display: none; }');
+if (ctaBasePos >= 0 && ctaHidePos >= 0 && ctaHidePos < ctaBasePos) {
+  fail('窄屏 CTA 隐藏规则必须排在 .nh-cta-group{display:inline-flex} 基础规则之后（否则被覆盖）');
 }
 if (!heroCss.includes('.nh--hd-cards .nh-tools { margin-right: 42px; }')) {
   fail('8 号版式窄屏必须给工具区让出汉堡宽度（.nh--hd-cards .nh-tools { margin-right: 42px; }）');
@@ -804,6 +816,20 @@ if (/<th:block[^>]*th:with="mobileHeaderLinks[^>]*th:if=/s.test(layout)) {
 }
 if (!mainCss.includes('.mobile-nav-section + .mobile-nav-section')) {
   fail('移动端菜单导航与自定义链接之间缺少分隔样式');
+}
+// 窄屏抽屉必须自带页头两枚 CTA（投稿 / 加入联盟）：≤1023px 页头 CTA 被收起，
+// cards/cover 造型更是 display:none，抽屉是这两项在窄屏的唯一入口。
+if (!layout.includes('class="mobile-nav-section mobile-nav-section--cta"')) {
+  fail('移动端抽屉缺少 CTA 分区（投稿文章 / 加入联盟）');
+}
+if (!layout.includes('class="mobile-cta mobile-cta--submit" th:href="@{/submit}" th:text="#{submit.title}"')) {
+  fail('移动端抽屉 CTA 缺少投稿文章入口（固定 /submit）');
+}
+if (!layout.includes('class="mobile-cta mobile-cta--join"')) {
+  fail('移动端抽屉 CTA 缺少加入联盟入口');
+}
+if (!mainCss.includes('.mobile-cta {\n  display: inline-flex;')) {
+  fail('移动端抽屉 CTA 缺少样式（.mobile-cta）');
 }
 const mobileCustomLinkRule = mainCss.match(/\.mobile-nav-link--custom\s*\{[^}]*\}/s)?.[0] || '';
 if (/\b(?:border|background)\s*:/.test(mobileCustomLinkRule)) {
@@ -1015,7 +1041,7 @@ for (const [feature, source, markers] of [
   ['弹窗滚动条稳定', mainCss, ['scrollbar-gutter: stable']],
   ['认领弹窗表单节奏', membersTemplate + memberOverlaysTemplate + mainCss, ['claim-modal-form', 'claim-modal-field', 'claim-modal-label', 'claim-modal-input', 'claim-modal-actions', 'id="claimCodeHint"']],
   ['认领资料编辑与只读 QQ 头像', membersTemplate + memberOverlaysTemplate + claimTemplate + membersScript + claimScript + mainCss,
-    ['claim-profile', 'data-claim-avatar-preview', 'data-avatar-hint', 'defaultQqAvatar',
+    ['claim-profile', 'data-claim-avatar-preview', 'defaultQqAvatar',
      'setAvatarPreview', 'claim-mini-btn', 'id="claimName"', 'id="claimDisplayName"',
      'id="claimSchool"']],
   ['成员卡片补全链接定位', membersTemplate + cardsTemplate + mainCss, ['member-info-with-claim', '.member-info-with-claim .member-school { padding-right: 4.5rem; }', 'position: absolute;\n  right: 0;\n  bottom: 0;', 'border-radius: 999px;']],
@@ -1298,40 +1324,91 @@ if (existsSync(join(root, 'i18n/default.properties'))) {
     }
   }
 
-  // 晚安首屏烟花必须是预烘焙序列帧，不允许回退到逐帧 canvas + 镜像画布
+  // 晚安首屏采用 cqxql 视觉四件套：heytea 开屏 / 静态真月 / 右下角黑胶 / CSS 流星。
+  // 首屏 #gnFx canvas 保持 display:none（流星走 DOM 彗尾，画布只在报名成功庆祝层短暂出现），
+  // 不允许回到逐帧全屏 canvas + 超宽合成层（真机 GPU 纹理 16MB+ 掉帧）。
   const goodnight = read('templates/page_goodnight.html');
+  // 晚安页样式已外置到 src/goodnight/page.css（构建复制到 assets/css/goodnight-page.css）。
+  // MCP Server 1.4.1 的 halo_get_theme_template 读取模板有 256KiB（262,144 字节）上限：
+  // 模板本体必须留在此上限内，大段样式/字体 base64 一律放外置 CSS。
+  const goodnightBytes = Buffer.byteLength(goodnight, 'utf8');
+  if (goodnightBytes > 262144) {
+    fail(`page_goodnight.html 体积 ${goodnightBytes} 字节，超过 MCP 模板读取上限 262,144；请把大段样式外置到 src/goodnight/page.css`);
+  }
+  if (!goodnight.includes('assets/css/goodnight-page.css')) {
+    fail('page_goodnight.html 必须外链 assets/css/goodnight-page.css');
+  }
+  const goodnightAll = `${goodnight}\n${read('src/goodnight/page.css')}`;
   for (const needle of [
-    '<div id="gnFx" class="gn-fx-sprite" aria-hidden="true"></div>',
-    '#gnFx::before{content:\'\';position:absolute;top:0;left:0;height:100%;width:2500%',
-    'will-change:transform;transform:translate3d(0,0,0)',
-    'background-size:100% 100%',
-    'animation:gnFxSprite 12s steps(24,end) infinite',
-    '@keyframes gnFxSprite{from{transform:translate3d(0,0,0)}to{transform:translate3d(-96%,0,0)}}',
-    '#gnFx::before{width:1700%',
-    'animation-name:gnFxSpriteMobile',
-    'animation-timing-function:steps(16,end)',
-    'body.gn-celebrating #gnFx::before{animation-play-state:paused}',
+    // 开屏：月亮升起 + 跳过 + 每会话一次
+    'id="gnIntro"', 'id="gnIntroSkip"', '@keyframes giMoonRise',
+    'gn-intro-moon', 'gn-intro-on', 'sessionStorage.setItem(SKIP_KEY',
+    // 静态真月图（不再是月亮即开关）
+    "background:url('/themes/theme-nucma/assets/css/gn-moon-real.png')",
+    // 黑胶播放器 + 后台音乐地址/开关
+    'id="gnBgmDisc"', 'gn-bgm-disc', 'gn-bgm-arm', 'th:src="${bgmUrl}"', 'th:if="${bgmOn}"',
+    // CSS 流星彗尾引擎 + 首屏容器
+    'window.gnMeteorEngine', 'id="gnHeroMeteors"', 'class="gn-meteors"',
+    // 首屏画布隐藏，庆祝层仍用 canvas
+    '<canvas id="gnFx" aria-hidden="true" style="display:none"></canvas>',
+    "makeFireworks('gnCelebrateFx'",
   ]) {
-    if (!goodnight.includes(needle)) fail(`page_goodnight.html 缺少序列帧烟花契约：${needle}`);
+    if (!goodnightAll.includes(needle)) fail(`page_goodnight.html 缺少 cqxql 视觉契约：${needle}`);
   }
-  // 烟花必须走 transform 合成，不允许 background-position 逐帧 paint
-  for (const forbidden of ['@keyframes gnFxSprite{from{background-position', 'to{background-position:100% 0}}']) {
-    if (goodnight.includes(forbidden)) fail(`page_goodnight.html 烟花回退到 background-position 重绘：${forbidden}`);
+  // 回归防线：bgmOn/bgmUrl/moonPhase 必须定义在真正渲染的 content 片段上。
+  // 本页走 layout 装饰器（th:replace），外层 <body> 会被替换；把 th:with 挂 body 上
+  // 会让四个变量在片段内取不到，黑胶与月相设置被静默裁掉（0.2.33 事故）。
+  const contentTag = /<th:block[^>]*th:fragment="content"[^>]*>/.exec(goodnight)?.[0] ?? '';
+  if (!contentTag.includes('th:with=') || !contentTag.includes('bgmOn=')) {
+    fail('page_goodnight.html 的 bgmOn/bgmUrl/moonPhase 变量必须定义在 th:fragment="content" 上（不能挂外层 body，会被 layout 替换）');
   }
-  for (const forbidden of ['gnFxMirror', "makeFireworks('gnFx'", 'paintReflection', 'clearReflection', 'heroFx']) {
-    if (goodnight.includes(forbidden)) fail(`page_goodnight.html 仍残留实时烟花实现：${forbidden}`);
+  if (/<body[^>]*th:with=/.test(goodnight)) {
+    fail('page_goodnight.html 外层 body 不得带 th:with（layout 装饰会替换 body，变量取不到）');
   }
-  for (const [asset, maxBytes] of [
-    ['goodnight-fireworks-desktop.webp', 200 * 1024],
-    ['goodnight-fireworks-mobile.webp', 80 * 1024],
+  // 回归防线：烟花控制器只从 window 上取；裸读未声明的 heroFx 会让提交成功回调抛 ReferenceError，小票出不来。
+  const heroTotal = goodnight.split('heroFx').length - 1;
+  const heroScoped = goodnight.split('window.heroFx').length - 1;
+  if (heroTotal !== heroScoped) fail('page_goodnight.html 的 heroFx 必须全部写成 window.heroFx');
+  // 回归防线：验证码输满自动提交 + 成功后滚到小票机，两项都要保留。
+  const autoSubmitCalls = goodnight.split('maybeAutoSubmit();').length - 1;
+  if (!goodnight.includes('function maybeAutoSubmit') || autoSubmitCalls < 2) {
+    fail('page_goodnight.html 缺少验证码输满自动提交（输入与粘贴都要触发）');
+  }
+  if (goodnight.includes('id="gnVerify"') || goodnight.includes('verifyBtn')) {
+    fail('page_goodnight.html 不应保留手动确认提交按钮');
+  }
+  if (!goodnight.includes('function scrollToTicket') || !goodnight.includes('scrollToTicket();')) {
+    fail('page_goodnight.html 缺少报名成功后滚动到小票机');
+  }
+  // 禁止超宽合成层 / 旧序列帧残留
+  for (const forbidden of ['width:2500%', 'width:1700%', 'translate3d(-96%', 'translate3d(-94.12%', 'gnFxSprite', 'gn-fx-sprite', 'gnFxMirror', 'paintReflection', 'clearReflection']) {
+    if (goodnight.includes(forbidden)) fail(`page_goodnight.html 残留旧烟花实现（真机掉帧）：${forbidden}`);
+  }
+  // 报名成功小票机 + 分享海报（cqxql 713ab9f 移植，按 main 的开屏/烟花实现适配）
+  for (const needle of [
+    "font-family:'PoXiaoPixel'",
+    'poxiao-pixel-12px-square.woff2',
+    '<div class="gn-machine" id="gnMachine">',
+    '<div class="gn-ticket" id="gnTicket">',
+    'id="gnTkNo"',
+    'id="gnTkCode"',
+    'id="gnPosterBtn"',
+    'id="gnPosterMask"',
+    '<canvas id="gnPosterCv"></canvas>',
+    'window.gnShowSuccess=showSuccess',
+    'window.openPoster=openPoster',
+    'qr-encoder.js',
   ]) {
-    const file = join(root, 'templates/assets', asset);
-    if (!existsSync(file)) {
-      fail(`缺少预烘焙烟花素材：templates/assets/${asset}`);
-    } else if (statSync(file).size > maxBytes) {
-      fail(`预烘焙烟花素材过大：${asset} ${statSync(file).size} bytes`);
-    }
+    if (!goodnightAll.includes(needle)) fail(`page_goodnight.html 缺少小票/海报契约：${needle}`);
   }
+  for (const asset of [
+    'fonts/poxiao-pixel-12px-square.woff2',
+    'img/gn-poster-bg.jpg',
+    'img/nucma-logo.png',
+  ]) {
+    if (!existsSync(join(root, 'templates/assets', asset))) fail(`缺少小票/海报素材：${asset}`);
+  }
+  // 采用 cqxql CSS 流星后不再依赖预烘焙序列帧 webp；素材文件保留不强制存在。
 
   // 脚本里不得留中文字面量；匹配词典 / 内容解析正则用 i18n-ignore 注释圈出例外
   for (const path of walk('src/js', '.js')) {

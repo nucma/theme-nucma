@@ -211,6 +211,10 @@ export function createMemberNetwork(options) {
   var spinVX = 0;
   var spinVY = 0;
   var autoSpin = true;
+  /* Apple 速度交接：记录最近 ~120ms 的指针位移+时间戳，松手时按真实速度给初速。
+     只看最后一帧位移会让快速甩动（末帧很小）几乎甩不动。 */
+  var dragSamples = [];
+  var DRAG_SAMPLE_WINDOW = 120;
 
   // —— 聚焦 ——
   var focusNode = null;
@@ -3386,8 +3390,11 @@ export function createMemberNetwork(options) {
       if (Math.abs(spinVX) > 0.000004 || Math.abs(spinVY) > 0.000004) {
         view.yaw += spinVX * delta;
         view.pitch += spinVY * delta;
-        spinVX *= 0.955;
-        spinVY *= 0.955;
+        /* 按时间归一化衰减：0.955 是 60fps（16.7ms/帧）的每帧系数，
+           换算到任意 delta 后高刷/低帧手感一致，不再随帧率变化。 */
+        var decay = Math.pow(0.955, delta / 16.667);
+        spinVX *= decay;
+        spinVY *= decay;
       } else {
         spinVX = 0;
         spinVY = 0;
@@ -4124,6 +4131,8 @@ export function createMemberNetwork(options) {
     pointer.id = event.pointerId;
     spinVX = 0;
     spinVY = 0;
+    dragSamples.length = 0;
+    dragSamples.push({ x: event.clientX, y: event.clientY, t: event.timeStamp || Date.now() });
     localPoint(event);
     pointer.inside = true;
     hideTip();
@@ -4179,8 +4188,10 @@ export function createMemberNetwork(options) {
     view.yaw += dx * 0.006;
     // 与左右一致：向下拖画面就往下走（抓住画面跟着手），所以是减 dy
     view.pitch = wrapAngle(view.pitch - dy * 0.004);
-    spinVX = dx * 0.00028;
-    spinVY = -dy * 0.0002;
+    // 记录速度样本（去旧留新），松手时按窗口内真实位移算初速
+    var now = event.timeStamp || Date.now();
+    dragSamples.push({ x: event.clientX, y: event.clientY, t: now });
+    while (dragSamples.length > 2 && now - dragSamples[0].t > DRAG_SAMPLE_WINDOW) dragSamples.shift();
     requestDraw();
   });
 
@@ -4198,6 +4209,18 @@ export function createMemberNetwork(options) {
       }
       pointer.id = null;
     }
+    /* 松手速度交接（Apple §5）：用窗口内首尾样本算 px/ms，再换算成与原实现同量级的
+       yaw/pitch 角速度。停住再松手（样本时间跨度足够但位移为 0）自然得到 0 初速。 */
+    if (!cancelled && dragSamples.length >= 2) {
+      var first = dragSamples[0], last = dragSamples[dragSamples.length - 1];
+      var span = last.t - first.t;
+      if (span > 0) {
+        // px/ms → 每毫秒角速度；0.006/0.004 与原拖动映射一致，保留方向符号
+        spinVX = ((last.x - first.x) / span) * 0.006;
+        spinVY = -((last.y - first.y) / span) * 0.004;
+      }
+    }
+    dragSamples.length = 0;
     if (!cancelled && pointer.moved < 8) {
       localPoint(event);
       var node = findHovered();
