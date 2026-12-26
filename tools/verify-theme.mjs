@@ -769,7 +769,7 @@ for (const marker of [
 }
 for (const [path, markers] of [
   ['templates/modules/site-header.html', ['btn btn-ghost btn-circle', 'menu menu-sm login-dropdown']],
-  ['templates/members.html', ['input input-bordered page-search', 'btn btn-primary apply-btn']],
+  ['templates/members.html', ['data-gooey-search', 'id="memberSearchInput"', 'btn btn-primary apply-btn']],
   ['templates/links.html', ['input input-bordered page-search', 'btn btn-primary apply-btn']],
   // 成员卡/友链卡的组件 class 已随卡片抽到公共模板
   ['templates/modules/cards.html', ['card card-border member-card', 'card card-border link-card']],
@@ -1044,7 +1044,9 @@ for (const [feature, source, markers] of [
     ['claim-profile', 'data-claim-avatar-preview', 'defaultQqAvatar',
      'setAvatarPreview', 'claim-mini-btn', 'id="claimName"', 'id="claimDisplayName"',
      'id="claimSchool"']],
-  ['成员卡片补全链接定位', membersTemplate + cardsTemplate + mainCss, ['member-info-with-claim', '.member-info-with-claim .member-school { padding-right: 4.5rem; }', 'position: absolute;\n  right: 0;\n  bottom: 0;', 'border-radius: 999px;']],
+  // 卡片不再放「补全」按钮：有 qm 链接用它，没有则用 QQ 号拼兜底链接（PC tencent://、手机 ti.qq.com）
+  ['成员卡片 QQ 兜底链接', membersTemplate + cardsTemplate + membersScript + mainCss,
+    ['memberQqFallback', 'ti.qq.com/open_qq/index2.html', 'data-qq-fallback', 'qqContactLink', 'member-claim-pill']],
   ['成员默认 QQ 头像', membersTemplate + cardsTemplate, ['q1.qlogo.cn', 'member-avatar-default']],
   ['成员状态徽章', membersTemplate + cardsTemplate + mainCss, ['member-status-badge--verified', 'member-status-badge--pending', '.member-name-row']],
   ['成员加入时间', membersTemplate + cardsTemplate + membersScript, ['spec.joinedAt', 'memberJoinedAt']],
@@ -1076,6 +1078,20 @@ for (const [feature, source, markers] of [
     if (!source.includes(marker)) fail(`${feature} 缺少标记：${marker}`);
   }
 }
+// 卡片上的「补全链接」按钮已撤掉（入口改由审核通过邮件里的按钮 + /claim?token=）
+// 现在改为「点击补全」小胶囊按钮（members.claimPill）：点胶囊开补全弹窗，点兜底卡空白处跳 QQ；
+// 卡片外观与正常卡一致（虚线 member-card-incomplete 不再使用）。
+const claimBtnLeak = ['member-claim-btn', 'member-info-with-claim']
+  .filter((marker) => (cardsTemplate + mainCss).includes(marker));
+if (claimBtnLeak.length) fail(`成员卡片不应再有独立补全按钮：${claimBtnLeak.join(', ')}`);
+for (const marker of ['data-claim-modal-open', 'data-claim-name', 'data-claim-school']) {
+  if (!cardsTemplate.includes(marker)) fail(`「点击补全」小胶囊缺少打开补全弹窗属性：${marker}`);
+}
+if (cardsTemplate.includes('member-card-incomplete') || (cardsTemplate + mainCss).includes('member-card-incomplete')) {
+  fail('卡片不应再使用虚线 member-card-incomplete 整卡按钮样式');
+}
+if (!cardsTemplate.includes('members.claimPill')) fail('补全小胶囊文案必须使用 members.claimPill（点击补全）');
+
 // 高德地图接入已移除：主题源码与设置里不得再残留 Key/脚本引用
 const amapLeak = ['data-amap-key', 'amap_key', 'webapi.amap.com', 'AMapSecurityConfig']
   .filter((marker) => (membersTemplate + membersScript + read('settings.yaml')).includes(marker));
@@ -1137,10 +1153,18 @@ for (const marker of ['<details class="collapse collapse-arrow faq-item"', '<sum
   if (!read('templates/page_about.html').includes(marker)) fail(`关于页 FAQ 缺少原生折叠标记：${marker}`);
 }
 for (const [pageName, template] of [['成员页', membersTemplate], ['友链页', linksTemplate]]) {
-  for (const marker of ['page-header-row--with-tools', 'page-header-tools', 'page-search']) {
+  for (const marker of ['page-header-row--with-tools', 'page-header-tools']) {
     if (!template.includes(marker)) fail(`${pageName}页头搜索工具栏缺少标记：${marker}`);
   }
 }
+// 成员页搜索是 Gooey Search（圆钮拉伸成搜索框）：模板 / CSS / JS 三处必须同时在位
+for (const marker of ['data-gooey-search', 'id="memberSearchInput"', 'gooeySearchGoo', 'gooey-search-blob--pill']) {
+  if (!membersTemplate.includes(marker)) fail(`成员页 Gooey 搜索缺少标记：${marker}`);
+}
+for (const marker of ['.gooey-search.is-open', 'transition: width 520ms', 'url(#gooeySearchGoo)']) {
+  if (!mainCss.includes(marker)) fail(`Gooey 搜索样式缺少标记：${marker}`);
+}
+if (!membersScript.includes('initGooeySearch')) fail('成员页 Gooey 搜索缺少初始化函数');
 if (linksTemplate.indexOf('data-link-search') > linksTemplate.indexOf('class="link-filters"')) {
   fail('友链搜索框应与成员页一致放在页头工具栏');
 }
@@ -1265,9 +1289,6 @@ if (existsSync(join(root, 'i18n/default.properties'))) {
      也不应该在这里再存一份；因此对该页整体豁免文本与属性检查。 */
   const i18nExemptPages = new Set([
     'templates/page_goodnight.html',
-    // cardflip 抽卡翻信同为插件驱动的独立活动页：文案由 plugin-cardflip 的
-    // /cardflip/src/main.js 渲染与覆盖，主题 i18n 不另存一份。
-    'templates/page_cardflip.html',
   ]);
   for (const path of templates) {
     if (i18nExemptPages.has(path.replaceAll('\\', '/'))) continue;
