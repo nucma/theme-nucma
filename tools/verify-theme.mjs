@@ -1281,9 +1281,6 @@ if (existsSync(join(root, 'i18n/default.properties'))) {
      也不应该在这里再存一份；因此对该页整体豁免文本与属性检查。 */
   const i18nExemptPages = new Set([
     'templates/page_goodnight.html',
-    // cardflip 抽卡翻信同为插件驱动的独立活动页：文案由 plugin-cardflip 的
-    // /cardflip/src/main.js 渲染与覆盖，主题 i18n 不另存一份。
-    'templates/page_cardflip.html',
   ]);
   for (const path of templates) {
     if (i18nExemptPages.has(path.replaceAll('\\', '/'))) continue;
