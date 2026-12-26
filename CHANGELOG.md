@@ -4,22 +4,69 @@
 
 ---
 
+## 0.2.55 · 2026-12-27（配套 PluginMembers 0.0.106：工牌二维码同源与短链兜底、手机卡片一键直达、PC 浮起 200ms 轻盈化、吸顶筛选栏细线）
+
+*影响面：`/members` 卡片链接与桌面二维码、工牌正面与导出 PNG 二维码、404 页成员池链接、手机端卡片点击/下架入口、PC 卡片悬停过渡、吸顶筛选栏外观；分组折叠恢复单击即时切换。*
+- 【中】`cards.html`、`qq-link.js`：`contactUrl` 在 `PluginMembers >=0.0.96` 时取 `member.contactMobileUrl`（插件 `0.0.106` 起未填 `qqFriendLink` 的成员兜底为 `https://nucma.cn/q/<QQ>` 短链，二维码由 v8 降至 v2）；老插件/无插件兜底 `TI_LAUNCH_PREFIX` 与 `memberQqFallback` 精简为 126 字符 `ti.qq.com` 前缀（去 `source=2`，内层 `&` 编码 `%26`）；卡片新增 `data-contact-mobile`。
+- 【中】`member-overlays.html`、`error/404.html`、`members.js`：成员池 `data-link` 在插件 `>=0.0.96` 守卫下优先 `mm.contactMobileUrl` 回落 `qqFriendLink`；`badgeShareData` 优先取 `#badgeAdd` 的 `href`，保证工牌正面、加好友链接与导出 PNG 二维码同源且为 `https://`。
+- 【中】手机一次点击直达：`initCardPick` 不再拦截 `<a>` 卡片跳转；「申请下架」移至工牌底栏 `.member-badge-withdraw`（仅触屏显示，捕获阶段同步 `data-withdraw-*` 后打开原下架弹窗）；触屏卡片 `touch-action: manipulation` 并复位粘滞 hover。
+- 【小】PC 卡片浮起：在 `.scroll-reveal` 与 portal 覆盖规则之后收口 `.member-grid .member-card` 过渡为 `200ms cubic-bezier(0.2,0.8,0.2,1)`，hover `translateY(-2px)` + `var(--shadow-sm)`、头像不缩放；吸顶筛选栏 `.is-stuck` 改为底部一条细线、无阴影并隐藏横向滚动条；分组折叠恢复即时 `is-folded` 切换。版本 `0.2.54` → `0.2.55`。
+
+## 0.2.54 · 2026-12-26（修复手机端成员页 gooey 搜索无拉伸动画、直接撑开的问题）
+
+*影响面：`/members` 页头搜索框在手机（`<=640px`）点击圆钮展开与关闭时恢复带回弹的宽度过渡与 goo 滤镜形变；桌面端与减少动效模式保持不变。*
+- 【中】`src/css/main.css`：修复 `@media (max-width: 640px)` 下 `.gooey-search.is-open` 写成 `width: auto`（含 `.page-header--members` 下覆盖）导致宽度从 `46px` 跳到 `auto` 无法做 CSS 过渡插值、瞬间撑满整行的问题；移动端 `.is-open` 改为不再改写 `width`（仅保留 `flex: 0 1 auto; min-width: 0; max-width: 100%` 兜底防挤压溢出），展开像素宽度交给 JS 写入内联 `style.width`。
+- 【中】`src/js/members.js`：`initGooeySearch` 新增 `mobileTargetWidth()` 与 `syncInlineWidth()`：手机端展开时给 `.page-header-row` 挂 `.is-search-open`，左侧标题块以 `max-width` + `opacity` 在 520ms 内同步淡出收起（固定 `height:46px` 防止 0 宽时文字竖排撑高页头），搜索框按终态整行可用像素宽度写入内联 `style.width` 平滑拉伸到约 331px（375px 屏宽下；原并排保留标题只有约 150px，输入区过窄）；关闭时移除 `.is-search-open` 并清空 `style.width` 回落到 `46px`；`resize` 与跨断点时同步修正。
+- 验证：Playwright 手机视口（375×812）对线上旧版复现点击后第 1ms 宽度即跳到 343px、0 过渡帧；替换新版 CSS/JS 后实测 360/375/390/640 宽度展开均为 `46 → 176 → 281 → 333` 式逐帧拉伸回弹（终值 316/331/346/589px），关闭逐帧缩回 `46px`，行高全程锁定 `46px`、输入自动聚焦、点外部收起正常、无横向溢出、0 JS 报错；桌面 1280px 保持 `46 → 340px` 原逻辑。
+
+## 0.2.53 · 2026-12-26（成员页标签栏横向滑动 + 吸顶锚点导航 + 标签与分组顺序一致）
+
+*影响面：成员页 `/members` 分组胶囊由多行换行改为单行横向滑动并吸顶（避开站点吸顶页头）；点击标签改为平滑滚动到对应分组区块，不再只显示该组；下方分组区块顺序与标签栏顺序一致。*
+- 【中】`src/css/main.css`：`.member-filter-bar .member-filters` 改为 `flex-wrap: nowrap` + `overflow-x: auto`（4px 细滚动条、惯性滑动、胶囊不压缩、防整页横溢出）；`.member-filter-bar` 改为 `position: sticky`（`top` 由 `--members-filter-sticky-top` 动态对齐站点吸顶外壳 `.nh-hd-shell` 高度，`z-index: 50`），配实底背景与吸顶阴影 `.is-stuck`。
+- 【中】`src/js/members.js`：点击胶囊改为平滑滚动定位到对应 `.member-group`（落点在吸顶标签栏下方 10px，自动展开手动折叠的组；「全部」回到页面顶部），不再只显示单个分组；`?group=` 直达与浏览器前进/后退也改为定位滚动；新增滚动联动高亮（scroll-spy）与横向胶囊自动滚入视野，桌面滚轮悬停可横滑胶囊栏。搜索过滤仅按关键词过滤（命中卡片直接全部展示）。
+- 【小】`templates/members.html`：`.member-group` 增加 `data-group-name="${group.metadata.name}"` 供锚点定位与滚动高亮精确匹配，移除服务端 `is-group-off` 隐藏逻辑。分组顺序直接消费插件 `0.0.101` 排好的 `allGroups`，保证标签顺序与分组区块顺序一致。
+
+## 0.2.51 · 2026-12-26（移除成员关系网星图视图及全部相关脚本/样式/设置/词条）
+
+*影响面：成员页移除「网格 / 关系网」切换，只保留网格卡片列表；主题设置「页面」下不再显示「关系网」折叠组；`network.js`、`schools.js` 删除。*
+- 【中】删除 `src/js/modules/network.js`（约 4300 行 3D 关系星图模块）与只被它引用的 `src/js/modules/schools.js`；`members.js` 去掉 `createMemberNetwork` 初始化、`initMemberNetwork`、筛选与工牌回调中的 `network` 联动（网格搜索、分组折叠、工牌深链打开行为不变）。
+- 【中】`templates/members.html` 删除 `.member-view-toggle` 切换按钮组与整块 `<section class="member-network">`（画布、HUD、工具条、关系卡抽屉、屏幕阅读器列表）。
+- 【中】`src/css/main.css` 删除第 2905–4128 行连续的关系网/视图切换/沉浸星空/关系卡样式块（含 `is-network-*`、`.mn-*`、`memberViewIn/Out` 动画及 `--mn-fab-bottom` 浮钮偏移规则）。
+- 【小】`settings.yaml` 删除「页面 → 关系网」`<details>` 配置组（`globe_default_view`、`globe_affinity_enabled`、`globe_affinity_min_strength`、`globe_affinity_show_reason`）；清理 90 个关系网专属 i18n 键（`network.*`、`members.network*`、`members.viewGrid/viewNetwork/viewAria/schoolBasisTitle`）并重新生成 `i18n-dict.html`。
+- 【小】手机端页头对齐：覆盖 `≤640px` 全局页头纵向堆叠规则（仅限 `.page-header--members .page-header-row--with-tools`），圆形搜索按钮与「成员公示」标题保持同一水平线；展开时搜索框紧贴标题右侧占满剩余宽度不换行。
+- 【小】`tools/verify-theme.mjs` 移除原 6 组星图正向断言，新增「模块文件不存在 + 源码/样式/模板/设置中无关系网标记」反向断言；`legacy-settings-map.mjs` 与 `README.md` 同步更新。
 ## 0.2.50 · 2026-12-26（成员卡片方案 A 精修横卡 + 插件 QQ 兜底跳转链接与「点击补全」小胶囊）
-- 【中】成员卡片采用「方案 A 精修横卡」：圆角 12px、卡高 84px、内距 `14px 12px`、名字字号 0.9375rem、头像 50×50 圆角 11px；悬停去掉左侧红条、头像放大与名字变红，改为描边品牌红 + 轻抬 2px + 柔和投影；无头像成员（无自定义头像且无 QQ 兜底头像）改为按名字生成的柔和配色字标 `.member-avatar-mono--0..7`（8 组浅底深字，暗色模式配同色系半透明底与浅字），不再画灰色人形剪影。
-- 【中】QQ 兜底跳转链接优先读插件统一输出：当 `PluginMembers >= 0.0.96` 可用时，卡片链接读 `member.contactMobileUrl`（`href` / 无脚本与手机默认）与 `member.contactPcUrl`（桌面端 `initContactLinks` 经 `data-contact-pc` 切换），兜底判定读 `member.contactFallback`；老插件（含生产 0.0.75）自动回退主题本地 `src/js/modules/qq-link.js` 拼接逻辑，二维码浮层同步用 `contactUrl` 生成。
-- 【小】「点击补全」小胶囊取代整卡按钮：靠兜底链接跳转的成员卡外观与正常卡完全一致（白底实线，去掉 `.member-card-incomplete` 及全部虚线/暖杏底色覆盖），名字旁渲染 `<span role="button" tabindex="0" class="... member-claim-pill" data-claim-modal-open>`，文案 `members.claimPill`（中「点击补全」/ 英「Complete link」）；点胶囊 `preventDefault + stopPropagation` 只开补全弹窗、不触发外层 `<a>` 跳 QQ，支持 Enter/Space 键盘触发；点卡片空白处正常跳 QQ。无 QQ 也无链接的成员外层改为普通 `<div class="member-card">`，名字旁同样挂该小胶囊。
-- 【小】触屏与认领弹窗交互配套：`members.js` 的 `initCardPick` 捕获阶段豁免 `[data-claim-modal-open]`，手机第一下点胶囊直接开弹窗；眼睛与垃圾桶随卡片同步浮动（悬停/聚焦一起 `translateY(-2px)`），统一 26×26 裸图标且 `right: 8px` 上下对齐；仅无联系方式卡不显示眼睛（`.member-preview-trigger--hidden`，保留 DOM 钩子兼容 `?badge=` 落地与关系网 `node.trigger`）。
-- 【小】成员页搜索改成 Gooey 拉伸形态（圆钮点开经 SVG `#gooeySearchGoo` 滤镜拉伸成 46→396px 搜索框，520ms 回弹收尾，`initGooeySearch()` 支持聚焦、Esc 清空、点外部收起与 `prefers-reduced-motion` 降级）；关键词去掉「空格分隔多关键词」提示，i18n 同步；`tools/verify-theme.mjs` 更新断言，新增 Gooey 搜索与小胶囊反查门禁。
-- 【小】成员卡二维码浮层改成「从卡片里被吸出来」（`memberQrPour` 640ms 手写关键帧 + `#memberQrMelt` 液体滤镜由 `beginElement()` 触发，0.64s 把扰动与模糊收回到 0，码点先糊成墨滴再凝回点阵）；评论区收成原生 `details/summary` 胶囊（新增 i18n 键 `members.commentsOpen` / `members.commentsClose`）。
-- 【小】抽卡翻信页（`templates/page_cardflip.html`）文案接入主题中英 i18n（`cardflip.*`），右上角图鉴计数胶囊去掉静态写死的「0 / 28」（初值改为隐藏的 `0`，首次 `updateHud()` 放开显示），图鉴弹窗初始统计文案与 `cardflip.binderStats` 同步去掉 28；`tools/verify-theme.mjs` 移除该页 i18n 豁免并加入契约检查。
-- 【小】保留 main 0.2.48「抽卡翻信」页面模板与 0.2.49 `links.html` 旧插件注释清理；不取 cqxql 侧的 `site-header.html` 旧 logo 过滤 hack 与归档文件。
+- 【中】QQ 兜底跳转链接改用插件统一输出：当插件 `PluginMembers >= 0.0.96` 可用时，卡片链接直接读 `member.contactMobileUrl`（`href` / 无脚本与手机默认）与 `member.contactPcUrl`（桌面端 `initContactLinks` 经 `data-contact-pc` 切换），兜底判定读 `member.contactFallback`；老插件回退主题本地 `qq-link.js` 拼接逻辑。二维码浮层同步用 `contactUrl` 生成。
+- 【小】「点击补全」小胶囊取代整卡按钮（推翻本批早先的虚线整卡按钮方案）：靠兜底链接跳转的成员卡外观与正常卡完全一致（白底实线、保留彩色字标，去掉 `.member-card-incomplete` 及全部虚线/暖杏底色覆盖），名字旁原「已认证」位置渲染 `<span role="button" tabindex="0" class="... member-claim-pill" data-claim-modal-open>`，文案 `members.claimPill`（中「点击补全」/ 英「Complete link」）；点胶囊 `preventDefault + stopPropagation` 只开补全弹窗、不触发外层 `<a>` 跳 QQ，支持 Enter/Space 键盘触发；点卡片空白处正常跳 QQ。无 QQ 也无链接的成员外层改为普通 `<div class="member-card">`，名字旁同样挂该小胶囊。
+- 【小】触屏与认领弹窗交互配套：`members.js` 的 `initCardPick` 捕获阶段豁免 `[data-claim-modal-open]`，手机第一下点胶囊就直接开弹窗（不必先选中卡片）；`tools/verify-theme.mjs` 更新断言要求存在 `member-claim-pill` 与 `members.claimPill` 且不再出现 `member-card-incomplete`。
+- 【小】眼睛与垃圾桶随卡片同步浮动：两枚按钮补 `transform` 过渡，桌面悬停（含指针直接落在眼睛/垃圾桶上）与聚焦时三者一起 `translateY(-2px)`，修掉之前悬停按钮时卡片落下、图标留在原地的错位感。
+- 【小】仅无联系方式卡不显示眼睛：真正不可点卡的眼睛加 `.member-preview-trigger--hidden`（`display:none !important`，不可见不占 Tab 位，保留 DOM 钩子以兼容站内搜索 `?badge=` 落地与关系网 `node.trigger` 打开工牌），`:has` 右内距避让同步排除隐藏眼睛。
+- 【小】成员卡采用「方案 A 精修横卡」：圆角 12px、卡高 84px、内距 `14px 12px`、名字字号 0.9375rem、头像 50×50 圆角 11px（7 字及以下名字全显，仅 9 字「龙水湖育才万能墙」省略）；悬停去掉左侧红条、头像放大和名字变红，改为描边品牌红 + 轻抬 2px + 柔和投影；无联系方式卡与普通卡同为实线白底，鼠标交互交给小胶囊（其外层 `<div>` 不绑定跳转）。
+- 【小】无头像成员（无自定义头像且无 QQ 号兜底头像）不再画灰色人形剪影，改为按名字生成的柔和配色字标 `.member-avatar-mono--0..7`（去掉「万能墙 / 表白墙 / 校墙」后缀取前两字，8 组浅底深字配色，暗色模式配同色系半透明底与浅字），卡片名称与 `img` 分支逻辑不变。
+- 【小】「已认证 / 待补全」胶囊（含黑金款）原位保留在名字后面，微调圆角与内距；右上角眼睛（开工作证）与右下角垃圾桶（申请下架）统一为 26×26 裸图标（去圆圈描边与背景），`right` 均为 8px 严格上下对齐；垃圾桶默认 `opacity:0; pointer-events:none`，鼠标指向卡片槽位（`.member-card-slot:hover`）或聚焦内部时浮现，触屏 / 窄屏保持「眼睛常显、选中 `.is-picked` 后露垃圾桶」与原有显隐逻辑不变；眼睛常显，悬停只变品牌红不出现圆圈。
 
-## 0.2.49 · 2026-12-26（清理已下线友链增强插件引用）
-- 【小】移除 `links.html` 注释中对已彻底删除的 `plugin-link-submit-next` 的引用；友链申请表单继续按官方 `PluginLinks` 契约渲染，页面外观与交互零变化。
+## 0.2.49 · 2026-12-25（成员卡片 QQ 兜底链接 + 撤掉卡片补全按钮 + 成员页 Gooey 动效）
+- 【中】成员卡片新增 QQ 号兜底加好友：没有上传二维码/填 `qm.qq.com` 链接、但填了 QQ 号的成员，卡片不再是死的不可点状态，改为直接用 QQ 号跳好友资料卡——手机/微信端走 `https://ti.qq.com/open_qq/index2.html?url=mqqapi://userprofile/friend_profile_card?...&uin=<QQ>`，电脑端脚本切成 `tencent://ntqq-open?subCmd=profile&action=openMiniBuddyProfile&actionParams={"uin":"<QQ>","sourceType":"QrCodeShareBuddyLink"}`；二维码浮层里也给出对应的 ti.qq.com 兜底码。主链接仍以成员自己上传的 `qqFriendLink` 为最高优先级，兜底只在它为空时生效，且不写回 `spec.qqFriendLink`。
+- 【小】撤掉卡片上的「补全」按钮（`.member-claim-btn` / `.member-info-with-claim` 及其样式、`data-claim-modal-open` 入口），卡片不再出现「补全/待补全」按钮挤在右下角；仍无 QQ 号也无链接的成员保持不可点，只显示「待补全」徽章。补全入口改由审核通过邮件里的按钮承担（见插件 0.0.75）。
+- 【小】`src/js/modules/qq-link.js` 新增 `normalizeQqNumber` / `qqContactLink`，`src/js/members.js` 新增桌面端 `initContactLinks` 把兜底卡 href 换成桌面协议；`tools/verify-theme.mjs` 补「成员卡片 QQ 兜底链接」断言与「卡片不得再有补全按钮」反查。
+- 【中】成员页页头搜索改成 Gooey 拉伸形态：圆形按钮点开时，液体胶囊层经 SVG goo 滤镜（`#gooeySearchGoo`：`feGaussianBlur stdDeviation=4.5` + alpha 阈值 `22 -10` + `feComposite atop`）拉伸成 46→396px 的搜索框，宽度用回弹曲线 `cubic-bezier(.34,1.42,.64,1)` 520ms 收尾；白底、1px 描边与放大镜放不参与滤镜的 `::before` 清晰层（边框不发虚），去掉红色聚焦光晕、聚焦改用 `--text-tertiary` 轮廓，材质沿用站点原生配色（暗色 `--gs-goo:#25272c`）。`src/js/members.js` 新增 `initGooeySearch()`：点开聚焦、清除/`Esc` 清空并收起、点外部收起、`prefers-reduced-motion` 降级；模板 `#memberSearchInput` 的 id/name/`data-ph-*` 与 `apply-btn` 均保留。
+- 【中】成员卡二维码浮层改成「从卡片里被吸出来」：不再用异色液体层当液桥（白卡与白面板之间夹一块冷灰，在白底上只会读成阴影/脏点），改由面板自己做液滴——浮层按卡片边缘 `clip-path` 裁一刀，起手是藏在卡片盒内的窄胶囊（`--qr-from: -40px`、宽 22px、圆角 47px），`memberQrPour`（640ms linear + 手写关键帧）先把它快速抽出、再胀成略宽的圆角块（58% 宽 100px）、最后收成 94px 圆角方块，白底 + 投影全程跟着轮廓走；二维码本体也过液体：canvas 改画透明底码点（白底垫在 `.member-qr-sheet::before`），弹出时挂 `#memberQrMelt`（`feTurbulence` + `feDisplacementMap` + `feGaussianBlur` + alpha 阈值 `20 -9`），两条 SMIL 动画由 `pour()` 里 `beginElement()` 触发，0.64s 把扰动与模糊收回到 0，码点先糊成墨滴再凝回点阵；箭头 `::after` 延迟到 68% 后才淡入。`is-flipped` / `is-inside`、暗色与 `prefers-reduced-motion` 同步适配。
 
-## 0.2.48 · 2026-12-26（新增「抽卡翻信」自定义页面模板）
-- 【中】合入 cqxql 侧新增的自定义页面模板「抽卡翻信」（`templates/page_cardflip.html`），后台「外观 → 页面 → 新建页面」可选；套用主题布局，深色舞台作用域样式只作用于该页，不影响其它页面。
-- 【小】模板依赖 `plugin-cardflip` 提供 `/cardflip/src/*` 静态资源与 `/cardflip/api/*` 接口；未安装该插件时页面仅显示空壳，其余页面零影响。
+- 【小】成员卡名字不再被徽章挤断：`.member-card` 头像与文字间距 16→10px、`.member-card-slot .member-info` 右内距 1.4rem→1rem（右上角眼睛按钮 24px + right:6px，扣掉卡片 16px 内距实际只需要 16px）、`.member-status-badge` 横向内距 6→4px、`.member-school` 右内距 0.5→0.25rem（合计仍留出 36px 避开右下角垃圾桶）。262px 的卡里 6/7 字名字（凤鸣山万能墙、一中寄宿万能墙…）恢复完整，18 张卡名字截断从 7 张降到 1 张（只剩 9 字的「龙水湖育才万能墙」），学校名 18 张全显。
+- 【小】成员页分组标题前加折叠三角：标题文字包进 `button.member-group-toggle`（整段标题 + 计数都是点击区，`::after` 把热区外扩到约 149×44），前面一枚 6×9px 的红色三角，展开时 ▼、收起后转成 ▶（`.member-group.is-folded` 收起 `.member-grid`、`aria-expanded` 同步）；三角用 CSS border 画，不引图标；模板给每组补 `aria-controls` / `id`（`members-group-N`）；`.is-filtering`（搜索/筛选有词时）强制露出网格，清空后回到原折叠状态；`prefers-reduced-motion` 下不播放旋转过渡；快看世界体行框下沿空约 5px（`fontBoundingBox` 22/6、墨迹只有 21/1，视觉中心比行框中心高 2px），三角用 `transform-origin: center` + `translateY(-2px) rotate(...)` 先和文字墨迹中心对齐（三组 diff 0），再把整个按钮 `top: 2px` 下移，让「文字 + 三角 + 计数」的视觉中心落在左侧红条中间（实测三者相对 h2 中心均为 17.86px）。
+- 【中】成员页分组筛选改成「本页切换」，不再点一下就整页重载闪白：模板始终按 `memberGroups`（插件的 `allGroups`）渲染全部分组，非当前分组带 `.is-group-off`（只在无脚本时隐藏）；点筛选胶囊由 `members.js` 在本页执行——只换哪组可见、`history.pushState` 改地址（支持浏览器后退）、列表淡出 170ms 再淡入（`.members-list.is-group-switching`）；关键词搜索与分组共用一套过滤（先按组圈范围再按词筛），页头总数跟着当前分组（全部 18 / 重庆地区 4 / 有关键词时 1/13），关系网视图也同步收窄。老插件缺 `allGroups` 时 `nav[data-all-groups]` 为空，退回普通跳转；删掉旧的 `[data-member-single-list]` 单分组分支与对应样式；工牌成员池改传全部分组。
+- 【小】成员页三处降噪：① 页头搜索的收起圆钮加淡灰底（`--gs-fill: #f3f4f6`，暗色 `#22252a`）、放大镜用 `--text-secondary`，白页上不再只剩一圈浅灰线；② 「点不动」的成员卡（没 QQ 也没好友链接，`.member-card-incomplete`）改虚线边（底色仍白，跟可点卡一致）并去掉整套悬停反馈（抬起、描红、亮红条），静止就能和可点卡分开；③ 评论区默认收成一枚「写评论 / 查看评论」胶囊（原生 `details/summary`，展开后文案换「收起评论」，新增 i18n 键 `members.commentsOpen` / `members.commentsClose`），点开才展开评论框与列表；胶囊保留自己那套样式（`gap:8px`、`padding:.55rem 1.15rem`、1px 灰边白底、悬停红边红字，展开后只加下间距、不变红底）。
+- 【小】成员页去掉页头副标题「共同维护校园沟通秩序」（`home.membersSubtitle` 不再渲染）；页头下那条横线改虚线（`.page-header--members`）。
+- 【小】成员页搜索更好用：① 页头成员数徽标只显示成员总数（全部成员合计，切分组、搜关键词都不再变成「命中/分母」或当前分组张数）；② 搜索框占位文案去掉「空格分隔多关键词」，改为「搜索名称、学校、QQ 或拼音」，展开宽度由 396px 收到 340px；③ 关键词按中文单字拆开匹配——搜「重庆一中」等于同时要求含「重」「庆」「一」「中」，不再要求四字连续，「一中万能墙（重庆市大足一中）」这类也能搜到；英文 / 数字整段保留（拼音、首字母、QQ 号照旧整串），`学校:xxx` 等字段前缀不拆。
+- 【小】成员页评论折叠按钮改回自己的原样式（与筛选胶囊解耦）：收起态灰边白底胶囊、悬停红边红字；展开态不再变红底白字，只保持原样式并加下间距，文案换「收起评论」。
+- 【小】成员页搜索加过渡动画：输入关键词导致结果变化时，列表先淡出并轻微上移（`.is-search-switching`，与切分组的 `.is-group-switching` 共用同一套过渡、同一份「只保留最后一次切换」的计时控制），约 130ms 后在淡出状态换完结果再淡入，不再硬切一闪；关键词没变的重算（如拼音资源重试）直接刷新不播动画；`prefers-reduced-motion` 下跳过动画。
+- 【小】抽卡翻信页（`templates/page_cardflip.html`）右上角图鉴计数胶囊去掉静态写死的「0 / 28」：初值改为隐藏的 `0`（首次 `updateHud()` 时放开显示），避免刷新后先闪一下旧总数 28 再跳成真实数（149 等）；图鉴弹窗初始统计文案与 `cardflip.binderStats` 中英 i18n 同步去掉 28 并重生成 i18n 字典。数字增长动效在插件 1.0.3 的 `updateHud()` 里实现。
+
+## 0.2.48 · 2026-12-25（合入 main 0.2.47 + 抽卡翻信页迁入主题）
+- 【中】合入 `origin/main`（0.2.47）：晚安页采用 main 线 0.2.44–0.2.47 的成果（查/改寄语入口与专用发码接口、邮箱填完即核验与已报名域名联想、邮箱禁中文、查改弹层去掉多余查重、晚安页样式外置 `goodnight-page.css` 适配 MCP 读取），保留本线独有页面模板 `page_cardflip.html`（抽卡翻信页）。
+- 【中】解决 8 处合并冲突：`page_goodnight.html` / `page_gn-preview.html` / `src/css/main.css` / `CHANGELOG.md` 取 main 侧；`更新日志.md` 取本线；`theme.yaml` / `package.json` / `README.md` 统一版本为 0.2.48。
+- 【小】抽卡翻信页模板补齐 i18n：21 处文本与 aria-label 改走 `#{cardflip.*}`，新增 22 个键（中英同步）并重生成 i18n 字典；`npm run check` 从 22 项失败回到通过（63 模板 / 4 组插件契约）。
+- 【小】`python .workbuddy/send-update-mail.py` 基线仍为 0.2.43，本版未推送。
 
 ## 0.2.47 · 2026-12-17（晚安页样式外置，适配 MCP 读取模板）
 - 【小】晚安计划报名页（`page_goodnight.html`）的内联样式与内嵌字体整体外置到 `/themes/theme-nucma/assets/css/goodnight-page.css`（由 `src/goodnight/page.css` 构建期复制、带资源指纹），页面外观与交互不变；模板本身体积从约 332KB 降到约 144KB。
@@ -92,6 +139,70 @@
 - 【中】保留本仓已验证能力：后台自定义 BGM 地址与月相设置继续生效（作为黑胶/月面的数据源透传）、邮箱后缀建议、逐位翻页倒计时、报名实时结束、小票海报与 `?pv=success` 预览、动态资源版本号。
 - 取舍：cqxql 版首屏 `#gnFx` 为 display:none 的 canvas，流星改走 CSS DOM 彗尾（较原序列帧更轻），仅在报名成功庆祝层短暂使用 canvas；本地 `goodnight-sky.js` 前景/倒影冻结优化保留。校验契约由「序列帧烟花」改为「四块视觉 + 小票海报」。
 - 验证：npm run check（61 模板）与 npm run package 通过。
+
+## cqxql 分支线 0.2.42 – 0.2.33（2026-12-10 ~ 12-13，与 main 侧同号，条目独立）
+
+> 以下为 cqxql 分支线并行期间的条目，合并 main 后按原样保留以免丢失；版本号与 main 侧 0.2.33–0.2.42 重号，属历史事实。
+
+### 0.2.42 · 2026-12-13
+- 【小】删除废弃的喜茶风格报名页模板 `page_goodnight_heytea.html`（无任何引用），并把主模板里遗留的 heytea 来源注释改为通用「开屏动画」注释；开屏样式代码本身保留不动。
+
+### 0.2.41 · 2026-12-13
+- 【中】修好报名成功小票机下面两个按钮不灵敏：「返回报名页面」被小票机装饰层（出纸口 / 机器本体）盖住，点击被吞；给这两层加点击穿透，两个按钮都能正常点到。
+- 【小】给「返回报名页面」「生成海报」加按下反馈（轻微下沉 + 缩小），点下去有明确响应。
+
+### 0.2.40 · 2026-12-13
+- 【小】GN 与 members 手机端邮箱验证码弹窗统一规格：卡片同为 362px / 20px 圆角、六格同高 46px / 圆角 11 / 间距 6；GN 保留第 3/4 格间短横线，故格子 47px（members 49px）。遮罩留白 20→14px。
+- 【小】GN 错误提示与六格之间加 14px 间距，不再贴着格子；报名表单的输入框尺寸恢复原样（本次只统一验证码弹窗，未改表单）。
+- 【小】README 版本说明同步到 0.2.38（main 合入，无冲突）。
+
+- 【中】验证码弹窗样式按最初定稿恢复成**白卡片**（22px 圆角、六格浅灰、第 3/4 格间短横线、聚焦时黑边随格子滑动），不再用合 main 时带进来的深蓝卡；行为保持填满自动提交、按钮只在失败时兜底。
+- 【中】验证码弹窗改回我们这版：取消按钮默认隐藏（提交失败才露出兜底），底部提示固定为「没收到验证码？」+ 短标签「重新发送」，倒计时显示成「58s」贴在提示里，不再在卡片底部孤零零跳数字。插件的 `modal.resend` 文案没动，主题里做本地覆盖。
+- 【小】合入 main 最新 0.2.38 的增值改动：跑马灯名单缓存对空结果也兜底、补全弹窗关闭键聚焦样式、资源引用顺序整理。
+
+### 0.2.39 · 2026-12-13
+- 【中】修好晚安页开屏「刷新就没了」：原来用 sessionStorage 记「本会话看过」直接删掉开屏节点，普通刷新不再播放；现在每次进页面都播。
+- 【中】修好参与成员跑马灯「强刷才出来」：成员接口偶发失败/空结果时原来直接把跑马灯隐藏；现在成功拉到名单会留一份本地缓存（7 天内有效），失败时先用缓存渲染，并对接口做一次重试；请求加时间戳 + `no-store`。
+- 【小】跑马灯速度继续读插件公开配置的 `marqueeDuration`（插件侧 0.0.35 已找回该设置），8–120 秒，手机 0.75 倍。
+
+### 0.2.38 · 2026-12-13
+- 【中】按用户指令合入 `origin/main` 的改动：后台设置页 `console.js` 不再每次打字/滚动全量扫 style；晚安页前景与倒影冻结窗口灯动画，避免每帧重跑位移滤镜；手机导航抽屉新增「投稿文章 / 加入联盟」两枚 CTA（样式与 `nav.quickLinks` 文案同时补齐）；同步 main 的页头、权限页、i18n 字典等。
+- 【小】版本随合并升 0.2.38；GN 页与投稿页的本地定稿特征已核对仍在。
+
+---
+
+### 0.2.37 · 2026-12-13
+- 【小】补全弹窗按实测审计再收一轮：手机端卡片两侧留 14px 边距（原来贴满屏幕）、关闭键换成 SVG 叉号并把命中区做到 44×44（原 28px ✕ 字对比只有 2.5:1）、字段说明加深到 5.56:1（原 3.55:1 没过 WCAG AA）。
+- 【小】删掉「加好友链接」下方常驻的「支持 qm.qq.com…前往 QQ 官网获取」提示；二维码识别结果的状态位保留。邮箱验证码下的说明缩短为「验证码发至 QQ号@qq.com」，手机上不再折行。
+- 【小】文案调整：弹窗标题「补全我的 QQ 链接」→「补全链接」，学校标签「学校」→「学校全称」，去掉弹窗与 `/claim` 页底部的「提交后需管理员审核…」。
+
+### 0.2.36 · 2026-12-13
+- 【中】「补全我的 QQ 链接」弹窗整体改成成员自助申请那一套视觉：图标 + 标题一行、标签左列 + 浅灰输入框、46 高 13 圆角、底部一对等宽按钮（灰 / 近黑），配套暗色；去掉原来的浮动标签和朱红实心按钮。
+- 【小】补全弹窗与 `/claim` 页去掉多余说明：标题下的整段介绍、学校统计用途、头像「不支持自定义上传」、图形验证码的防刷原理；图形验证码那行只在校验失败时显示错误文案。
+- 【小】补全弹窗标签文案「QQ 加好友链接」缩成「加好友链接」，手机 390 宽不再折成两行；卡上没有 QQ 号时不再留孤零零的「QQ：」。
+- 【小】晚安页验证码弹窗头部改版：信封图标与「验证邮箱」标题并排同一行，右上角关闭叉号与这一行居中对齐，卡片头部高度跟着收窄。
+- 【小】验证码弹窗确认「输满 6 位自动提交、默认不显示取消/确认按钮」的现状：只有自动提交失败（码错、网络异常）时才把这排按钮露出来兜底。
+
+### 0.2.35 · 2026-12-12
+- 【中】晚安页表单下方、页脚上方新增「参与成员」跑马灯：圆形头像金边、校墙名白色快看体；悬停暂停、点击打开对应成员的工作证；两端渐隐渐显，通栏铺满屏幕两侧。速度由晚安插件后台「报名与准入」统一控制，手机端自动按 0.75 倍计算。
+- 【中】工作证弹层接入成员插件的金箔开关：电脑/手机两档由插件公开配置决定，`none` 时不再加载金箔资源。
+- 【小】报名成功小票的「寄出内容」不再截断：长信整段印在纸上，保留手动换行，超长串自动断行；票据随内容变长。
+- 【小】报名成功后自动滚到小票回执：按文档坐标 `scrollTo` 到 `#gnMachine`（外层 overflow:clip，不能用 scrollIntoView），量两次收敛；减少动效时直接跳转不动画。
+- 【小】修复工作证弹层在晚安页点空白关不掉、返回/保存按钮失效、点成员出的不是对应工作证等问题。
+
+### 0.2.34 · 2026-12-11
+- 【小】修复手机端「所属校墙」下拉：展开后滑动页面会让输入框失焦并自动收起。菜单展开时监听 touchmove，短时间内的失焦跳过收起；普通失焦、点外部、选中项仍照常关闭。
+
+> **【合入提示 · 给 main 维护者】**：cqxql 分支的样式改动**已提交并推送**，不要把 main 的旧样式覆盖回去。
+> - 样式/功能提交：`a991cc1`（0.2.32：邮箱建议、逐位翻页倒计时、移动端优化）、`5b9d4ff`（0.2.33：GN header 按设备区分）。
+> - 必须按 cqxql 取的文件：`src/css/main.css`（投稿邮箱建议 `.submit-email-suggest`）、`templates/submit.html`、`templates/page_goodnight.html`（`.gn-suggest` 深色样式、`.gn-cd-track` 翻页、`@media (max-width:768px)` 内的 `gn-scrolled` 补底、桌面端 header 透明）、`src/css/gn-moon-real.png`、`src/audio/goodnight-bgm.mp3`。
+> - 校验：`git show origin/cqxql:templates/page_goodnight.html | grep -c "gn-cd-track"` 应 > 0；`git show origin/cqxql:src/css/main.css | grep -c "submit-email-suggest"` 应 > 0。
+> - 注意：main 上的头部选择器是 `body:has(.gn-page)`，cqxql 是 `body.gn-page-mode`。合入时请保留 cqxql 的头部规则，否则 0.2.33 的「电脑端透明、手机端滚动补底」会失效。
+
+### 0.2.33 · 2026-12-10
+- 【小】晚安计划页头部按设备区分：电脑端保持全程透明（滚动后也不补底色/阴影），手机端维持滚动后深色底防滑字的现状。
+
+---
 
 ## 0.2.32 · 2026-12-10（并入 cqxql 0.2.32 功能）
 - 【中】晚安报名页、候补页与投稿页新增常用邮箱后缀建议：输入前缀列出常用域名，QQ 邮箱置顶带「常用」标记；支持键盘上下选择、回车补全、点选与点外部关闭；敲 `@` 后只筛匹配后缀，敲完整自动收起；文案走 i18n。

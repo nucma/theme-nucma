@@ -4,7 +4,6 @@
  */
 import { t } from './modules/i18n.js';
 import { defaultQqAvatar } from './modules/avatar.js';
-import { createMemberNetwork } from './modules/network.js';
 import { normalizeQqLink, decodeQrFromFile, qqContactLink } from './modules/qq-link.js';
 import { renderBadgeShare } from './modules/badge-share.js';
 import { createFoil } from './modules/foil.js';
@@ -139,8 +138,25 @@ import { createFoil } from './modules/foil.js';
     var saveButton = overlay.querySelector('[data-member-badge-save]');
     var saveLabel = overlay.querySelector('[data-member-badge-save-label]');
     var saveStatus = overlay.querySelector('[data-member-badge-save-status]');
+    var withdrawButton = overlay.querySelector('[data-member-badge-withdraw]');
     var conf = window.__ERR404__ || {};
     var currentCard = null;
+
+    /* 触屏端「申请下架」入口在工牌底栏（替代原卡片先选中露垃圾桶）：点开哪个成员工牌就带谁的参数。
+       withdrawModal 读取参数是在它自己的 click 里，本监听器用捕获阶段先同步，确保永远读到当前成员。 */
+    function syncBadgeWithdraw(memberCard) {
+      if (!withdrawButton || !memberCard) return;
+      var slot = memberCard.closest('.member-card-slot') || memberCard.parentNode;
+      var src = slot ? slot.querySelector('[data-withdraw-open]') : null;
+      var keys = ['data-withdraw-member', 'data-withdraw-name', 'data-withdraw-qq', 'data-withdraw-mail', 'data-withdraw-avatar'];
+      keys.forEach(function(k) {
+        if (src && src.hasAttribute(k)) withdrawButton.setAttribute(k, src.getAttribute(k));
+        else if (k !== 'data-withdraw-mail') withdrawButton.removeAttribute(k);
+      });
+    }
+    if (withdrawButton) {
+      withdrawButton.addEventListener('click', function() { syncBadgeWithdraw(currentCard); }, true);
+    }
     var saving = false;
     var saveTimer = 0;
     var lastFocus = null;
@@ -264,7 +280,14 @@ import { createFoil } from './modules/foil.js';
         return el ? el.textContent.trim() : '';
       };
       var avatarImg = card.querySelector('.member-avatar img');
-      var link = card.tagName === 'A' ? card.getAttribute('href') || '' : '';
+      /* 链接与工牌二维码 #badgeQr 保持同一张：err404.js 画码与 #badgeAdd href 用的是同一份 link；
+         桌面端卡片 href 已被换成 tencent:// 电脑协议，不能直接拿卡片 href 当二维码链接。 */
+      var badgeAddEl = document.getElementById('badgeAdd');
+      var link = badgeAddEl ? (badgeAddEl.getAttribute('href') || '') : '';
+      if (!/^https?:\/\//i.test(link)) link = card.getAttribute('data-contact-mobile') || '';
+      if (!/^https?:\/\//i.test(link) && card.tagName === 'A') {
+        link = card.getAttribute('href') || '';
+      }
       var introEl = document.getElementById('backIntro');
       var statusEl = document.getElementById('badgeStatus');
       var badgeEl = document.getElementById('badge');
@@ -323,6 +346,7 @@ import { createFoil } from './modules/foil.js';
       clearBadgeReturn();
       lastFocus = trigger || document.activeElement;
       currentCard = memberCard;
+      syncBadgeWithdraw(memberCard);
       resetSave();
       var mid = trigger.getAttribute('data-member-id') || '';
       var idx = Object.prototype.hasOwnProperty.call(poolIndex, mid) ? poolIndex[mid] : 0;
@@ -771,7 +795,6 @@ import { createFoil } from './modules/foil.js';
     var targetSlot = target.closest('.member-card-slot');
     var targetCard = targetSlot ? targetSlot.querySelector('.member-card') : null;
     if (!targetCard) return;
-    if (options.network) options.network.setMode('grid', false);
     if (options.filters) options.filters.revealAll();
     pendingScroll = targetSlot;
     requestAnimationFrame(function() { open(targetCard, target, { silentFocus: true }); });
@@ -801,9 +824,9 @@ import { createFoil } from './modules/foil.js';
     // 页头标题右侧的成员总数徽标，与友链页、分组小标题后的计数同款
     var totalBadge = document.getElementById('memberTotalCount');
 
-    /* 分组胶囊改成「本页切换」：模板始终按全部分组渲染列表，点胶囊只是换哪几组显示、
-       改一下地址（history.pushState），不再整页重载，所以不会闪一下白屏。
-       老插件没有 allGroups 时 nav 上没有 data-all-groups，点击照旧走普通跳转。 */
+    /* 分组胶囊 = 吸顶锚点导航：点胶囊平滑滚动到对应分组区块（所有分组保持显示，不再只留一组），
+       地址栏用 pushState 记 ?group= 支持直达与前进后退；分组标签顺序与下方分组区块顺序均由服务端统一排好。
+       老插件没有 allGroups 时 nav 上没有 data-all-groups，点击退回普通跳转 /members?group=。 */
     var filterNav = document.querySelector('.member-filters');
     var groupLinks = filterNav ? Array.prototype.slice.call(filterNav.querySelectorAll('[data-member-group-link]')) : [];
     var inPageGroupSwitch = !!(filterNav && filterNav.getAttribute('data-all-groups') === '1' && groupLinks.length > 1);
@@ -811,8 +834,6 @@ import { createFoil } from './modules/foil.js';
     var reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
     var activeGroupLink = groupLinks.filter(function(link) { return link.classList.contains('is-active'); })[0] || groupLinks[0] || null;
     var activeGroup = activeGroupLink ? (activeGroupLink.getAttribute('data-group-label') || '') : '';
-    // 服务端为无脚本渲染的 .is-group-off 会一直压着被切回来的分组，脚本接管后先摘掉
-    groups.forEach(function(group) { group.classList.remove('is-group-off'); });
 
     var textCache = new WeakMap();
     var pinyin = null;
@@ -820,7 +841,7 @@ import { createFoil } from './modules/foil.js';
     var searchTimer = null;
     var searchRevision = 0;
     var tokens = [];
-    var revealed = REVEAL_BATCH;
+    var revealed = cards.length;
     var matchedCards = [];
     // sentinel 是否还在视口下方 200px 内。只在 recompute 写完 DOM 后统一读一次 rect，
     // 供 scheduleReveal 逐帧判断，避免「写 display → 读 rect」交替触发布局抖动。
@@ -909,14 +930,11 @@ import { createFoil } from './modules/foil.js';
     });
 
     function recompute() {
-      // 先算后写：命中集合先全部算定，再一次性应用到 DOM，避免边写 display 边触发布局
-      // 分组筛选（当前胶囊）与搜索关键词是同一套过滤：先按分组圈定范围，再用关键词筛
-      var scopedCards = activeGroup
-        ? cards.filter(function(card) { return (card.getAttribute('data-group') || '').trim() === activeGroup; })
-        : cards;
-      matchedCards = scopedCards.filter(cardMatchesFilters);
+      // 先算后写：胶囊点击已改为锚点滚动定位（不再隐藏其它分组），这里只按搜索关键词过滤；
+      // 命中卡片一次性全部显示，保证点击任意分组标签跳转时目标分组和成员卡片都已就位
+      matchedCards = cards.filter(cardMatchesFilters);
       var matchedSet = new Set(matchedCards);
-      var shownSet = new Set(matchedCards.slice(0, revealed));
+      var shownSet = new Set(matchedCards);
 
       var slotStates = cards.map(function(card) {
         var slot = card.closest('.member-card-slot') || card;
@@ -958,36 +976,86 @@ import { createFoil } from './modules/foil.js';
       if (onFilterChange) onFilterChange(matchedCards);
     }
 
-    /* 切到某个分组：只改「当前分组」状态 + 胶囊选中态 + 地址，然后重算可见卡片。
-       返回 true 表示确实换了组（调用方据此决定要不要做过渡动画） */
-    function applyGroupLink(link) {
-      if (!link) return false;
-      var label = link.getAttribute('data-group-label') || '';
-      if (label === activeGroup) return false;
-      activeGroup = label;
+    var filterBar = document.querySelector('.member-filter-bar');
+    // 本主题吸顶页头是外壳 .nh-hd-shell（z-index:70），兼容兜底 .site-header
+    var siteHeader = document.querySelector('.nh-hd-shell') || document.querySelector('.site-header');
+
+    function setActiveCapsule(link) {
+      if (!link) return;
+      var changed = link !== activeGroupLink || !link.classList.contains('is-active');
       activeGroupLink = link;
+      activeGroup = link.getAttribute('data-group-label') || '';
+      if (!changed) return;
       groupLinks.forEach(function(item) {
         var on = item === link;
         item.classList.toggle('is-active', on);
-        if (on) item.setAttribute('aria-current', 'page');
+        if (on) item.setAttribute('aria-current', 'location');
         else item.removeAttribute('aria-current');
       });
-      revealed = REVEAL_BATCH;
-      recompute();
-      return true;
     }
 
-    // 换完组如果人还在页面下半截，把筛选条滚回视野（不然换到人少的分组会直接落到评论区）
-    function bringFilterBarBack() {
-      if (!filterNav) return;
-      var top = filterNav.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop) - 24;
-      if ((window.pageYOffset || 0) > top) {
-        if (reduceMotion.matches) window.scrollTo(0, top);
-        else {
-          try { window.scrollTo({ top: top, behavior: 'smooth' }); }
-          catch (_) { window.scrollTo(0, top); }
+    // 站点页头是 sticky(top:0)，把筛选条的吸顶 top 同步为页头实际底边（减 1px 重叠，不露滚动缝隙）
+    function syncStickyTopOffset() {
+      if (!filterBar || !siteHeader) return;
+      var h = siteHeader.getBoundingClientRect().height;
+      if (h > 0) filterBar.style.setProperty('--members-filter-sticky-top', Math.max(0, Math.round(h) - 1) + 'px');
+    }
+
+    function getStickyOffsetTop() {
+      if (filterBar) {
+        var cs = window.getComputedStyle(filterBar);
+        if (cs.position === 'sticky') {
+          var topVal = parseFloat(cs.top);
+          if (!isNaN(topVal)) return topVal;
         }
       }
+      return siteHeader ? siteHeader.getBoundingClientRect().height : 70;
+    }
+
+    function findGroupSection(link) {
+      if (!link) return null;
+      var gname = link.getAttribute('data-group-name') || '';
+      if (!gname) return null; // 「全部」不对应单一分组
+      for (var i = 0; i < groups.length; i++) {
+        if ((groups[i].getAttribute('data-group-name') || '') === gname) return groups[i];
+      }
+      var label = link.getAttribute('data-group-label') || '';
+      for (var j = 0; j < groups.length; j++) {
+        var title = groups[j].querySelector('.member-group-toggle');
+        if (title && label && title.textContent.indexOf(label) !== -1) return groups[j];
+      }
+      return null;
+    }
+
+    /* 滚动到某个标签对应的分组区块：落点正好停在吸顶标签栏下方 10px 处，分组标题不被吸顶条盖住；
+       「全部」回到页面顶部。instant=true 用于带 ?group= 直达时立即跳准。 */
+    function scrollToGroupLink(link, instant) {
+      if (!link) return;
+      var behavior = (instant || reduceMotion.matches) ? 'auto' : 'smooth';
+      var section = findGroupSection(link);
+      var targetY = 0;
+      if (section) {
+        // 若该组之前被手动收起，落地前自动展开，保证看到成员卡片
+        if (section.classList.contains('is-folded')) {
+          section.classList.remove('is-folded');
+          var toggle = section.querySelector('[data-member-group-toggle]');
+          if (toggle) toggle.setAttribute('aria-expanded', 'true');
+        }
+        var offsetTop = getStickyOffsetTop() + (filterBar ? filterBar.offsetHeight : 48) + 10;
+        targetY = section.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop) - offsetTop;
+      }
+      if (targetY < 0) targetY = 0;
+      try { window.scrollTo({ top: targetY, behavior: behavior }); }
+      catch (_) { window.scrollTo(0, targetY); }
+      scrollCapsuleIntoView(link);
+    }
+
+    /* 点标签：只更新高亮 + 平滑滚到对应分组，不再隐藏其它分组（搜索关键词过滤不受影响） */
+    function applyGroupLink(link, scrollPage) {
+      if (!link) return false;
+      setActiveCapsule(link);
+      if (scrollPage !== false) scrollToGroupLink(link, false);
+      return true;
     }
 
     // 本页切换：列表先淡出（.is-group-switching）约 160ms，趁淡出时换内容，再淡回来
@@ -1015,17 +1083,56 @@ import { createFoil } from './modules/foil.js';
       }, delay);
     }
 
+    /* 横向胶囊栏：只横向滚动容器自身，把目标胶囊挪进可见区（不动页面纵向滚动条） */
+    function scrollCapsuleIntoView(link) {
+      if (!filterNav || !link) return;
+      var maxScroll = filterNav.scrollWidth - filterNav.clientWidth;
+      if (maxScroll <= 1) return;
+      var navRect = filterNav.getBoundingClientRect();
+      var linkRect = link.getBoundingClientRect();
+      var relLeft = linkRect.left - navRect.left + filterNav.scrollLeft;
+      var relRight = relLeft + linkRect.width;
+      var target = filterNav.scrollLeft;
+      var pad = 12;
+      if (relLeft < filterNav.scrollLeft + pad) {
+        target = relLeft - pad;
+      } else if (relRight > filterNav.scrollLeft + filterNav.clientWidth - pad) {
+        target = relRight - filterNav.clientWidth + pad;
+      } else {
+        return;
+      }
+      target = Math.max(0, Math.min(maxScroll, target));
+      if (reduceMotion.matches) filterNav.scrollLeft = target;
+      else {
+        try { filterNav.scrollTo({ left: target, behavior: 'smooth' }); }
+        catch (_) { filterNav.scrollLeft = target; }
+      }
+    }
+
+    /* 桌面鼠标悬停在胶囊栏上时，纵向滚轮转为横向滚动；
+       滚到最左/最右后自动交还给页面纵向滚动，避免「卡住页面」 */
+    if (filterNav) {
+      filterNav.addEventListener('wheel', function(event) {
+        if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+        var maxScroll = filterNav.scrollWidth - filterNav.clientWidth;
+        if (maxScroll <= 1) return;
+        var current = filterNav.scrollLeft;
+        if ((event.deltaY > 0 && current < maxScroll - 1) || (event.deltaY < 0 && current > 1)) {
+          event.preventDefault();
+          filterNav.scrollLeft = Math.max(0, Math.min(maxScroll, current + event.deltaY));
+        }
+      }, { passive: false });
+      window.requestAnimationFrame(function() {
+        if (activeGroup) scrollCapsuleIntoView(activeGroupLink);
+      });
+    }
+
     function switchGroup(link) {
       if (!link) return;
-      var label = link.getAttribute('data-group-label') || '';
-      if (label === activeGroup) return;
-      swapList('is-group-switching', 170, function() {
-        applyGroupLink(link);
-        if (window.history && history.pushState) {
-          try { history.pushState({ memberGroup: label }, '', link.getAttribute('href')); } catch (_) {}
-        }
-        bringFilterBarBack();
-      });
+      applyGroupLink(link, true);
+      if (window.history && history.pushState) {
+        try { history.pushState({ memberGroup: link.getAttribute('data-group-name') || '' }, '', link.getAttribute('href')); } catch (_) {}
+      }
     }
 
     if (inPageGroupSwitch) {
@@ -1046,7 +1153,7 @@ import { createFoil } from './modules/foil.js';
           if ((groupLinks[i].getAttribute('data-group-name') || '') === name) { link = groupLinks[i]; break; }
         }
         if (!link) link = groupLinks[0];
-        if (link && link !== activeGroupLink) applyGroupLink(link);
+        if (link) applyGroupLink(link, true);
       });
     }
 
@@ -1097,7 +1204,7 @@ import { createFoil } from './modules/foil.js';
       var changed = next.length !== tokens.length
         || next.some(function(token, index) { return token !== tokens[index]; });
       tokens = next;
-      revealed = REVEAL_BATCH;
+      revealed = cards.length;
       updatePinyinHint();
       if (!changed) { recompute(); return; }
       swapList('is-search-switching', 130, recompute);
@@ -1145,7 +1252,7 @@ import { createFoil } from './modules/foil.js';
       if (searchInput) searchInput.value = '';
 
       tokens = [];
-      revealed = REVEAL_BATCH;
+      revealed = cards.length;
       updatePinyinHint();
       recompute();
     }
@@ -1157,41 +1264,82 @@ import { createFoil } from './modules/foil.js';
       });
     }
 
-    revealed = REVEAL_BATCH;
+    revealed = cards.length;
     recompute();
+
+    /* 吸顶阴影 + 滚动高亮联动（scroll-spy）：下滑经过哪一组就把对应胶囊点亮并横向挪进视野 */
+    var spyFrame = 0;
+    function updateScrollSpy() {
+      spyFrame = 0;
+      if (!filterBar) return;
+      var stickyTop = getStickyOffsetTop();
+      var barRect = filterBar.getBoundingClientRect();
+      filterBar.classList.toggle('is-stuck', barRect.top <= stickyTop + 1.5);
+      var currentSection = null;
+      var threshold = stickyTop + (filterBar.offsetHeight || 48) + 24;
+      for (var i = 0; i < groups.length; i++) {
+        var g = groups[i];
+        if (g.style.display === 'none') continue;
+        if (g.getBoundingClientRect().top <= threshold) currentSection = g;
+        else break;
+      }
+      var nearBottom = (window.innerHeight + (window.pageYOffset || document.documentElement.scrollTop))
+        >= document.documentElement.scrollHeight - 24;
+      if (nearBottom) {
+        for (var j = groups.length - 1; j >= 0; j--) {
+          if (groups[j].style.display !== 'none') { currentSection = groups[j]; break; }
+        }
+      }
+      var nextLink = groupLinks[0] || null; // 还没滑进第一组时亮「全部」
+      if (currentSection) {
+        var secName = currentSection.getAttribute('data-group-name') || '';
+        for (var k = 0; k < groupLinks.length; k++) {
+          var lk = groupLinks[k];
+          if (secName && (lk.getAttribute('data-group-name') || '') === secName) { nextLink = lk; break; }
+          var lbl = lk.getAttribute('data-group-label') || '';
+          var tg = currentSection.querySelector('.member-group-toggle');
+          if (!secName && tg && lbl && tg.textContent.indexOf(lbl) !== -1) { nextLink = lk; break; }
+        }
+      }
+      if (nextLink && nextLink !== activeGroupLink) {
+        setActiveCapsule(nextLink);
+        scrollCapsuleIntoView(nextLink);
+      }
+    }
+    function scheduleScrollSpy() {
+      if (spyFrame) return;
+      spyFrame = window.requestAnimationFrame(updateScrollSpy);
+    }
+
+    syncStickyTopOffset();
+    if (siteHeader && 'ResizeObserver' in window) {
+      try { new ResizeObserver(function() { syncStickyTopOffset(); }).observe(siteHeader); } catch (_) {}
+    }
+    window.addEventListener('scroll', scheduleScrollSpy, { passive: true });
+    window.addEventListener('resize', function() { syncStickyTopOffset(); scheduleScrollSpy(); }, { passive: true });
+    scheduleScrollSpy();
+
+    // 带 ?group= 进入：直接定位到对应分组区块，不隐藏其它分组
+    var initialGroupParam = '';
+    try { initialGroupParam = new URLSearchParams(window.location.search).get('group') || ''; } catch (_) {}
+    if (initialGroupParam) {
+      var initialLink = null;
+      for (var m = 0; m < groupLinks.length; m++) {
+        if ((groupLinks[m].getAttribute('data-group-name') || '') === initialGroupParam) { initialLink = groupLinks[m]; break; }
+      }
+      if (initialLink) {
+        setActiveCapsule(initialLink);
+        window.setTimeout(function() { scrollToGroupLink(initialLink, true); }, 60);
+        window.setTimeout(function() { scrollToGroupLink(initialLink, true); }, 350);
+      }
+    }
 
     return {
       revealAll: function() {
-        revealed = matchedCards.length;
+        revealed = cards.length;
         recompute();
       }
     };
-  }
-
-  function initMemberNetwork() {
-    var section = document.querySelector('[data-member-network]');
-    if (!section) {
-      return createMemberNetwork({ section: null, canvas: null });
-    }
-    // 学校关联展示配置由主题设置注入到容器的 data-* 上，缺省为「开启 + 不设阈值」
-    var affinityMin = parseFloat(section.getAttribute('data-affinity-min-strength'));
-    return createMemberNetwork({
-      section: section,
-      canvas: section.querySelector('[data-member-network-canvas]'),
-      tip: section.querySelector('[data-member-network-tip]'),
-      countEl: section.querySelector('[data-member-network-count]'),
-      listEl: section.querySelector('[data-member-network-list]'),
-      affinityEl: section.querySelector('[data-member-network-affinity]'),
-      linkTipEl: section.querySelector('[data-member-network-link-tip]'),
-      defaultMode: section.getAttribute('data-default-view') === 'network' ? 'network' : 'grid',
-      affinity: {
-        enabled: section.getAttribute('data-affinity-enabled') !== 'false',
-        minStrength: isNaN(affinityMin) ? 0 : affinityMin,
-        showReason: section.getAttribute('data-affinity-show-reason') !== 'false'
-      },
-      container: document.querySelector('.directory-content--members'),
-      buttons: Array.from(document.querySelectorAll('[data-member-view]'))
-    });
   }
 
   function initMemberQrPopups() {
@@ -2386,6 +2534,42 @@ import { createFoil } from './modules/foil.js';
     var clearBtn = root.querySelector('[data-gooey-close]');
     if (!trigger || !input || !clearBtn) return;
     var morphTimer = null;
+    var mobileMq = window.matchMedia('(max-width: 640px)');
+
+    var headerRow = root.closest('.page-header-row');
+
+    /* 手机端展开不能靠 width:auto（CSS 无法从 46px 过渡到 auto，会瞬间撑开）。
+       打开时左侧标题同步淡出收起（.is-search-open），搜索框按整行最终可用像素宽度
+       写成内联 px，从 46px 平滑拉伸到约 330px；关闭时撤回 46px，标题再展开回来。 */
+    function mobileTargetWidth() {
+      var tools = root.parentElement;
+      if (!tools) return 260;
+      var rowEl = headerRow || tools;
+      var rowStyles = window.getComputedStyle(rowEl);
+      var rowPadX = (parseFloat(rowStyles.paddingLeft) || 0) + (parseFloat(rowStyles.paddingRight) || 0);
+      var rowGap = parseFloat(rowStyles.columnGap || rowStyles.gap) || 0;
+      /* 终态下左侧标题宽度收为 0，工具区占满整行剩余（若工具区是行内兄弟则扣除一次行 gap） */
+      var toolsFinalW = rowEl.getBoundingClientRect().width - rowPadX
+        - (tools.parentElement === rowEl ? rowGap : 0);
+      var tStyles = window.getComputedStyle(tools);
+      var tPadX = (parseFloat(tStyles.paddingLeft) || 0) + (parseFloat(tStyles.paddingRight) || 0);
+      var toolsGap = parseFloat(tStyles.columnGap || tStyles.gap) || 8;
+      var siblingSpace = 0;
+      Array.prototype.forEach.call(tools.children, function(child) {
+        if (child === root || window.getComputedStyle(child).display === 'none') return;
+        siblingSpace += child.getBoundingClientRect().width + toolsGap;
+      });
+      return Math.max(160, Math.floor(toolsFinalW - tPadX - siblingSpace - 2));
+    }
+    function syncInlineWidth() {
+      var isOpen = root.classList.contains('is-open');
+      if (headerRow) headerRow.classList.toggle('is-search-open', mobileMq.matches && isOpen);
+      if (mobileMq.matches && isOpen) {
+        root.style.width = mobileTargetWidth() + 'px';
+      } else if (root.style.width) {
+        root.style.width = '';
+      }
+    }
 
     /* goo 滤镜只在拉伸那 0.6 秒里挂着：常驻会把输入框文字和图标一起糊成团 */
     function morph() {
@@ -2400,6 +2584,7 @@ import { createFoil } from './modules/foil.js';
       if (root.classList.contains('is-open')) return;
       morph();
       root.classList.add('is-open');
+      syncInlineWidth();
       trigger.setAttribute('aria-expanded', 'true');
       window.setTimeout(function() {
         if (root.classList.contains('is-open')) input.focus({ preventScroll: true });
@@ -2409,6 +2594,8 @@ import { createFoil } from './modules/foil.js';
       if (!root.classList.contains('is-open')) return;
       morph();
       root.classList.remove('is-open');
+      if (headerRow) headerRow.classList.remove('is-search-open');
+      root.style.width = '';
       trigger.setAttribute('aria-expanded', 'false');
       if (clear && input.value) {
         input.value = '';
@@ -2419,6 +2606,8 @@ import { createFoil } from './modules/foil.js';
 
     trigger.addEventListener('click', open);
     clearBtn.addEventListener('click', function() { close(true); });
+    window.addEventListener('resize', syncInlineWidth, { passive: true });
+    if (mobileMq.addEventListener) mobileMq.addEventListener('change', syncInlineWidth);
     input.addEventListener('keydown', function(event) {
       if (event.key === 'Escape') {
         event.preventDefault();
@@ -2440,16 +2629,11 @@ import { createFoil } from './modules/foil.js';
     var cards = safeStep('cards', function() {
       return Array.from(document.querySelectorAll('.member-card'));
     }, []);
-    var network = safeStep('network', initMemberNetwork, {
-      setCards: function() {},
-      setMode: function() {},
-      resize: function() {}
-    });
     var filters = safeStep('filters', function() {
-      return initMemberFilters(cards, function(matched) { network.setCards(matched); });
+      return initMemberFilters(cards, function() {});
     }, null);
     safeStep('badge', function() {
-      initMemberBadge({ network: network, filters: filters, badgeId: badgeId });
+      initMemberBadge({ filters: filters, badgeId: badgeId });
     });
     safeStep('contact', initContactLinks);
     safeStep('gooey', initGooeySearch);
@@ -2461,26 +2645,19 @@ import { createFoil } from './modules/foil.js';
     safeStep('pick', initCardPick);
   }
 
-  /* 手机端的「先选中、再操作」。
-     触屏没有 hover，右上角眼睛和右下角垃圾桶原本都靠 :hover 才出现 —— 手机上永远不出现，
-     于是加了一条「两个都常显」的兜底，结果每张卡挂两个图标，列表滑起来像一排开关。
-     现在：眼睛常显（一步到位）；垃圾桶藏起来，点一下卡片把这张选中后才露出。
-     桌面（能 hover）完全不走这条路，保持原有 hover 显隐。
-     ⚠️ 必须挂在 document 的捕获阶段：卡片是 <a>，冒泡阶段的 preventDefault 拦不住
-        iOS 上 <a> 已经排好的跳转；捕获阶段才能稳稳吃掉第一次点击。 */
+  /* 触屏端交互标识（.is-touch）维护：
+     - 触屏点卡片本体「一下直接跳转」，不再拦截第一次 click（旧「先选中露出垃圾桶、第二次才跳」已移除）；
+     - 右上角眼睛常显，一点直接看工牌；「申请下架」改放在工牌底栏，卡片上不常驻两个图标；
+     - 桌面（能 hover）保持原有悬停显隐，鼠标移动时撤掉 .is-touch 交回鼠标逻辑。 */
   function initCardPick() {
     var mq = window.matchMedia('(hover: none), (max-width: 640px)');
-    var picked = null;
     var root = document.documentElement;
 
-    /* 有些安卓机、平板、App 内置浏览器会把 hover 报成 hover（笔 / 外接鼠标共存），
-       媒体查询骗人，但一次真实 touchstart 不会骗人 —— 收到就挂 .is-touch，
-       CSS 里用 html.is-touch 走同一套「眼睛常显、垃圾桶选中才显」。 */
     if (mq.matches) root.classList.add('is-touch');
     document.addEventListener('touchstart', function() {
       root.classList.add('is-touch');
     }, { once: true, capture: true, passive: true });
-    /* 反过来也要撤：触屏笔记本、平板接鼠标的用户一旦真用鼠标，就交回悬停显隐那套 */
+    /* 触屏笔记本、平板接鼠标的用户一旦真用鼠标，就交回悬停显隐那套 */
     document.addEventListener('pointermove', function(event) {
       if (event.pointerType === 'mouse' && root.classList.contains('is-touch')) {
         root.classList.remove('is-touch');
@@ -2488,29 +2665,25 @@ import { createFoil } from './modules/foil.js';
     }, { passive: true });
 
     function isTouch() { return mq.matches || root.classList.contains('is-touch'); }
-
-    function drop() {
-      if (picked) picked.classList.remove('is-picked');
-      picked = null;
-    }
-
+    /* 无联系方式的卡是 <div>（本身无跳转目标）：点它一下露出卡片上的下架小图标，不拦截任何跳转；
+       所有 <a> 跳转卡片一律不在此拦截，单击直接跳。 */
     document.addEventListener('click', function(event) {
-      var target = event.target;
-      if (!target || !target.closest) return;
-      /* 点在操作按钮 / 二维码浮层上：不动选中态，交给它们自己的逻辑 */
-      if (target.closest('.member-preview-trigger, .member-withdraw-trigger, .member-qr-popup, [data-claim-modal-open]')) return;
-      var slot = target.closest('.member-card-slot');
-      if (!slot || !isTouch()) { drop(); return; }
-      if (slot === picked) { drop(); return; }   /* 已选中这张 → 这次点击就是「确认」，放行原动作 */
-      drop();
-      picked = slot;
-      slot.classList.add('is-picked');
-      event.preventDefault();
-      event.stopPropagation();
-    }, true);
+      if (!isTouch()) return;
+      var t = event.target;
+      if (!t || !t.closest) return;
+      if (t.closest('.member-withdraw-trigger, [data-claim-modal-open], .member-preview-trigger')) return;
+      var card = t.closest('.member-card');
+      if (card && card.tagName !== 'A') {
+        var slot = card.closest('.member-card-slot');
+        var wasPicked = slot && slot.classList.contains('is-picked');
+        document.querySelectorAll('.member-card-slot.is-picked').forEach(function(el) { el.classList.remove('is-picked'); });
+        if (slot && !wasPicked) slot.classList.add('is-picked');
+      } else {
+        document.querySelectorAll('.member-card-slot.is-picked').forEach(function(el) { el.classList.remove('is-picked'); });
+      }
+    });
 
-    /* 旋屏 / 拉宽到桌面：选中态在能 hover 的端没意义，清掉免得图标一直亮着 */
-    var clear = function() { if (!isTouch()) drop(); };
+    var clear = function() { if (!mq.matches) root.classList.remove('is-touch'); };
     if (mq.addEventListener) mq.addEventListener('change', clear);
     else if (mq.addListener) mq.addListener(clear);
   }
