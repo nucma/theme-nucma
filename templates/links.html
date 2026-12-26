@@ -69,9 +69,8 @@
   </div>
 
   <!--
-    申请表单按官方 PluginLinks 同源契约渲染；link-submit-next 只在网址字段旁注入「获取信息」按钮。
-    主题不复制审核流程与友链存储。表单提交后插件会 303 重定向回 /links，
-    结果通过 applied / message 查询参数回传，这里负责展示。
+    申请表单按官方 PluginLinks 同源契约渲染；主题不复制审核流程与友链存储。
+    表单提交后插件会 303 重定向回 /links，结果通过 applied / message 查询参数回传，这里负责展示。
   -->
   <th:block th:if="${param.applied != null and !#arrays.isEmpty(param.applied)}">
     <p th:if="${param.applied[0] == 'success'}" class="alert alert-soft link-application-result" role="status" th:text="#{links.submitted}">
