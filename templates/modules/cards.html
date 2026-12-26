@@ -26,7 +26,7 @@
               memberQq=${member.spec.qq != null and !#strings.isEmpty(member.spec.qq) ? member.spec.qq : ''},
               qmLink=${member.spec.qqFriendLink != null and !#strings.isEmpty(member.spec.qqFriendLink) ? member.spec.qqFriendLink : ''},
               pluginContact=${pluginFinder.available('PluginMembers', '>=0.0.96')},
-              memberQqFallback=${!#strings.isEmpty(memberQq) ? 'https://ti.qq.com/open_qq/index2.html?url=mqqapi%3A%2F%2Fuserprofile%2Ffriend_profile_card%3Fsrc_type%3Dweb%26version%3D1.0%26source%3D2%26uin%3D' + memberQq : ''},
+              memberQqFallback=${!#strings.isEmpty(memberQq) ? 'https://ti.qq.com/open_qq/index2.html?url=mqqapi://userprofile/friend_profile_card?src_type=web%26version=1.0%26uin=' + memberQq : ''},
               contactUrl=${pluginContact ? member.contactMobileUrl : (!#strings.isEmpty(qmLink) ? qmLink : memberQqFallback)},
               contactPcUrl=${pluginContact ? member.contactPcUrl : ''},
               isFallback=${pluginContact ? (member.contactFallback != null and member.contactFallback) : (#strings.isEmpty(qmLink) and !#strings.isEmpty(memberQq))},
@@ -53,7 +53,7 @@
      class="card card-border member-card member-card-verified"
      th:classappend="${isFallback} ? ' member-card-fallback'"
      th:title="${member.spec.school}"
-     th:attr="data-id=${#strings.defaultString(member.metadata?.name, '')}, data-qq=${memberQq}, data-qq-fallback=${isFallback ? '1' : null}, data-contact-pc=${#strings.isEmpty(contactPcUrl) ? null : contactPcUrl}, data-school=${member.spec.school ?: ''}, data-created=${memberJoinedAt ?: ''}, data-group=${group?.spec?.displayName ?: #messages.msg('members.ungrouped')}">
+     th:attr="data-id=${#strings.defaultString(member.metadata?.name, '')}, data-qq=${memberQq}, data-qq-fallback=${isFallback ? '1' : null}, data-contact-pc=${#strings.isEmpty(contactPcUrl) ? null : contactPcUrl}, data-contact-mobile=${contactUrl}, data-school=${member.spec.school ?: ''}, data-created=${memberJoinedAt ?: ''}, data-group=${group?.spec?.displayName ?: #messages.msg('members.ungrouped')}">
     <span th:if="${member.spec.background != null and !#strings.isEmpty(member.spec.background)}"
           class="member-card-background" aria-hidden="true"
           th:style="'background-image: url(' + ${member.spec.background} + ')'"> </span>

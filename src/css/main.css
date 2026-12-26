@@ -2665,10 +2665,9 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
 /* 触屏 / 窄屏：没有 hover，两个入口只能靠常显才点得到；但一排卡片各挂两个图标，
    列表就变成一片开关。于是分工：
      眼睛（查看详情）—— 常显，最常用的动作一步到位；
-     垃圾桶（申请下架）—— 藏起来，点一下卡片把这张「选中」后才露出来，
-                          破坏性入口不该在滑列表时随手误触。
-   .is-picked 由 members.js 的 initCardPick() 挂：点卡片选中、点同一张确认、
-   点别的卡片换选中、点列表空白收起。 */
+     点卡片本体 —— 一下直接跳转（不再拦截第一次点击做选中）；
+     垃圾桶（申请下架）—— 触屏端卡片上不挂，入口放进工牌底栏（.member-badge-withdraw）。
+     卡片 touch-action: manipulation 关掉双击缩放等待，触屏 :hover 浮起复位防回列表后卡片粘住悬停。 */
 @media (hover: none), (max-width: 640px) {
   /* 手指按上去的落点误差比鼠标大得多：视觉还是 13px 的图标，热区放大到 32px，
      并且关掉 touch-action 的缩放/双击语义（多出来的这一圈不会压住名字，见下面 padding） */
@@ -2685,14 +2684,10 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
   .member-withdraw-trigger svg { width: 15px; height: 15px; }
   .member-preview-trigger { opacity: 1; }
   .member-withdraw-trigger { opacity: 0; pointer-events: none; }
+  .member-card { touch-action: manipulation; }
+  .member-card:hover { transform: none; box-shadow: var(--shadow-xs); }
+  /* 仅无跳转目标的 <div> 卡保留点一下露出下架图标（JS 只为这类卡挂 .is-picked） */
   .member-card-slot.is-picked .member-withdraw-trigger { opacity: 1; pointer-events: auto; }
-  /* 选中态与桌面 hover 同一套观感：左侧红条撑满 + 描边 + 极淡红底。
-     不加 translateY —— 触屏上「先选中」不是抬起来，卡片别在手指底下跳。 */
-  .member-card-slot.is-picked .member-card {
-    border-color: rgba(var(--primary-rgb, 209, 62, 67), 0.5);
-    background: rgba(var(--primary-rgb, 209, 62, 67), 0.045);
-  }
-  .member-card-slot.is-picked .member-card::before { transform: scaleY(1); }
   /* 眼睛常显后要给名字让位，否则长名字会被右上角按钮压住。
      用 :has() 限定「真有这个按钮」的卡（首页紧凑卡不带） */
   .member-card-slot:has(.member-preview-trigger:not(.member-preview-trigger--hidden)) .member-info { padding-right: 2rem; }
@@ -2703,12 +2698,9 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
    选择器多带一层 .member-card-slot 是为了压过上面的 :hover 显隐（同为 0,3,x）。 */
 html.is-touch .member-card-slot .member-preview-trigger { opacity: 1; }
 html.is-touch .member-card-slot .member-withdraw-trigger { opacity: 0; pointer-events: none; }
+html.is-touch .member-card { touch-action: manipulation; }
+html.is-touch .member-card:hover { transform: none; box-shadow: var(--shadow-xs); }
 html.is-touch .member-card-slot.is-picked .member-withdraw-trigger { opacity: 1; pointer-events: auto; }
-html.is-touch .member-card-slot.is-picked .member-card {
-  border-color: rgba(var(--primary-rgb, 209, 62, 67), 0.5);
-  background: rgba(var(--primary-rgb, 209, 62, 67), 0.045);
-}
-html.is-touch .member-card-slot.is-picked .member-card::before { transform: scaleY(1); }
 html.is-touch .member-card-slot .member-preview-trigger,
 html.is-touch .member-card-slot .member-withdraw-trigger { touch-action: manipulation; }
 .no-js .member-withdraw-trigger { display: none; }
@@ -2889,7 +2881,9 @@ html .member-card.member-card:focus-visible .member-avatar { transform: none; bo
 }
 /* ===== 成员筛选条 ===== */
 .member-filter-bar {
-  /* 标签栏吸顶：JS 把 --members-filter-sticky-top 同步为站点吸顶页头的实际底边高度，避开页头 */
+  /* 标签栏吸顶：JS 把 --members-filter-sticky-top 同步为站点吸顶页头的实际底边高度，避开页头。
+     干净分割线样式：实底背景 + 底部 1px 细线，不加阴影、不套圆角胶囊框；吸顶前后内边距与边框宽度
+     完全一致（只切背景色与线色），保证吸顶瞬间零位移。 */
   position: sticky;
   top: var(--members-filter-sticky-top, 70px);
   z-index: 50;
@@ -2899,36 +2893,40 @@ html .member-card.member-card:focus-visible .member-avatar { transform: none; bo
   justify-content: space-between;
   gap: var(--space-sm);
   margin-bottom: var(--space-lg);
-  padding: 0.5rem 0 0.6rem;
-  background: var(--bg-primary);
-  transition: box-shadow var(--transition-fast);
+  padding: 0.5rem 0 0.55rem;
+  border-bottom: 1px solid transparent;
+  background: transparent;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 .member-filter-bar.is-stuck {
-  box-shadow: 0 10px 20px -14px rgba(15, 23, 42, 0.32);
+  background: var(--bg-primary);
+  border-bottom-color: var(--border-color);
+  box-shadow: none;
 }
 .member-filter-bar .member-filters {
   flex: 1 1 auto;
   min-width: 0;
   max-width: 100%;
   margin-bottom: 0;
-  /* 分组标签多了改为单行横向左右滑动，不再往下换行把成员列表顶下去 */
+  /* 分组标签多了改为单行横向左右滑动；隐藏细滚动条（原来红色滑块贴在线下像一道红印，改由整条底线替代） */
   flex-wrap: nowrap;
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(var(--primary-rgb, 209, 62, 67), 0.3) transparent;
-  padding: 0.15rem 0 0.45rem;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  padding: 0.08rem 0;
 }
-.member-filter-bar .member-filters::-webkit-scrollbar { height: 4px; }
-.member-filter-bar .member-filters::-webkit-scrollbar-track { background: transparent; }
-.member-filter-bar .member-filters::-webkit-scrollbar-thumb {
-  background: rgba(var(--primary-rgb, 209, 62, 67), 0.28);
-  border-radius: 999px;
-}
+.member-filter-bar .member-filters::-webkit-scrollbar { width: 0; height: 0; display: none; }
 .member-filter-bar .member-filters .member-filter-item {
   flex: 0 0 auto;
   white-space: nowrap;
+}
+@media (max-width: 640px) {
+  .member-filter-bar { padding: 0.4rem 0 0.45rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .member-filter-bar { transition: none; }
 }
 
 /* ===== 分批加载提示 ===== */
@@ -3207,6 +3205,21 @@ html.member-badge-open body {
 .member-badge-back:active { transform: translateY(1px); }
 .member-badge-back:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
 .member-badge-back svg { width: 16px; height: 16px; }
+
+/* 申请下架（工牌底栏次级按钮）：默认隐藏，只在触屏端显示；桌面端仍用卡片右下角悬停垃圾桶 */
+.member-badge-withdraw { display: none; }
+@media (hover: none), (max-width: 640px) {
+  .member-badge-withdraw {
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 38px; padding: 0 15px; border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(22, 18, 18, 0.52);
+    color: rgba(255, 255, 255, 0.88); font-size: 0.78rem; font-weight: 600;
+    cursor: pointer; backdrop-filter: blur(10px); touch-action: manipulation;
+  }
+}
+html.is-touch .member-badge-withdraw { display: inline-flex; }
+.member-badge-withdraw:active { background: rgba(255, 255, 255, 0.2); }
+.member-badge-withdraw:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.75); outline-offset: 3px; }
 
 /* 保存工作证：卡片落定后再淡入，避免和入场抢视线 */
 .member-badge-save {  display: inline-flex;
@@ -6805,6 +6818,28 @@ h1, h2, h3, h4, h5, h6,
 [data-visual-style="portal"] .member-card:hover,
 [data-visual-style="portal"] .link-card:hover,
 [data-visual-style="portal"] .category-card:hover { transform: translateY(-2px); }
+
+/* 成员卡片 PC 悬停浮起收口（放在通用卡片 / scroll-reveal / portal 规则之后）：
+   1) 修掉 .js-enabled .scroll-reveal 把 transition 覆盖成只含 opacity/translate 导致的 transform 零过渡硬跳；
+   2) 轻盈手感：200ms 利落 ease-out（无慢起/拖尾）、位移收至 2px、阴影换薄一档的 --shadow-sm，
+      去掉头像内缩放，避免卡内多一层内动让人觉笨重。 */
+.member-grid .member-card {
+  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1), border-color 160ms ease, box-shadow 200ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 160ms ease;
+}
+.member-card::before { transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.member-card .member-avatar { transition: none; }
+.member-card:hover .member-avatar { transform: none; box-shadow: none; }
+@media (hover: hover) and (pointer: fine) {
+  .member-grid .member-card:hover,
+  [data-visual-style="portal"] .member-grid .member-card:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-sm);
+    border-color: rgba(var(--primary-rgb, 209, 62, 67), 0.32);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .member-grid .member-card, .member-card::before { transition: none; }
+}
 [data-visual-style="portal"] .photo-filter-item,
 [data-visual-style="portal"] .moment-tag {
   border: 0;

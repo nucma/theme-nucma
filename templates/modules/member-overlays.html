@@ -400,6 +400,8 @@
           </svg>
           <span data-member-badge-save-label th:text="#{members.badgeSave}">保存工作证</span>
         </button>
+        <button type="button" class="member-badge-withdraw" data-withdraw-open data-withdraw-mail="0"
+                data-member-badge-withdraw th:text="#{members.withdrawOpen}">申请下架</button>
       </div>
       <p class="member-badge-hint" th:text="#{members.badgeHint}">点击卡片翻面 · 拖动可摇晃</p>
     </div>
@@ -446,7 +448,7 @@
                      data-gid=${g.metadata.name ?: ''},
                      data-avatar=${#strings.contains(poolAvatar, 'qlogo.cn') ? #strings.replace(poolAvatar, 's=640', 's=160') : poolAvatar},
                      data-qq=${mm.spec.qq ?: ''},
-                     data-link=${mm.spec.qqFriendLink ?: ''},
+                     data-link=${pluginFinder.available('PluginMembers', '>=0.0.96') and !#strings.isEmpty(mm.contactMobileUrl) ? mm.contactMobileUrl : (mm.spec.qqFriendLink ?: '')},
                      data-badge-style=${mm.spec.badgeStyle ?: ''},
                      data-mid=${mm.metadata.name ?: ''}"></span>
     </th:block>

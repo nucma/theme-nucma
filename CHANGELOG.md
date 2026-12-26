@@ -4,6 +4,14 @@
 
 ---
 
+## 0.2.55 · 2026-12-27（配套 PluginMembers 0.0.106：工牌二维码同源与短链兜底、手机卡片一键直达、PC 浮起 200ms 轻盈化、吸顶筛选栏细线）
+
+*影响面：`/members` 卡片链接与桌面二维码、工牌正面与导出 PNG 二维码、404 页成员池链接、手机端卡片点击/下架入口、PC 卡片悬停过渡、吸顶筛选栏外观；分组折叠恢复单击即时切换。*
+- 【中】`cards.html`、`qq-link.js`：`contactUrl` 在 `PluginMembers >=0.0.96` 时取 `member.contactMobileUrl`（插件 `0.0.106` 起未填 `qqFriendLink` 的成员兜底为 `https://nucma.cn/q/<QQ>` 短链，二维码由 v8 降至 v2）；老插件/无插件兜底 `TI_LAUNCH_PREFIX` 与 `memberQqFallback` 精简为 126 字符 `ti.qq.com` 前缀（去 `source=2`，内层 `&` 编码 `%26`）；卡片新增 `data-contact-mobile`。
+- 【中】`member-overlays.html`、`error/404.html`、`members.js`：成员池 `data-link` 在插件 `>=0.0.96` 守卫下优先 `mm.contactMobileUrl` 回落 `qqFriendLink`；`badgeShareData` 优先取 `#badgeAdd` 的 `href`，保证工牌正面、加好友链接与导出 PNG 二维码同源且为 `https://`。
+- 【中】手机一次点击直达：`initCardPick` 不再拦截 `<a>` 卡片跳转；「申请下架」移至工牌底栏 `.member-badge-withdraw`（仅触屏显示，捕获阶段同步 `data-withdraw-*` 后打开原下架弹窗）；触屏卡片 `touch-action: manipulation` 并复位粘滞 hover。
+- 【小】PC 卡片浮起：在 `.scroll-reveal` 与 portal 覆盖规则之后收口 `.member-grid .member-card` 过渡为 `200ms cubic-bezier(0.2,0.8,0.2,1)`，hover `translateY(-2px)` + `var(--shadow-sm)`、头像不缩放；吸顶筛选栏 `.is-stuck` 改为底部一条细线、无阴影并隐藏横向滚动条；分组折叠恢复即时 `is-folded` 切换。版本 `0.2.54` → `0.2.55`。
+
 ## 0.2.54 · 2026-12-26（修复手机端成员页 gooey 搜索无拉伸动画、直接撑开的问题）
 
 *影响面：`/members` 页头搜索框在手机（`<=640px`）点击圆钮展开与关闭时恢复带回弹的宽度过渡与 goo 滤镜形变；桌面端与减少动效模式保持不变。*

@@ -138,8 +138,25 @@ import { createFoil } from './modules/foil.js';
     var saveButton = overlay.querySelector('[data-member-badge-save]');
     var saveLabel = overlay.querySelector('[data-member-badge-save-label]');
     var saveStatus = overlay.querySelector('[data-member-badge-save-status]');
+    var withdrawButton = overlay.querySelector('[data-member-badge-withdraw]');
     var conf = window.__ERR404__ || {};
     var currentCard = null;
+
+    /* 触屏端「申请下架」入口在工牌底栏（替代原卡片先选中露垃圾桶）：点开哪个成员工牌就带谁的参数。
+       withdrawModal 读取参数是在它自己的 click 里，本监听器用捕获阶段先同步，确保永远读到当前成员。 */
+    function syncBadgeWithdraw(memberCard) {
+      if (!withdrawButton || !memberCard) return;
+      var slot = memberCard.closest('.member-card-slot') || memberCard.parentNode;
+      var src = slot ? slot.querySelector('[data-withdraw-open]') : null;
+      var keys = ['data-withdraw-member', 'data-withdraw-name', 'data-withdraw-qq', 'data-withdraw-mail', 'data-withdraw-avatar'];
+      keys.forEach(function(k) {
+        if (src && src.hasAttribute(k)) withdrawButton.setAttribute(k, src.getAttribute(k));
+        else if (k !== 'data-withdraw-mail') withdrawButton.removeAttribute(k);
+      });
+    }
+    if (withdrawButton) {
+      withdrawButton.addEventListener('click', function() { syncBadgeWithdraw(currentCard); }, true);
+    }
     var saving = false;
     var saveTimer = 0;
     var lastFocus = null;
@@ -263,7 +280,14 @@ import { createFoil } from './modules/foil.js';
         return el ? el.textContent.trim() : '';
       };
       var avatarImg = card.querySelector('.member-avatar img');
-      var link = card.tagName === 'A' ? card.getAttribute('href') || '' : '';
+      /* 链接与工牌二维码 #badgeQr 保持同一张：err404.js 画码与 #badgeAdd href 用的是同一份 link；
+         桌面端卡片 href 已被换成 tencent:// 电脑协议，不能直接拿卡片 href 当二维码链接。 */
+      var badgeAddEl = document.getElementById('badgeAdd');
+      var link = badgeAddEl ? (badgeAddEl.getAttribute('href') || '') : '';
+      if (!/^https?:\/\//i.test(link)) link = card.getAttribute('data-contact-mobile') || '';
+      if (!/^https?:\/\//i.test(link) && card.tagName === 'A') {
+        link = card.getAttribute('href') || '';
+      }
       var introEl = document.getElementById('backIntro');
       var statusEl = document.getElementById('badgeStatus');
       var badgeEl = document.getElementById('badge');
@@ -322,6 +346,7 @@ import { createFoil } from './modules/foil.js';
       clearBadgeReturn();
       lastFocus = trigger || document.activeElement;
       currentCard = memberCard;
+      syncBadgeWithdraw(memberCard);
       resetSave();
       var mid = trigger.getAttribute('data-member-id') || '';
       var idx = Object.prototype.hasOwnProperty.call(poolIndex, mid) ? poolIndex[mid] : 0;
@@ -2620,26 +2645,19 @@ import { createFoil } from './modules/foil.js';
     safeStep('pick', initCardPick);
   }
 
-  /* 手机端的「先选中、再操作」。
-     触屏没有 hover，右上角眼睛和右下角垃圾桶原本都靠 :hover 才出现 —— 手机上永远不出现，
-     于是加了一条「两个都常显」的兜底，结果每张卡挂两个图标，列表滑起来像一排开关。
-     现在：眼睛常显（一步到位）；垃圾桶藏起来，点一下卡片把这张选中后才露出。
-     桌面（能 hover）完全不走这条路，保持原有 hover 显隐。
-     ⚠️ 必须挂在 document 的捕获阶段：卡片是 <a>，冒泡阶段的 preventDefault 拦不住
-        iOS 上 <a> 已经排好的跳转；捕获阶段才能稳稳吃掉第一次点击。 */
+  /* 触屏端交互标识（.is-touch）维护：
+     - 触屏点卡片本体「一下直接跳转」，不再拦截第一次 click（旧「先选中露出垃圾桶、第二次才跳」已移除）；
+     - 右上角眼睛常显，一点直接看工牌；「申请下架」改放在工牌底栏，卡片上不常驻两个图标；
+     - 桌面（能 hover）保持原有悬停显隐，鼠标移动时撤掉 .is-touch 交回鼠标逻辑。 */
   function initCardPick() {
     var mq = window.matchMedia('(hover: none), (max-width: 640px)');
-    var picked = null;
     var root = document.documentElement;
 
-    /* 有些安卓机、平板、App 内置浏览器会把 hover 报成 hover（笔 / 外接鼠标共存），
-       媒体查询骗人，但一次真实 touchstart 不会骗人 —— 收到就挂 .is-touch，
-       CSS 里用 html.is-touch 走同一套「眼睛常显、垃圾桶选中才显」。 */
     if (mq.matches) root.classList.add('is-touch');
     document.addEventListener('touchstart', function() {
       root.classList.add('is-touch');
     }, { once: true, capture: true, passive: true });
-    /* 反过来也要撤：触屏笔记本、平板接鼠标的用户一旦真用鼠标，就交回悬停显隐那套 */
+    /* 触屏笔记本、平板接鼠标的用户一旦真用鼠标，就交回悬停显隐那套 */
     document.addEventListener('pointermove', function(event) {
       if (event.pointerType === 'mouse' && root.classList.contains('is-touch')) {
         root.classList.remove('is-touch');
@@ -2647,29 +2665,25 @@ import { createFoil } from './modules/foil.js';
     }, { passive: true });
 
     function isTouch() { return mq.matches || root.classList.contains('is-touch'); }
-
-    function drop() {
-      if (picked) picked.classList.remove('is-picked');
-      picked = null;
-    }
-
+    /* 无联系方式的卡是 <div>（本身无跳转目标）：点它一下露出卡片上的下架小图标，不拦截任何跳转；
+       所有 <a> 跳转卡片一律不在此拦截，单击直接跳。 */
     document.addEventListener('click', function(event) {
-      var target = event.target;
-      if (!target || !target.closest) return;
-      /* 点在操作按钮 / 二维码浮层上：不动选中态，交给它们自己的逻辑 */
-      if (target.closest('.member-preview-trigger, .member-withdraw-trigger, .member-qr-popup, [data-claim-modal-open]')) return;
-      var slot = target.closest('.member-card-slot');
-      if (!slot || !isTouch()) { drop(); return; }
-      if (slot === picked) { drop(); return; }   /* 已选中这张 → 这次点击就是「确认」，放行原动作 */
-      drop();
-      picked = slot;
-      slot.classList.add('is-picked');
-      event.preventDefault();
-      event.stopPropagation();
-    }, true);
+      if (!isTouch()) return;
+      var t = event.target;
+      if (!t || !t.closest) return;
+      if (t.closest('.member-withdraw-trigger, [data-claim-modal-open], .member-preview-trigger')) return;
+      var card = t.closest('.member-card');
+      if (card && card.tagName !== 'A') {
+        var slot = card.closest('.member-card-slot');
+        var wasPicked = slot && slot.classList.contains('is-picked');
+        document.querySelectorAll('.member-card-slot.is-picked').forEach(function(el) { el.classList.remove('is-picked'); });
+        if (slot && !wasPicked) slot.classList.add('is-picked');
+      } else {
+        document.querySelectorAll('.member-card-slot.is-picked').forEach(function(el) { el.classList.remove('is-picked'); });
+      }
+    });
 
-    /* 旋屏 / 拉宽到桌面：选中态在能 hover 的端没意义，清掉免得图标一直亮着 */
-    var clear = function() { if (!isTouch()) drop(); };
+    var clear = function() { if (!mq.matches) root.classList.remove('is-touch'); };
     if (mq.addEventListener) mq.addEventListener('change', clear);
     else if (mq.addListener) mq.addListener(clear);
   }

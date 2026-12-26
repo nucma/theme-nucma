@@ -221,7 +221,8 @@ export async function decodeQrFromFile(file) {
  * 注意：这只是兜底。成员自己上传二维码 / 手填的 qm.qq.com 链接永远优先，
  * 兜底链接不会写进成员数据（spec.qqFriendLink 保持空）。
  */
-var TI_LAUNCH_PREFIX = 'https://ti.qq.com/open_qq/index2.html?url=mqqapi%3A%2F%2Fuserprofile%2Ffriend_profile_card%3Fsrc_type%3Dweb%26version%3D1.0%26source%3D2%26uin%3D';
+/* 精简版：只转义内层 &（%26），保留协议入口标识 src_type/version 与目标 uin，去掉渠道统计标识 source=2（真机已验证可拉起资料卡） */
+var TI_LAUNCH_PREFIX = 'https://ti.qq.com/open_qq/index2.html?url=mqqapi://userprofile/friend_profile_card?src_type=web%26version=1.0%26uin=';
 var NTQQ_PROFILE_PREFIX = 'tencent://ntqq-open?subCmd=profile&action=openMiniBuddyProfile&actionParams=%7B%22uin%22%3A%22';
 var NTQQ_PROFILE_SUFFIX = '%22%2C%22sourceType%22%3A%22QrCodeShareBuddyLink%22%7D';
 
