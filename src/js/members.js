@@ -5,7 +5,7 @@
 import { t } from './modules/i18n.js';
 import { defaultQqAvatar } from './modules/avatar.js';
 import { createMemberNetwork } from './modules/network.js';
-import { normalizeQqLink, decodeQrFromFile } from './modules/qq-link.js';
+import { normalizeQqLink, decodeQrFromFile, qqContactLink } from './modules/qq-link.js';
 import { renderBadgeShare } from './modules/badge-share.js';
 import { createFoil } from './modules/foil.js';
 
@@ -800,7 +800,19 @@ import { createFoil } from './modules/foil.js';
     var pinyinRetryBtn = document.querySelector('[data-member-pinyin-retry]');
     // 页头标题右侧的成员总数徽标，与友链页、分组小标题后的计数同款
     var totalBadge = document.getElementById('memberTotalCount');
-    var totalCards = cards.length;
+
+    /* 分组胶囊改成「本页切换」：模板始终按全部分组渲染列表，点胶囊只是换哪几组显示、
+       改一下地址（history.pushState），不再整页重载，所以不会闪一下白屏。
+       老插件没有 allGroups 时 nav 上没有 data-all-groups，点击照旧走普通跳转。 */
+    var filterNav = document.querySelector('.member-filters');
+    var groupLinks = filterNav ? Array.prototype.slice.call(filterNav.querySelectorAll('[data-member-group-link]')) : [];
+    var inPageGroupSwitch = !!(filterNav && filterNav.getAttribute('data-all-groups') === '1' && groupLinks.length > 1);
+    var listRoot = document.querySelector('.members-list');
+    var reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
+    var activeGroupLink = groupLinks.filter(function(link) { return link.classList.contains('is-active'); })[0] || groupLinks[0] || null;
+    var activeGroup = activeGroupLink ? (activeGroupLink.getAttribute('data-group-label') || '') : '';
+    // 服务端为无脚本渲染的 .is-group-off 会一直压着被切回来的分组，脚本接管后先摘掉
+    groups.forEach(function(group) { group.classList.remove('is-group-off'); });
 
     var textCache = new WeakMap();
     var pinyin = null;
@@ -898,7 +910,11 @@ import { createFoil } from './modules/foil.js';
 
     function recompute() {
       // 先算后写：命中集合先全部算定，再一次性应用到 DOM，避免边写 display 边触发布局
-      matchedCards = cards.filter(cardMatchesFilters);
+      // 分组筛选（当前胶囊）与搜索关键词是同一套过滤：先按分组圈定范围，再用关键词筛
+      var scopedCards = activeGroup
+        ? cards.filter(function(card) { return (card.getAttribute('data-group') || '').trim() === activeGroup; })
+        : cards;
+      matchedCards = scopedCards.filter(cardMatchesFilters);
       var matchedSet = new Set(matchedCards);
       var shownSet = new Set(matchedCards.slice(0, revealed));
 
@@ -921,18 +937,18 @@ import { createFoil } from './modules/foil.js';
       });
       groupStates.forEach(function(state) {
         state[0].group.style.display = state[2] ? '' : 'none';
+        /* 有关键词时挂 .is-filtering：CSS 里「收起分组」的规则随即让位，
+           命中的成员哪怕在收起的分组里也照样显示；清空关键词后仍回到收起的原状 */
+        state[0].group.classList.toggle('is-filtering', tokens.length > 0);
         if (state[0].count) state[0].count.textContent = String(state[1]);
       });
 
       if (searchEmpty) searchEmpty.hidden = matchedCards.length > 0;
       if (totalBadge) {
-        var keywordActive = tokens.length > 0;
-        totalBadge.textContent = keywordActive
-          ? matchedCards.length + '/' + totalCards
-          : String(totalCards);
-        totalBadge.title = keywordActive
-          ? t('members.searchHit', matchedCards.length, totalCards)
-          : t('members.totalCount', totalCards);
+        /* 顶部只显示成员总数（全部成员合计），切分组、搜关键词都不改它 */
+        var totalCount = cards.length;
+        totalBadge.textContent = String(totalCount);
+        totalBadge.title = t('members.totalCount', totalCount);
         totalBadge.hidden = false;
       }
       updateSentinel();
@@ -940,6 +956,98 @@ import { createFoil } from './modules/foil.js';
       sentinelInView = !!(sentinel && !sentinel.hidden
         && sentinel.getBoundingClientRect().top < window.innerHeight + 200);
       if (onFilterChange) onFilterChange(matchedCards);
+    }
+
+    /* 切到某个分组：只改「当前分组」状态 + 胶囊选中态 + 地址，然后重算可见卡片。
+       返回 true 表示确实换了组（调用方据此决定要不要做过渡动画） */
+    function applyGroupLink(link) {
+      if (!link) return false;
+      var label = link.getAttribute('data-group-label') || '';
+      if (label === activeGroup) return false;
+      activeGroup = label;
+      activeGroupLink = link;
+      groupLinks.forEach(function(item) {
+        var on = item === link;
+        item.classList.toggle('is-active', on);
+        if (on) item.setAttribute('aria-current', 'page');
+        else item.removeAttribute('aria-current');
+      });
+      revealed = REVEAL_BATCH;
+      recompute();
+      return true;
+    }
+
+    // 换完组如果人还在页面下半截，把筛选条滚回视野（不然换到人少的分组会直接落到评论区）
+    function bringFilterBarBack() {
+      if (!filterNav) return;
+      var top = filterNav.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop) - 24;
+      if ((window.pageYOffset || 0) > top) {
+        if (reduceMotion.matches) window.scrollTo(0, top);
+        else {
+          try { window.scrollTo({ top: top, behavior: 'smooth' }); }
+          catch (_) { window.scrollTo(0, top); }
+        }
+      }
+    }
+
+    // 本页切换：列表先淡出（.is-group-switching）约 160ms，趁淡出时换内容，再淡回来
+    /* 列表内容更换（切分组 / 搜索结果变化）统一走「淡出 → 换内容 → 淡入」，避免结果硬切一闪。
+       同一时间只保留最后一次切换：后一次进来会取消前一次还没执行的计时；
+       淡出类已经挂着时不重复摘挂，免得中途闪回不透明再重新淡出 */
+    var listSwapTimer = 0;
+    var listSwapSeq = 0;
+    function swapList(className, delay, commit) {
+      if (!listRoot || reduceMotion.matches) { commit(); return; }
+      window.clearTimeout(listSwapTimer);
+      var seq = ++listSwapSeq;
+      if (!listRoot.classList.contains(className)) {
+        listRoot.classList.remove('is-group-switching', 'is-search-switching');
+        listRoot.classList.add(className);
+      }
+      listSwapTimer = window.setTimeout(function() {
+        if (seq !== listSwapSeq) return;
+        commit();
+        requestAnimationFrame(function() {
+          requestAnimationFrame(function() {
+            if (seq === listSwapSeq) listRoot.classList.remove(className);
+          });
+        });
+      }, delay);
+    }
+
+    function switchGroup(link) {
+      if (!link) return;
+      var label = link.getAttribute('data-group-label') || '';
+      if (label === activeGroup) return;
+      swapList('is-group-switching', 170, function() {
+        applyGroupLink(link);
+        if (window.history && history.pushState) {
+          try { history.pushState({ memberGroup: label }, '', link.getAttribute('href')); } catch (_) {}
+        }
+        bringFilterBarBack();
+      });
+    }
+
+    if (inPageGroupSwitch) {
+      filterNav.addEventListener('click', function(event) {
+        // 修饰键/中键/新窗口打开等照旧交给浏览器
+        if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        var link = event.target && event.target.closest ? event.target.closest('[data-member-group-link]') : null;
+        if (!link || !filterNav.contains(link)) return;
+        event.preventDefault();
+        switchGroup(link);
+      });
+      // 浏览器前进/后退：按地址里的 ?group= 还原到对应胶囊（不刷新页面）
+      window.addEventListener('popstate', function() {
+        var name = '';
+        try { name = new URLSearchParams(window.location.search).get('group') || ''; } catch (_) {}
+        var link = null;
+        for (var i = 0; i < groupLinks.length; i++) {
+          if ((groupLinks[i].getAttribute('data-group-name') || '') === name) { link = groupLinks[i]; break; }
+        }
+        if (!link) link = groupLinks[0];
+        if (link && link !== activeGroupLink) applyGroupLink(link);
+      });
     }
 
     function scheduleReveal() {
@@ -958,12 +1066,49 @@ import { createFoil } from './modules/foil.js';
       observer.observe(sentinel);
     }
 
+    /* 关键词切分：空格分多个词；中文词按单字拆开 —— 搜「重庆一中」等于同时要求含
+       「重」「庆」「一」「中」，比要求整串连续命中面更广，模糊搜更容易搜到；
+       英文 / 数字整段保留（拼音、首字母与 QQ 号照旧整串匹配），
+       「学校:xxx」这类带字段前缀的词也不拆，保持精确过滤 */
+    var CJK_CHAR = /[\u3400-\u9fff\uf900-\ufaff]/;
+    function tokenize(raw) {
+      var parts = raw.toLowerCase().split(/\s+/).filter(Boolean);
+      var out = [];
+      parts.forEach(function(part) {
+        // i18n-ignore 匹配后台提交的字段名，属于内容解析而非界面文案
+        if (/^(学校|school|分组|group|qq|地区|region)[:：]/.test(part)) { out.push(part); return; }
+        var latin = '';
+        for (var i = 0; i < part.length; i++) {
+          var ch = part.charAt(i);
+          if (CJK_CHAR.test(ch)) {
+            if (latin) { out.push(latin); latin = ''; }
+            out.push(ch);
+          } else {
+            latin += ch;
+          }
+        }
+        if (latin) out.push(latin);
+      });
+      return out;
+    }
+
+    /* 搜索结果真的变了（关键词变了）才播过渡；拼音资源重试这类关键词没变的重算直接刷新 */
+    function applySearchTokens(next) {
+      var changed = next.length !== tokens.length
+        || next.some(function(token, index) { return token !== tokens[index]; });
+      tokens = next;
+      revealed = REVEAL_BATCH;
+      updatePinyinHint();
+      if (!changed) { recompute(); return; }
+      swapList('is-search-switching', 130, recompute);
+    }
+
     async function updateKeyword() {
       var revision = ++searchRevision;
       var raw = searchInput ? searchInput.value.trim() : '';
-      tokens = raw.toLowerCase().split(/\s+/).filter(Boolean);
+      var nextTokens = tokenize(raw);
 
-      if (tokens.length && !pinyin && /[a-z]/i.test(raw)) {
+      if (nextTokens.length && !pinyin && /[a-z]/i.test(raw)) {
         try {
           var resolved = await loadPinyin();
           if (revision !== searchRevision) return;
@@ -974,15 +1119,13 @@ import { createFoil } from './modules/foil.js';
           if (revision !== searchRevision) return;
           pinyinFailed = true;
         }
-      } else if (!tokens.length || !/[a-z]/i.test(raw)) {
+      } else if (!nextTokens.length || !/[a-z]/i.test(raw)) {
         // 关键词不含字母时不判成败，避免残留上一次的失败提示
         if (revision !== searchRevision) return;
         pinyinFailed = false;
       }
       if (revision !== searchRevision) return;
-      updatePinyinHint();
-      revealed = REVEAL_BATCH;
-      recompute();
+      applySearchTokens(nextTokens);
     }
 
     function updatePinyinHint() {
@@ -1093,7 +1236,9 @@ import { createFoil } from './modules/foil.js';
           width: 240,
           margin: 1,
           errorCorrectionLevel: 'M',
-          color: { dark: '#111827FF', light: '#FFFFFFFF' },
+          /* 透明底：码点单独成 alpha，goo 滤镜才能把它们糊成液滴（白底垫在
+             .member-qr-sheet::before 上，暗色下也不会变成深底深码） */
+          color: { dark: '#111827FF', light: '#00000000' },
         });
         canvas.style.removeProperty('width');
         canvas.style.removeProperty('height');
@@ -1137,16 +1282,32 @@ import { createFoil } from './modules/foil.js';
         }
       }
 
+      var pourTimer = null;
+      /* goo 滤镜只在弹出的 0.6 秒里挂着：常驻会把二维码和文字一起糊掉。
+         同时把二维码本体那条 SMIL 融化动画拉回起点（滤镜里的 <animate> 是
+         begin="indefinite"，不手动 beginElement 就一直停在收干后的静态值）。 */
+      function pour() {
+        card.classList.add('is-qr-pouring');
+        var melts = document.querySelectorAll('#memberQrMelt animate');
+        for (var i = 0; i < melts.length; i += 1) {
+          if (typeof melts[i].beginElement === 'function') melts[i].beginElement();
+        }
+        window.clearTimeout(pourTimer);
+        pourTimer = window.setTimeout(function() { card.classList.remove('is-qr-pouring'); }, 720);
+      }
+
       setPopupVisible(false);
       card.addEventListener('pointerenter', function() {
         updatePlacement();
         setPopupVisible(true);
+        pour();
         renderQr(canvas);
       }, { passive: true });
       card.addEventListener('pointerleave', function() { setPopupVisible(false); }, { passive: true });
       card.addEventListener('focusin', function() {
         updatePlacement();
         setPopupVisible(true);
+        pour();
         renderQr(canvas);
       });
       card.addEventListener('focusout', function(event) {
@@ -1585,7 +1746,22 @@ import { createFoil } from './modules/foil.js';
     }
 
     openBtns.forEach(function(btn) {
-      btn.addEventListener('click', function() { openModal(btn); });
+      btn.addEventListener('click', function(event) {
+        // 小胶囊可能放在 <a> 兜底跳转卡内部：必须 preventDefault + stopPropagation，
+        // 否则点「点击补全」会连带触发卡片跳 QQ；preventDefault 同时拦掉 <a> 默认跳转。
+        if (event) { event.preventDefault(); event.stopPropagation(); }
+        if (btn.disabled) return;
+        openModal(btn);
+      });
+      if (btn.tagName !== 'BUTTON') {
+        btn.addEventListener('keydown', function(event) {
+          if (event.key === 'Enter' || event.key === ' ' || event.key === 'Spacebar') {
+            event.preventDefault();
+            event.stopPropagation();
+            if (!btn.disabled) openModal(btn);
+          }
+        });
+      }
     });
     closeBtns.forEach(function(btn) { btn.addEventListener('click', closeModal); });
     sendCodeBtn.addEventListener('click', sendCode);
@@ -2180,6 +2356,85 @@ import { createFoil } from './modules/foil.js';
     }
   }
 
+  /* 兜底好友链接：成员没有 qm.qq.com 主链接、但有 QQ 号时，卡片 href 先由模板输出
+     手机端 ti.qq.com 中转页；桌面端在这里换成 NTQQ 协议（tencent://ntqq-open），
+     点卡片直接打开对方资料卡。有 qm 主链接的卡不带 data-qq-fallback，完全不碰。 */
+  function initContactLinks() {
+    var isMobile = /Android|iPhone|iPad|iPod|HarmonyOS|Mobile|MicroMessenger/i.test(navigator.userAgent || '');
+    if (isMobile) return;
+    var cards = document.querySelectorAll('.member-card[data-qq-fallback]');
+    Array.prototype.forEach.call(cards, function(card) {
+      if (card.tagName !== 'A') return;
+      /* 优先用插件 0.0.96+ 直接输出的电脑端链接（data-contact-pc），老插件才用 JS 自己拼 */
+      var link = card.getAttribute('data-contact-pc')
+        || qqContactLink(card.getAttribute('data-qq') || '', false);
+      if (!link) return;
+      card.setAttribute('href', link);
+      /* 新标签页打开自定义协议只会留一个空白页；桌面上改成本页唤起，浏览器弹「要打开腾讯QQ吗」 */
+      card.removeAttribute('target');
+      card.removeAttribute('rel');
+    });
+  }
+
+  // 页头搜索的 Gooey 动效：圆钮点开拉伸成搜索框（宽度回弹 + 过渡期间给底层胶囊挂 SVG goo 滤镜）。
+  // 只负责开合与焦点；筛选逻辑仍在 initMemberFilters 里监听同一个 #memberSearchInput。
+  function initGooeySearch() {
+    var root = document.querySelector('[data-gooey-search]');
+    if (!root) return;
+    var trigger = root.querySelector('[data-gooey-open]');
+    var input = root.querySelector('#memberSearchInput');
+    var clearBtn = root.querySelector('[data-gooey-close]');
+    if (!trigger || !input || !clearBtn) return;
+    var morphTimer = null;
+
+    /* goo 滤镜只在拉伸那 0.6 秒里挂着：常驻会把输入框文字和图标一起糊成团 */
+    function morph() {
+      root.classList.add('is-morphing');
+      window.clearTimeout(morphTimer);
+      morphTimer = window.setTimeout(function() { root.classList.remove('is-morphing'); }, 640);
+    }
+    function fireInput() {
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    function open() {
+      if (root.classList.contains('is-open')) return;
+      morph();
+      root.classList.add('is-open');
+      trigger.setAttribute('aria-expanded', 'true');
+      window.setTimeout(function() {
+        if (root.classList.contains('is-open')) input.focus({ preventScroll: true });
+      }, 200);
+    }
+    function close(clear) {
+      if (!root.classList.contains('is-open')) return;
+      morph();
+      root.classList.remove('is-open');
+      trigger.setAttribute('aria-expanded', 'false');
+      if (clear && input.value) {
+        input.value = '';
+        fireInput();
+      }
+      trigger.focus({ preventScroll: true });
+    }
+
+    trigger.addEventListener('click', open);
+    clearBtn.addEventListener('click', function() { close(true); });
+    input.addEventListener('keydown', function(event) {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        close(true);
+      }
+    });
+    /* 点外面：有关键词时不自动收起，免得结果一闪没了；空着才收 */
+    document.addEventListener('pointerdown', function(event) {
+      if (!root.classList.contains('is-open')) return;
+      if (root.contains(event.target)) return;
+      if (input.value.trim()) return;
+      close(false);
+    });
+  }
+
   function init() {
     var badgeId = badgeDeepLink();
     var cards = safeStep('cards', function() {
@@ -2196,10 +2451,13 @@ import { createFoil } from './modules/foil.js';
     safeStep('badge', function() {
       initMemberBadge({ network: network, filters: filters, badgeId: badgeId });
     });
+    safeStep('contact', initContactLinks);
+    safeStep('gooey', initGooeySearch);
     safeStep('qr', initMemberQrPopups);
     safeStep('claim', initClaimModal);
     safeStep('withdraw', initWithdrawModal);
     safeStep('search', initSearchPlaceholder);
+    safeStep('groupToggle', initGroupToggles);
     safeStep('pick', initCardPick);
   }
 
@@ -2240,7 +2498,7 @@ import { createFoil } from './modules/foil.js';
       var target = event.target;
       if (!target || !target.closest) return;
       /* 点在操作按钮 / 二维码浮层上：不动选中态，交给它们自己的逻辑 */
-      if (target.closest('.member-preview-trigger, .member-withdraw-trigger, .member-claim-btn, .member-qr-popup')) return;
+      if (target.closest('.member-preview-trigger, .member-withdraw-trigger, .member-qr-popup, [data-claim-modal-open]')) return;
       var slot = target.closest('.member-card-slot');
       if (!slot || !isTouch()) { drop(); return; }
       if (slot === picked) { drop(); return; }   /* 已选中这张 → 这次点击就是「确认」，放行原动作 */
@@ -2255,6 +2513,20 @@ import { createFoil } from './modules/foil.js';
     var clear = function() { if (!isTouch()) drop(); };
     if (mq.addEventListener) mq.addEventListener('change', clear);
     else if (mq.addListener) mq.addListener(clear);
+  }
+
+  /* 分组标题当折叠开关：点一下给 .member-group 切 .is-folded（CSS 藏掉该组网格、
+     小三角转方向），aria-expanded 同步；折叠状态只活在当前页面，刷新即回展开 */
+  function initGroupToggles() {
+    var buttons = document.querySelectorAll('[data-member-group-toggle]');
+    Array.prototype.forEach.call(buttons, function(btn) {
+      btn.addEventListener('click', function() {
+        var group = btn.closest('.member-group');
+        if (!group) return;
+        var folded = group.classList.toggle('is-folded');
+        btn.setAttribute('aria-expanded', folded ? 'false' : 'true');
+      });
+    });
   }
 
   // 搜索框占位文字按端切换：桌面端用完整提示，手机端用精简提示。

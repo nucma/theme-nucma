@@ -88,7 +88,7 @@
           <rect x="3" y="2.5" width="14" height="15" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/>
           <path d="M6.8 2.5v15M10.2 7.2h3.8M10.2 10.4h2.6" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
         </svg>
-        <span class="binder-top-val" id="binderCount">0 / 28</span>
+        <span class="binder-top-val" id="binderCount" style="visibility:hidden">0</span>
         <i class="binder-bar" aria-hidden="true"><i id="binderFill"></i></i>
       </button>
 
@@ -237,7 +237,7 @@
     <div class="binder-backdrop" id="binderBackdrop"></div>
     <section class="binder-sheet">
       <header class="binder-head">
-        <p class="binder-sub" id="binderStatsText" th:text="#{cardflip.binderStats}">图鉴进度 0 / 28 · 已拆 0 包 · 累计收录 0 张</p>
+        <p class="binder-sub" id="binderStatsText" th:text="#{cardflip.binderStats}">图鉴进度 0 / 0 · 已拆 0 包 · 累计收录 0 张</p>
         <div class="binder-actions">
           <button class="binder-reset" id="resetBinderBtn" type="button" th:text="#{cardflip.binderReset}">重置存档</button>
           <button class="binder-close" id="closeBinderBtn" type="button"
