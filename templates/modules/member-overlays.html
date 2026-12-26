@@ -320,6 +320,25 @@
      点眼睛后卡片从上掉落、吊带被拉长再弹回，可拖着晃；点卡片翻面，
      左上角「返回成员列表」或点遮罩关闭。 -->
 <th:block th:fragment="badgeScene(groups)">
+  <!-- 成员卡二维码的液体滤镜：canvas 画成透明底的黑白码，先扰动+高斯模糊再把 alpha
+           一刀切成硬边 —— 相邻码点像墨滴一样并成圆润的液块；两条 SMIL 动画由
+           members.js 在每次弹出时 beginElement()，0.64 秒把 scale / stdDeviation 收回到 0，
+           墨块逐渐凝回点阵。默认属性值写成 0（收起态），动画没触发时就是清晰码。 -->
+  <svg class="member-qr-goo-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="memberQrMelt" color-interpolation-filters="sRGB" x="-15%" y="-15%" width="130%" height="130%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.022 0.034" numOctaves="2" seed="5" result="noise"></feTurbulence>
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="0" xChannelSelector="R" yChannelSelector="G" result="flow">
+          <animate attributeName="scale" from="14" to="0" dur="0.64s" begin="indefinite" fill="freeze"></animate>
+        </feDisplacementMap>
+        <feGaussianBlur in="flow" stdDeviation="0" result="blur">
+          <animate attributeName="stdDeviation" from="3.2" to="0" dur="0.60s" begin="indefinite" fill="freeze"></animate>
+        </feGaussianBlur>
+        <feColorMatrix in="blur" mode="matrix"
+                       values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9" result="melt"></feColorMatrix>
+      </filter>
+    </defs>
+  </svg>
   <link rel="stylesheet" th:href="@{/assets/err404/err404.css(v=${theme.spec.version})}" />
 
   <div class="member-badge" id="memberBadge" role="dialog" aria-modal="true" tabindex="-1"

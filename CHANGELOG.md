@@ -4,6 +4,16 @@
 
 ---
 
+## 0.2.50 · 2026-12-26（成员卡片方案 A 精修横卡 + 插件 QQ 兜底跳转链接与「点击补全」小胶囊）
+- 【中】成员卡片采用「方案 A 精修横卡」：圆角 12px、卡高 84px、内距 `14px 12px`、名字字号 0.9375rem、头像 50×50 圆角 11px；悬停去掉左侧红条、头像放大与名字变红，改为描边品牌红 + 轻抬 2px + 柔和投影；无头像成员（无自定义头像且无 QQ 兜底头像）改为按名字生成的柔和配色字标 `.member-avatar-mono--0..7`（8 组浅底深字，暗色模式配同色系半透明底与浅字），不再画灰色人形剪影。
+- 【中】QQ 兜底跳转链接优先读插件统一输出：当 `PluginMembers >= 0.0.96` 可用时，卡片链接读 `member.contactMobileUrl`（`href` / 无脚本与手机默认）与 `member.contactPcUrl`（桌面端 `initContactLinks` 经 `data-contact-pc` 切换），兜底判定读 `member.contactFallback`；老插件（含生产 0.0.75）自动回退主题本地 `src/js/modules/qq-link.js` 拼接逻辑，二维码浮层同步用 `contactUrl` 生成。
+- 【小】「点击补全」小胶囊取代整卡按钮：靠兜底链接跳转的成员卡外观与正常卡完全一致（白底实线，去掉 `.member-card-incomplete` 及全部虚线/暖杏底色覆盖），名字旁渲染 `<span role="button" tabindex="0" class="... member-claim-pill" data-claim-modal-open>`，文案 `members.claimPill`（中「点击补全」/ 英「Complete link」）；点胶囊 `preventDefault + stopPropagation` 只开补全弹窗、不触发外层 `<a>` 跳 QQ，支持 Enter/Space 键盘触发；点卡片空白处正常跳 QQ。无 QQ 也无链接的成员外层改为普通 `<div class="member-card">`，名字旁同样挂该小胶囊。
+- 【小】触屏与认领弹窗交互配套：`members.js` 的 `initCardPick` 捕获阶段豁免 `[data-claim-modal-open]`，手机第一下点胶囊直接开弹窗；眼睛与垃圾桶随卡片同步浮动（悬停/聚焦一起 `translateY(-2px)`），统一 26×26 裸图标且 `right: 8px` 上下对齐；仅无联系方式卡不显示眼睛（`.member-preview-trigger--hidden`，保留 DOM 钩子兼容 `?badge=` 落地与关系网 `node.trigger`）。
+- 【小】成员页搜索改成 Gooey 拉伸形态（圆钮点开经 SVG `#gooeySearchGoo` 滤镜拉伸成 46→396px 搜索框，520ms 回弹收尾，`initGooeySearch()` 支持聚焦、Esc 清空、点外部收起与 `prefers-reduced-motion` 降级）；关键词去掉「空格分隔多关键词」提示，i18n 同步；`tools/verify-theme.mjs` 更新断言，新增 Gooey 搜索与小胶囊反查门禁。
+- 【小】成员卡二维码浮层改成「从卡片里被吸出来」（`memberQrPour` 640ms 手写关键帧 + `#memberQrMelt` 液体滤镜由 `beginElement()` 触发，0.64s 把扰动与模糊收回到 0，码点先糊成墨滴再凝回点阵）；评论区收成原生 `details/summary` 胶囊（新增 i18n 键 `members.commentsOpen` / `members.commentsClose`）。
+- 【小】抽卡翻信页（`templates/page_cardflip.html`）文案接入主题中英 i18n（`cardflip.*`），右上角图鉴计数胶囊去掉静态写死的「0 / 28」（初值改为隐藏的 `0`，首次 `updateHud()` 放开显示），图鉴弹窗初始统计文案与 `cardflip.binderStats` 同步去掉 28；`tools/verify-theme.mjs` 移除该页 i18n 豁免并加入契约检查。
+- 【小】保留 main 0.2.48「抽卡翻信」页面模板与 0.2.49 `links.html` 旧插件注释清理；不取 cqxql 侧的 `site-header.html` 旧 logo 过滤 hack 与归档文件。
+
 ## 0.2.49 · 2026-12-26（清理已下线友链增强插件引用）
 - 【小】移除 `links.html` 注释中对已彻底删除的 `plugin-link-submit-next` 的引用；友链申请表单继续按官方 `PluginLinks` 契约渲染，页面外观与交互零变化。
 

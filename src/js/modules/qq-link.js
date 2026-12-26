@@ -208,3 +208,38 @@ export async function decodeQrFromFile(file) {
   }
   return '';
 }
+
+/**
+ * QQ 号兜底链接（成员没有上传二维码、也没手填 qm.qq.com 链接时使用）。
+ *
+ * 只依赖 QQ 号，不需要 token：
+ *   - 手机 / 微信：ti.qq.com 官方中转页，页内再拉起 mqqapi://userprofile/friend_profile_card，
+ *     在微信里会走 WeixinJSBridge，iOS/Android 自动唤起手机 QQ 打开资料卡；
+ *   - 电脑：新版 QQ（NTQQ）的协议链接，直接打开迷你资料卡；需要电脑已装并登录 QQ，
+ *     浏览器会先弹一次「要打开腾讯QQ吗」。
+ *
+ * 注意：这只是兜底。成员自己上传二维码 / 手填的 qm.qq.com 链接永远优先，
+ * 兜底链接不会写进成员数据（spec.qqFriendLink 保持空）。
+ */
+var TI_LAUNCH_PREFIX = 'https://ti.qq.com/open_qq/index2.html?url=mqqapi%3A%2F%2Fuserprofile%2Ffriend_profile_card%3Fsrc_type%3Dweb%26version%3D1.0%26source%3D2%26uin%3D';
+var NTQQ_PROFILE_PREFIX = 'tencent://ntqq-open?subCmd=profile&action=openMiniBuddyProfile&actionParams=%7B%22uin%22%3A%22';
+var NTQQ_PROFILE_SUFFIX = '%22%2C%22sourceType%22%3A%22QrCodeShareBuddyLink%22%7D';
+
+/** 只认 5-12 位数字 QQ 号，避免把脏值拼进链接 */
+export function normalizeQqNumber(raw) {
+  var value = String(raw == null ? '' : raw).trim();
+  return /^\d{5,12}$/.test(value) ? value : '';
+}
+
+/**
+ * 按终端拼兜底链接。
+ * @param {string} qq QQ 号
+ * @param {boolean} isMobile 手机/平板/微信内为 true
+ */
+export function qqContactLink(qq, isMobile) {
+  var digits = normalizeQqNumber(qq);
+  if (!digits) return '';
+  return isMobile
+    ? TI_LAUNCH_PREFIX + digits
+    : NTQQ_PROFILE_PREFIX + digits + NTQQ_PROFILE_SUFFIX;
+}
