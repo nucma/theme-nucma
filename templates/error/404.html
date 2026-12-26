@@ -107,7 +107,7 @@
                          data-gid=${g.metadata.name ?: ''},
                          data-avatar=${mm.spec.avatar ?: ''},
                          data-qq=${mm.spec.qq ?: ''},
-                         data-link=${mm.spec.qqFriendLink ?: ''},
+                         data-link=${pluginFinder.available('PluginMembers', '>=0.0.96') and !#strings.isEmpty(mm.contactMobileUrl) ? mm.contactMobileUrl : (mm.spec.qqFriendLink ?: '')},
                          data-badge-style=${mm.spec.badgeStyle ?: ''},
                          data-mid=${mm.metadata.name ?: ''}"></span>
         </th:block>

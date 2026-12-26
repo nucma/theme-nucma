@@ -1,0 +1,1077 @@
+<!DOCTYPE html>
+<html xmlns:th="https://www.thymeleaf.org"
+      th:replace="~{modules/layout :: html(title=|晚安计划 · 喜茶拙趣风 - ${site.title}|, content=~{::content}, headExtra=~{::headExtra}, description='晚安计划报名 · 跨年的五个夜晚，五封信', canonical=${singlePage?.status?.permalink}, image=${singlePage?.spec?.cover}, pageType='website', robots=null)}">
+<head th:fragment="headExtra">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<script>
+/* 晚安计划页默认浅色；用户若手动切换过主题（站点会写入 localStorage），则尊重其选择 */
+(function(){
+  var h=document.documentElement,saved=null;
+  try{saved=localStorage.getItem('theme-mode')||localStorage.getItem('theme')}catch(e){}
+  if(saved)return;
+  h.setAttribute('data-theme','light');
+  h.setAttribute('data-color-scheme','light');
+  h.classList.remove('dark');h.classList.add('light');
+})();
+</script>
+<style>
+@font-face{font-family:'Zhibi';src:url('/themes/theme-nucma/assets/css/Zhibi.woff2') format('woff2');font-display:swap}
+:root{
+  --ht-paper:#141833; --ht-ink:#fff6e8; --ht-soft:rgba(248,236,224,.64);
+  --ht-line:rgba(248,236,224,.38); --ht-line-soft:rgba(248,236,224,.16);
+  --ht-pink:#e9b3bc; --ht-pink-bg:rgba(233,179,188,.18); --ht-pink-soft:rgba(233,179,188,.14); --ht-green:#a3bd90; --ht-green-bg:rgba(163,189,144,.16);
+  --ht-night:#ffc39b; --ht-night-bg:rgba(255,196,158,.12);
+  --ht-card:#1b2040; --ht-overlay:rgba(16,20,43,.95); --ht-shadow:rgba(0,0,0,.42);
+  --ht-intro-bg:#150c1c; --ht-intro-ink:#f5f0e6; --ht-intro-soft:rgba(248,236,224,.62);
+  --ht-sky-top:#150c1c; --ht-sky-mid:#1a1f3d; --ht-sky-end:#252a4d;
+  --ht-warm-glow:rgba(255,205,165,.40);
+  --ht-moon-fill:#fdf1d8; --ht-moon-glow:rgba(255,214,140,.55);
+  --ht-star:rgba(255,255,255,.95); --ht-star-warm:rgba(255,236,206,.9);
+  --ht-horizon:rgba(140,132,190,.14);
+  --ht-card-a:#3a4666; --ht-card-b:#5a4a52; --ht-card-ink:#faf3e6;
+  --ht-body-font:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Helvetica Neue",Arial,sans-serif;
+}
+html[data-theme="dark"]{
+  --ht-paper:#0f1329; --ht-ink:#fff6e8; --ht-soft:rgba(248,236,224,.60);
+  --ht-line:rgba(248,236,224,.34); --ht-line-soft:rgba(248,236,224,.14);
+  --ht-pink:#e9b3bc; --ht-pink-bg:rgba(233,179,188,.16); --ht-pink-soft:rgba(233,179,188,.14); --ht-green:#a3bd90; --ht-green-bg:rgba(163,189,144,.14);
+  --ht-night:#ffc39b; --ht-night-bg:rgba(255,196,158,.10);
+  --ht-card:#241430; --ht-overlay:rgba(12,16,36,.95); --ht-shadow:rgba(0,0,0,.46);
+  --ht-sky-top:#0c1024; --ht-sky-mid:#241430; --ht-sky-end:#202547;
+  --ht-warm-glow:rgba(255,205,165,.36);
+  --ht-moon-fill:#f7ead0; --ht-moon-glow:rgba(255,226,160,.5);
+  --ht-star:rgba(248,236,224,.9); --ht-star-warm:rgba(255,222,180,.85);
+  --ht-horizon:rgba(150,140,200,.12);
+  --ht-card-a:#2f3a57; --ht-card-b:#413740; --ht-card-ink:#f0e8d8;
+}
+html:has(.ht-page){scrollbar-gutter:stable;scrollbar-width:thin;scrollbar-color:rgba(233,179,188,.55) transparent}
+html:has(.ht-page)::-webkit-scrollbar{width:8px}
+html:has(.ht-page)::-webkit-scrollbar-track{background:transparent}
+html:has(.ht-page)::-webkit-scrollbar-thumb{background:linear-gradient(180deg,rgba(233,179,188,.7),rgba(255,196,158,.5));border-radius:8px;border:2px solid var(--ht-paper)}
+html:has(.ht-page)::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,rgba(233,179,188,.95),rgba(255,196,158,.75))}
+html:has(.ht-page)::-webkit-scrollbar-button{display:none;width:0;height:0}
+html:has(.ht-page)::-webkit-scrollbar-corner{background:transparent}
+html:has(.ht-page),body:has(.ht-page){background-color:var(--ht-paper)!important;color:var(--ht-ink);
+  background-image:
+    radial-gradient(2.2px 2.2px at 9% 12%,var(--ht-star),transparent),
+    radial-gradient(1.8px 1.8px at 16% 26%,var(--ht-star),transparent),
+    radial-gradient(2.6px 2.6px at 23% 34%,var(--ht-star-warm),transparent),
+    radial-gradient(1.6px 1.6px at 29% 8%,var(--ht-star),transparent),
+    radial-gradient(3px 3px at 37% 17%,var(--ht-star-warm),transparent),
+    radial-gradient(1.8px 1.8px at 44% 30%,var(--ht-star),transparent),
+    radial-gradient(2.2px 2.2px at 51% 43%,var(--ht-star),transparent),
+    radial-gradient(1.5px 1.5px at 57% 14%,var(--ht-star),transparent),
+    radial-gradient(2.4px 2.4px at 64% 11%,var(--ht-star-warm),transparent),
+    radial-gradient(1.7px 1.7px at 70% 35%,var(--ht-star),transparent),
+    radial-gradient(2.8px 2.8px at 78% 29%,var(--ht-star-warm),transparent),
+    radial-gradient(1.6px 1.6px at 84% 15%,var(--ht-star),transparent),
+    radial-gradient(2.2px 2.2px at 88% 15%,var(--ht-star),transparent),
+    radial-gradient(1.9px 1.9px at 95% 38%,var(--ht-star-warm),transparent),
+    radial-gradient(2.4px 2.4px at 15% 62%,var(--ht-star),transparent),
+    radial-gradient(1.7px 1.7px at 42% 68%,var(--ht-star),transparent),
+    radial-gradient(2.2px 2.2px at 69% 71%,var(--ht-star-warm),transparent),
+    radial-gradient(1.6px 1.6px at 92% 66%,var(--ht-star),transparent),
+    radial-gradient(2px 2px at 31% 88%,var(--ht-star),transparent),
+    radial-gradient(1.8px 1.8px at 55% 92%,var(--ht-star-warm),transparent),
+    radial-gradient(2.6px 2.6px at 84% 92%,var(--ht-star-warm),transparent)}
+body:has(.ht-page) .site-bg{display:none!important}
+/* 主题的 .site-main 是 flex:auto，会把内容不足的页面拉到满屏高，footer 被顶到底部，
+   中间露出一大块纯背景死区。本页内容短，这里取消拉伸，让页脚紧跟内容。 */
+body:has(.ht-page) .site-main{flex:0 0 auto!important;padding:0!important}
+body:has(.ht-page) .site-main>.container{max-width:none!important;margin:0!important;padding:0!important;width:100%!important}
+/* header 与 gn 一样彻底透明：外壳和内层都无背景/无模糊/无边框。
+   夜色不刷在 header 上，而是垫在它背后（body::before，随页面滚动滚走），
+   这样首屏 header 看着是夜色，滚到白色表单区时自然透出白色，不会挂一条常驻色带。 */
+body:has(.ht-page) .nh-hd-shell--page,body:has(.ht-page) .nh-hd{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;box-shadow:none!important;border-color:transparent!important;border-bottom-color:transparent!important}
+body:has(.ht-page)::before{content:"";position:absolute;left:0;right:0;top:0;height:70px;z-index:1;pointer-events:none;background:linear-gradient(180deg,var(--ht-sky-top),transparent)}
+body:has(.ht-page) .nh-hd a,body:has(.ht-page) .nh-brand,body:has(.ht-page) .nh-brand b,body:has(.ht-page) .nh-brand u,body:has(.ht-page) .nh-nav a,body:has(.ht-page) .nh-cta{color:rgba(255,246,232,.9)!important}
+body:has(.ht-page) .nh-mark,body:has(.ht-page) .login-avatar-placeholder{background:#cf3b34!important;color:#fff!important}
+body:has(.ht-page) .nh-nav a:hover,body:has(.ht-page) .nh-cta:hover{color:var(--ht-pink)!important}
+body:has(.ht-page) .login-entry{color:var(--ht-ink)!important}
+body:has(.ht-page) .site-footer{background:var(--ht-paper)!important;color:var(--ht-soft)!important;border-top:1px solid var(--ht-line-soft)!important}
+body:has(.ht-page) .site-footer *{color:var(--ht-soft)!important}
+body:has(.ht-page) .site-footer .l-wm{color:transparent!important;-webkit-text-stroke:1px var(--ht-line-soft)!important}
+
+/* 字体分层（对齐 gn）：正文/表单/条款用系统易读体，只有标题、数字、按钮保留稚笔展示体 */
+.ht-page{font-family:var(--ht-body-font);font-size:14px;line-height:1.85;position:relative;isolation:isolate;width:100%;overflow-x:clip;padding-top:0!important;opacity:0;transition:opacity 1.3s ease}
+.ht-page::before{content:"";position:absolute;left:0;right:0;top:0;height:72px;z-index:-1;pointer-events:none;background:linear-gradient(180deg,var(--ht-sky-top),transparent)}
+.ht-page.ht-ready{opacity:1}
+.ht-page *,.ht-page *::before,.ht-page *::after{box-sizing:border-box}
+.ht-wrap{max-width:1120px;margin:0 auto;padding:0 34px;position:relative}
+.ht-line{stroke:var(--ht-line);fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ht-pinkline{stroke:var(--ht-pink);fill:none;stroke-linecap:round;stroke-linejoin:round}
+.ht-greenline{stroke:var(--ht-green);fill:none;stroke-linecap:round;stroke-linejoin:round}
+
+@keyframes htDraw{to{stroke-dashoffset:0}}
+@keyframes htFloat{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-8px) rotate(2deg)}}
+@keyframes htTwinkle{0%,100%{opacity:.25;transform:scale(.8)}50%{opacity:1;transform:scale(1.08)}}
+@keyframes htRise{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+@keyframes htZzz{0%{opacity:0;transform:translate(0,4px)}35%{opacity:1}100%{opacity:0;transform:translate(16px,-20px)}}
+@keyframes htSway{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(3deg)}}
+@keyframes htDrift{0%{transform:translateX(-8px)}100%{transform:translateX(12px)}}
+@keyframes htSkyTwinkle{0%,100%{opacity:.35}50%{opacity:1}}
+.ht-draw{stroke-dasharray:1;stroke-dashoffset:1;animation:htDraw 1.7s .3s ease forwards}
+.ht-rise{opacity:0}
+.ht-page.ht-ready .ht-rise{animation:htRise 1.05s ease forwards}
+.ht-page.ht-ready .ht-r2{animation-delay:.35s}
+.ht-page.ht-ready .ht-r3{animation-delay:.7s}
+.ht-page.ht-ready .ht-r4{animation-delay:1.05s}
+.ht-page.ht-ready .ht-r5{animation-delay:1.4s}
+
+/* ---------- 首屏：大字 + annotations，喜茶海报式不对称 ---------- */
+.ht-hero{position:relative;isolation:isolate}
+/* 月亮光晕由 #htMoon 自身的双层 drop-shadow 提供，天然贴着月亮、无矩形边界 */
+.ht-hero::before{display:none}
+/* 首屏与表单同色连续夜空，无需过渡垫 */
+.ht-hero::after{pointer-events:none}
+/* 夜色层次：低对比星点 + 淡远景云纹，叠在天空渐变之上、内容之下，保持拙趣手绘感 */
+.ht-hero::after{content:"";position:absolute;inset:0 -200vw;z-index:-1;pointer-events:none;
+  background-image:
+    radial-gradient(2.2px 2.2px at 9% 18%,var(--ht-star),transparent),
+    radial-gradient(1.8px 1.8px at 18% 42%,var(--ht-star),transparent),
+    radial-gradient(2.8px 2.8px at 27% 12%,var(--ht-star-warm),transparent),
+    radial-gradient(1.9px 1.9px at 36% 33%,var(--ht-star),transparent),
+    radial-gradient(1.6px 1.6px at 44% 9%,var(--ht-star),transparent),
+    radial-gradient(2.4px 2.4px at 53% 28%,var(--ht-star-warm),transparent),
+    radial-gradient(1.8px 1.8px at 62% 14%,var(--ht-star),transparent),
+    radial-gradient(2.2px 2.2px at 81% 20%,var(--ht-star-warm),transparent),
+    radial-gradient(1.7px 1.7px at 91% 36%,var(--ht-star),transparent),
+    radial-gradient(2px 2px at 96% 12%,var(--ht-star),transparent),
+    radial-gradient(1.6px 1.6px at 6% 58%,var(--ht-star),transparent),
+    radial-gradient(2px 2px at 71% 55%,var(--ht-star),transparent),
+    radial-gradient(ellipse 60% 14% at 12% 76%,var(--ht-horizon),transparent 72%),
+    radial-gradient(ellipse 50% 12% at 88% 74%,var(--ht-horizon),transparent 74%);
+  animation:htSkyTwinkle 4.5s ease-in-out infinite alternate}
+.ht-hero{padding:96px 0 150px}
+.ht-hero-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:72px;align-items:center;max-width:1060px;margin:0 auto;position:relative;z-index:2}
+
+.ht-hero-main{position:relative;text-align:left}
+.ht-tiny{font-size:11px;color:rgba(248,236,224,.68);letter-spacing:.34em;margin:0 0 20px}
+.ht-hero h1{font-family:'Zhibi',sans-serif!important;font-weight:400!important;font-size:clamp(58px,9vw,94px);margin:0;letter-spacing:.08em;line-height:1.12;position:relative;display:inline-block;white-space:nowrap;color:#fff6e8}
+.ht-hero h1 .ht-under{position:absolute;left:3%;right:2%;bottom:-6px;height:9px}
+.ht-sub{font-size:clamp(16px,2vw,20px);margin:24px 0 0;letter-spacing:.06em;color:rgba(255,246,232,.92)}
+.ht-sub em{font-style:normal;color:var(--ht-pink)}
+.ht-lead{margin:26px 0 0;max-width:520px;font-size:15px;line-height:1.95;color:rgba(255,246,232,.78)}
+.ht-lead em{font-style:normal;color:#ffd6a0}
+.ht-hero-tag{display:inline-block;margin:20px 0 0;padding:4px 12px;font-size:11px;letter-spacing:.18em;color:#ffe7c4;background:rgba(255,231,196,.10)}
+.ht-status{display:inline-flex;align-items:center;gap:8px;margin:20px 0 0 10px;font-size:12px;letter-spacing:.06em;color:#a3bd90}
+.ht-status::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--ht-green)}
+
+/* 按钮与左侧 FROM TONIGHT 标签行水平齐平：相对侧栏下移到对应高度，右侧与月亮对齐 */
+
+.ht-hero-side{position:relative;height:380px}
+/* 侧栏只淡入、不做位移：月亮归位时父元素若还在 translateY，会导致月亮到位后抖一下 */
+.ht-hero-side.ht-rise{animation-name:htFadeOnly!important}
+@keyframes htFadeOnly{from{opacity:0}to{opacity:1}}
+
+.ht-night .ht-star.s3{animation-delay:1.8s}
+.ht-night .ht-star.s5{animation-delay:2.4s}
+
+.ht-night .ht-z.z3{animation-delay:2.2s}
+
+.ht-pillow{position:absolute;right:2px;bottom:0;width:88px;height:68px}
+.ht-pillow path{stroke:var(--ht-line);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ht-pillow .ht-pinkline{stroke:var(--ht-pink)}
+.ht-pillow text{font-family:'Zhibi',sans-serif;font-size:16px;fill:var(--ht-pink)}
+
+/* ---------- 五封信：学稚笔官网「挂起来的字」展签式排版 ---------- */
+.ht-strip{display:flex;align-items:center;justify-content:center;gap:16px;margin:10px 0 52px;color:var(--ht-soft);font-size:16px;letter-spacing:.24em}
+.ht-strip .ht-l{width:64px;height:12px}
+.ht-notes{position:relative}
+.ht-notes-line{position:absolute;left:2%;right:2%;top:-42px;width:96%;height:72px;opacity:.75;pointer-events:none}
+.ht-notes-line path{stroke:var(--ht-line-soft);fill:none;stroke-width:1.6;stroke-linecap:round}
+.ht-notes-line circle{fill:var(--ht-line-soft)}
+.ht-nights{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:16px;margin:0}
+.ht-note{--ht-base:0deg;--ht-dy:0px;--ht-tilt:0deg;position:relative;padding-top:14px;text-align:center;background:transparent;z-index:1;
+  transform:rotate(var(--ht-base)) translateY(var(--ht-dy)) rotate(var(--ht-tilt));transform-origin:50% 0;transition:transform .18s ease-out}
+.ht-note:hover{z-index:2}
+.ht-note .ht-hanger{position:absolute;top:-30px;left:50%;width:1px;height:30px;background:var(--ht-line-soft)}
+.ht-note .ht-hook{position:absolute;top:-38px;left:50%;width:14px;height:14px;margin-left:-7px;border:1.6px solid var(--ht-line-soft);border-radius:50% 50% 50% 0;transform:rotate(-45deg);z-index:2;background:var(--ht-card)}
+.ht-note svg.ht-nfill,.ht-note svg.ht-nbox{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.ht-note svg.ht-nfill{z-index:0}
+.ht-note svg.ht-nbox{z-index:2}
+.ht-note svg.ht-nbox path{stroke:var(--ht-card-ink)}
+.ht-note .ht-nfill path{fill:var(--ht-card-a);stroke:none}
+.ht-note:nth-child(even) .ht-nfill path{fill:var(--ht-card-b)}
+.ht-note-top{background:transparent;padding:34px 14px 58px;min-height:196px;position:relative;z-index:1;display:flex;align-items:center;justify-content:center;
+  transform-style:preserve-3d;transform-origin:50% 0;transition:transform .18s ease-out}
+.ht-note .ht-nicon{position:absolute;right:10px;bottom:8px;width:58px;height:48px;margin:0;transform:translateZ(22px)}
+.ht-note .ht-nicon path,.ht-note .ht-nicon circle{stroke:var(--ht-card-ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ht-note:nth-child(odd) .ht-nicon path,.ht-note:nth-child(odd) .ht-nicon circle{stroke:var(--ht-pink)}
+.ht-note b{display:block;font-family:'Zhibi',sans-serif!important;font-weight:400!important;font-size:52px;line-height:1;margin:0;letter-spacing:.04em;white-space:nowrap;transform:translateZ(22px);color:var(--ht-card-ink)}
+.ht-note:nth-child(5) b{font-size:52px}
+.ht-note-bottom{padding:18px 12px 16px;position:relative;z-index:1;background:transparent}
+.ht-note-bottom::before{content:"";position:absolute;left:8%;right:8%;top:0;height:1px;background:var(--ht-line-soft)}
+.ht-note p{font-size:16px;line-height:1.75;color:var(--ht-card-ink);opacity:.82;margin:0}
+html[data-theme="dark"] .ht-note p{color:var(--ht-card-ink);opacity:.82}
+.ht-footnote{display:block;position:relative;margin-top:12px;padding-top:10px;font-size:12px;letter-spacing:.1em;color:var(--ht-card-ink);opacity:.7}
+.ht-note-bottom::before,.ht-footnote::before{background:var(--ht-card-ink);opacity:.32}
+.ht-footnote::before{content:"";position:absolute;left:8%;right:8%;top:0;height:1px;background:var(--ht-line-soft)}
+.ht-note:nth-child(2){--ht-base:1.4deg;--ht-dy:8px}
+.ht-note:nth-child(3){--ht-base:-1.1deg}
+.ht-note:nth-child(4){--ht-base:1deg;--ht-dy:10px}
+.ht-note:nth-child(5){--ht-base:-1.4deg}
+
+/* ---------- 报名：前三项同行，后一项整行，像原 gn 一样紧凑 ---------- */
+.ht-sign{position:relative;box-sizing:border-box;width:100%;max-width:100%;margin:60px 0 0;padding:40px 44px 36px;
+  background:linear-gradient(180deg,rgba(255,246,232,.05),rgba(255,246,232,.018));
+  border:1px solid rgba(248,236,224,.13);border-radius:22px;
+  box-shadow:0 34px 80px -46px rgba(0,0,0,.72),inset 0 1px 0 rgba(255,246,232,.07)}
+.ht-sign svg.ht-sbox{display:none}
+.ht-sign-mail{display:none}
+.ht-sign h2{text-align:center;font-family:'Zhibi',sans-serif!important;font-weight:400!important;font-size:30px;margin:0 0 4px;letter-spacing:.08em}
+.ht-sign .ht-hint{text-align:center;font-size:12px;color:var(--ht-soft);margin:0 0 24px}
+.ht-form-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:26px;row-gap:26px;position:relative}
+.ht-field{min-width:0;position:relative}
+.ht-field--wide{grid-column:1 / -1}
+.ht-field label{display:block;font-size:13.5px;margin:0 0 2px 2px;line-height:1.5;min-height:44px}
+.ht-idx{display:inline-flex;align-items:center;justify-content:center;width:23px;height:23px;margin-right:7px;
+  font-family:'Zhibi',sans-serif;font-size:12px;color:var(--ht-pink);border:1px solid var(--ht-line-soft);border-radius:4px;vertical-align:1px}
+.ht-field label .ht-req{color:var(--ht-pink)}
+.ht-field .ht-tip{font-size:11px;color:var(--ht-soft);margin-left:6px}
+.ht-field input,.ht-field textarea,.ht-field select{
+  width:100%;font-family:var(--ht-body-font);font-size:13.5px;color:var(--ht-ink);background:transparent!important;
+  border:0!important;border-bottom:2px solid var(--ht-line)!important;border-radius:0!important;
+  box-shadow:none!important;outline:none!important;padding:5px 2px;resize:none;appearance:none}
+.ht-field input::placeholder,.ht-field textarea::placeholder{color:var(--ht-soft);opacity:.7}
+.ht-field input:focus,.ht-field textarea:focus,.ht-field select:focus{border-bottom-color:var(--ht-pink)!important;box-shadow:none!important}
+.ht-field input:invalid,.ht-field input:focus:invalid,.ht-field textarea:invalid{box-shadow:none!important;border-color:var(--ht-line)!important}
+.ht-field input:-webkit-autofill,.ht-field input:-webkit-autofill:focus{-webkit-box-shadow:0 0 0 100px var(--ht-paper) inset!important;-webkit-text-fill-color:var(--ht-ink)!important}
+/* 自定义下拉：原生弹层不受页面 CSS 控制（浏览器系统 UI 渲染），
+   故用自绘面板统一字体/配色，原生 select 仅保留用于读值与校验。 */
+.ht-select{position:relative;display:block}
+.ht-field select{position:absolute!important;width:1px!important;height:1px!important;opacity:0!important;pointer-events:none!important;border:0!important;padding:0!important}
+/* 校墙 combobox（对齐 gn 的搜索式选择器，浅色手绘配色） */
+.ht-wall-input{width:100%;font-family:var(--ht-body-font);font-size:13.5px;color:var(--ht-ink);background:transparent;border:0!important;border-bottom:2px solid var(--ht-line)!important;border-radius:0!important;padding:5px 46px 5px 2px;outline:none!important;box-sizing:border-box}
+.ht-wall-input::placeholder{color:var(--ht-soft);opacity:.7}
+.ht-wall-input:focus{border-bottom-color:var(--ht-pink)!important}
+.ht-wall-display{position:absolute;left:2px;right:46px;top:0;height:100%;z-index:2;display:none;align-items:center;gap:8px;cursor:pointer;min-width:0}
+.ht-select.has-sel .ht-wall-display{display:flex}
+.ht-select.has-sel .ht-wall-input{color:transparent}
+.ht-wall-display .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px;color:var(--ht-ink)}
+.ht-wall-display .nm em{font-style:normal;color:var(--ht-soft);font-size:11.5px;margin-left:4px}
+.ht-wall-av{width:22px;height:22px;border-radius:50%;flex:0 0 auto;overflow:hidden;position:relative;background:var(--ht-pink-soft);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--ht-pink)}
+.ht-wall-av img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.ht-wall-caret{position:absolute;right:6px;top:8px;width:7px;height:7px;border-right:1.6px solid var(--ht-line-soft);border-bottom:1.6px solid var(--ht-line-soft);transform:rotate(45deg);pointer-events:none;transition:transform .18s}
+.ht-select.open .ht-wall-caret{transform:rotate(225deg);margin-top:3px;border-color:var(--ht-pink)}
+.ht-wall-clear{position:absolute;right:22px;top:2px;width:20px;height:20px;border:0;border-radius:50%;background:var(--ht-pink-soft);color:var(--ht-pink);font-size:14px;line-height:18px;cursor:pointer;display:none;z-index:3}
+.ht-wall-clear:hover{background:var(--ht-pink-bg)}
+.ht-select-menu{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:20;display:none;max-height:230px;overflow-y:auto;overscroll-behavior:contain;background:var(--ht-card);border:1px solid var(--ht-line-soft);border-radius:8px;box-shadow:0 14px 36px -18px var(--ht-shadow);padding:5px 0;scrollbar-width:thin;scrollbar-color:var(--ht-pink) transparent}
+.ht-select.open .ht-select-menu{display:block}
+.ht-wall-opt{display:flex;align-items:center;gap:8px;width:calc(100% - 12px);margin:1px 6px;border-radius:6px;font-family:var(--ht-body-font);font-size:13.5px;line-height:1.5;color:var(--ht-ink);background:transparent;border:0;padding:6px 10px;cursor:pointer;text-align:left;transition:background .15s}
+.ht-wall-opt:hover,.ht-wall-opt:focus{background:var(--ht-pink-bg);outline:none}
+.ht-wall-opt.sel{background:var(--ht-pink-soft);color:var(--ht-pink)}
+.ht-wall-opt .nm{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ht-wall-opt .sch{color:var(--ht-soft);font-size:11px;margin-left:4px}
+.ht-wall-empty{padding:12px 10px;font-size:12px;color:var(--ht-soft);text-align:center}
+.ht-select-menu::-webkit-scrollbar{width:5px}
+.ht-select-menu::-webkit-scrollbar-track{background:transparent}
+.ht-select-menu::-webkit-scrollbar-thumb{background:var(--ht-pink);border-radius:5px}
+.ht-select-menu::-webkit-scrollbar-button{display:none;width:0;height:0}
+.ht-select-menu::-webkit-scrollbar-corner{display:none}
+.ht-field textarea{min-height:74px;line-height:1.9}
+.ht-agree{display:flex;align-items:center;gap:9px;font-size:12px;color:var(--ht-soft);margin:22px 0 18px;cursor:pointer}
+.ht-agree input{width:18px;height:18px;flex:0 0 auto}
+.ht-agree a{color:var(--ht-pink);text-decoration:underline;text-underline-offset:3px}
+.ht-btn{position:relative;display:flex;align-items:center;justify-content:center;gap:10px;width:100%;padding:14px 18px;
+  font-family:'Zhibi',sans-serif!important;font-size:19px;color:#3a2a34;
+  background:linear-gradient(135deg,rgba(255,240,242,.97),rgba(233,179,188,.92));
+  border:1px solid rgba(255,246,232,.7);border-radius:14px;
+  cursor:pointer;letter-spacing:.08em;transition:.2s;box-shadow:0 10px 28px -12px rgba(233,179,188,.7),inset 0 1px 0 rgba(255,255,255,.7)}
+.ht-btn svg{display:none}
+.ht-btn::before{content:"☾";font-family:'Zhibi',sans-serif;font-size:20px;color:#b9707f;line-height:1}
+.ht-btn::after{content:"→";font-size:17px;color:#8a5560;transition:transform .2s}
+.ht-btn:hover{background:linear-gradient(135deg,#fff6f8,#f0c2cb);transform:translateY(-1px);box-shadow:0 14px 30px -12px rgba(233,179,188,.9)}
+.ht-btn:hover::after{transform:translateX(3px)}
+.ht-btn:active{transform:translateY(1px)}
+.ht-privacy{text-align:center;font-size:11px;color:var(--ht-soft);margin-top:14px}
+.ht-privacy a{color:var(--ht-pink);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+html[data-theme="dark"] .ht-anno{color:#ddd7cb}
+html[data-theme="dark"] .ht-field .ht-tip,
+html[data-theme="dark"] .ht-privacy{color:#d2ccc1}
+
+.ht-foot{text-align:center;padding:60px 20px 46px}
+.ht-foot .ht-moonmini{width:76px;height:76px;margin:0 auto 10px}
+.ht-foot p{font-size:12px;letter-spacing:.14em;margin:4px 0;color:var(--ht-soft)}
+.ht-foot .ht-motto{color:var(--ht-ink);font-size:15px;letter-spacing:.24em}
+
+.ht-mask{position:fixed;inset:0;z-index:99;display:none;align-items:center;justify-content:center;padding:22px;background:var(--ht-overlay)}
+.ht-mask.open{display:flex}
+.ht-policy{position:relative;box-sizing:border-box;width:min(620px,calc(100vw - 44px));max-width:none;height:82vh;max-height:82vh;overflow-y:auto;overscroll-behavior:contain;background:var(--ht-card);color:var(--ht-ink);padding:40px 46px 34px;
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 26px,#000 calc(100% - 26px),transparent 100%);mask-image:linear-gradient(to bottom,transparent 0,#000 26px,#000 calc(100% - 26px),transparent 100%)}
+.ht-policy::-webkit-scrollbar{width:8px}
+.ht-policy::-webkit-scrollbar-track{background:transparent}
+.ht-policy::-webkit-scrollbar-thumb{background:var(--ht-pink);border:2px solid var(--ht-card);border-radius:8px}
+.ht-policy{scrollbar-width:thin;scrollbar-color:var(--ht-pink) transparent}
+.ht-policy svg.ht-pbox{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,calc(100vw - 44px));height:82vh;overflow:visible;pointer-events:none}
+.ht-policy h3{font-family:'Zhibi',sans-serif!important;font-weight:400!important;font-size:30px;margin:0 0 6px;letter-spacing:.06em;text-align:center}
+.ht-policy .ht-meta{font-size:12px;color:var(--ht-soft);text-align:center;margin:0 0 18px}
+.ht-policy .ht-lead{font-size:14px;line-height:1.85;color:var(--ht-ink);margin:0 0 18px;padding-bottom:16px;border-bottom:1px solid var(--ht-line-soft)}
+.ht-policy h4{font-size:15px;font-weight:400;color:var(--ht-pink);margin:20px 0 6px}
+.ht-policy p,.ht-policy li{font-size:13.5px;line-height:1.85;color:var(--ht-soft)}
+.ht-policy ul{padding-left:22px}
+.ht-policy .ht-ok{display:block;margin:24px auto 0;padding:9px 32px;font-family:'Zhibi',sans-serif;font-size:20px;background:var(--ht-pink-soft);color:var(--ht-ink);border:0;cursor:pointer;position:relative}
+.ht-policy .ht-ok svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.ht-x{position:absolute;right:14px;top:10px;font-size:25px;background:none;border:none;cursor:pointer;color:var(--ht-ink)}
+
+@media(max-width:880px){
+  .ht-hero-grid{grid-template-columns:1fr;gap:0}
+  /* 小屏恢复：按钮回到正文下方正常流，不再压在月亮下 */
+  .ht-hero-side .ht-cta{position:absolute;right:8px;top:132px;font-size:16px;padding:8px 16px}
+  .ht-nights{grid-template-columns:repeat(3,1fr)}
+  .ht-notes-line,.ht-note .ht-hanger,.ht-note .ht-hook{display:none}
+  .ht-note{padding-top:0}
+}
+@media(max-width:560px){
+  .ht-page{font-size:14px}
+  .ht-wrap{padding:0 22px}
+  .ht-hero{padding:72px 0 120px}
+  .ht-tiny{font-size:12px;letter-spacing:.22em;white-space:nowrap}
+  .ht-hero h1{font-size:48px}
+  .ht-sub{font-size:16px;white-space:nowrap}
+  .ht-lead{font-size:15px;margin-top:24px}
+  .ht-hero-meta{gap:8px 12px}
+  .ht-hero-tag{font-size:11px}
+  .ht-status{font-size:11px}
+  /* 提交按钮文案在窄屏会撑破卡片，缩小并允许压缩 */
+  .ht-btn{font-size:16px;letter-spacing:.06em;padding:14px 10px;gap:8px}
+  .ht-btn-sub{display:none}
+  .ht-btn::before{font-size:17px}
+  .ht-strip{margin-bottom:48px}
+  .ht-nights{grid-template-columns:repeat(2,1fr);gap:14px}
+  .ht-note{padding-top:12px}
+  .ht-note-top{min-height:0;padding:16px 10px 54px}
+  .ht-note .ht-nicon{right:8px;bottom:6px;width:48px;height:40px}
+  .ht-note b{font-size:40px}
+  .ht-note:nth-child(5) b{font-size:40px}
+  .ht-note-bottom{padding:14px 10px 12px}
+  .ht-note p{font-size:16px;line-height:1.7}
+  .ht-note:nth-child(n){transform:none}
+  .ht-sign{padding:34px 20px 28px}
+  .ht-sign-mail{left:-10px;top:-24px;width:64px;height:48px}
+  .ht-sign h2{font-size:30px}
+  .ht-form-grid{grid-template-columns:minmax(0,1fr);row-gap:20px}
+  .ht-field--wide{grid-column:auto}
+  /* iOS 在输入框字号 < 16px 时会自动放大整页，松手后页面就"卡在放大态"、
+     内容缩在左边一半——这里把输入框顶到 16px，从根上不让它放大 */
+  .ht-field input,.ht-field textarea,.ht-field select{font-size:16px!important}
+  .ht-page input,.ht-page textarea,.ht-page select,.ht-page button,.ht-page label{touch-action:manipulation}
+  .ht-field label{font-size:13.5px;min-height:0}
+  .ht-field .ht-tip{font-size:11px}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .ht-bgm-disc{animation:none}
+  .ht-intro{display:none}
+  .ht-page{opacity:1;transform:none}
+  .ht-draw{animation:none;stroke-dashoffset:0}
+  .ht-night .ht-moon,.ht-night .ht-star,.ht-night .ht-z,.ht-rise,.ht-r2,.ht-r3,.ht-r4,.ht-r5,.ht-sprout{animation:none}
+  .ht-moon-rise,.ht-intro-copy,.ht-intro-whisper,.ht-intro-star,.ht-intro-cloud{animation:none}
+  .ht-hero::after{animation:none}
+}
+
+/* ==================== heytea2 · 夜间心电盘 ====================
+   视觉语言围绕右侧心电唱片重建：冷蓝主色 / 等宽仪器小字 / 四角刻度细线框。
+   性能取舍：无入场定时器、无 filter 模糊、无大面积重绘动画，
+   只保留 5 组 GPU 友好的动画（扫描弧、音符、环呼吸、状态点脉冲）。 */
+
+html:has(.ht-page){
+  --ht-paper:#150c1c; --ht-ink:#fdf1e4;
+  --ht-soft:rgba(253,236,220,.55);
+  --ht-line:rgba(255,200,164,.42); --ht-line-soft:rgba(255,200,164,.15);
+  --ht-pink:#ff9d6b; --ht-pink-bg:rgba(255,157,107,.12); --ht-pink-soft:rgba(255,157,107,.10);
+  --ht-green:#ff9d6b; --ht-green-bg:rgba(255,157,107,.12);
+  --ht-card:#1f1226; --ht-card-a:#2b1630; --ht-card-b:#241430; --ht-card-ink:#ffe6d0;
+  --ht-sky-top:#150c1c; --ht-sky-mid:#2b1530; --ht-sky-end:#46213a;
+  --ht-moon-fill:#ffe9cd; --ht-horizon:rgba(255,157,107,.10);
+  --ht-blue:#ff9d6b;
+  --ht-warm-glow:rgba(255,157,107,.22);
+  --ht-star:rgba(255,238,222,.9); --ht-star-warm:rgba(255,200,164,.82);
+  --ht-shadow:rgba(0,0,0,.55);
+  --ht-mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+body:has(.ht-page) .ht-page{transition:opacity .55s ease}
+body:has(.ht-page) .ht-hero::after{animation:none!important}
+.ht-page.ht-ready .ht-rise{animation-duration:.7s}
+.ht-page.ht-ready .ht-r2{animation-delay:.08s}
+.ht-page.ht-ready .ht-r3{animation-delay:.16s}
+.ht-page.ht-ready .ht-r4{animation-delay:.24s}
+.ht-page.ht-ready .ht-r5{animation-delay:.32s}
+
+/* ---------- 首屏 ---------- */
+/* 左文右盘：文字一列，黑胶一列，中间留呼吸 */
+.ht-hero{padding:80px 0 44px;position:relative;text-align:left}
+/* 夕阳：一片暖光摊在唱片背后，从右下往上漫 */
+.ht-hero::before{content:"";position:absolute;right:-3%;top:4%;width:min(900px,100vw);height:680px;
+  z-index:-1;pointer-events:none;
+  background:radial-gradient(48% 52% at 62% 60%,rgba(255,138,84,.34),rgba(214,74,86,.18) 42%,rgba(120,40,90,.08) 68%,transparent 84%)}
+.ht-hero-inner{max-width:1120px;margin:0 auto;display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(0,44%);column-gap:clamp(26px,4vw,72px);align-items:center}
+.ht-hero-copy{min-width:0}
+.ht-hero-meta{display:flex;align-items:center;justify-content:flex-start;gap:14px;margin-top:26px;flex-wrap:wrap}
+.ht-tiny{font-family:var(--ht-mono);font-size:10.5px;letter-spacing:.34em;color:rgba(255,200,164,.62);margin:0 0 18px}
+.ht-hero h1{color:#fdf2e6;letter-spacing:.1em;text-shadow:0 0 52px rgba(255,138,84,.28)}
+.ht-hero h1 .ht-under path{stroke:#ff9d6b!important;stroke-width:3}
+.ht-sub{color:rgba(253,236,220,.92);font-size:clamp(15px,1.6vw,18px);letter-spacing:.06em;margin-top:20px}
+.ht-sub em{color:var(--ht-blue)}
+.ht-lead{color:rgba(253,236,220,.78);font-size:15px;line-height:2.05;max-width:430px;margin:24px 0 0}
+.ht-lead em{color:#ffc39b}
+.ht-hero-tag{font-family:var(--ht-mono);font-size:10px;letter-spacing:.16em;color:#ffc39b;
+  background:rgba(255,157,107,.10);border:1px solid rgba(255,157,107,.22);border-radius:2px;
+  padding:5px 10px;margin:0}
+.ht-status{font-family:var(--ht-mono);font-size:10.5px;letter-spacing:.14em;color:rgba(255,200,164,.78);display:inline-flex;align-items:center;gap:7px;margin:0}
+.ht-status::before{width:6px;height:6px;border-radius:50%;flex:0 0 auto;background:var(--ht-blue);box-shadow:0 0 6px rgba(255,157,107,.9)}
+
+/* ---------- 黑胶唱片 ---------- */
+.ht-hero-side{position:relative;display:block;width:100%;max-width:100%;margin:0;height:auto}
+.ht-disc-stage{display:flex;flex-direction:column;align-items:center}
+.ht-disc{position:relative;display:block;width:100%;max-width:540px;margin:0;padding:0;border:0;background:none;
+  cursor:pointer;-webkit-tap-highlight-color:transparent}
+.ht-disc svg{display:block;width:100%;height:auto;overflow:visible}
+/* 信号层：JS 接管后才盖上来。没 JS 时就是一张干净的唱片，不会空一块 */
+.ht-disc-cv{position:absolute;left:0;top:0;width:100%;height:100%;display:none;pointer-events:none}
+.ht-disc.cv-on .ht-disc-cv{display:block}
+
+/* 唱臂：暂停时抬起来离开盘面，播放时垂下去压到纹路上 */
+.ht-arm{transform-box:view-box;transform-origin:556px 72px;
+  transform:rotate(42deg);transition:transform 1.05s cubic-bezier(.36,.92,.24,1)}
+.ht-disc.playing .ht-arm{transform:rotate(0deg)}
+
+/* 音符：常驻漂浮，不跟播放状态绑定——页面静着也得有晚安的气 */
+.htm-note{animation:htNoteUp 8.4s ease-in-out infinite;opacity:0;will-change:transform,opacity}
+.htm-note.n1{animation-delay:0s}
+.htm-note.n2{animation-delay:1.4s}
+.htm-note.n3{animation-delay:2.8s}
+.htm-note.n4{animation-delay:4.2s}
+.htm-note.n5{animation-delay:5.6s}
+.htm-note.n6{animation-delay:7s}
+/* 盘面上的小爆点，像信号打到某处炸开一下 */
+.ht-spark{animation:htSpark 5.2s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.ht-spark.sp2{animation-delay:2.6s}
+
+@keyframes htNoteUp{
+  0%{opacity:0;transform:translate(0,14px) scale(.82)}
+  16%{opacity:.92;transform:translate(-2px,0) scale(1)}
+  58%{opacity:.5;transform:translate(-8px,-30px) scale(1.02)}
+  100%{opacity:0;transform:translate(-14px,-62px) scale(1.06)}}
+@keyframes htSpark{
+  0%,72%,100%{opacity:0;transform:scale(.4)}
+  80%{opacity:.9;transform:scale(1)}
+  92%{opacity:.25;transform:scale(1.18)}}
+@keyframes htPulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+/* ---------- 报名面板：仪器感细线框 + 四角刻度 ---------- */
+.ht-sign{margin:30px auto 0;max-width:860px;padding:40px 46px 34px;border-radius:2px;
+  background:linear-gradient(180deg,rgba(255,157,107,.05),rgba(255,157,107,.012));
+  border:1px solid rgba(255,200,164,.16);box-shadow:none}
+.ht-sign::before{content:"";position:absolute;inset:-1px;pointer-events:none;opacity:.55;
+  background:
+    linear-gradient(#ff9d6b 0 0) left top/18px 1px no-repeat,
+    linear-gradient(#ff9d6b 0 0) left top/1px 18px no-repeat,
+    linear-gradient(#ff9d6b 0 0) right top/18px 1px no-repeat,
+    linear-gradient(#ff9d6b 0 0) right top/1px 18px no-repeat,
+    linear-gradient(#ff9d6b 0 0) left bottom/18px 1px no-repeat,
+    linear-gradient(#ff9d6b 0 0) left bottom/1px 18px no-repeat,
+    linear-gradient(#ff9d6b 0 0) right bottom/18px 1px no-repeat,
+    linear-gradient(#ff9d6b 0 0) right bottom/1px 18px no-repeat}
+.ht-sign h2{font-size:28px;letter-spacing:.14em;color:#fdf2e6}
+.ht-sign .ht-hint{font-family:var(--ht-mono);font-size:10.5px;letter-spacing:.08em;color:rgba(255,200,164,.5)}
+.ht-field label{font-family:var(--ht-mono);font-size:11px;letter-spacing:.04em;color:rgba(255,200,164,.78);min-height:38px}
+.ht-idx{font-family:var(--ht-mono);font-size:10px;color:var(--ht-blue);background:rgba(255,157,107,.07);
+  border:1px solid rgba(255,157,107,.3);border-radius:2px;width:22px;height:20px;margin-right:8px}
+.ht-field .ht-tip{font-size:10.5px;color:rgba(255,200,164,.4)}
+.ht-field input,.ht-field textarea,.ht-wall-input{font-family:var(--ht-mono)!important;font-size:13px;color:#fdf1e4}
+.ht-field input,.ht-field textarea{border-bottom:1px solid rgba(255,200,164,.22)!important;padding:6px 2px}
+.ht-field input:focus,.ht-field textarea:focus{border-bottom-color:var(--ht-blue)!important}
+.ht-select-menu{background:#1f1226;border:1px solid rgba(255,200,164,.2);border-radius:2px;box-shadow:0 18px 40px -22px #000}
+.ht-wall-opt{font-family:var(--ht-mono)}
+.ht-agree{font-family:var(--ht-mono);font-size:10.5px;color:rgba(255,200,164,.55)}
+.ht-agree input{-webkit-appearance:none;appearance:none;margin:0;position:relative;cursor:pointer;
+  border:1px solid rgba(255,157,107,.5);border-radius:4px;background:rgba(255,157,107,.07);
+  transition:background .2s,border-color .2s,box-shadow .2s}
+.ht-agree input::after{content:"";position:absolute;left:5px;top:2px;width:5px;height:9px;
+  border:1.6px solid #2a1122;border-top:0;border-left:0;transform-origin:center;
+  transform:rotate(42deg) scale(0);transition:transform .18s cubic-bezier(.3,1.5,.5,1)}
+.ht-agree:hover input{border-color:rgba(255,157,107,.85);background:rgba(255,157,107,.14)}
+.ht-agree input:checked{background:linear-gradient(160deg,#ffbd8e,#ff7d5a);
+  border-color:rgba(255,157,107,.95);box-shadow:0 0 12px rgba(255,140,90,.45)}
+.ht-agree input:checked::after{transform:rotate(42deg) scale(1)}
+.ht-agree input:focus-visible{outline:2px solid rgba(255,157,107,.5);outline-offset:2px}
+.ht-agree a,.ht-privacy a{color:var(--ht-blue)}
+.ht-privacy{font-family:var(--ht-mono);font-size:10px;letter-spacing:.06em}
+
+.ht-btn{border-radius:2px;border:1px solid rgba(255,157,107,.55);color:#fff8f2;font-size:17px;letter-spacing:.14em;
+  background:linear-gradient(180deg,rgba(255,157,107,.24),rgba(255,157,107,.1));text-shadow:0 0 14px rgba(255,157,107,.35);
+  box-shadow:none;padding:15px 18px}
+.ht-btn::before{content:"\266A";font-family:var(--ht-mono);font-size:16px;color:var(--ht-blue)}
+.ht-btn::after{color:rgba(255,200,164,.7)}
+.ht-btn:hover{background:linear-gradient(180deg,rgba(255,157,107,.28),rgba(255,157,107,.12));
+  box-shadow:0 0 0 1px rgba(255,157,107,.55),0 0 26px -8px rgba(255,157,107,.7);transform:translateY(-1px)}
+
+/* ---------- 页脚 ---------- */
+.ht-foot{padding:44px 20px 40px}
+.ht-foot p{font-family:var(--ht-mono);font-size:10px;letter-spacing:.2em;color:rgba(255,200,164,.5)}
+.ht-foot .ht-motto{font-family:'Zhibi',sans-serif;font-size:15px;letter-spacing:.26em;color:#ffe6d0}
+.ht-foot .ht-moonmini{opacity:.55}
+
+/* ---------- 响应式 ---------- */
+@media(max-width:880px){
+  .ht-hero-grid{grid-template-columns:1fr;gap:34px;max-width:none}
+  .ht-hero{padding:64px 0 20px;text-align:center}
+  .ht-hero::before{left:50%;right:auto;top:10%;transform:translateX(-50%);width:min(760px,120vw)}
+  .ht-hero-inner{grid-template-columns:minmax(0,1fr);row-gap:2px}
+  .ht-hero-copy{text-align:center}
+  .ht-hero-meta{justify-content:center;margin-top:22px}
+  .ht-lead{margin-left:auto;margin-right:auto}
+  .ht-hero-side{position:static;right:auto;top:auto;width:100%;height:auto;max-width:440px;margin:0 auto}
+  .ht-disc{max-width:440px;margin:0 auto}
+}
+@media(max-width:560px){
+  .ht-hero{padding:60px 0 64px}
+  .ht-hero-side{max-width:360px}
+  .ht-disc{max-width:360px}
+  .ht-sign{padding:30px 18px 26px;margin-top:44px}
+  .ht-hero-tag{margin-top:20px}
+  .ht-status{margin:10px 0 0}
+}
+@media(prefers-reduced-motion:reduce){
+  .htm-note{animation:none!important}
+  .ht-arm{transition:none!important}
+  .htm-note{opacity:.55}
+}
+</style>
+</head>
+<body>
+<th:block th:fragment="content">
+
+<article class="ht-page">
+<div class="ht-wrap">
+
+  <!-- 首屏 -->
+  <section class="ht-hero">
+    <div class="ht-hero-inner">
+      <div class="ht-hero-copy">
+      <p class="ht-tiny ht-rise">GOOD NIGHT · EVERY NIGHT</p>
+      <h1 class="ht-rise ht-r2">晚安计划
+        <svg class="ht-under" viewBox="0 0 200 9" preserveAspectRatio="none"><path class="ht-pinkline ht-draw" pathLength="1" d="M3 6 C52 2 122 8 197 4" stroke-width="4"/></svg>
+      </h1>
+      <p class="ht-sub ht-rise ht-r3">跨年的五个夜晚，<em>五封信</em></p>
+      <p class="ht-lead ht-rise ht-r4">这一年，你辛苦了。把今天轻轻放下，<br>每晚 22:00，<em>一封写给你的信</em>，陪你入睡。</p>
+
+      <div class="ht-hero-meta ht-rise ht-r5">
+        <span class="ht-hero-tag">FROM TONIGHT · 五个夜晚</span>
+        <span class="ht-status">报名进行中 · 名额有限</span>
+      </div>
+      </div>
+
+      <div class="ht-hero-side ht-rise ht-r3">
+        <div class="ht-disc-stage">
+          <button class="ht-disc" id="htDisc" type="button" aria-label="暂停晚安音乐" title="点击 暂停 / 继续 晚安音乐">
+            <svg viewBox="0 0 600 400" aria-hidden="true">
+              <defs>
+                <radialGradient id="htBody" cx="56%" cy="32%" r="74%">
+                  <stop offset="0" stop-color="#ffb884" stop-opacity=".95"/>
+                  <stop offset="22%" stop-color="#f08a5e" stop-opacity=".93"/>
+                  <stop offset="48%" stop-color="#c85b66" stop-opacity=".93"/>
+                  <stop offset="74%" stop-color="#8b3a5c" stop-opacity=".95"/>
+                  <stop offset="92%" stop-color="#4a1c42" stop-opacity=".97"/>
+                  <stop offset="100%" stop-color="#2d1132"/>
+                </radialGradient>
+                <radialGradient id="htHalo"><stop offset="0" stop-color="#ff9a5e" stop-opacity=".40"/><stop offset="50%" stop-color="#c04a4b" stop-opacity=".16"/><stop offset="100%" stop-color="#4a1c3a" stop-opacity="0"/></radialGradient>
+                <radialGradient id="htTop" cx="50%" cy="18%" r="78%">
+                  <stop offset="0" stop-color="#ffd3a4" stop-opacity=".13"/><stop offset="55%" stop-color="#ffb87d" stop-opacity=".04"/><stop offset="100%" stop-color="#ff9648" stop-opacity="0"/>
+                </radialGradient>
+                <radialGradient id="htLabel" cx="42%" cy="26%" r="82%">
+                  <stop offset="0" stop-color="#ffc79a"/><stop offset="46%" stop-color="#e87a63"/>
+                  <stop offset="80%" stop-color="#a8455f"/><stop offset="100%" stop-color="#6d2a4c"/>
+                </radialGradient>
+                <linearGradient id="htMetal" x1="10%" y1="0%" x2="90%" y2="100%">
+                  <stop offset="0" stop-color="#fff0d8"/><stop offset="48%" stop-color="#e0b98d"/><stop offset="100%" stop-color="#a4734d"/>
+                </linearGradient>
+              </defs>
+
+              <!-- 盘下的暖光 -->
+              <ellipse cx="280" cy="276" rx="320" ry="130" fill="url(#htHalo)"/>
+              <!-- 盘面整体沿平面再转 15°：椭圆长轴斜着上扬，才有参考图那种"斜放的盘子" -->
+              <g transform="rotate(-15 280 272)">
+
+              <!-- 盘沿厚度：比盘面低一点的那层，露出下缘的一条边 -->
+              <ellipse cx="280" cy="288" rx="272" ry="92.5" fill="#0c0610" opacity=".55"/>
+              <ellipse cx="280" cy="281" rx="272" ry="92.5" fill="#6b2b45"/>
+              <ellipse cx="280" cy="272" rx="272" ry="92.5" fill="url(#htBody)"/>
+
+              <!-- 纹路 -->
+              <g fill="none" stroke="#fff6ea" stroke-opacity=".34" stroke-width="1.1">
+                <ellipse cx="280" cy="272" rx="66" ry="22.4"/>
+                <ellipse cx="280" cy="272" rx="84" ry="28.6"/>
+                <ellipse cx="280" cy="272" rx="102" ry="34.7"/>
+                <ellipse cx="280" cy="272" rx="120" ry="40.8"/>
+                <ellipse cx="280" cy="272" rx="138" ry="46.9"/>
+                <ellipse cx="280" cy="272" rx="156" ry="53.0"/>
+                <ellipse cx="280" cy="272" rx="174" ry="59.2"/>
+                <ellipse cx="280" cy="272" rx="192" ry="65.3"/>
+                <ellipse cx="280" cy="272" rx="210" ry="71.4"/>
+                <ellipse cx="280" cy="272" rx="228" ry="77.5"/>
+                <ellipse cx="280" cy="272" rx="246" ry="83.6"/>
+                <ellipse cx="280" cy="272" rx="264" ry="89.8"/>
+              </g>
+
+              <!-- 盘面顶部高光 + 外圈一道细亮边 -->
+              <ellipse cx="280" cy="272" rx="272" ry="92.5" fill="url(#htTop)"/>
+              <ellipse cx="280" cy="272" rx="272" ry="92.5" fill="none" stroke="#ffe4c4" stroke-opacity=".40"/>
+              <ellipse cx="280" cy="272" rx="274" ry="94" fill="none" stroke="#ffc48f" stroke-opacity=".10"/>
+
+              <!-- 小爆点 -->
+              <g stroke="#fff3e2" stroke-width="1.3" stroke-linecap="round" fill="none" opacity=".85">
+                <g class="ht-spark sp1">
+                <g transform="translate(214,262)">
+                  <path d="M3.5 0.0 L10.0 0.0"/>
+                  <path d="M2.5 2.5 L4.9 4.9"/>
+                  <path d="M0.0 3.5 L0.0 10.0"/>
+                  <path d="M-2.5 2.5 L-4.9 4.9"/>
+                  <path d="M-3.5 0.0 L-10.0 0.0"/>
+                  <path d="M-2.5 -2.5 L-4.9 -4.9"/>
+                  <path d="M-0.0 -3.5 L-0.0 -10.0"/>
+                  <path d="M2.5 -2.5 L4.9 -4.9"/>
+                </g>
+                </g>
+                <g class="ht-spark sp2">
+                <g transform="translate(372,232)">
+                  <path d="M3.5 0.0 L10.0 0.0"/>
+                  <path d="M2.5 2.5 L4.9 4.9"/>
+                  <path d="M0.0 3.5 L0.0 10.0"/>
+                  <path d="M-2.5 2.5 L-4.9 4.9"/>
+                  <path d="M-3.5 0.0 L-10.0 0.0"/>
+                  <path d="M-2.5 -2.5 L-4.9 -4.9"/>
+                  <path d="M-0.0 -3.5 L-0.0 -10.0"/>
+                  <path d="M2.5 -2.5 L4.9 -4.9"/>
+                </g>
+                </g>
+              </g>
+
+              <!-- 中心标签：一圈暖色小标签 + 中间的出片孔 -->
+              <ellipse cx="280" cy="272" rx="58" ry="19.7" fill="url(#htLabel)"/>
+              <ellipse cx="280" cy="272" rx="58" ry="19.7" fill="none" stroke="#ffd9b4" stroke-opacity=".34"/>
+              <ellipse cx="280" cy="272" rx="11" ry="3.7" fill="#170b19"/>
+              <circle cx="280" cy="272" r="1.6" fill="#fdf1e2" opacity=".85"/>
+
+              <!-- 飘在盘上的音符 -->
+              <g fill="#fff8ee">
+                <text class="htm-note n1" x="150" y="318" font-size="26">&#9834;</text>
+                <text class="htm-note n2" x="432" y="298" font-size="21">&#9834;</text>
+                <text class="htm-note n3" x="236" y="186" font-size="27">&#9833;</text>
+                <text class="htm-note n4" x="398" y="350" font-size="19">&#9834;</text>
+                <text class="htm-note n5" x="104" y="286" font-size="20">&#9833;</text>
+                <text class="htm-note n6" x="318" y="356" font-size="23">&#9834;</text>
+              </g>
+
+              </g>
+
+              <!-- 唱臂：从右上垂下来，针落在盘右缘的纹路上 -->
+              <g class="ht-arm">
+                <line x1="556" y1="72" x2="556" y2="16" stroke="#e8c39c" stroke-width="3.6" stroke-linecap="round"/>
+                <rect x="546" y="0" width="20" height="32" rx="8" fill="url(#htMetal)" opacity=".95"/>
+                <line x1="556" y1="72" x2="502" y2="206" stroke="url(#htMetal)" stroke-width="4.4" stroke-linecap="round"/>
+                <circle cx="556" cy="72" r="16" fill="#2a1611" stroke="#ffe4c4" stroke-opacity=".45"/>
+                <circle cx="556" cy="72" r="9" fill="#120807" stroke="#ffe4c4" stroke-opacity=".3"/>
+                <g transform="rotate(146 500 208)">
+                  <rect x="486" y="201" width="28" height="14" rx="2.6" fill="url(#htMetal)"/>
+                  <rect x="486" y="201" width="28" height="8" rx="2.4" fill="#fff6e6" opacity=".5"/>
+                  <rect x="486" y="208" width="10" height="7" rx="1.6" fill="#3a2020" opacity=".8"/>
+                </g>
+                <circle cx="489" cy="212" r="1.8" fill="#fff8f2"/>
+              </g>
+            </svg>
+            <canvas class="ht-disc-cv" aria-hidden="true"></canvas>
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 报名 -->
+  <div class="ht-sign ht-rise ht-r5" id="sign">
+    <svg class="ht-sbox" viewBox="0 0 680 580" preserveAspectRatio="none"><path class="ht-line" stroke-width="2.4" d="M16 24 C212 12 478 28 664 16 C672 196 656 426 668 566 C448 576 202 562 18 572 C10 406 24 196 16 24"/></svg>
+    <h2>报名晚安计划</h2>
+    <p class="ht-hint">留下联系方式，五个夜晚的来信，就从今晚开始。</p>
+    <form id="gnForm" novalidate>
+      <div class="ht-form-grid">
+        <div class="ht-field"><label><span class="ht-idx">01</span>邮箱地址 <span class="ht-req">*</span><span class="ht-tip">只用于这五封信</span></label>
+          <input type="email" id="email" placeholder="用于接收这五封信" autocomplete="email"></div>
+        <div class="ht-field"><label><span class="ht-idx">02</span>你的称呼 <span class="ht-req">*</span><span class="ht-tip">会出现在写给你的信里</span></label>
+          <input type="text" id="nick" placeholder="我们该怎样称呼你" autocomplete="nickname"></div>
+        <div class="ht-field"><label><span class="ht-idx">03</span>所属校墙 <span class="ht-req">*</span><span class="ht-tip">找不到选「其他」</span></label>
+          <span class="ht-select" id="schoolSelect">
+            <span class="ht-wall-display" id="wallDisplay" aria-hidden="true"></span>
+            <input class="ht-wall-input" id="wallInput" type="text" placeholder="输入校墙名称搜索…" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="schoolMenu">
+            <button class="ht-wall-clear" id="wallClear" type="button" aria-label="清除选择">×</button>
+            <span class="ht-wall-caret" aria-hidden="true"></span>
+            <span class="ht-select-menu" id="schoolMenu" role="listbox"><span id="wallOpts"></span></span>
+            <select id="school" required aria-hidden="true"><option value=""></option></select>
+          </span></div>
+        <div class="ht-field ht-field--wide"><label><span class="ht-idx">04</span>写一句晚安 <span class="ht-req">*</span><span class="ht-tip">至少 20 字 · 也许会成为某封信的开头</span></label>
+          <textarea id="wish" rows="2" placeholder="想说的话，都写在这里…"></textarea></div>
+      </div>
+      <label class="ht-agree"><input type="checkbox" id="consent">
+        <span>我已阅读并同意 <a href="#" id="policyOpen">《隐私说明》</a>，同意接收晚安计划邮件。</span></label>
+      <button class="ht-btn" type="submit">
+        <svg viewBox="0 0 400 62" preserveAspectRatio="none"><path class="ht-line" stroke-width="2.2" d="M6 8 C120 2 280 12 394 6 C398 24 394 44 396 58 C260 62 130 54 8 60 C4 42 10 24 6 8"/></svg>
+        <span>报名晚安计划<span class="ht-btn-sub"> · 收下第一封信</span></span>
+      </button>
+      <p class="ht-privacy">邮箱信息受保护 · 随时可退订 · <a href="#" id="policyOpen2">《隐私说明》</a></p>
+    </form>
+  </div>
+
+  <div class="ht-foot">
+    <svg class="ht-moonmini" viewBox="0 0 70 70"><path class="ht-line" stroke-width="2" d="M46 10 C29 12 18 26 18 42 C18 58 31 68 47 66 C35 59 29 47 29 36 C29 25 35 15 46 10 Z"/></svg>
+    <p class="ht-motto">互动宣教 · 多元交流</p>
+    <p>全国高校自媒体联盟</p>
+  </div>
+</div>
+</article>
+
+<audio id="htBgm" src="/themes/theme-nucma/assets/audio/goodnight-bgm.mp3" loop preload="auto"></audio>
+
+<div class="ht-mask" id="mask">
+  <div class="ht-policy">
+    <button class="ht-x" id="px" aria-label="关闭">×</button>
+    <svg class="ht-pbox" viewBox="0 0 600 700" preserveAspectRatio="none"><path class="ht-line" stroke-width="2.4" d="M14 18 C200 8 410 20 588 12 C596 220 584 480 592 688 C400 696 190 682 16 690 C8 470 20 220 14 18"/></svg>
+    <h3>晚安计划 · 隐私说明</h3>
+    <p class="ht-meta">生效日期：2026 年 11 月 23 日 · 全国高校自媒体联盟</p>
+    <p class="ht-lead">我们只收集完成这五封信所必需的信息，不会把你的邮箱用于活动以外的用途。</p>
+    <h4>一、我们收集哪些信息</h4>
+    <ul><li>报名信息：邮箱、称呼、所属校墙与学校、写下的晚安。</li><li>验证记录：验证码发送与校验结果，仅用于确认邮箱真实有效。</li><li>防刷与统计：提交时间、IP、设备标识，仅用于限流与防止重复报名。</li></ul>
+    <h4>二、我们如何使用</h4><p>在跨年的夜晚按活动安排向你发送晚安邮件；核验邮箱归属；统计各校墙报名人数（不含个人邮箱）；排查异常提交。</p>
+    <h4>三、内容交换与公开展示</h4><p>你写下的晚安内容可能参与活动的「内容交换」，或以匿名形式出现在活动页面与邮件中。展示时不附带你的邮箱。</p>
+    <h4>四、邮件与退订</h4><p>每封邮件底部均提供退订方式；也可通过页面公布的联系邮箱要求退订或删除信息，我们会在核验后 7 个工作日内处理。</p>
+    <h4>五、保存期限与安全</h4><p>报名数据仅活动运营人员因发信、统计、答疑而访问。活动结束后 90 天内删除或匿名化处理。</p>
+    <h4>六、共享与披露</h4><p>我们不出售、出租你的个人信息。仅为投递邮件向邮件服务方传输收件地址，或依法律要求披露。</p>
+    <h4>七、你的权利</h4><p>你可以要求查询、更正、删除报名信息，撤回同意或退订邮件。</p>
+    <h4>八、未成年人</h4><p>若未满 14 周岁，请在监护人同意与指导下报名。</p>
+    <h4>九、本说明的更新</h4><p>活动调整时可能更新本说明，更新版本在本页面公布并自公布之日起生效。</p>
+    <button class="ht-ok" id="pok"><svg viewBox="0 0 180 52" preserveAspectRatio="none"><path class="ht-line" stroke-width="2" d="M6 8 C58 3 122 12 174 6 C178 22 174 40 176 48 C118 52 58 44 8 50 C4 36 10 20 6 8"/></svg>我知道了</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  /* heytea2：去掉入场动画。没有任何定时器、没有月亮搬移、没有强制重排，
+     只把 .ht-page 标记为 ready 让内容渐显，首屏可交互时间最短。 */
+  var page=document.querySelector('.ht-page');
+  if(page)page.classList.add('ht-ready');
+})();
+
+(function(){
+  var mask=document.getElementById('mask');
+  function open(){mask.classList.add('open');document.body.style.overflow='hidden'}
+  function close(){mask.classList.remove('open');document.body.style.overflow=''}
+  ['policyOpen','policyOpen2'].forEach(function(id){var e=document.getElementById(id);if(e)e.addEventListener('click',function(ev){ev.preventDefault();open()})});
+  ['px','pok'].forEach(function(id){var e=document.getElementById(id);if(e)e.addEventListener('click',close)});
+  mask.addEventListener('click',function(e){if(e.target===mask)close()});
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
+
+  /* 仿稚笔官网：鼠标在展签上移动时，卡片像被线牵引一样轻轻摆动 */
+  if(window.matchMedia&&window.matchMedia('(hover:hover) and (prefers-reduced-motion:no-preference)').matches){
+    document.querySelectorAll('.ht-note').forEach(function(card){
+      var top=card.querySelector('.ht-note-top');
+      card.addEventListener('pointermove',function(e){
+        var r=card.getBoundingClientRect(),
+            x=(e.clientX-r.left)/r.width-.5,
+            y=(e.clientY-r.top)/r.height-.5;
+        card.style.setProperty('--ht-tilt',(x*8)+'deg');
+        if(top)top.style.transform='perspective(900px) rotateX('+(-y*10)+'deg) rotateY('+(x*10)+'deg)';
+      });
+      card.addEventListener('pointerleave',function(){
+        card.style.setProperty('--ht-tilt','0deg');
+        if(top)top.style.transform='';
+      });
+    });
+  }
+
+  var toSign=document.getElementById('htToSign'),sign=document.getElementById('sign');
+  if(toSign&&sign)toSign.addEventListener('click',function(){sign.scrollIntoView({behavior:'smooth',block:'start'})});
+
+  /* 校墙 combobox：与 gn 一致的搜索式选择器（输入搜索 + 头像 + 名称/学校 + 选中高亮 + × 清空） */
+  (function(){
+    var wrap=document.getElementById('schoolSelect'),
+        input=document.getElementById('wallInput'),
+        clear=document.getElementById('wallClear'),
+        display=document.getElementById('wallDisplay'),
+        optsBox=document.getElementById('wallOpts'),
+        sel=document.getElementById('school');
+    if(!wrap||!input||!sel)return;
+    var items=[]; // {label,value,school,avatar,escLabel,escValue,escSchool,escAvatar}
+    function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;')}
+    function syncClear(){clear.style.display=sel.value?'block':'none'}
+    function setWall(it){
+      sel.value=it.value;input.value=it.label;wrap.classList.remove('err');closeMenu();syncClear();
+      var initial=esc((it.label||'校').charAt(0));
+      var av=it.avatar?'<img src="'+it.escAvatar+'" alt="" width="22" height="22" onerror="this.style.display=\'none\'">':initial;
+      display.innerHTML='<span class="ht-wall-av">'+av+'</span><span class="nm">'+it.escLabel+(it.school?'<em>（'+it.escSchool+'）</em>':'')+'</span>';
+      wrap.classList.add('has-sel');
+      Array.prototype.forEach.call(optsBox.querySelectorAll('.ht-wall-opt'),function(o){o.classList.toggle('sel',o.getAttribute('data-val')===it.value)});
+    }
+    function editWall(){wrap.classList.remove('has-sel')}
+    function openMenu(){wrap.classList.add('open');input.setAttribute('aria-expanded','true')}
+    function closeMenu(){wrap.classList.remove('open');input.setAttribute('aria-expanded','false')}
+    function renderOpts(filter){
+      var q=(filter||'').trim().toLowerCase(),html='',shown=0;
+      for(var i=0;i<items.length;i++){
+        var it=items[i];
+        if(q&&it.label.toLowerCase().indexOf(q)<0&&it.school.toLowerCase().indexOf(q)<0)continue;
+        var initial=esc(it.label.charAt(0));
+        var av=it.avatar?'<img src="'+it.escAvatar+'" alt="" width="22" height="22" onerror="this.style.display=\'none\'">':initial;
+        html+='<button type="button" class="ht-wall-opt'+(sel.value===it.value?' sel':'')+'" data-val="'+it.escValue+'" role="option">'
+            +'<span class="ht-wall-av">'+av+'</span>'
+            +'<span class="nm">'+it.escLabel+'<span class="sch">（'+it.escSchool+'）</span></span></button>';
+        shown++;
+      }
+      optsBox.innerHTML=shown?html:'<div class="ht-wall-empty">没有匹配的校墙，可直接选「其他」</div>';
+      Array.prototype.forEach.call(optsBox.querySelectorAll('.ht-wall-opt[data-val]'),function(o){
+        o.addEventListener('mousedown',function(e){e.preventDefault()});
+        o.addEventListener('click',function(){
+          var v=o.getAttribute('data-val'),hit=null;
+          for(var k=0;k<items.length;k++){if(items[k].value===v){hit=items[k];break}}
+          setWall(hit||{value:v,label:o.querySelector('.nm').childNodes[0].nodeValue});
+          input.focus();
+        });
+      });
+    }
+    function loadItems(list){
+      items=(list||[]).slice().sort(function(a,b){return String(a.label||'').localeCompare(String(b.label||''),'zh-CN')});
+      items.push({label:'其他 / 未列出',value:'其他',school:'',avatar:'',escLabel:'其他 / 未列出',escValue:'其他',escSchool:'',escAvatar:''});
+      var html='<option value=""></option>';
+      items.forEach(function(it){html+='<option value="'+it.escValue+'">'+it.escLabel+'</option>'});
+      sel.innerHTML=html;
+    }
+    // 与 gn 同源：PluginMembers 成员列表；失败时只给「其他」
+    fetch('/apis/api.plugin.halo.run/v1alpha1/plugins/PluginMembers/members?size=100',{credentials:'same-origin'})
+      .then(function(r){return r.ok?r.json():null})
+      .then(function(d){
+        var list=(d&&d.items||[]).map(function(m){
+          var s=m.spec||{},label=String(s.displayName||''),school=String(s.school||'');
+          if(!label)return null;
+          return {label:label,value:school||label,school:school,avatar:String(s.avatar||''),
+            escLabel:esc(label),escValue:esc(school||label),escSchool:esc(school),escAvatar:esc(s.avatar||'')};
+        }).filter(Boolean);
+        loadItems(list);
+      })
+      .catch(function(){loadItems([])});
+    display.addEventListener('click',function(){editWall();input.focus();input.select();renderOpts('');openMenu()});
+    input.addEventListener('focus',function(){editWall();var v=input.value.trim(),hit=null;
+      for(var i=0;i<items.length;i++){if(items[i].label===v||items[i].value===v){hit=items[i];break}}
+      renderOpts(hit&&sel.value?'':v);openMenu()});
+    input.addEventListener('input',function(){renderOpts(input.value);openMenu()});
+    input.addEventListener('click',function(){var v=input.value.trim(),hit=null;
+      for(var i=0;i<items.length;i++){if(items[i].label===v||items[i].value===v){hit=items[i];break}}
+      renderOpts(hit&&sel.value?'':v);if(hit&&sel.value)input.select();openMenu()});
+    input.addEventListener('blur',function(){setTimeout(function(){
+      closeMenu();var v=input.value.trim();
+      if(v&&!sel.value){var hit=null;
+        for(var i=0;i<items.length;i++){if(items[i].label===v||items[i].value===v){hit=items[i];break}}
+        if(hit)setWall(hit);else input.value='';
+      }else if(sel.value){
+        var cur=null;for(var j=0;j<items.length;j++){if(items[j].value===sel.value){cur=items[j];break}}
+        if(cur)setWall(cur);else wrap.classList.add('has-sel');
+      }
+    },150)});
+    clear.addEventListener('mousedown',function(e){e.preventDefault()});
+    clear.addEventListener('click',function(){sel.value='';input.value='';wrap.classList.remove('err','has-sel');display.innerHTML='';syncClear();renderOpts('');openMenu();input.focus()});
+    document.addEventListener('click',function(e){if(!wrap.contains(e.target))closeMenu()});
+    document.addEventListener('keydown',function(e){if(e.key==='Escape')closeMenu()});
+    loadItems([]); // 先给「其他」兜底，成员 API 回来后覆盖
+  })();
+
+  var form=document.getElementById('gnForm');
+  form.addEventListener('submit',function(e){
+    e.preventDefault();
+    var email=document.getElementById('email'),nick=document.getElementById('nick'),
+        school=document.getElementById('school'),wish=document.getElementById('wish'),
+        consent=document.getElementById('consent'),bad=null;
+    var wishLen=wish.value.trim().length;
+    if(!/^\S+@\S+\.\S+$/.test(email.value))bad=email;
+    else if(!nick.value.trim())bad=nick;
+    else if(!school.value){bad=document.getElementById('wallInput');document.getElementById('schoolSelect').classList.add('open')}
+    else if(!wishLen){bad=wish;alert('写一句晚安再提交吧～');wish.focus();return}
+    else if(wishLen<20){bad=wish;alert('晚安要写满 20 个字哦，现在只有 '+wishLen+' 个字～');wish.focus();return}
+    else if(!consent.checked)bad=consent;
+    if(bad){bad.focus?bad.focus():null;alert('还有没填好的地方，再看看～');return}
+    alert('写好啦！今晚 22:00，第一封信会来找你。');
+  });
+})();
+
+/* 黑胶唱片 · 信号层
+   照参考片子的做法：盘上每一圈纹路本身就是一条心电图——12 圈同相位，
+   尖峰在半径方向对齐，跟着心跳一起鼓；暂停时振幅慢慢抹平，不是一下定住。
+   只在「播放中（含渐停）+ 页面可见 + 唱片在视口内」时跑 rAF，其余一帧不画。 */
+(function(){
+  var disc=document.getElementById('htDisc');
+  if(!disc)return;
+  var cv=disc.querySelector('.ht-disc-cv');
+  if(!cv||!cv.getContext)return;
+  var ctx=cv.getContext('2d',{alpha:true});
+  if(!ctx)return;
+
+  var VX=0,VY=0,VW=600,VH=400, CX=280,CY=272,SQ=0.34;
+  /* 一个心动周期：平直基线 → P 波 → QRS 尖峰 → T 波（单位是外法向位移倍数） */
+  var PAT=[0,0,0,0,0,0,0,0,0,0,0,0,  .10,.07,  0,0,0,0,0,0,  -.16,.02,1,-.92,.18,  0,0,0,0,0,0,  .14,.08,  0,0,0,0,0,0,0];
+  var L=PAT.length, BEATS=6, N=BEATS*L*4;
+
+  /* 12 圈正好压在 SVG 的那些纹路上：振幅、透明度 */
+  var RINGS=[];
+  for(var k=0;k<12;k++){
+    var rx=66+18*k, ry=rx*SQ, i;
+    var bx=new Float32Array(N+1), by=new Float32Array(N+1),
+        ux=new Float32Array(N+1), uy=new Float32Array(N+1);
+    for(i=0;i<=N;i++){
+      var a=Math.PI*2*i/N, ct=Math.cos(a), st=Math.sin(a);
+      bx[i]=CX+rx*ct; by[i]=CY+ry*st;
+      var nx=ry*ct, ny=rx*st, len=Math.sqrt(nx*nx+ny*ny)||1;
+      ux[i]=nx/len; uy[i]=ny/len;
+    }
+    RINGS.push({amp:4.6+k*0.24, op:(k<10?.80:.56), off:(k*13)%L, bx:bx,by:by,ux:ux,uy:uy});
+  }
+
+  var dpr=1, sw=0, sh=0, frozen=0, gap=0, gapTarget=0;
+
+  function resize(){
+    var box=disc.getBoundingClientRect();
+    var w=box.width||disc.clientWidth||VW;
+    var h=box.height||Math.round(w*VH/VW);
+    dpr=Math.min(window.devicePixelRatio||1,2);
+    cv.width=Math.max(1,Math.round(w*dpr));
+    cv.height=Math.max(1,Math.round(h*dpr));
+    sw=w; sh=h;
+  }
+
+  function frame(t){
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.clearRect(0,0,cv.width,cv.height);
+    var sc=sw/VW||1;
+    ctx.setTransform(dpr*sc,0,0,dpr*sc, dpr*((sw-VW*sc)/2-VX*sc), dpr*((sh-VH*sc)/2-VY*sc));
+    /* 和 SVG 里盘面那层同样的 -15°，波形才会严丝合缝压在自己的纹路上 */
+    ctx.translate(CX,CY); ctx.rotate(-15*Math.PI/180); ctx.translate(-CX,-CY);
+    ctx.lineJoin='round'; ctx.lineCap='round';
+    if(gap<=0)return;
+
+    /* 每圈绕一圈走 3 个心动周期，各自带一个固定相位偏移（尖峰就散开落在不同角度），
+       整体再极慢地往前爬，看着像盘子在缓缓转 */
+    var spin=(t*0.26)%L;
+    /* 心跳包络：每 1.05 秒鼓一下再落回去，这就是「波纹在跳」的来源 */
+    var ph=(t%1.05)/1.05;
+    var beat=(0.70+0.42*Math.exp(-ph*5.5))*gap;
+
+    var r,kk,ii,x,y,v,p,j,f;
+    for(kk=0;kk<RINGS.length;kk++){
+      r=RINGS[kk];
+      ctx.beginPath();
+      for(ii=0;ii<=N;ii++){
+        p=(ii/N)*BEATS*L+spin+r.off;
+        j=Math.floor(p)%L; f=p-Math.floor(p);
+        v=(PAT[j]*(1-f)+PAT[(j+1)%L]*f)*r.amp*beat;
+        x=r.bx[ii]+r.ux[ii]*v; y=r.by[ii]+r.uy[ii]*v;
+        if(ii)ctx.lineTo(x,y); else ctx.moveTo(x,y);
+      }
+      ctx.strokeStyle='rgba(255,250,242,'+(r.op*gap).toFixed(3)+')';
+      ctx.lineWidth=1.15;
+      ctx.stroke();
+    }
+  }
+
+  function clearAll(){
+    ctx.setTransform(1,0,0,1,0,0);
+    ctx.clearRect(0,0,cv.width,cv.height);
+  }
+
+  var reduced=false;
+  try{ reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches }catch(e){}
+
+  var playing=false, onScreen=true, vis=!document.hidden, raf=0, lastTs=0;
+
+  function loop(ts){
+    if(ts-lastTs<33){ raf=requestAnimationFrame(loop); return }
+    lastTs=ts; frozen=ts/1000;
+    /* 渐停 / 渐起：每帧往目标靠一点，暂停不会「啪」一下定住 */
+    gap+=(gapTarget-gap)*0.085;
+    if(gapTarget===0&&gap<0.012){
+      gap=0; cancelAnimationFrame(raf); raf=0; clearAll(); return;
+    }
+    raf=requestAnimationFrame(loop);
+    frame(frozen);
+  }
+  function apply(){
+    var run=(playing||gap>0.012)&&onScreen&&vis&&!reduced;
+    if(run&&!raf){ lastTs=0; raf=requestAnimationFrame(loop) }
+    else if(!run&&raf){ cancelAnimationFrame(raf); raf=0; clearAll() }
+  }
+
+  resize();
+  disc.classList.add('cv-on');
+  /* draw(t) 只给自检用：headless 里 rAF 不推进，只能手动喂时间轴验证画面确实在变 */
+  disc.htAnim={
+    setPlaying:function(v){
+      playing=!!v; gapTarget=playing?1:0;
+      /* 起播时从极小值往上爬，第一帧不会突然冒出一片线 */
+      if(playing&&gap<0.05)gap=0.05;
+      apply();
+    },
+    draw:function(t){ frozen=t||0; gap=1; gapTarget=1; frame(frozen) }
+  };
+
+  function redraw(){ resize(); if(playing)frame(frozen); }
+  if(window.ResizeObserver){
+    new ResizeObserver(redraw).observe(disc);
+  }else{
+    window.addEventListener('resize',redraw);
+  }
+  if('IntersectionObserver' in window){
+    new IntersectionObserver(function(es){ onScreen=es[0].isIntersecting; apply() },{threshold:.05}).observe(disc);
+  }
+  document.addEventListener('visibilitychange',function(){ vis=!document.hidden; apply() });
+})();
+
+/* 晚安音乐：进页面就当「正在播放」——唱针落盘、信号在纹路上走。
+   浏览器会拦带声音的自动播放，所以 play() 被拒时不改视觉状态；
+   用户第一次点唱片就把声音接上。
+   视觉状态 want 和声音状态 audible 分开记，避免出现"点了反而停掉"的怪事。 */
+(function(){
+  var bgm=document.getElementById('htBgm'),
+      disc=document.getElementById('htDisc');
+  if(!bgm||!disc)return;
+  var want=true, audible=false;
+
+  function paint(){
+    disc.classList.toggle('playing',want);
+    disc.setAttribute('aria-label',want?'暂停晚安音乐':'播放晚安音乐');
+    if(disc.htAnim)disc.htAnim.setPlaying(want);
+  }
+  function start(){
+    var p=bgm.play();
+    if(p&&p.then)p.then(function(){audible=true;paint()}).catch(function(){audible=false;paint()});
+    else{audible=!bgm.paused;paint()}
+  }
+  function toggle(){
+    if(want&&!audible){ start(); return }   /* 想播但没声：这一下先开声音 */
+    want=!want;
+    if(want)start(); else bgm.pause();
+    paint();
+  }
+  disc.addEventListener('click',toggle);
+  bgm.addEventListener('play',function(){audible=true;paint()});
+  bgm.addEventListener('pause',function(){audible=false;paint()});
+
+  paint();   /* 先按"正在播放"上视觉，唱针落下去 */
+  start();   /* 再试自动播放，成功就真的响 */
+
+  /* 有的浏览器只认用户手势：任意一次点击/按键补一次，之后就不再监听 */
+  function once(){
+    document.removeEventListener('pointerdown',once,true);
+    document.removeEventListener('keydown',once,true);
+    if(want&&!audible)start();
+  }
+  document.addEventListener('pointerdown',once,true);
+  document.addEventListener('keydown',once,true);
+})();
+</script>
+</th:block>
+</body>
+</html>
