@@ -4,6 +4,10 @@
 
 ---
 
+## 0.2.48 · 2026-12-26（新增「抽卡翻信」自定义页面模板）
+- 【中】合入 cqxql 侧新增的自定义页面模板「抽卡翻信」（`templates/page_cardflip.html`），后台「外观 → 页面 → 新建页面」可选；套用主题布局，深色舞台作用域样式只作用于该页，不影响其它页面。
+- 【小】模板依赖 `plugin-cardflip` 提供 `/cardflip/src/*` 静态资源与 `/cardflip/api/*` 接口；未安装该插件时页面仅显示空壳，其余页面零影响。
+
 ## 0.2.47 · 2026-12-17（晚安页样式外置，适配 MCP 读取模板）
 - 【小】晚安计划报名页（`page_goodnight.html`）的内联样式与内嵌字体整体外置到 `/themes/theme-nucma/assets/css/goodnight-page.css`（由 `src/goodnight/page.css` 构建期复制、带资源指纹），页面外观与交互不变；模板本身体积从约 332KB 降到约 144KB。
 - 【小】原因：Halo MCP Server 读取主题模板（`halo_get_theme_template`）有 256KiB 上限，原页面模板超限导致 MCP 读不到该页模板；`npm run check` 增加模板体积上限与外链样式的回归门禁。
