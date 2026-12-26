@@ -4,6 +4,22 @@
 
 ---
 
+## 0.2.53 · 2026-12-26（成员页标签栏横向滑动 + 吸顶锚点导航 + 标签与分组顺序一致）
+
+*影响面：成员页 `/members` 分组胶囊由多行换行改为单行横向滑动并吸顶（避开站点吸顶页头）；点击标签改为平滑滚动到对应分组区块，不再只显示该组；下方分组区块顺序与标签栏顺序一致。*
+- 【中】`src/css/main.css`：`.member-filter-bar .member-filters` 改为 `flex-wrap: nowrap` + `overflow-x: auto`（4px 细滚动条、惯性滑动、胶囊不压缩、防整页横溢出）；`.member-filter-bar` 改为 `position: sticky`（`top` 由 `--members-filter-sticky-top` 动态对齐站点吸顶外壳 `.nh-hd-shell` 高度，`z-index: 50`），配实底背景与吸顶阴影 `.is-stuck`。
+- 【中】`src/js/members.js`：点击胶囊改为平滑滚动定位到对应 `.member-group`（落点在吸顶标签栏下方 10px，自动展开手动折叠的组；「全部」回到页面顶部），不再只显示单个分组；`?group=` 直达与浏览器前进/后退也改为定位滚动；新增滚动联动高亮（scroll-spy）与横向胶囊自动滚入视野，桌面滚轮悬停可横滑胶囊栏。搜索过滤仅按关键词过滤（命中卡片直接全部展示）。
+- 【小】`templates/members.html`：`.member-group` 增加 `data-group-name="${group.metadata.name}"` 供锚点定位与滚动高亮精确匹配，移除服务端 `is-group-off` 隐藏逻辑。分组顺序直接消费插件 `0.0.101` 排好的 `allGroups`，保证标签顺序与分组区块顺序一致。
+
+## 0.2.51 · 2026-12-26（移除成员关系网星图视图及全部相关脚本/样式/设置/词条）
+
+*影响面：成员页移除「网格 / 关系网」切换，只保留网格卡片列表；主题设置「页面」下不再显示「关系网」折叠组；`network.js`、`schools.js` 删除。*
+- 【中】删除 `src/js/modules/network.js`（约 4300 行 3D 关系星图模块）与只被它引用的 `src/js/modules/schools.js`；`members.js` 去掉 `createMemberNetwork` 初始化、`initMemberNetwork`、筛选与工牌回调中的 `network` 联动（网格搜索、分组折叠、工牌深链打开行为不变）。
+- 【中】`templates/members.html` 删除 `.member-view-toggle` 切换按钮组与整块 `<section class="member-network">`（画布、HUD、工具条、关系卡抽屉、屏幕阅读器列表）。
+- 【中】`src/css/main.css` 删除第 2905–4128 行连续的关系网/视图切换/沉浸星空/关系卡样式块（含 `is-network-*`、`.mn-*`、`memberViewIn/Out` 动画及 `--mn-fab-bottom` 浮钮偏移规则）。
+- 【小】`settings.yaml` 删除「页面 → 关系网」`<details>` 配置组（`globe_default_view`、`globe_affinity_enabled`、`globe_affinity_min_strength`、`globe_affinity_show_reason`）；清理 90 个关系网专属 i18n 键（`network.*`、`members.network*`、`members.viewGrid/viewNetwork/viewAria/schoolBasisTitle`）并重新生成 `i18n-dict.html`。
+- 【小】手机端页头对齐：覆盖 `≤640px` 全局页头纵向堆叠规则（仅限 `.page-header--members .page-header-row--with-tools`），圆形搜索按钮与「成员公示」标题保持同一水平线；展开时搜索框紧贴标题右侧占满剩余宽度不换行。
+- 【小】`tools/verify-theme.mjs` 移除原 6 组星图正向断言，新增「模块文件不存在 + 源码/样式/模板/设置中无关系网标记」反向断言；`legacy-settings-map.mjs` 与 `README.md` 同步更新。
 ## 0.2.50 · 2026-12-26（成员卡片方案 A 精修横卡 + 插件 QQ 兜底跳转链接与「点击补全」小胶囊）
 - 【中】QQ 兜底跳转链接改用插件统一输出：当插件 `PluginMembers >= 0.0.96` 可用时，卡片链接直接读 `member.contactMobileUrl`（`href` / 无脚本与手机默认）与 `member.contactPcUrl`（桌面端 `initContactLinks` 经 `data-contact-pc` 切换），兜底判定读 `member.contactFallback`；老插件回退主题本地 `qq-link.js` 拼接逻辑。二维码浮层同步用 `contactUrl` 生成。
 - 【小】「点击补全」小胶囊取代整卡按钮（推翻本批早先的虚线整卡按钮方案）：靠兜底链接跳转的成员卡外观与正常卡完全一致（白底实线、保留彩色字标，去掉 `.member-card-incomplete` 及全部虚线/暖杏底色覆盖），名字旁原「已认证」位置渲染 `<span role="button" tabindex="0" class="... member-claim-pill" data-claim-modal-open>`，文案 `members.claimPill`（中「点击补全」/ 英「Complete link」）；点胶囊 `preventDefault + stopPropagation` 只开补全弹窗、不触发外层 `<a>` 跳 QQ，支持 Enter/Space 键盘触发；点卡片空白处正常跳 QQ。无 QQ 也无链接的成员外层改为普通 `<div class="member-card">`，名字旁同样挂该小胶囊。

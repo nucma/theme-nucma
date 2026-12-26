@@ -4,7 +4,6 @@
  */
 import { t } from './modules/i18n.js';
 import { defaultQqAvatar } from './modules/avatar.js';
-import { createMemberNetwork } from './modules/network.js';
 import { normalizeQqLink, decodeQrFromFile, qqContactLink } from './modules/qq-link.js';
 import { renderBadgeShare } from './modules/badge-share.js';
 import { createFoil } from './modules/foil.js';
@@ -771,7 +770,6 @@ import { createFoil } from './modules/foil.js';
     var targetSlot = target.closest('.member-card-slot');
     var targetCard = targetSlot ? targetSlot.querySelector('.member-card') : null;
     if (!targetCard) return;
-    if (options.network) options.network.setMode('grid', false);
     if (options.filters) options.filters.revealAll();
     pendingScroll = targetSlot;
     requestAnimationFrame(function() { open(targetCard, target, { silentFocus: true }); });
@@ -801,9 +799,9 @@ import { createFoil } from './modules/foil.js';
     // 页头标题右侧的成员总数徽标，与友链页、分组小标题后的计数同款
     var totalBadge = document.getElementById('memberTotalCount');
 
-    /* 分组胶囊改成「本页切换」：模板始终按全部分组渲染列表，点胶囊只是换哪几组显示、
-       改一下地址（history.pushState），不再整页重载，所以不会闪一下白屏。
-       老插件没有 allGroups 时 nav 上没有 data-all-groups，点击照旧走普通跳转。 */
+    /* 分组胶囊 = 吸顶锚点导航：点胶囊平滑滚动到对应分组区块（所有分组保持显示，不再只留一组），
+       地址栏用 pushState 记 ?group= 支持直达与前进后退；分组标签顺序与下方分组区块顺序均由服务端统一排好。
+       老插件没有 allGroups 时 nav 上没有 data-all-groups，点击退回普通跳转 /members?group=。 */
     var filterNav = document.querySelector('.member-filters');
     var groupLinks = filterNav ? Array.prototype.slice.call(filterNav.querySelectorAll('[data-member-group-link]')) : [];
     var inPageGroupSwitch = !!(filterNav && filterNav.getAttribute('data-all-groups') === '1' && groupLinks.length > 1);
@@ -811,8 +809,6 @@ import { createFoil } from './modules/foil.js';
     var reduceMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
     var activeGroupLink = groupLinks.filter(function(link) { return link.classList.contains('is-active'); })[0] || groupLinks[0] || null;
     var activeGroup = activeGroupLink ? (activeGroupLink.getAttribute('data-group-label') || '') : '';
-    // 服务端为无脚本渲染的 .is-group-off 会一直压着被切回来的分组，脚本接管后先摘掉
-    groups.forEach(function(group) { group.classList.remove('is-group-off'); });
 
     var textCache = new WeakMap();
     var pinyin = null;
@@ -820,7 +816,7 @@ import { createFoil } from './modules/foil.js';
     var searchTimer = null;
     var searchRevision = 0;
     var tokens = [];
-    var revealed = REVEAL_BATCH;
+    var revealed = cards.length;
     var matchedCards = [];
     // sentinel 是否还在视口下方 200px 内。只在 recompute 写完 DOM 后统一读一次 rect，
     // 供 scheduleReveal 逐帧判断，避免「写 display → 读 rect」交替触发布局抖动。
@@ -909,14 +905,11 @@ import { createFoil } from './modules/foil.js';
     });
 
     function recompute() {
-      // 先算后写：命中集合先全部算定，再一次性应用到 DOM，避免边写 display 边触发布局
-      // 分组筛选（当前胶囊）与搜索关键词是同一套过滤：先按分组圈定范围，再用关键词筛
-      var scopedCards = activeGroup
-        ? cards.filter(function(card) { return (card.getAttribute('data-group') || '').trim() === activeGroup; })
-        : cards;
-      matchedCards = scopedCards.filter(cardMatchesFilters);
+      // 先算后写：胶囊点击已改为锚点滚动定位（不再隐藏其它分组），这里只按搜索关键词过滤；
+      // 命中卡片一次性全部显示，保证点击任意分组标签跳转时目标分组和成员卡片都已就位
+      matchedCards = cards.filter(cardMatchesFilters);
       var matchedSet = new Set(matchedCards);
-      var shownSet = new Set(matchedCards.slice(0, revealed));
+      var shownSet = new Set(matchedCards);
 
       var slotStates = cards.map(function(card) {
         var slot = card.closest('.member-card-slot') || card;
@@ -958,36 +951,86 @@ import { createFoil } from './modules/foil.js';
       if (onFilterChange) onFilterChange(matchedCards);
     }
 
-    /* 切到某个分组：只改「当前分组」状态 + 胶囊选中态 + 地址，然后重算可见卡片。
-       返回 true 表示确实换了组（调用方据此决定要不要做过渡动画） */
-    function applyGroupLink(link) {
-      if (!link) return false;
-      var label = link.getAttribute('data-group-label') || '';
-      if (label === activeGroup) return false;
-      activeGroup = label;
+    var filterBar = document.querySelector('.member-filter-bar');
+    // 本主题吸顶页头是外壳 .nh-hd-shell（z-index:70），兼容兜底 .site-header
+    var siteHeader = document.querySelector('.nh-hd-shell') || document.querySelector('.site-header');
+
+    function setActiveCapsule(link) {
+      if (!link) return;
+      var changed = link !== activeGroupLink || !link.classList.contains('is-active');
       activeGroupLink = link;
+      activeGroup = link.getAttribute('data-group-label') || '';
+      if (!changed) return;
       groupLinks.forEach(function(item) {
         var on = item === link;
         item.classList.toggle('is-active', on);
-        if (on) item.setAttribute('aria-current', 'page');
+        if (on) item.setAttribute('aria-current', 'location');
         else item.removeAttribute('aria-current');
       });
-      revealed = REVEAL_BATCH;
-      recompute();
-      return true;
     }
 
-    // 换完组如果人还在页面下半截，把筛选条滚回视野（不然换到人少的分组会直接落到评论区）
-    function bringFilterBarBack() {
-      if (!filterNav) return;
-      var top = filterNav.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop) - 24;
-      if ((window.pageYOffset || 0) > top) {
-        if (reduceMotion.matches) window.scrollTo(0, top);
-        else {
-          try { window.scrollTo({ top: top, behavior: 'smooth' }); }
-          catch (_) { window.scrollTo(0, top); }
+    // 站点页头是 sticky(top:0)，把筛选条的吸顶 top 同步为页头实际底边（减 1px 重叠，不露滚动缝隙）
+    function syncStickyTopOffset() {
+      if (!filterBar || !siteHeader) return;
+      var h = siteHeader.getBoundingClientRect().height;
+      if (h > 0) filterBar.style.setProperty('--members-filter-sticky-top', Math.max(0, Math.round(h) - 1) + 'px');
+    }
+
+    function getStickyOffsetTop() {
+      if (filterBar) {
+        var cs = window.getComputedStyle(filterBar);
+        if (cs.position === 'sticky') {
+          var topVal = parseFloat(cs.top);
+          if (!isNaN(topVal)) return topVal;
         }
       }
+      return siteHeader ? siteHeader.getBoundingClientRect().height : 70;
+    }
+
+    function findGroupSection(link) {
+      if (!link) return null;
+      var gname = link.getAttribute('data-group-name') || '';
+      if (!gname) return null; // 「全部」不对应单一分组
+      for (var i = 0; i < groups.length; i++) {
+        if ((groups[i].getAttribute('data-group-name') || '') === gname) return groups[i];
+      }
+      var label = link.getAttribute('data-group-label') || '';
+      for (var j = 0; j < groups.length; j++) {
+        var title = groups[j].querySelector('.member-group-toggle');
+        if (title && label && title.textContent.indexOf(label) !== -1) return groups[j];
+      }
+      return null;
+    }
+
+    /* 滚动到某个标签对应的分组区块：落点正好停在吸顶标签栏下方 10px 处，分组标题不被吸顶条盖住；
+       「全部」回到页面顶部。instant=true 用于带 ?group= 直达时立即跳准。 */
+    function scrollToGroupLink(link, instant) {
+      if (!link) return;
+      var behavior = (instant || reduceMotion.matches) ? 'auto' : 'smooth';
+      var section = findGroupSection(link);
+      var targetY = 0;
+      if (section) {
+        // 若该组之前被手动收起，落地前自动展开，保证看到成员卡片
+        if (section.classList.contains('is-folded')) {
+          section.classList.remove('is-folded');
+          var toggle = section.querySelector('[data-member-group-toggle]');
+          if (toggle) toggle.setAttribute('aria-expanded', 'true');
+        }
+        var offsetTop = getStickyOffsetTop() + (filterBar ? filterBar.offsetHeight : 48) + 10;
+        targetY = section.getBoundingClientRect().top + (window.pageYOffset || document.documentElement.scrollTop) - offsetTop;
+      }
+      if (targetY < 0) targetY = 0;
+      try { window.scrollTo({ top: targetY, behavior: behavior }); }
+      catch (_) { window.scrollTo(0, targetY); }
+      scrollCapsuleIntoView(link);
+    }
+
+    /* 点标签：只更新高亮 + 平滑滚到对应分组，不再隐藏其它分组（搜索关键词过滤不受影响） */
+    function applyGroupLink(link, scrollPage) {
+      if (!link) return false;
+      setActiveCapsule(link);
+      if (scrollPage !== false) scrollToGroupLink(link, false);
+      return true;
     }
 
     // 本页切换：列表先淡出（.is-group-switching）约 160ms，趁淡出时换内容，再淡回来
@@ -1015,17 +1058,56 @@ import { createFoil } from './modules/foil.js';
       }, delay);
     }
 
+    /* 横向胶囊栏：只横向滚动容器自身，把目标胶囊挪进可见区（不动页面纵向滚动条） */
+    function scrollCapsuleIntoView(link) {
+      if (!filterNav || !link) return;
+      var maxScroll = filterNav.scrollWidth - filterNav.clientWidth;
+      if (maxScroll <= 1) return;
+      var navRect = filterNav.getBoundingClientRect();
+      var linkRect = link.getBoundingClientRect();
+      var relLeft = linkRect.left - navRect.left + filterNav.scrollLeft;
+      var relRight = relLeft + linkRect.width;
+      var target = filterNav.scrollLeft;
+      var pad = 12;
+      if (relLeft < filterNav.scrollLeft + pad) {
+        target = relLeft - pad;
+      } else if (relRight > filterNav.scrollLeft + filterNav.clientWidth - pad) {
+        target = relRight - filterNav.clientWidth + pad;
+      } else {
+        return;
+      }
+      target = Math.max(0, Math.min(maxScroll, target));
+      if (reduceMotion.matches) filterNav.scrollLeft = target;
+      else {
+        try { filterNav.scrollTo({ left: target, behavior: 'smooth' }); }
+        catch (_) { filterNav.scrollLeft = target; }
+      }
+    }
+
+    /* 桌面鼠标悬停在胶囊栏上时，纵向滚轮转为横向滚动；
+       滚到最左/最右后自动交还给页面纵向滚动，避免「卡住页面」 */
+    if (filterNav) {
+      filterNav.addEventListener('wheel', function(event) {
+        if (event.ctrlKey || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+        var maxScroll = filterNav.scrollWidth - filterNav.clientWidth;
+        if (maxScroll <= 1) return;
+        var current = filterNav.scrollLeft;
+        if ((event.deltaY > 0 && current < maxScroll - 1) || (event.deltaY < 0 && current > 1)) {
+          event.preventDefault();
+          filterNav.scrollLeft = Math.max(0, Math.min(maxScroll, current + event.deltaY));
+        }
+      }, { passive: false });
+      window.requestAnimationFrame(function() {
+        if (activeGroup) scrollCapsuleIntoView(activeGroupLink);
+      });
+    }
+
     function switchGroup(link) {
       if (!link) return;
-      var label = link.getAttribute('data-group-label') || '';
-      if (label === activeGroup) return;
-      swapList('is-group-switching', 170, function() {
-        applyGroupLink(link);
-        if (window.history && history.pushState) {
-          try { history.pushState({ memberGroup: label }, '', link.getAttribute('href')); } catch (_) {}
-        }
-        bringFilterBarBack();
-      });
+      applyGroupLink(link, true);
+      if (window.history && history.pushState) {
+        try { history.pushState({ memberGroup: link.getAttribute('data-group-name') || '' }, '', link.getAttribute('href')); } catch (_) {}
+      }
     }
 
     if (inPageGroupSwitch) {
@@ -1046,7 +1128,7 @@ import { createFoil } from './modules/foil.js';
           if ((groupLinks[i].getAttribute('data-group-name') || '') === name) { link = groupLinks[i]; break; }
         }
         if (!link) link = groupLinks[0];
-        if (link && link !== activeGroupLink) applyGroupLink(link);
+        if (link) applyGroupLink(link, true);
       });
     }
 
@@ -1097,7 +1179,7 @@ import { createFoil } from './modules/foil.js';
       var changed = next.length !== tokens.length
         || next.some(function(token, index) { return token !== tokens[index]; });
       tokens = next;
-      revealed = REVEAL_BATCH;
+      revealed = cards.length;
       updatePinyinHint();
       if (!changed) { recompute(); return; }
       swapList('is-search-switching', 130, recompute);
@@ -1145,7 +1227,7 @@ import { createFoil } from './modules/foil.js';
       if (searchInput) searchInput.value = '';
 
       tokens = [];
-      revealed = REVEAL_BATCH;
+      revealed = cards.length;
       updatePinyinHint();
       recompute();
     }
@@ -1157,41 +1239,82 @@ import { createFoil } from './modules/foil.js';
       });
     }
 
-    revealed = REVEAL_BATCH;
+    revealed = cards.length;
     recompute();
+
+    /* 吸顶阴影 + 滚动高亮联动（scroll-spy）：下滑经过哪一组就把对应胶囊点亮并横向挪进视野 */
+    var spyFrame = 0;
+    function updateScrollSpy() {
+      spyFrame = 0;
+      if (!filterBar) return;
+      var stickyTop = getStickyOffsetTop();
+      var barRect = filterBar.getBoundingClientRect();
+      filterBar.classList.toggle('is-stuck', barRect.top <= stickyTop + 1.5);
+      var currentSection = null;
+      var threshold = stickyTop + (filterBar.offsetHeight || 48) + 24;
+      for (var i = 0; i < groups.length; i++) {
+        var g = groups[i];
+        if (g.style.display === 'none') continue;
+        if (g.getBoundingClientRect().top <= threshold) currentSection = g;
+        else break;
+      }
+      var nearBottom = (window.innerHeight + (window.pageYOffset || document.documentElement.scrollTop))
+        >= document.documentElement.scrollHeight - 24;
+      if (nearBottom) {
+        for (var j = groups.length - 1; j >= 0; j--) {
+          if (groups[j].style.display !== 'none') { currentSection = groups[j]; break; }
+        }
+      }
+      var nextLink = groupLinks[0] || null; // 还没滑进第一组时亮「全部」
+      if (currentSection) {
+        var secName = currentSection.getAttribute('data-group-name') || '';
+        for (var k = 0; k < groupLinks.length; k++) {
+          var lk = groupLinks[k];
+          if (secName && (lk.getAttribute('data-group-name') || '') === secName) { nextLink = lk; break; }
+          var lbl = lk.getAttribute('data-group-label') || '';
+          var tg = currentSection.querySelector('.member-group-toggle');
+          if (!secName && tg && lbl && tg.textContent.indexOf(lbl) !== -1) { nextLink = lk; break; }
+        }
+      }
+      if (nextLink && nextLink !== activeGroupLink) {
+        setActiveCapsule(nextLink);
+        scrollCapsuleIntoView(nextLink);
+      }
+    }
+    function scheduleScrollSpy() {
+      if (spyFrame) return;
+      spyFrame = window.requestAnimationFrame(updateScrollSpy);
+    }
+
+    syncStickyTopOffset();
+    if (siteHeader && 'ResizeObserver' in window) {
+      try { new ResizeObserver(function() { syncStickyTopOffset(); }).observe(siteHeader); } catch (_) {}
+    }
+    window.addEventListener('scroll', scheduleScrollSpy, { passive: true });
+    window.addEventListener('resize', function() { syncStickyTopOffset(); scheduleScrollSpy(); }, { passive: true });
+    scheduleScrollSpy();
+
+    // 带 ?group= 进入：直接定位到对应分组区块，不隐藏其它分组
+    var initialGroupParam = '';
+    try { initialGroupParam = new URLSearchParams(window.location.search).get('group') || ''; } catch (_) {}
+    if (initialGroupParam) {
+      var initialLink = null;
+      for (var m = 0; m < groupLinks.length; m++) {
+        if ((groupLinks[m].getAttribute('data-group-name') || '') === initialGroupParam) { initialLink = groupLinks[m]; break; }
+      }
+      if (initialLink) {
+        setActiveCapsule(initialLink);
+        window.setTimeout(function() { scrollToGroupLink(initialLink, true); }, 60);
+        window.setTimeout(function() { scrollToGroupLink(initialLink, true); }, 350);
+      }
+    }
 
     return {
       revealAll: function() {
-        revealed = matchedCards.length;
+        revealed = cards.length;
         recompute();
       }
     };
-  }
-
-  function initMemberNetwork() {
-    var section = document.querySelector('[data-member-network]');
-    if (!section) {
-      return createMemberNetwork({ section: null, canvas: null });
-    }
-    // 学校关联展示配置由主题设置注入到容器的 data-* 上，缺省为「开启 + 不设阈值」
-    var affinityMin = parseFloat(section.getAttribute('data-affinity-min-strength'));
-    return createMemberNetwork({
-      section: section,
-      canvas: section.querySelector('[data-member-network-canvas]'),
-      tip: section.querySelector('[data-member-network-tip]'),
-      countEl: section.querySelector('[data-member-network-count]'),
-      listEl: section.querySelector('[data-member-network-list]'),
-      affinityEl: section.querySelector('[data-member-network-affinity]'),
-      linkTipEl: section.querySelector('[data-member-network-link-tip]'),
-      defaultMode: section.getAttribute('data-default-view') === 'network' ? 'network' : 'grid',
-      affinity: {
-        enabled: section.getAttribute('data-affinity-enabled') !== 'false',
-        minStrength: isNaN(affinityMin) ? 0 : affinityMin,
-        showReason: section.getAttribute('data-affinity-show-reason') !== 'false'
-      },
-      container: document.querySelector('.directory-content--members'),
-      buttons: Array.from(document.querySelectorAll('[data-member-view]'))
-    });
   }
 
   function initMemberQrPopups() {
@@ -2440,16 +2563,11 @@ import { createFoil } from './modules/foil.js';
     var cards = safeStep('cards', function() {
       return Array.from(document.querySelectorAll('.member-card'));
     }, []);
-    var network = safeStep('network', initMemberNetwork, {
-      setCards: function() {},
-      setMode: function() {},
-      resize: function() {}
-    });
     var filters = safeStep('filters', function() {
-      return initMemberFilters(cards, function(matched) { network.setCards(matched); });
+      return initMemberFilters(cards, function() {});
     }, null);
     safeStep('badge', function() {
-      initMemberBadge({ network: network, filters: filters, badgeId: badgeId });
+      initMemberBadge({ filters: filters, badgeId: badgeId });
     });
     safeStep('contact', initContactLinks);
     safeStep('gooey', initGooeySearch);

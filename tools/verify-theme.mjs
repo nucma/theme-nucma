@@ -1012,7 +1012,6 @@ for (const style of ['portal']) {
   }
 }
 const membersScript = read('src/js/members.js');
-const networkScript = read('src/js/modules/network.js');
 const qqLinkScript = read('src/js/modules/qq-link.js');
 const linksScript = read('src/js/links.js');
 const linksTemplate = read('templates/links.html');
@@ -1050,24 +1049,6 @@ for (const [feature, source, markers] of [
   ['成员默认 QQ 头像', membersTemplate + cardsTemplate, ['q1.qlogo.cn', 'member-avatar-default']],
   ['成员状态徽章', membersTemplate + cardsTemplate + mainCss, ['member-status-badge--verified', 'member-status-badge--pending', '.member-name-row']],
   ['成员加入时间', membersTemplate + cardsTemplate + membersScript, ['spec.joinedAt', 'memberJoinedAt']],
-  ['成员关系网视图', membersTemplate + membersScript + networkScript + mainCss,
-    ['data-member-network', 'data-member-network-canvas', 'data-member-view="network"',
-     'initMemberNetwork', 'member-network-tip', 'is-network-view', 'view.yaw', 'setMode']],
-  ['成员关系星图旋转与连线依据', membersScript + networkScript,
-    ['projectNode', 'CAM_Z', 'findHoveredLink', 'data-member-network-link-tip']],
-  // 星图只画头像：节点不再有学校/簇这一层，名称画在头像下方
-  ['成员星图只画头像', networkScript,
-    ['MEMBER_WORLD_R', 'focusNode', 'drawLabels', 'nodeColor']],
-  // 两段式点击：第一次聚焦关系网，再点同一个头像弹工作证
-  ['成员星图两段式点击', networkScript + membersTemplate,
-    ['activateNode', 'openBadge', 'relatedList', 'data-member-network-focus']],
-  // 头像主色发光：跨域头像走插件同源代理才读得到像素
-  ['成员星图头像主色', networkScript,
-    ['sampleAvatarColor', 'AVATAR_PROXY', 'hslToRgb', 'getImageData']],
-  // 关系分析：只读后台落盘的校际关联（学校级）并继承 schools[] 字典，再退回同校同组；
-  // 成员级接口已下线，前端不得再探测（打了也只会多一次 404）
-  ['成员关系分析数据源', networkScript,
-    ['school-affinity', 'applyAiRelations', 'buildLocalRelations', 'data.schools']],
   ['QQ 加好友链接校验', membersScript + claimScript + qqLinkScript,
     ['normalizeQqLink', 'qm.qq.com', 'cgi-bin/qm/qr', 'decodeQrFromFile']],
   // /cgi-bin/qm/qr 的 path 恰好等于前缀，token 在 k 参数里：不能再拿"路径比前缀长"当判据，
@@ -1091,6 +1072,17 @@ if (cardsTemplate.includes('member-card-incomplete') || (cardsTemplate + mainCss
   fail('卡片不应再使用虚线 member-card-incomplete 整卡按钮样式');
 }
 if (!cardsTemplate.includes('members.claimPill')) fail('补全小胶囊文案必须使用 members.claimPill（点击补全）');
+
+// 成员关系网已整体下线：主题不得再残留星图 DOM、脚本、样式、入口或设置项
+for (const goneFile of ['src/js/modules/network.js', 'src/js/modules/schools.js']) {
+  if (existsSync(join(root, goneFile))) fail(`关系网模块应已删除：${goneFile}`);
+}
+const networkLeaks = [
+  'data-member-network', 'data-member-view', 'member-network', 'member-view-toggle',
+  'createMemberNetwork', 'initMemberNetwork', 'is-network-immersive', 'is-network-view',
+  'school-affinity', 'globe_affinity', 'globe_default_view', 'mn-rel', 'members.network', 'members.viewNetwork',
+].filter((marker) => (membersTemplate + membersScript + mainCss + read('settings.yaml')).includes(marker));
+if (networkLeaks.length) fail(`成员关系网产物未删净：${networkLeaks.join(', ')}`);
 
 // 高德地图接入已移除：主题源码与设置里不得再残留 Key/脚本引用
 const amapLeak = ['data-amap-key', 'amap_key', 'webapi.amap.com', 'AMapSecurityConfig']
