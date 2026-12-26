@@ -2509,6 +2509,42 @@ import { createFoil } from './modules/foil.js';
     var clearBtn = root.querySelector('[data-gooey-close]');
     if (!trigger || !input || !clearBtn) return;
     var morphTimer = null;
+    var mobileMq = window.matchMedia('(max-width: 640px)');
+
+    var headerRow = root.closest('.page-header-row');
+
+    /* 手机端展开不能靠 width:auto（CSS 无法从 46px 过渡到 auto，会瞬间撑开）。
+       打开时左侧标题同步淡出收起（.is-search-open），搜索框按整行最终可用像素宽度
+       写成内联 px，从 46px 平滑拉伸到约 330px；关闭时撤回 46px，标题再展开回来。 */
+    function mobileTargetWidth() {
+      var tools = root.parentElement;
+      if (!tools) return 260;
+      var rowEl = headerRow || tools;
+      var rowStyles = window.getComputedStyle(rowEl);
+      var rowPadX = (parseFloat(rowStyles.paddingLeft) || 0) + (parseFloat(rowStyles.paddingRight) || 0);
+      var rowGap = parseFloat(rowStyles.columnGap || rowStyles.gap) || 0;
+      /* 终态下左侧标题宽度收为 0，工具区占满整行剩余（若工具区是行内兄弟则扣除一次行 gap） */
+      var toolsFinalW = rowEl.getBoundingClientRect().width - rowPadX
+        - (tools.parentElement === rowEl ? rowGap : 0);
+      var tStyles = window.getComputedStyle(tools);
+      var tPadX = (parseFloat(tStyles.paddingLeft) || 0) + (parseFloat(tStyles.paddingRight) || 0);
+      var toolsGap = parseFloat(tStyles.columnGap || tStyles.gap) || 8;
+      var siblingSpace = 0;
+      Array.prototype.forEach.call(tools.children, function(child) {
+        if (child === root || window.getComputedStyle(child).display === 'none') return;
+        siblingSpace += child.getBoundingClientRect().width + toolsGap;
+      });
+      return Math.max(160, Math.floor(toolsFinalW - tPadX - siblingSpace - 2));
+    }
+    function syncInlineWidth() {
+      var isOpen = root.classList.contains('is-open');
+      if (headerRow) headerRow.classList.toggle('is-search-open', mobileMq.matches && isOpen);
+      if (mobileMq.matches && isOpen) {
+        root.style.width = mobileTargetWidth() + 'px';
+      } else if (root.style.width) {
+        root.style.width = '';
+      }
+    }
 
     /* goo 滤镜只在拉伸那 0.6 秒里挂着：常驻会把输入框文字和图标一起糊成团 */
     function morph() {
@@ -2523,6 +2559,7 @@ import { createFoil } from './modules/foil.js';
       if (root.classList.contains('is-open')) return;
       morph();
       root.classList.add('is-open');
+      syncInlineWidth();
       trigger.setAttribute('aria-expanded', 'true');
       window.setTimeout(function() {
         if (root.classList.contains('is-open')) input.focus({ preventScroll: true });
@@ -2532,6 +2569,8 @@ import { createFoil } from './modules/foil.js';
       if (!root.classList.contains('is-open')) return;
       morph();
       root.classList.remove('is-open');
+      if (headerRow) headerRow.classList.remove('is-search-open');
+      root.style.width = '';
       trigger.setAttribute('aria-expanded', 'false');
       if (clear && input.value) {
         input.value = '';
@@ -2542,6 +2581,8 @@ import { createFoil } from './modules/foil.js';
 
     trigger.addEventListener('click', open);
     clearBtn.addEventListener('click', function() { close(true); });
+    window.addEventListener('resize', syncInlineWidth, { passive: true });
+    if (mobileMq.addEventListener) mobileMq.addEventListener('change', syncInlineWidth);
     input.addEventListener('keydown', function(event) {
       if (event.key === 'Escape') {
         event.preventDefault();

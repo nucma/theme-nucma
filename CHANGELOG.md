@@ -4,6 +4,13 @@
 
 ---
 
+## 0.2.54 · 2026-12-26（修复手机端成员页 gooey 搜索无拉伸动画、直接撑开的问题）
+
+*影响面：`/members` 页头搜索框在手机（`<=640px`）点击圆钮展开与关闭时恢复带回弹的宽度过渡与 goo 滤镜形变；桌面端与减少动效模式保持不变。*
+- 【中】`src/css/main.css`：修复 `@media (max-width: 640px)` 下 `.gooey-search.is-open` 写成 `width: auto`（含 `.page-header--members` 下覆盖）导致宽度从 `46px` 跳到 `auto` 无法做 CSS 过渡插值、瞬间撑满整行的问题；移动端 `.is-open` 改为不再改写 `width`（仅保留 `flex: 0 1 auto; min-width: 0; max-width: 100%` 兜底防挤压溢出），展开像素宽度交给 JS 写入内联 `style.width`。
+- 【中】`src/js/members.js`：`initGooeySearch` 新增 `mobileTargetWidth()` 与 `syncInlineWidth()`：手机端展开时给 `.page-header-row` 挂 `.is-search-open`，左侧标题块以 `max-width` + `opacity` 在 520ms 内同步淡出收起（固定 `height:46px` 防止 0 宽时文字竖排撑高页头），搜索框按终态整行可用像素宽度写入内联 `style.width` 平滑拉伸到约 331px（375px 屏宽下；原并排保留标题只有约 150px，输入区过窄）；关闭时移除 `.is-search-open` 并清空 `style.width` 回落到 `46px`；`resize` 与跨断点时同步修正。
+- 验证：Playwright 手机视口（375×812）对线上旧版复现点击后第 1ms 宽度即跳到 343px、0 过渡帧；替换新版 CSS/JS 后实测 360/375/390/640 宽度展开均为 `46 → 176 → 281 → 333` 式逐帧拉伸回弹（终值 316/331/346/589px），关闭逐帧缩回 `46px`，行高全程锁定 `46px`、输入自动聚焦、点外部收起正常、无横向溢出、0 JS 报错；桌面 1280px 保持 `46 → 340px` 原逻辑。
+
 ## 0.2.53 · 2026-12-26（成员页标签栏横向滑动 + 吸顶锚点导航 + 标签与分组顺序一致）
 
 *影响面：成员页 `/members` 分组胶囊由多行换行改为单行横向滑动并吸顶（避开站点吸顶页头）；点击标签改为平滑滚动到对应分组区块，不再只显示该组；下方分组区块顺序与标签栏顺序一致。*

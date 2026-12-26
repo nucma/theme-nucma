@@ -11147,8 +11147,10 @@ html.ns-open { overflow: hidden; }
 }
 [data-theme="dark"] .gooey-search-clear:hover { background: rgba(255, 255, 255, 0.1); }
 @media (max-width: 640px) {
-  /* 手机上展开后占满剩余宽度（右侧仍留「申请加入」） */
-  .gooey-search.is-open { width: auto; flex: 1 1 140px; min-width: 0; }
+  /* 手机上展开后占满剩余宽度（右侧仍留「申请加入」），但 CSS 里不能写 width:auto：
+     46px → auto 不可插值会直接瞬间撑开。展开像素宽度由 members.js 计算并写入 style.width，
+     关闭时清掉 style.width 回落到基础 width:46px，保证开合都是 px → px 弹簧过渡。 */
+  .gooey-search.is-open { flex: 0 1 auto; min-width: 0; }
   /* 成员页手机端：搜索圆钮与「成员公示」标题同一行；展开时紧贴标题右侧拉伸占满剩余宽度 */
   .page-header--members .page-header-row--with-tools {
     flex-direction: row;
@@ -11160,6 +11162,15 @@ html.ns-open { overflow: hidden; }
   .page-header--members .page-header-row--with-tools > div:first-child {
     flex: 0 0 auto;
     white-space: nowrap;
+    max-width: 360px;
+    height: 46px;
+    overflow: hidden;
+    transition: max-width 520ms var(--gs-spring), opacity 0.2s ease;
+  }
+  .page-header--members .page-header-row--with-tools.is-search-open > div:first-child {
+    max-width: 0;
+    opacity: 0;
+    pointer-events: none;
   }
   .page-header--members .page-header-tools {
     flex: 1 1 auto;
@@ -11170,8 +11181,7 @@ html.ns-open { overflow: hidden; }
   }
   .page-header--members .gooey-search { margin-left: auto; }
   .page-header--members .gooey-search.is-open {
-    flex: 1 1 auto;
-    width: auto;
+    flex: 0 1 auto;
     min-width: 0;
     max-width: 100%;
   }
