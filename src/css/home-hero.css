@@ -762,7 +762,7 @@
   padding-top: 24px;
   width: max-content;
   max-width: 100%;
-  border-top: 1px solid #e2ded3;
+  border-top: 1px dashed #e2ded3;
 }
 .nh42-ph { position: relative; height: clamp(380px, 60vh, 520px); }
 /* PC 首屏三块封面放大一档：高度 +13%、右栏多分约 4% 宽（面积 +19%）。

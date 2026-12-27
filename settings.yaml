@@ -1997,6 +1997,40 @@ spec:
           children:
             - $el: summary
               children:
+                - 成员名录说明
+            - $formkit: checkbox
+              name: member_guide_enabled
+              label: 成员页显示「名录与加入说明」
+              value: true
+              help: 在成员列表下方展示认证边界、免费与审核时效说明、更正下架渠道及联系方式一键复制。
+            - $formkit: text
+              name: member_official_qq
+              label: 官方联系 QQ
+              value: ''
+              placeholder: 如：123456789
+              help: 成员页说明卡片里提供一键复制；留空则不显示该项。
+            - $formkit: text
+              name: member_official_wechat
+              label: 官方微信公众号 / 微信号
+              value: ''
+              placeholder: 如：nucma-cn
+              help: 成员页说明卡片里提供一键复制；留空则不显示该项。
+            - $formkit: text
+              name: member_contact_email
+              label: 联系邮箱
+              value: support@nucma.cn
+              placeholder: support@nucma.cn
+              help: 成员页说明卡片里提供一键复制。
+            - $formkit: text
+              name: member_apply_review_days
+              label: 成员申请审核时效文案
+              value: 1-3 个工作日
+              placeholder: 1-3 个工作日
+              help: 用于成员页说明里的审核时效文案（如「1-3 个工作日」，默认即可）。
+        - $el: details
+          children:
+            - $el: summary
+              children:
                 - 评论区
             - $formkit: checkbox
               name: members_comment_enabled
