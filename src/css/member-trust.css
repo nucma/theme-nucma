@@ -1,0 +1,148 @@
+/* ==========================================================================
+   成员页：名录与加入说明
+   结构：顶部一行（左标题 + 右侧联系胶囊）+ 下方三栏等分说明（细分割线）。
+   标题统一拉回正文无衬线 600，避免全局 h2/h3 的展示斜体字在小卡片里显杂。
+   ========================================================================== */
+
+.member-trust {
+  --trust-dash: rgba(15, 23, 42, 0.15);
+  margin: 2.25rem 0 1.75rem;
+  padding: clamp(1.2rem, 2.4vw, 1.5rem) clamp(1.2rem, 2.8vw, 1.85rem);
+  border: 1px dashed var(--trust-dash);
+  border-radius: 20px;
+  background: var(--bg-primary);
+}
+[data-theme="dark"] .member-trust { --trust-dash: rgba(255, 255, 255, 0.16); }
+
+.member-trust-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem 1.25rem;
+  padding-bottom: 1.05rem;
+  border-bottom: 1px dashed var(--trust-dash);
+}
+.member-trust-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+
+.member-trust-contact {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.7rem;
+}
+.member-trust-contact-label {
+  font-size: 0.76rem;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+.member-trust-channels {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
+}
+.member-trust-channel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  max-width: 100%;
+  padding: 0.22rem 0.26rem 0.22rem 0.68rem;
+  border: 1px dashed var(--trust-dash);
+  border-radius: 999px;
+  background: var(--bg-primary);
+}
+.member-trust-channel-label {
+  font-size: 0.72rem;
+  color: var(--text-tertiary);
+  white-space: nowrap;
+}
+.member-trust-channel-value {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--text-primary);
+  text-decoration: none;
+  white-space: nowrap;
+}
+a.member-trust-channel-value:hover { color: var(--primary); }
+
+.member-copy-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  padding: 0.18rem 0.55rem;
+  border-radius: 999px;
+  border: 0;
+  background: rgba(var(--primary-rgb, 209, 62, 67), 0.08);
+  color: var(--primary);
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.45;
+  cursor: pointer;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+.member-copy-btn:hover { background: rgba(var(--primary-rgb, 209, 62, 67), 0.15); }
+.member-copy-btn:focus-visible {
+  outline: 2px solid rgba(var(--primary-rgb, 209, 62, 67), 0.45);
+  outline-offset: 2px;
+}
+.member-copy-btn.is-copied {
+  background: var(--primary);
+  color: #fff;
+}
+
+.member-trust-notes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 1.5rem;
+  padding-top: 1.15rem;
+}
+.member-trust-item { min-width: 0; }
+.member-trust-item + .member-trust-item {
+  border-left: 1px dashed var(--trust-dash);
+  padding-left: 1.5rem;
+}
+.member-trust-item-title {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 0.87rem;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--text-primary);
+}
+.member-trust-item-body {
+  margin: 0.38rem 0 0;
+  font-size: 0.8rem;
+  line-height: 1.75;
+  color: var(--text-secondary);
+}
+
+@media (max-width: 960px) {
+  .member-trust-head { flex-direction: column; align-items: flex-start; }
+  .member-trust-notes { grid-template-columns: 1fr; row-gap: 0.9rem; }
+  .member-trust-item + .member-trust-item {
+    border-left: 0;
+    border-top: 1px dashed var(--trust-dash);
+    padding-left: 0;
+    padding-top: 0.9rem;
+  }
+}
+@media (max-width: 640px) {
+  .member-trust { border-radius: 16px; margin-top: 1.75rem; }
+  .member-trust-channel-value { max-width: 170px; }
+}

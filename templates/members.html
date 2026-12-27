@@ -122,14 +122,18 @@
   <th:block th:if="${pluginFinder.available('PluginMembers')}"
             th:with="memberGroups = ${allGroups != null ? allGroups : groups},
                      activeGroup = ${currentGroup != null ? currentGroup : (param.group != null and !#arrays.isEmpty(param.group) ? param.group[0] : null)},
-                     isAllGroups = ${activeGroup == null or #strings.isEmpty(activeGroup)}">
+                     isAllGroups = ${activeGroup == null or #strings.isEmpty(activeGroup)},
+                     reviewDays = ${theme.config.pages?.member_apply_review_days != null and !#strings.isEmpty(theme.config.pages?.member_apply_review_days) ? theme.config.pages?.member_apply_review_days : #messages.msg('members.reviewDaysDefault')},
+                     contactEmail = ${theme.config.pages?.member_contact_email ?: 'support@nucma.cn'},
+                     officialQq = ${theme.config.pages?.member_official_qq},
+                     officialWechat = ${theme.config.pages?.member_official_wechat}">
 
     <div class="member-filter-bar">
       <!-- 分组筛选：数据源必须用未过滤的全量分组，否则进入分组后其余标签会消失。
            每个胶囊带 data-member-group-link / data-group-name / data-group-label：
            JS 拿到全部成员后在本页切换（只改哪几组显示 + pushState 改地址），不再整页重载；
            data-all-groups=1 让 JS 确认「DOM 里确实有全部分组」，老插件缺 allGroups 时退回普通跳转 -->
-      <nav class="member-filters" aria-label="成员分组筛选" th:aria-label="#{members.filterAria}"
+      <nav class="member-filters sef" aria-label="成员分组筛选" th:aria-label="#{members.filterAria}"
            th:attr="data-all-groups=${allGroups != null ? '1' : null}">
         <a th:href="@{/members}"
            class="directory-filter-item member-filter-item"
@@ -220,6 +224,53 @@
       <p class="empty-text" th:text="#{members.empty}">暂无成员信息</p>
       <p class="empty-sub" th:text="#{members.emptyHint}">请在后台添加成员并审核通过</p>
     </div>
+
+    <!-- 名录与加入说明：三栏等宽说明（认证边界 / 免费时效 / 更正下架）+ 顶部右侧精简联系胶囊 -->
+    <section th:if="${theme.config.pages?.member_guide_enabled != false}" class="member-trust" aria-labelledby="memberTrustTitle">
+      <div class="member-trust-head">
+        <h2 id="memberTrustTitle" class="member-trust-title" th:text="#{members.trustTitle}">名录与加入说明</h2>
+        <div class="member-trust-contact" th:if="${(officialQq != null and !#strings.isEmpty(officialQq)) or (officialWechat != null and !#strings.isEmpty(officialWechat)) or (contactEmail != null and !#strings.isEmpty(contactEmail))}">
+          <span class="member-trust-contact-label" th:text="#{members.trustChannelsTitle}">联系与咨询</span>
+          <ul class="member-trust-channels">
+            <li th:if="${officialQq != null and !#strings.isEmpty(officialQq)}" class="member-trust-channel">
+              <span class="member-trust-channel-label" th:text="#{members.trustQqLabel}">官方 QQ</span>
+              <span class="member-trust-channel-value" th:text="${officialQq}"></span>
+              <button type="button" class="member-copy-btn" th:attr="data-copy-value=${officialQq}">
+                <span data-copy-label th:text="#{common.copy}">复制</span>
+              </button>
+            </li>
+            <li th:if="${officialWechat != null and !#strings.isEmpty(officialWechat)}" class="member-trust-channel">
+              <span class="member-trust-channel-label" th:text="#{members.trustWechatLabel}">微信公众号</span>
+              <span class="member-trust-channel-value" th:text="${officialWechat}"></span>
+              <button type="button" class="member-copy-btn" th:attr="data-copy-value=${officialWechat}">
+                <span data-copy-label th:text="#{common.copy}">复制</span>
+              </button>
+            </li>
+            <li th:if="${contactEmail != null and !#strings.isEmpty(contactEmail)}" class="member-trust-channel">
+              <span class="member-trust-channel-label" th:text="#{members.trustEmailLabel}">联系邮箱</span>
+              <a class="member-trust-channel-value" th:href="|mailto:${contactEmail}|" th:text="${contactEmail}">support@nucma.cn</a>
+              <button type="button" class="member-copy-btn" th:attr="data-copy-value=${contactEmail}">
+                <span data-copy-label th:text="#{common.copy}">复制</span>
+              </button>
+            </li>
+          </ul>
+        </div>
+      </div>
+      <div class="member-trust-notes">
+        <div class="member-trust-item">
+          <h3 class="member-trust-item-title" th:text="#{members.trustVerifyTitle}">「已认证」核验了什么</h3>
+          <p class="member-trust-item-body" th:text="#{members.trustVerifyBody}"></p>
+        </div>
+        <div class="member-trust-item">
+          <h3 class="member-trust-item-title" th:text="#{members.trustFreeTitle}">免费申请与审核时效</h3>
+          <p class="member-trust-item-body" th:text="${#messages.msg('members.trustFreeBody', reviewDays)}"></p>
+        </div>
+        <div class="member-trust-item">
+          <h3 class="member-trust-item-title" th:text="#{members.trustRightsTitle}">更正、认领与下架</h3>
+          <p class="member-trust-item-body" th:text="#{members.trustRightsBody}"></p>
+        </div>
+      </div>
+    </section>
 
     <!-- 评论区先折叠成一个「写评论 / 查看评论」胶囊，点开才展开真正的评论框与列表：
          用原生 details，不依赖脚本；脚本只负责把按钮文案在展开时换成「收起评论」 -->

@@ -1,6 +1,7 @@
 @import "tailwindcss" source(none);
 @import "./home-hero.css";
 @import "./site-bg.css";
+@import "./member-trust.css";
 @source "../../templates/**/*.html";
 @source "../js/**/*.js";
 @plugin "daisyui" {
@@ -2879,11 +2880,53 @@ html .member-card.member-card:focus-visible .member-avatar { transform: none; bo
   .member-preview-trigger svg,
   .member-withdraw-trigger svg { width: 15px; height: 15px; }
 }
+/* ===== 页头毛玻璃（参考 animate-ui.com 页头：背景 80% 不透明度 + backdrop-filter: blur(12px)，无阴影） =====
+   只作用于内页常规通栏页头（.nh-hd-shell--page 非胶囊造型）；cover / aurora 悬浮胶囊自带独立毛玻璃配方不动。
+   顶置与滚动后统一使用半透明毛玻璃，与下方吸顶标签栏连成同一块磨砂质感，切换时不跳色。 */
+/* 毛玻璃底色与页面真实底色保持一致（site-bg.css 里深色 body 底色是 #0e0e0f、--site-paper 是浅色纸色，
+   都不是 --bg-primary；若用 --bg-primary 80% 叠在页面上会比周围亮出一道灰带）。同色 80% 叠在同色底上结果仍是同色。 */
+body.page-body { --frost-bg: var(--site-paper, #f8f6f1); }
+body.site-bg-off, body.page-body.site-bg-white { --frost-bg: #fff; }
+[data-theme="dark"] body.page-body,
+[data-theme="dark"] body.site-bg-off,
+[data-theme="dark"] body.page-body.site-bg-white { --frost-bg: #0e0e0f; }
+
+/* 共用一块固定毛玻璃底板（body::before，z-index:45 位于页头70与标签栏50之下、正文之上）。
+   页头与吸顶后的标签栏自身透明、不再各自 blur，避免两块独立 backdrop-filter 各自采样导致上白下灰、出现接缝。
+   未吸顶的标签栏暂时保留自己的同参数毛玻璃，滑入吸顶时切换为透明（两者参数一致，切换瞬间不跳色）。 */
+body:has(> .nh-hd-shell--page:not(.nh--hd-cover):not(.nh--hd-aurora))::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: var(--header-h, 70px);
+  z-index: 45;
+  background: color-mix(in srgb, var(--frost-bg, #fff) 80%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  border: 0;
+  box-shadow: none;
+  pointer-events: none;
+  transition: height 0.2s ease;
+}
+body:has(> .nh-hd-shell--page:not(.nh--hd-cover):not(.nh--hd-aurora)):has(.member-filter-bar.is-stuck)::before {
+  height: var(--members-filter-stuck-bottom, 126px);
+}
+
+.nh-hd-shell--page:not(.nh--hd-cover):not(.nh--hd-aurora) .nh-hd,
+.nh-hd-shell--page:not(.nh--hd-cover):not(.nh--hd-aurora) .nh-hd.is-scrolled {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-bottom: 0;
+  box-shadow: none;
+}
+
 /* ===== 成员筛选条 ===== */
 .member-filter-bar {
   /* 标签栏吸顶：JS 把 --members-filter-sticky-top 同步为站点吸顶页头的实际底边高度，避开页头。
-     干净分割线样式：实底背景 + 底部 1px 细线，不加阴影、不套圆角胶囊框；吸顶前后内边距与边框宽度
-     完全一致（只切背景色与线色），保证吸顶瞬间零位移。 */
+     未吸顶用与共用底板同参数的毛玻璃；吸顶后自身透明，透出 body::before 那块与页头共用的毛玻璃，零接缝、无底线。 */
   position: sticky;
   top: var(--members-filter-sticky-top, 70px);
   z-index: 50;
@@ -2894,39 +2937,194 @@ html .member-card.member-card:focus-visible .member-avatar { transform: none; bo
   gap: var(--space-sm);
   margin-bottom: var(--space-lg);
   padding: 0.5rem 0 0.55rem;
-  border-bottom: 1px solid transparent;
-  background: transparent;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
+  border-bottom: 0;
+  background: color-mix(in srgb, var(--frost-bg, var(--bg-primary)) 80%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: none;
+  transition: background-color 0.2s ease;
 }
 .member-filter-bar.is-stuck {
-  background: var(--bg-primary);
-  border-bottom-color: var(--border-color);
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-bottom: 0;
   box-shadow: none;
 }
 .member-filter-bar .member-filters {
   flex: 1 1 auto;
   min-width: 0;
   max-width: 100%;
-  margin-bottom: 0;
-  /* 分组标签多了改为单行横向左右滑动；隐藏细滚动条（原来红色滑块贴在线下像一道红印，改由整条底线替代） */
+  /* 分组标签多了改为单行横向左右滑动；隐藏细滚动条 */
   flex-wrap: nowrap;
   overflow-x: auto;
   overflow-y: hidden;
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none;
   -ms-overflow-style: none;
-  padding: 0.08rem 0;
+  /* 给胶囊阴影（0 5px 14px）留出 18px 纵向 / 16px 横向弥散空间，避免 overflow 与 mask 把红色光晕裁成方框；
+     用等量负外边距抵消新增内边距，保持筛选条总高、首个胶囊左缘与右侧搜索框位置完全不变。 */
+  padding: 18px 16px;
+  margin: calc(-18px + 0.08rem) -16px;
 }
 .member-filter-bar .member-filters::-webkit-scrollbar { width: 0; height: 0; display: none; }
 .member-filter-bar .member-filters .member-filter-item {
   flex: 0 0 auto;
   white-space: nowrap;
+  /* 边框与字重直接在首帧就定型，不等 JS 加 .glider-ready，避免刷新瞬间先闪一下灰色描边再消失；
+     背景色不在此动，保证无脚本时 .is-active 的红底仍然生效。 */
+  border-color: transparent;
+  box-shadow: none;
+  font-weight: 600;
+}
+
+/* ===== 标签选中红底共享滑块（丝滑切换过渡） ===== */
+.member-filter-bar .member-filters {
+  position: relative;
+}
+.member-filter-glider {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  border-radius: 999px;
+  background: var(--primary);
+  box-shadow: 0 5px 14px rgba(var(--primary-rgb, 209, 62, 67), 0.18);
+  pointer-events: none;
+  opacity: 1;
+  will-change: transform, width;
+  transition:
+    transform 420ms cubic-bezier(0.22, 1.08, 0.36, 1),
+    width 420ms cubic-bezier(0.22, 1.08, 0.36, 1),
+    height 420ms cubic-bezier(0.22, 1.08, 0.36, 1),
+    opacity 0.2s ease;
+}
+.member-filter-glider.no-anim {
+  transition: none !important;
+}
+.member-filter-glider.is-empty {
+  opacity: 0;
+}
+.member-filter-bar .member-filters .member-filter-item {
+  position: relative;
+  z-index: 1;
+}
+/* 未启用共享滑块时保留原 .is-active 红底兜底；定位完成加 .glider-ready 后胶囊底色透明，露出下方滑行红块 */
+.member-filter-bar .member-filters.glider-ready .member-filter-item {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  /* 选中前后字重保持一致，避免 500↔700 切换导致胶囊宽度跳动、相邻胶囊位移抖动 */
+  font-weight: 600;
+  transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s ease;
+}
+.member-filter-bar .member-filters.glider-ready .member-filter-item:hover {
+  background-color: rgba(var(--primary-rgb, 209, 62, 67), 0.06);
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+}
+.member-filter-bar .member-filters.glider-ready .member-filter-item.is-active,
+.member-filter-bar .member-filters.glider-ready .member-filter-item.is-active:hover {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--color-primary-content, #fff);
+  font-weight: 600;
+  transform: none;
+}
+.member-filter-bar .member-filters .member-filter-item:hover {
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .member-filter-glider {
+    transition: none;
+  }
+  .member-filter-bar .member-filters.glider-ready .member-filter-item {
+    transition: none;
+  }
 }
 @media (max-width: 640px) {
   .member-filter-bar { padding: 0.4rem 0 0.45rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   .member-filter-bar { transition: none; }
+}
+
+/* ===== 标签栏边缘渐隐（Scroll edge fade，fadeSize 36px / duration 200ms） =====
+   三段式 mask：底层实色块 exclude 掉左右两条渐变透明带，只作用在容器自身的 alpha 上，
+   半透明地透出吸顶栏实底或页面背景；不裁切胶囊内容，未溢出或脚本未跑时 --sef-left/right 为 0px（内容完全可见）。 */
+@property --sef-left {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --sef-right {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+.member-filter-bar .member-filters.sef {
+  --sef-fade-size: 36px;
+  --sef-duration: 200ms;
+  --sef-dir: right;
+  --sef-start-pos: 0;
+  --sef-end-pos: 100%;
+  scroll-padding-inline: var(--sef-fade-size);
+}
+
+.member-filter-bar .member-filters.sef:dir(rtl) {
+  --sef-dir: left;
+  --sef-start-pos: 100%;
+  --sef-end-pos: 0;
+}
+
+.member-filter-bar .member-filters.sef {
+  -webkit-mask-image: linear-gradient(#000, #000), linear-gradient(to var(--sef-dir), #000, transparent), linear-gradient(to var(--sef-dir), transparent, #000);
+  -webkit-mask-position: 0 0, var(--sef-start-pos) 0, var(--sef-end-pos) 0;
+  -webkit-mask-size: 100% 100%, var(--sef-left) 100%, var(--sef-right) 100%;
+  -webkit-mask-repeat: repeat, no-repeat, no-repeat;
+  mask-image: linear-gradient(#000, #000), linear-gradient(to var(--sef-dir), #000, transparent), linear-gradient(to var(--sef-dir), transparent, #000);
+  mask-position: 0 0, var(--sef-start-pos) 0, var(--sef-end-pos) 0;
+  mask-size: 100% 100%, var(--sef-left) 100%, var(--sef-right) 100%;
+  mask-repeat: repeat, no-repeat, no-repeat;
+  mask-mode: alpha;
+  mask-composite: subtract, add, add;
+}
+
+/* 有脚本时：JS 直接写 --sef-left / --sef-right，用 @property 注册的 <length> 过渡平滑跟随（200ms） */
+.member-filter-bar .member-filters.sef.sef-js {
+  transition: --sef-left var(--sef-duration) ease-out, --sef-right var(--sef-duration) ease-out;
+}
+
+/* 无脚本渐进增强：支持 scroll(self inline) 的浏览器直接由 CSS 时间轴驱动；不支持时保持初始 0px 全显 */
+@supports (animation-timeline: scroll()) {
+  .member-filter-bar .member-filters.sef:not(.sef-js) {
+    animation: sef-reveal-start linear both, sef-hide-end linear both;
+    /* 滚动驱动动画显式 auto 时长：简写默认 0s 会让关键帧范围退化，必须显式声明 */
+    animation-duration: auto;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 var(--sef-fade-size), calc(100% - var(--sef-fade-size)) 100%;
+  }
+
+  @keyframes sef-reveal-start {
+    to { --sef-left: var(--sef-fade-size); }
+  }
+
+  @keyframes sef-hide-end {
+    from { --sef-right: var(--sef-fade-size); }
+  }
+}
+
+/* 减少动态：取消带宽过渡与 CSS 时间轴动画，直接静态呈现（有脚本时按当前可滚状态立即切带宽，无脚本时全显） */
+@media (prefers-reduced-motion: reduce) {
+  .member-filter-bar .member-filters.sef {
+    animation: none;
+    transition: none;
+  }
 }
 
 /* ===== 分批加载提示 ===== */
@@ -5367,7 +5565,8 @@ html.is-touch .member-badge-withdraw { display: inline-flex; }
 .site-footer {
   position: relative;
   background: var(--bg-secondary);
-  border-top: 1px solid var(--border-color);
+  /* 顶部不加实灰线，只保留下方容器原有的红色虚线，避免叠成双 hr（全局生效） */
+  border-top: 0;
   padding: var(--space-2xl) 0 var(--space-lg);
   margin-top: var(--space-3xl);
 }
@@ -11017,6 +11216,54 @@ html.ns-open { overflow: hidden; }
   background: var(--bg-primary);
   font-size: 12px;
   color: var(--primary);
+}
+
+/* 申请加入弹窗毛玻璃：与页头 --frost-bg + backdrop-filter 同一质感。
+   插件把样式内联注入 body 尾部（两层 .maw-dw-layer 默认不透明白/#212123），
+   这里用高特异性盖过插件样式；两层透明化后统一透出外层弹窗盒的毛玻璃底，
+   也避免 distortion-waves 交叉淡化时两层实色叠出灰边。 */
+body.page-body #memberApplyModal.member-apply-widget-modal {
+  background: rgba(20, 22, 30, 0.2) !important;
+  -webkit-backdrop-filter: blur(2px) !important;
+  backdrop-filter: blur(2px) !important;
+}
+body.page-body #memberApplyModal.member-apply-widget-modal .member-apply-widget-modal-box {
+  background: color-mix(in srgb, var(--frost-bg, #ffffff) 72%, transparent) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(180%) !important;
+  backdrop-filter: blur(24px) saturate(180%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.5) !important;
+  box-shadow: 0 32px 90px rgba(15, 23, 42, 0.2) !important;
+}
+body.page-body #memberApplyModal.member-apply-widget-modal .maw-dw-layer {
+  background: transparent !important;
+}
+body.page-body #memberApplyModal.member-apply-widget-modal .member-apply-widget-fields-card {
+  background: rgba(255, 255, 255, 0.4) !important;
+  border-color: rgba(255, 255, 255, 0.55) !important;
+}
+body.page-body #memberApplyModal.member-apply-widget-modal .member-apply-widget-modal-icon {
+  background: rgba(255, 255, 255, 0.48) !important;
+  border-color: rgba(255, 255, 255, 0.6) !important;
+}
+[data-theme="dark"] body.page-body #memberApplyModal.member-apply-widget-modal,
+body.dark #memberApplyModal.member-apply-widget-modal {
+  background: rgba(0, 0, 0, 0.32) !important;
+}
+[data-theme="dark"] body.page-body #memberApplyModal.member-apply-widget-modal .member-apply-widget-modal-box,
+body.dark #memberApplyModal.member-apply-widget-modal .member-apply-widget-modal-box {
+  background: color-mix(in srgb, var(--frost-bg, #0e0e0f) 68%, transparent) !important;
+  border-color: rgba(255, 255, 255, 0.11) !important;
+  box-shadow: 0 32px 90px rgba(0, 0, 0, 0.5) !important;
+}
+[data-theme="dark"] body.page-body #memberApplyModal.member-apply-widget-modal .member-apply-widget-fields-card,
+body.dark #memberApplyModal.member-apply-widget-modal .member-apply-widget-fields-card {
+  background: rgba(255, 255, 255, 0.055) !important;
+  border-color: rgba(255, 255, 255, 0.09) !important;
+}
+[data-theme="dark"] body.page-body #memberApplyModal.member-apply-widget-modal .member-apply-widget-modal-icon,
+body.dark #memberApplyModal.member-apply-widget-modal .member-apply-widget-modal-icon {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
 }
 
 /* ==========================================================================
