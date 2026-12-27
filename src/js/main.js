@@ -1680,6 +1680,71 @@ import { initCategoryNumeral } from './modules/category-numeral.js';
     }, { passive: true });
   }
 
+  /* 通用「一键复制」：用 data-* 属性声明，事件委托给 document，CSP 友好（不写内联 onclick）。
+     - data-copy-value="文本"：直接复制属性值；
+     - data-copy-source="#id"：复制目标元素 textContent（适合保留换行的多行文本）。 */
+  function initUtilityActions() {
+    function fallbackCopy(text) {
+      var ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'fixed';
+      ta.style.top = '0';
+      ta.style.left = '-9999px';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      ta.setSelectionRange(0, ta.value.length);
+      var ok = false;
+      try { ok = document.execCommand('copy'); } catch (_) { ok = false; }
+      document.body.removeChild(ta);
+      return ok;
+    }
+
+    function copyText(text) {
+      if (!text) return Promise.resolve(false);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        return navigator.clipboard.writeText(text).then(function() { return true; }, function() { return fallbackCopy(text); });
+      }
+      return Promise.resolve(fallbackCopy(text));
+    }
+
+    document.addEventListener('click', function(event) {
+      var target = event.target && event.target.closest ? event.target : null;
+      if (!target || !target.closest) return;
+
+      var copyBtn = target.closest('[data-copy-value], [data-copy-source]');
+      if (!copyBtn) return;
+      event.preventDefault();
+
+      var text = copyBtn.getAttribute('data-copy-value') || '';
+      var sourceSel = copyBtn.getAttribute('data-copy-source');
+      if (!text && sourceSel) {
+        try {
+          var sourceEl = document.querySelector(sourceSel);
+          if (sourceEl) text = sourceEl.textContent || '';
+        } catch (_) {}
+      }
+      text = text.replace(/^\s+|\s+$/g, '');
+
+      copyText(text).then(function(ok) {
+        var label = copyBtn.querySelector('[data-copy-label]') || copyBtn;
+        if (!copyBtn.getAttribute('data-copy-original')) {
+          copyBtn.setAttribute('data-copy-original', label.textContent || '');
+        }
+        window.clearTimeout(copyBtn._nucmaCopyTimer);
+        if (ok) {
+          copyBtn.classList.add('is-copied');
+          label.textContent = t('common.copied');
+          copyBtn._nucmaCopyTimer = window.setTimeout(function() {
+            copyBtn.classList.remove('is-copied');
+            label.textContent = copyBtn.getAttribute('data-copy-original') || '';
+          }, 1800);
+        }
+      });
+    });
+  }
+
   // ===== 初始化 =====
   function initTheme() {
     if (document.documentElement.dataset.nucmaInitialized === 'true') return;
@@ -1717,6 +1782,7 @@ import { initCategoryNumeral } from './modules/category-numeral.js';
     initScrollReveal();
     initCountUp();
     initServiceUsers();
+    initUtilityActions();
   }
 
   if (document.readyState === 'loading') {

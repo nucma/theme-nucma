@@ -7,6 +7,8 @@ import { defaultQqAvatar } from './modules/avatar.js';
 import { normalizeQqLink, decodeQrFromFile, qqContactLink } from './modules/qq-link.js';
 import { renderBadgeShare } from './modules/badge-share.js';
 import { createFoil } from './modules/foil.js';
+import { scrollEdgeFade } from './modules/scroll-edge-fade.js';
+import { filterGlider } from './modules/filter-glider.js';
 
 (function() {
   'use strict';
@@ -998,7 +1000,12 @@ import { createFoil } from './modules/foil.js';
     function syncStickyTopOffset() {
       if (!filterBar || !siteHeader) return;
       var h = siteHeader.getBoundingClientRect().height;
-      if (h > 0) filterBar.style.setProperty('--members-filter-sticky-top', Math.max(0, Math.round(h) - 1) + 'px');
+      if (h > 0) {
+        var topPx = Math.max(0, Math.round(h) - 1);
+        filterBar.style.setProperty('--members-filter-sticky-top', topPx + 'px');
+        /* 供 body::before 共用毛玻璃底板在吸顶时延伸到标签栏底边（body::before 只继承根节点变量，故写到 documentElement） */
+        document.documentElement.style.setProperty('--members-filter-stuck-bottom', (topPx + filterBar.offsetHeight) + 'px');
+      }
     }
 
     function getStickyOffsetTop() {
@@ -1093,7 +1100,7 @@ import { createFoil } from './modules/foil.js';
       var relLeft = linkRect.left - navRect.left + filterNav.scrollLeft;
       var relRight = relLeft + linkRect.width;
       var target = filterNav.scrollLeft;
-      var pad = 12;
+      var pad = 46; /* 36px 渐隐带宽 + 10px 余量，避免聚焦/激活胶囊停在渐隐区里 */
       if (relLeft < filterNav.scrollLeft + pad) {
         target = relLeft - pad;
       } else if (relRight > filterNav.scrollLeft + filterNav.clientWidth - pad) {
@@ -2643,6 +2650,29 @@ import { createFoil } from './modules/foil.js';
     safeStep('search', initSearchPlaceholder);
     safeStep('groupToggle', initGroupToggles);
     safeStep('pick', initCardPick);
+    safeStep('filterEdgeFade', initFilterEdgeFade);
+    safeStep('filterGlider', initFilterGlider);
+  }
+
+  /* 标签栏边缘渐隐：36px 渐隐宽度、200ms 过渡；独立挂载在 safeStep 里，失败不影响标签点击与内容显示 */
+  function initFilterEdgeFade() {
+    var nav = document.querySelector('.member-filter-bar .member-filters');
+    if (!nav) return;
+    var fade = scrollEdgeFade(nav, { fadeSize: 36, duration: 200 });
+    /* 胶囊栏点击锚点后滚动页面期间位置不变，但分组折叠/窗口宽度变化可能改变胶囊溢出量，补一次同步 */
+    if (fade) {
+      window.addEventListener('load', fade.update, { once: true });
+    }
+  }
+
+  /* 红色高亮共享滑块：切换分组时红底在胶囊间平滑滑动伸缩，不再生硬瞬移；失败时保留原 CSS 选中红底 */
+  function initFilterGlider() {
+    var nav = document.querySelector('.member-filter-bar .member-filters');
+    if (!nav) return;
+    var glider = filterGlider(nav);
+    if (glider) {
+      window.addEventListener('load', glider.update, { once: true });
+    }
   }
 
   /* 触屏端交互标识（.is-touch）维护：
