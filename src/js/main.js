@@ -470,6 +470,186 @@ import { initCategoryNumeral } from './modules/category-numeral.js';
 
 
 
+  // ===== 桌面卡片式下拉面板（方案 2：悬停 / 点击展开，Esc 关闭，≤1023 自动收起） =====
+  function initMegaNav() {
+    const headers = document.querySelectorAll('.nh-hd');
+    if (!headers.length) return;
+    const here = (location.pathname.replace(/\/+$/, '') || '/');
+    headers.forEach(function(header) {
+      if (header.dataset.megaOn) return;
+      header.dataset.megaOn = '1';
+      const drops = Array.from(header.querySelectorAll('[data-nh-drop]'));
+      const panels = Array.from(header.querySelectorAll('.nh-mega'));
+      if (!drops.length || !panels.length) return;
+      const order = drops.map(function(d) { return d.getAttribute('data-nh-drop'); });
+      let openKey = null;
+      let openedScrollY = 0;
+      let openTimer = null;
+      let closeTimer = null;
+
+      function findTrigger(key) {
+        return drops.find(function(d) { return d.getAttribute('data-nh-drop') === key; });
+      }
+      function findPanel(key) {
+        return panels.find(function(p) { return p.id === key; });
+      }
+      function openDrop(key, focusFirst) {
+        window.clearTimeout(openTimer);
+        window.clearTimeout(closeTimer);
+        const panel = findPanel(key);
+        if (!panel) return;
+        const prevKey = openKey;
+        const changed = prevKey !== key;
+        if (!changed) {
+          if (focusFirst) {
+            const firstCard = panel.querySelector('.nh-mega-card');
+            if (firstCard) firstCard.focus();
+          }
+          return;
+        }
+        // 方向性左右滑动：往右的标签切换时新内容从右滑入，往左则从左侧滑入
+        const prevIdx = prevKey ? order.indexOf(prevKey) : -1;
+        const nextIdx = order.indexOf(key);
+        const dir = prevKey && prevIdx >= 0 ? (nextIdx > prevIdx ? 1 : -1) : 0;
+        openKey = key;
+        openedScrollY = window.scrollY;
+        panels.forEach(function(p) {
+          const on = p === panel;
+          p.classList.remove('is-open', 'slide-from-right', 'slide-from-left');
+          if (on) {
+            p.hidden = false;
+            void p.offsetWidth;
+            if (dir > 0) p.classList.add('slide-from-right');
+            else if (dir < 0) p.classList.add('slide-from-left');
+            p.classList.add('is-open');
+          } else {
+            p.hidden = true;
+          }
+        });
+        drops.forEach(function(d) {
+          const on = d === findTrigger(key);
+          d.classList.toggle('is-open', on);
+          const btn = d.querySelector('.nh-drop-btn');
+          if (btn) {
+            btn.setAttribute('aria-expanded', String(on));
+            btn.classList.toggle('is-open', on);
+          }
+        });
+        if (focusFirst) {
+          const first = panel.querySelector('.nh-mega-card');
+          if (first) first.focus();
+        }
+      }
+      function closeDrop(restoreFocus) {
+        window.clearTimeout(openTimer);
+        window.clearTimeout(closeTimer);
+        const prev = openKey ? findTrigger(openKey) : null;
+        openKey = null;
+        panels.forEach(function(p) { p.hidden = true; p.classList.remove('is-open', 'slide-from-right', 'slide-from-left'); });
+        drops.forEach(function(d) {
+          d.classList.remove('is-open');
+          const btn = d.querySelector('.nh-drop-btn');
+          if (btn) {
+            btn.setAttribute('aria-expanded', 'false');
+            btn.classList.remove('is-open');
+          }
+        });
+        if (restoreFocus && prev) {
+          const btn = prev.querySelector('.nh-drop-btn');
+          if (btn) btn.focus();
+        }
+      }
+
+      drops.forEach(function(drop) {
+        const key = drop.getAttribute('data-nh-drop');
+        const btn = drop.querySelector('.nh-drop-btn');
+        const panel = findPanel(key);
+        if (!btn || !panel) return;
+
+        drop.addEventListener('mouseenter', function() {
+          window.clearTimeout(closeTimer);
+          openTimer = window.setTimeout(function() { openDrop(key, false); }, 70);
+        });
+        panel.addEventListener('mouseenter', function() {
+          window.clearTimeout(closeTimer);
+        });
+        function scheduleClose() {
+          window.clearTimeout(openTimer);
+          window.clearTimeout(closeTimer);
+          closeTimer = window.setTimeout(function() { closeDrop(false); }, 200);
+        }
+        drop.addEventListener('mouseleave', scheduleClose);
+        panel.addEventListener('mouseleave', scheduleClose);
+
+        btn.addEventListener('click', function(e) {
+          e.stopPropagation();
+          if (openKey === key) closeDrop(false);
+          else openDrop(key, false);
+        });
+        btn.addEventListener('keydown', function(e) {
+          if (e.key === 'ArrowDown') {
+            e.preventDefault();
+            openDrop(key, true);
+          }
+        });
+        panel.addEventListener('click', function(e) {
+          if (e.target.closest('.nh-mega-card')) closeDrop(false);
+        });
+      });
+
+      // 悬停到「首页」直达项或右侧工具图标时收起面板
+      header.querySelectorAll('.nh-nav > a.nh-nav-top, .nh-tools').forEach(function(el) {
+        el.addEventListener('mouseenter', function() { closeDrop(false); });
+      });
+
+      document.addEventListener('click', function(e) {
+        if (openKey && !header.contains(e.target)) closeDrop(false);
+      });
+      document.addEventListener('focusin', function(e) {
+        if (!openKey) return;
+        // 点击另一个一级标签时，mousedown 先聚焦新按钮再发 click：这里不能在 focusin 阶段清掉 openKey，
+        // 否则 click 里的 openDrop 会丢失 prevKey，算不出左右切换方向。焦点留在 .nh-nav 内时交给 click/hover 处理。
+        if (e.target.closest && e.target.closest('.nh-nav')) return;
+        const panel = findPanel(openKey);
+        if (panel && panel.contains(e.target)) return;
+        closeDrop(false);
+      });
+      document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape' && openKey) {
+          e.preventDefault();
+          closeDrop(true);
+        }
+      });
+      window.addEventListener('resize', function() {
+        if (window.innerWidth <= 1023 && openKey) closeDrop(false);
+      }, { passive: true });
+      subscribeScroll(function() {
+        if (openKey && Math.abs(window.scrollY - openedScrollY) > 36) closeDrop(false);
+      });
+
+      // 当前页高亮：子卡片命中当前路径时，卡片与所属一级按钮一起亮红；
+      // 若配置里「加入联盟」地址与「成员列表」同为 /members，只标排在前面的那张，避免同面板双红。
+      const markedPaths = new Set();
+      panels.forEach(function(panel) {
+        const key = panel.id;
+        const drop = findTrigger(key);
+        panel.querySelectorAll('.nh-mega-card').forEach(function(card) {
+          const raw = card.getAttribute('href') || '';
+          if (!raw || raw.charAt(0) === '#') return;
+          const path = raw.replace(/^https?:\/\/[^/]+/i, '').replace(/\/+$/, '') || '/';
+          const hit = (path === here || (path !== '/' && here.indexOf(path + '/') === 0)) && !markedPaths.has(path);
+          if (hit) {
+            markedPaths.add(path);
+            card.classList.add('on');
+            card.setAttribute('aria-current', 'page');
+            const btn = drop ? drop.querySelector('.nh-drop-btn') : null;
+            if (btn) btn.classList.add('on');
+          }
+        });
+      });
+    });
+  }
+
   // ===== 导航栏自定义链接上下滚动轮播 =====
   function initHeaderLinksCarousel() {
     const wraps = document.querySelectorAll('.header-links-wrap.is-carousel');
@@ -1603,7 +1783,9 @@ import { initCategoryNumeral } from './modules/category-numeral.js';
    */
   function initWidgetOpeners() {
     document.querySelectorAll('[data-widget-open]').forEach(function(button) {
-      button.addEventListener('click', function() {
+      button.addEventListener('click', function(event) {
+        // <a> 形式的弹窗入口（如页头「加入联盟」）：拦掉 href 默认跳转，由弹窗接管；无 JS 时仍走原链接
+        if (button.tagName === 'A') event.preventDefault();
         openPluginWidget(button, button.getAttribute('data-widget-open'));
       });
     });
@@ -1756,6 +1938,7 @@ import { initCategoryNumeral } from './modules/category-numeral.js';
     initImageAccessibility();
     initHeaderScroll();
     initActiveNav();
+    initMegaNav();
     initMobileMenu();
     initLoginMenu();
     // 先按后台固定项顺序排序，再应用显示数量限制。
