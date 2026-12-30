@@ -23,6 +23,15 @@
   font-weight: 400;
 }
 
+/* 桌面导航与 CTA 专用黑体子集（Noto Sans SC wght=500 子集，SIL OFL 1.1，约 42KB，覆盖导航/CTA/英文文案） */
+@font-face {
+  font-family: 'NUCMANavSans';
+  src: url('../fonts/NUCMANavSans.woff2') format('woff2');
+  font-display: swap;
+  font-weight: 500;
+  font-style: normal;
+}
+
 /* ===== CSS 变量 ===== */
 :root {
   --primary: #D13E43;
@@ -2068,6 +2077,9 @@ a.about-service-item:focus-visible .about-service-arrow { transform: translateX(
 .link-groups { display: flex; flex-direction: column; gap: var(--space-2xl); }
 
 .directory-content { padding-inline: clamp(0.5rem, 2vw, 2rem); }
+/* 消掉容器内的第二层左右内距：外层 .container 已有 --content-gutter（24px），
+   再叠 2vw 会让筛选条/卡片/申请按钮比页头 logo 和页标题内缩 28.5px（页头与正文对不齐）。 */
+.container > .directory-content { padding-inline: 0; }
 .page-search {
   width: clamp(260px, 28vw, 360px);
   min-height: 44px;
