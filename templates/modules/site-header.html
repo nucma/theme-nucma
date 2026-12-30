@@ -39,6 +39,8 @@
                  brandEn=${nav?.brand_en},
                  ctaText=${nav?.header_cta_text},
                  ctaUrl=${#strings.defaultString(nav?.header_cta_url, '/members')},
+                 archivesUri=${#strings.defaultString(site.routes?.archivesUri, '/archives')},
+                 categoriesUri=${#strings.defaultString(site.routes?.categoriesUri, '/categories')},
                  navMenuName=${nav?.header_menu},
                  navMenu=${navMenuName != null and !#strings.isEmpty(navMenuName) ? menuFinder.getByName(navMenuName) : null},
                  useMenu=${navMenu != null and navMenu.menuItems != null and !#lists.isEmpty(navMenu.menuItems)},
@@ -53,37 +55,35 @@
     <b th:text="${brandName}">全国高校自媒体联盟</b>
     <u th:if="${!#strings.isEmpty(brandEn)}" th:text="${brandEn}">NUCMA</u>
   </a>
-  <nav class="nh-nav" th:aria-label="#{home.heroNavAria}">
-    <th:block th:if="${useMenu}">
-      <!-- 11 · 红线穿过 需要线下的 01–05 序号，所以菜单项统一带一个 <i>；
-           其余造型在 CSS 里 display:none，不用 th:if 分叉（12 套共用一套骨架） -->
-      <a th:each="item, st : ${navMenu.menuItems}"
-         th:if="${!#strings.isEmpty(item.status?.href ?: item.spec?.href) and !#strings.equals(#strings.trim(item.status?.href ?: item.spec?.href), '/submit')}"
-         th:href="@{${item.status?.href ?: item.spec?.href}}"
-         th:target="${item.spec?.target?.value}"><span th:text="${item.status?.displayName ?: item.spec?.displayName}">菜单</span><i th:text="${st.count < 10 ? '0' + st.count : '' + st.count}">01</i></a>
-    </th:block>
-    <th:block th:unless="${useMenu}">
-      <th:block th:if="${hasNavItems}">
-        <a class="nh-nav-custom" th:each="item, st : ${navItems}"
-           th:if="${item.text != null and !#strings.isEmpty(item.text) and item.url != null and !#strings.isEmpty(item.url)}"
-           th:href="@{${item.url}}"><span th:text="${item.text}">链接</span><i th:text="${st.count < 10 ? '0' + st.count : '' + st.count}">01</i></a>
-      </th:block>
-    </th:block>
+  <!-- 桌面导航：方案 2（层级收敛 + 卡片式下拉面板，毛玻璃沿用站点 --frost-bg 80% + blur(12px)）。
+       手机端 ≤1023px 仍隐藏 .nh-nav，走原汉堡抽屉（layout.html :: mobileMenu 不动）。 -->
+  <nav class="nh-nav" th:aria-label="#{nav.mainAria}">
+    <a class="nh-nav-top" th:href="@{/}" th:text="#{nav.mega.home}">联盟首页</a>
+    <div class="nh-drop" data-nh-drop="nhMegaOrg">
+      <button type="button" class="nh-nav-top nh-drop-btn" id="nhMegaBtnOrg"
+              aria-expanded="false" aria-controls="nhMegaOrg" aria-haspopup="true"
+              th:text="#{nav.mega.groupOrg}">联盟成员</button>
+    </div>
+    <div class="nh-drop" data-nh-drop="nhMegaPost">
+      <button type="button" class="nh-nav-top nh-drop-btn" id="nhMegaBtnPost"
+              aria-expanded="false" aria-controls="nhMegaPost" aria-haspopup="true"
+              th:text="#{nav.mega.groupPost}">文章投稿</button>
+    </div>
+    <div class="nh-drop" data-nh-drop="nhMegaNight">
+      <button type="button" class="nh-nav-top nh-drop-btn" id="nhMegaBtnNight"
+              aria-expanded="false" aria-controls="nhMegaNight" aria-haspopup="true"
+              th:text="#{nav.mega.groupNight}">晚安计划</button>
+    </div>
   </nav>
-  <div class="nh-cta-group">
-    <a class="nh-cta nh-cta--submit" th:href="@{/submit}" th:text="#{submit.title}">投稿文章</a>
-    <a class="nh-cta" th:if="${ctaText != null and !#strings.isEmpty(ctaText)}"
-       th:href="@{${ctaUrl}}" th:text="${ctaText}">加入联盟</a>
-  </div>
   <!-- 工具区：搜索 / 明暗切换 / 登录。首页与内页共用同一套，保证页头完全一致。 -->
   <div class="nh-tools">
     <th:block th:if="${theme.config.navigation?.search_enabled != false}">
       <button type="button"
               data-search-open
               class="btn btn-ghost btn-circle btn-sm icon-btn" aria-label="搜索" th:aria-label="#{common.search}">
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <circle cx="11" cy="11" r="8"></circle>
-          <path d="m21 21-4.35-4.35"></path>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="10.75" cy="10.75" r="6.5"></circle>
+          <path d="m15.9 15.9 4.35 4.35"></path>
         </svg>
       </button>
     </th:block>
@@ -91,12 +91,12 @@
             id="themeToggle" class="btn btn-ghost btn-circle btn-sm icon-btn theme-toggle-btn"
             aria-label="切换主题" th:aria-label="#{theme.switchTheme}" aria-pressed="false">
       <span class="theme-toggle-icons" aria-hidden="true">
-        <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <circle cx="12" cy="12" r="5"></circle>
-          <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 5.64l1.42-1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 18.36l1.42 1.42"></path>
+        <svg class="sun-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="4.2"></circle>
+          <path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.38 5.38l1.56 1.56M17.06 17.06l1.56 1.56M18.62 5.38l-1.56 1.56M6.94 17.06l-1.56 1.56"></path>
         </svg>
-        <svg class="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-          <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+        <svg class="moon-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20.4 14.3A8.6 8.6 0 0 1 9.7 3.6a8.6 8.6 0 1 0 10.7 10.7Z"></path>
         </svg>
       </span>
     </button>
@@ -107,10 +107,10 @@
           <span class="login-avatar-placeholder" hidden>
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8v2.4h19.2v-2.4c0-3.2-6.4-4.8-9.6-4.8z"/></svg>
           </span>
-          <svg class="login-icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-            <circle cx="12" cy="8" r="3.5"></circle>
-            <path d="M5.5 20a6.5 6.5 0 0 1 13 0"></path>
-            <circle cx="12" cy="12" r="10"></circle>
+          <svg class="login-icon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8.4" r="3.1"></circle>
+            <path d="M6.2 18.6a6.3 6.3 0 0 1 11.6 0"></path>
+            <circle cx="12" cy="12" r="9.25"></circle>
           </svg>
         </button>
         <ul id="loginDropdown" class="menu menu-sm login-dropdown" role="menu" aria-label="用户菜单" th:aria-label="#{user.menu}" aria-hidden="true">
@@ -137,6 +137,12 @@
       </div>
     </th:block>
   </div>
+  <!-- 右侧 CTA：放在工具胶囊右侧最末端，纯文字链样式；点击直接弹成员申请表单（无 JS 走 ctaUrl 兜底） -->
+  <div class="nh-cta-group">
+    <a class="nh-cta nh-cta--submit" th:href="@{/submit}" th:text="#{submit.title}">投稿文章</a>
+    <a class="nh-cta" th:if="${ctaText != null and !#strings.isEmpty(ctaText)}"
+       th:href="@{${ctaUrl}}" data-widget-open="MemberApplyWidget" th:text="${ctaText}">加入联盟</a>
+  </div>
   <!-- 手机端明暗切换：桌面端由 .nh-tools 里的 #themeToggle 负责，这里只在窄屏显示，
        与汉堡按钮并排，保证手机端始终能切黑白夜。 -->
   <button type="button"
@@ -157,6 +163,91 @@
           aria-controls="mobileMenu" aria-expanded="false" th:aria-label="#{home.heroMenuAria}">
     <i></i><i></i><i></i>
   </button>
+
+  <!-- 卡片式下拉面板：放在 .nh-hd 直属子级（相对页头全宽定位），不放进 .nh-nav 避免受右栏宽度限制 -->
+  <div class="nh-mega" id="nhMegaOrg" role="region" aria-labelledby="nhMegaBtnOrg" hidden>
+    <div class="nh-mega-in">
+      <div class="nh-mega-grid">
+        <th:block th:replace="~{modules/site-header :: megaCard(href='/members', title=#{nav.mega.members}, desc=#{nav.mega.membersDesc}, icon='users')}"></th:block>
+        <th:block th:replace="~{modules/site-header :: megaCard(href='/links', title=#{nav.mega.links}, desc=#{nav.mega.linksDesc}, icon='link')}"></th:block>
+        <th:block th:replace="~{modules/site-header :: megaCard(href=${ctaUrl}, title=#{nav.mega.join}, desc=#{nav.mega.joinDesc}, icon='user-plus')}"></th:block>
+      </div>
+    </div>
+  </div>
+  <div class="nh-mega" id="nhMegaPost" role="region" aria-labelledby="nhMegaBtnPost" hidden>
+    <div class="nh-mega-in">
+      <div class="nh-mega-grid">
+        <th:block th:replace="~{modules/site-header :: megaCard(href=${archivesUri}, title=#{nav.mega.posts}, desc=#{nav.mega.postsDesc}, icon='file')}"></th:block>
+        <th:block th:replace="~{modules/site-header :: megaCard(href=${categoriesUri}, title=#{nav.mega.cats}, desc=#{nav.mega.catsDesc}, icon='grid')}"></th:block>
+        <th:block th:replace="~{modules/site-header :: megaCard(href='/submit', title=#{nav.mega.submit}, desc=#{nav.mega.submitDesc}, icon='send')}"></th:block>
+      </div>
+    </div>
+  </div>
+  <div class="nh-mega" id="nhMegaNight" role="region" aria-labelledby="nhMegaBtnNight" hidden>
+    <div class="nh-mega-in">
+      <div class="nh-mega-grid nh-mega-grid--two">
+        <th:block th:replace="~{modules/site-header :: megaCard(href='/goodnight', title=#{nav.mega.night}, desc=#{nav.mega.nightDesc}, icon='moon')}"></th:block>
+        <th:block th:replace="~{modules/site-header :: megaCard(href='/cardflip', title=#{nav.mega.flip}, desc=#{nav.mega.flipDesc}, icon='mail')}"></th:block>
+      </div>
+    </div>
+  </div>
+  <!-- 首帧即标当前页：HTML 解析到这里时导航和卡片已就绪，同步打 .on，
+       不等 defer 的 main.js 和 DOMContentLoaded 初始化链，消除跳转后高亮慢半拍与变色过渡。 -->
+  <script>
+  (function () {
+    var s = document.currentScript;
+    var h = s && s.parentElement && s.parentElement.classList && s.parentElement.classList.contains('nh-hd') ? s.parentElement : null;
+    if (!h || h.dataset.navPreOn) return;
+    h.dataset.navPreOn = '1';
+    var here = location.pathname.replace(/\/+$/, '') || '/';
+    var marked = {};
+    var cards = h.querySelectorAll('.nh-mega-card');
+    for (var i = 0; i < cards.length; i++) {
+      var raw = cards[i].getAttribute('href') || '';
+      if (!raw || raw.charAt(0) === '#') continue;
+      var p = raw.replace(/^https?:\/\/[^/]+/i, '').replace(/\/+$/, '') || '/';
+      if ((p === here || (p !== '/' && here.indexOf(p + '/') === 0)) && !marked[p]) {
+        marked[p] = 1;
+        cards[i].classList.add('on');
+        cards[i].setAttribute('aria-current', 'page');
+        var panel = cards[i].closest('.nh-mega');
+        var btn = panel && h.querySelector('.nh-drop-btn[aria-controls="' + panel.id + '"]');
+        if (btn) btn.classList.add('on');
+      }
+    }
+    var tops = h.querySelectorAll('.nh-nav > a.nh-nav-top');
+    for (var j = 0; j < tops.length; j++) {
+      var lr = (tops[j].getAttribute('href') || '').replace(/^https?:\/\/[^/]+/i, '').replace(/\/+$/, '') || '/';
+      if (lr === here) {
+        tops[j].classList.add('on');
+        tops[j].setAttribute('aria-current', 'page');
+      }
+    }
+  })();
+  </script>
 </header>
+
+<!-- 下拉卡片片段：图标方块 + 标题 + 一句话说明 -->
+<a class="nh-mega-card" th:fragment="megaCard(href, title, desc, icon)" th:href="${href}">
+  <span class="nh-mega-ico" aria-hidden="true">
+    <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <th:block th:switch="${icon}">
+        <th:block th:case="'users'"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></th:block>
+        <th:block th:case="'link'"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></th:block>
+        <th:block th:case="'user-plus'"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></th:block>
+        <th:block th:case="'grid'"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></th:block>
+        <th:block th:case="'send'"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></th:block>
+        <th:block th:case="'moon'"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></th:block>
+        <th:block th:case="'mail'"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></th:block>
+        <th:block th:case="*"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></th:block>
+      </th:block>
+    </svg>
+  </span>
+  <span class="nh-mega-txt">
+    <b class="nh-mega-title" th:text="${title}">标题</b>
+    <span class="nh-mega-desc" th:text="${desc}">说明</span>
+  </span>
+  <svg class="nh-mega-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+</a>
 </body>
 </html>
