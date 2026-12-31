@@ -63,6 +63,10 @@
 .nh-brand b { font-family: var(--nh-kk); font-weight: 400; transform: translateY(.154em); }
 .nh-brand u { text-decoration: none; }
 .nh-logo-img { display: block; width: auto; height: 28px; max-width: 120px; object-fit: contain; flex: 0 0 auto; }
+.nh-logo-img--dark { display: none; }
+[data-theme="dark"] .nh .nh-logo-img--dark { display: block; }
+[data-theme="dark"] .nh .nh-logo-img--light { display: none; }
+[data-theme="dark"] .nh .nh-brand--has-dark .nh-mark { display: none; }
 .nh-mark { display: grid; place-items: center; flex: 0 0 auto; }
 .nh-nav { display: flex; align-items: center; }
 .nh-nav a { text-decoration: none; color: inherit; cursor: pointer; }

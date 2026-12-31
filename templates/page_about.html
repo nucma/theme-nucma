@@ -44,7 +44,7 @@
           <div class="section-header-bar"><h2 class="section-title-bar" th:text="#{about.latestPosts}">最新文章</h2><a th:href="@{${#strings.defaultString(site.routes?.archivesUri, '/archives')}}" class="btn btn-ghost btn-sm more-link" th:text="#{common.moreMsg}">更多</a></div>
           <div class="about-latest-list">
             <a class="news-item" th:each="recent : ${recentPosts.items}" th:href="@{${recent.status?.permalink}}">
-              <time class="news-date" th:text="${#temporals.format(recent.spec?.publishTime, 'MM-dd')}"></time>
+              <time th:attr="datetime=${#temporals.format(recent.spec?.publishTime, 'yyyy-MM-dd')}" class="news-date" th:text="${#temporals.format(recent.spec?.publishTime, 'MM-dd')}"></time>
               <span class="news-title" th:text="${recent.spec?.title}"></span>
             </a>
           </div>
@@ -203,7 +203,7 @@
           </div>
           <div class="about-latest-list" th:if="${recentPosts != null and recentPosts.items != null}">
             <a class="news-item" th:each="recent : ${recentPosts.items}" th:href="@{${recent.status?.permalink}}">
-              <time class="news-date" th:text="${#temporals.format(recent.spec?.publishTime, 'MM-dd')}"></time>
+              <time th:attr="datetime=${#temporals.format(recent.spec?.publishTime, 'yyyy-MM-dd')}" class="news-date" th:text="${#temporals.format(recent.spec?.publishTime, 'MM-dd')}"></time>
               <span class="news-title" th:text="${recent.spec?.title}"></span>
             </a>
           </div>

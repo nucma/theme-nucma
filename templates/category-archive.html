@@ -39,7 +39,7 @@
           <div class="article-body">
             <div class="article-meta">
               <span class="article-cat" th:if="${cardCat != null}" th:text="${cardCat.spec?.displayName}">分类</span>
-              <time class="article-date" th:text="${#temporals.format(post.spec?.publishTime, 'MM-dd')}">11-03</time>
+              <time th:attr="datetime=${#temporals.format(post.spec?.publishTime, 'yyyy-MM-dd')}" class="article-date" th:text="${#temporals.format(post.spec?.publishTime, 'MM-dd')}">11-03</time>
               <span class="article-pin" th:if="${post.spec?.pinned == true}" th:text="#{home.pinned}">置顶</span>
             </div>
             <h3 class="article-title" th:text="${post.spec?.title}">文章标题</h3>
