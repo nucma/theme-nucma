@@ -35,6 +35,8 @@
                  nav=${theme.config.navigation},
                  logoMode=${#strings.defaultString(nav?.logo_mode, 'mark')},
                  logoImage=${nav?.logo_image},
+                 darkLogoImage=${nav?.dark_logo_image ?: (#halo.matchVersion('>=2.28.1') ? site?.darkLogo : null)},
+                 hasDarkLogo=${!#strings.isEmpty(darkLogoImage)},
                  brandName=${#strings.isEmpty(nav?.brand_name) ? site.title : nav.brand_name},
                  brandEn=${nav?.brand_en},
                  ctaText=${nav?.header_cta_text},
@@ -49,31 +51,62 @@
                  hasLogoImage=${logoMode == 'image' and logoImage != null and !#strings.isEmpty(logoImage)},
                  showMark=${logoMode == 'mark'},
                  logoChar=${!#strings.isEmpty(brandEn) ? #strings.substring(brandEn, 0, 1) : (!#strings.isEmpty(brandName) ? #strings.substring(brandName, 0, 1) : 'N')}">
-  <a class="nh-brand" th:href="@{/}">
-    <img th:if="${hasLogoImage}" class="nh-logo-img" th:src="${logoImage}" th:alt="${brandName}" width="28" height="28" decoding="async" onerror="this.style.display='none'" />
+  <a class="nh-brand" th:href="@{/}" th:classappend="${hasDarkLogo ? 'nh-brand--has-dark' : ''}">
+    <img th:if="${hasLogoImage}" class="nh-logo-img nh-logo-img--light" th:src="${logoImage}" th:alt="${brandName}" width="28" height="28" decoding="async" onerror="this.style.display='none'" />
+    <img th:if="${hasDarkLogo}" class="nh-logo-img nh-logo-img--dark" th:src="${darkLogoImage}" th:alt="${brandName}" width="28" height="28" decoding="async" onerror="this.style.display='none'" />
     <s th:if="${showMark}" class="nh-mark" th:text="${logoChar}">N</s>
     <b th:text="${brandName}">全国高校自媒体联盟</b>
     <u th:if="${!#strings.isEmpty(brandEn)}" th:text="${brandEn}">NUCMA</u>
   </a>
   <!-- 桌面导航：方案 2（层级收敛 + 卡片式下拉面板，毛玻璃沿用站点 --frost-bg 80% + blur(12px)）。
        手机端 ≤1023px 仍隐藏 .nh-nav，走原汉堡抽屉（layout.html :: mobileMenu 不动）。 -->
+  <!-- 桌面导航以后台菜单设置为准：优先 header_menu（menuFinder，含二级子菜单卡片式下拉），
+       其次 custom_links；两者都未配置时才显示下方卡片式下拉默认导航。 -->
   <nav class="nh-nav" th:aria-label="#{nav.mainAria}">
-    <a class="nh-nav-top" th:href="@{/}" th:text="#{nav.mega.home}">联盟首页</a>
-    <div class="nh-drop" data-nh-drop="nhMegaOrg">
-      <button type="button" class="nh-nav-top nh-drop-btn" id="nhMegaBtnOrg"
-              aria-expanded="false" aria-controls="nhMegaOrg" aria-haspopup="true"
-              th:text="#{nav.mega.groupOrg}">联盟成员</button>
-    </div>
-    <div class="nh-drop" data-nh-drop="nhMegaPost">
-      <button type="button" class="nh-nav-top nh-drop-btn" id="nhMegaBtnPost"
-              aria-expanded="false" aria-controls="nhMegaPost" aria-haspopup="true"
-              th:text="#{nav.mega.groupPost}">文章投稿</button>
-    </div>
-    <div class="nh-drop" data-nh-drop="nhMegaNight">
-      <button type="button" class="nh-nav-top nh-drop-btn" id="nhMegaBtnNight"
-              aria-expanded="false" aria-controls="nhMegaNight" aria-haspopup="true"
-              th:text="#{nav.mega.groupNight}">晚安计划</button>
-    </div>
+    <th:block th:if="${useMenu}">
+      <th:block th:each="item, st : ${navMenu.menuItems}"
+                th:with="kids=${item.spec?.children},
+                         href=${item.status?.href ?: item.spec?.href},
+                         label=${item.status?.displayName ?: item.spec?.displayName},
+                         hasKids=${kids != null and !#lists.isEmpty(kids)}">
+        <div class="nh-drop" th:if="${hasKids}"
+             th:attr="data-nh-drop=${'nhMega' + st.count}">
+          <button type="button" class="nh-nav-top nh-drop-btn"
+                  th:id="${'nhMegaBtn' + st.count}"
+                  aria-expanded="false" th:aria-controls="${'nhMega' + st.count}" aria-haspopup="true"
+                  th:text="${label}">菜单</button>
+        </div>
+        <a class="nh-nav-top" th:unless="${hasKids}"
+           th:if="${!#strings.isEmpty(href)}"
+           th:href="@{${href}}" th:target="${item.spec?.target?.value}"
+           th:text="${label}">菜单</a>
+      </th:block>
+    </th:block>
+    <th:block th:unless="${useMenu}">
+      <th:block th:if="${hasNavItems}">
+        <a class="nh-nav-top nh-nav-custom" th:each="item, st : ${navItems}"
+           th:if="${item.text != null and !#strings.isEmpty(item.text) and item.url != null and !#strings.isEmpty(item.url)}"
+           th:href="@{${item.url}}"><span th:text="${item.text}">链接</span><i th:text="${st.count < 10 ? '0' + st.count : '' + st.count}">01</i></a>
+      </th:block>
+      <th:block th:unless="${hasNavItems}">
+        <a class="nh-nav-top" th:href="@{/}" th:text="#{nav.mega.home}">联盟首页</a>
+        <div class="nh-drop" data-nh-drop="nhMegaOrg">
+          <button type="button" class="nh-nav-top nh-drop-btn" id="nhMegaBtnOrg"
+                  aria-expanded="false" aria-controls="nhMegaOrg" aria-haspopup="true"
+                  th:text="#{nav.mega.groupOrg}">联盟成员</button>
+        </div>
+        <div class="nh-drop" data-nh-drop="nhMegaPost">
+          <button type="button" class="nh-nav-top nh-drop-btn" id="nhMegaBtnPost"
+                  aria-expanded="false" aria-controls="nhMegaPost" aria-haspopup="true"
+                  th:text="#{nav.mega.groupPost}">文章投稿</button>
+        </div>
+        <div class="nh-drop" data-nh-drop="nhMegaNight">
+          <button type="button" class="nh-nav-top nh-drop-btn" id="nhMegaBtnNight"
+                  aria-expanded="false" aria-controls="nhMegaNight" aria-haspopup="true"
+                  th:text="#{nav.mega.groupNight}">晚安计划</button>
+        </div>
+      </th:block>
+    </th:block>
   </nav>
   <!-- 工具区：搜索 / 明暗切换 / 登录。首页与内页共用同一套，保证页头完全一致。 -->
   <div class="nh-tools">
@@ -164,7 +197,35 @@
     <i></i><i></i><i></i>
   </button>
 
-  <!-- 卡片式下拉面板：放在 .nh-hd 直属子级（相对页头全宽定位），不放进 .nh-nav 避免受右栏宽度限制 -->
+  <!-- 卡片式下拉面板：后台菜单有二级子项时由菜单树生成；后台未配置菜单时用默认分组。
+       放在 .nh-hd 直属子级（相对页头全宽定位），不放进 .nh-nav 避免受右栏宽度限制。 -->
+  <th:block th:if="${useMenu}">
+    <th:block th:each="item, st : ${navMenu.menuItems}"
+              th:with="kids=${item.spec?.children}, hasKids=${kids != null and !#lists.isEmpty(kids)}">
+      <div class="nh-mega" th:if="${hasKids}"
+           th:id="${'nhMega' + st.count}" role="region"
+           th:aria-labelledby="${'nhMegaBtn' + st.count}" hidden>
+        <div class="nh-mega-in">
+          <div class="nh-mega-grid" th:classappend="${#lists.size(kids) <= 2 ? ' nh-mega-grid--two' : ''}">
+            <a class="nh-mega-card" th:each="kid : ${kids}"
+               th:if="${!#strings.isEmpty(kid.status?.href ?: kid.spec?.href)}"
+               th:href="@{${kid.status?.href ?: kid.spec?.href}}"
+               th:target="${kid.spec?.target?.value}">
+              <span class="nh-mega-ico" aria-hidden="true">
+                <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              </span>
+              <span class="nh-mega-txt">
+                <b class="nh-mega-title" th:text="${kid.status?.displayName ?: kid.spec?.displayName}">菜单</b>
+                <span class="nh-mega-desc" th:text="${kid.status?.href ?: kid.spec?.href}"></span>
+              </span>
+              <svg class="nh-mega-arrow" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></svg>
+            </a>
+          </div>
+        </div>
+      </div>
+    </th:block>
+  </th:block>
+  <th:block th:if="${!useMenu and !hasNavItems}">
   <div class="nh-mega" id="nhMegaOrg" role="region" aria-labelledby="nhMegaBtnOrg" hidden>
     <div class="nh-mega-in">
       <div class="nh-mega-grid">
@@ -191,6 +252,7 @@
       </div>
     </div>
   </div>
+  </th:block>
   <!-- 首帧即标当前页：HTML 解析到这里时导航和卡片已就绪，同步打 .on，
        不等 defer 的 main.js 和 DOMContentLoaded 初始化链，消除跳转后高亮慢半拍与变色过渡。 -->
   <script>

@@ -192,7 +192,7 @@
                 <a class="cat-lead" th:href="@{${lead.status?.permalink}}" target="_blank" rel="noopener noreferrer"
                    th:classappend="${leadCover ? '' : 'cat-lead--note'}">
                   <span class="cat-lead-cover" th:if="${leadCover}">
-                    <img th:src="${lead.spec?.cover}" th:alt="${lead.spec?.title}" loading="lazy" decoding="async"
+                    <img th:src="${lead.spec?.cover}" th:alt="${lead.spec?.title}" loading="eager" fetchpriority="high" decoding="async"
                          sizes="(max-width: 767px) 92vw, (max-width: 1023px) 46vw, 360px" width="360" height="203" />
                   </span>
                   <span class="cat-lead-title" th:text="${lead.spec?.title}">分类首篇</span>
@@ -254,7 +254,7 @@
                 <div class="article-body">
                   <div class="article-meta">
                     <span class="article-cat" th:if="${cardCat != null}" th:text="${cardCat.spec?.displayName}">分类</span>
-                    <time class="article-date" th:text="${#temporals.format(post.spec?.publishTime, cardDatePattern)}">11-03</time>
+                    <time th:attr="datetime=${#temporals.format(post.spec?.publishTime, 'yyyy-MM-dd')}" class="article-date" th:text="${#temporals.format(post.spec?.publishTime, cardDatePattern)}">11-03</time>
                     <span class="article-pin" th:if="${post.spec?.pinned == true}" th:text="#{home.pinned}">置顶</span>
                   </div>
                   <h3 class="article-title" th:text="${post.spec?.title}">文章标题</h3>

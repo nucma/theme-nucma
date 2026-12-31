@@ -210,12 +210,31 @@
           <th:block th:if="${menu != null and !#lists.isEmpty(menu.menuItems)}">
             <div class="mobile-nav-section mobile-nav-section--menu" role="group" aria-label="菜单导航" th:aria-label="#{nav.menuAria}">
               <div class="mobile-menu-links">
-                <a th:each="item : ${menu.menuItems}"
-                   th:if="${!#strings.isEmpty(item.status?.href ?: item.spec?.href) and !#strings.equals(#strings.trim(item.status?.href ?: item.spec?.href), '/submit')}"
-                   class="mobile-nav-link mobile-nav-link--menu"
-                   th:href="@{${item.status?.href ?: item.spec?.href}}"
-                   th:text="${item.status?.displayName ?: item.spec?.displayName}"
-                   th:target="${item.spec?.target?.value}"></a>
+                <th:block th:each="item : ${menu.menuItems}"
+                          th:with="kids=${item.spec?.children},
+                                   href=${item.status?.href ?: item.spec?.href},
+                                   label=${item.status?.displayName ?: item.spec?.displayName}">
+                  <button th:if="${kids != null and !#lists.isEmpty(kids)}"
+                          type="button" class="mobile-nav-link mobile-nav-link--menu mobile-nav-link--group"
+                          data-mobile-group-toggle aria-expanded="false"
+                          th:text="${label}">菜单</button>
+                  <a th:unless="${kids != null and !#lists.isEmpty(kids)}"
+                     th:if="${!#strings.isEmpty(href) and !#strings.equals(#strings.trim(href), '/submit')}"
+                     class="mobile-nav-link mobile-nav-link--menu"
+                     data-mobile-nav-link
+                     th:href="@{${href}}"
+                     th:text="${label}"
+                     th:target="${item.spec?.target?.value}"></a>
+                  <div class="mobile-nav-sublinks" th:if="${kids != null and !#lists.isEmpty(kids)}">
+                    <a th:each="kid : ${kids}"
+                       th:if="${!#strings.isEmpty(kid.status?.href ?: kid.spec?.href)}"
+                       class="mobile-nav-link mobile-nav-link--sub"
+                       data-mobile-nav-link
+                       th:href="@{${kid.status?.href ?: kid.spec?.href}}"
+                       th:text="${kid.status?.displayName ?: kid.spec?.displayName}"
+                       th:target="${kid.spec?.target?.value}"></a>
+                  </div>
+                </th:block>
               </div>
             </div>
           </th:block>
@@ -246,10 +265,10 @@
           <div class="mobile-nav-section mobile-nav-section--menu" role="group" aria-label="菜单导航" th:aria-label="#{nav.menuAria}"
                th:unless="${mobileHasMenu or mobileHasLinks}">
             <div class="mobile-menu-links">
-              <a class="mobile-nav-link mobile-nav-link--menu" th:href="@{/}"><span th:text="#{nav.home}">首页</span></a>
-              <a class="mobile-nav-link mobile-nav-link--menu" th:href="@{${#strings.defaultString(site.routes?.archivesUri, '/archives')}}"><span th:text="#{search.groupPost}">文章</span></a>
-              <a class="mobile-nav-link mobile-nav-link--menu" th:href="@{${#strings.defaultString(site.routes?.categoriesUri, '/categories')}}"><span th:text="#{common.categories}">分类</span></a>
-              <a class="mobile-nav-link mobile-nav-link--menu" th:href="@{/members}"><span th:text="#{search.groupMember}">成员</span></a>
+              <a class="mobile-nav-link mobile-nav-link--menu" data-mobile-nav-link th:href="@{/}"><span th:text="#{nav.home}">首页</span></a>
+              <a class="mobile-nav-link mobile-nav-link--menu" data-mobile-nav-link th:href="@{${#strings.defaultString(site.routes?.archivesUri, '/archives')}}"><span th:text="#{search.groupPost}">文章</span></a>
+              <a class="mobile-nav-link mobile-nav-link--menu" data-mobile-nav-link th:href="@{${#strings.defaultString(site.routes?.categoriesUri, '/categories')}}"><span th:text="#{common.categories}">分类</span></a>
+              <a class="mobile-nav-link mobile-nav-link--menu" data-mobile-nav-link th:href="@{/members}"><span th:text="#{search.groupMember}">成员</span></a>
             </div>
           </div>
         </th:block>

@@ -129,7 +129,8 @@ function walkSchema(nodes, visitor) {
   }
 }
 
-// 后台卡片化布局（2026-11-13 起）：结构写在 schema 里，样式写在 src/console/console.css。
+// 后台设置样式（2026-12-31 起恢复 Halo 默认）：settings.yaml 不再注入 console.css 与 nc-console 脚本；
+// 下方对 src/console/console.css 的规则检查保留，防止遗留样式日后被重新引入。
 //   - 竖排是 Halo 的默认：formSchema 顶层节点是 <form> 的直接子元素，一列到底；
 //   - 想要分栏只能自己搭 $el（FormKit schema 的公开能力，不碰 Halo 后台的组件与样式表，
 //     Halo 升级最坏是外观退回原生，不会报错、不会丢配置）；
@@ -164,20 +165,19 @@ const HALO_CHROME = /tabbar|card-wrapper|card-header|card-body|sticky-element|si
       if (node.$el === 'style' && String(node.children || '').includes(CONSOLE_CSS_IMPORT)) styleCount++;
       if (node.$el === 'script' && String(node.children || '').includes('__NC_CONSOLE_BOOT__')) inlineBootCount++;
     });
-    if (styleCount !== 1) {
-      fail(`${form.group} 应有且仅有一段 console.css 注入，实际 ${styleCount} 段`);
+    // 后台设置恢复 Halo 默认样式：不得注入主题自定义 console.css / nc-console 脚本
+    if (styleCount !== 0) {
+      fail(`${form.group} 不得注入 console.css（后台设置须恢复 Halo 默认样式），实际 ${styleCount} 段`);
     }
-    if (inlineBootCount !== 1) {
-      fail(`${form.group} 应有且仅有一段内联 nc-console 即时挂载脚本，实际 ${inlineBootCount} 段`);
+    if (inlineBootCount !== 0) {
+      fail(`${form.group} 不得注入 nc-console 即时挂载脚本，实际 ${inlineBootCount} 段`);
     }
   }
 
   const consoleCssRaw = read('src/console/console.css');
-  // console.css 改动必须同步 settings.yaml 的 ?v= 指纹，否则浏览器强缓存旧样式。
-  const cssHash = createHash('sha256').update(consoleCssRaw).digest('hex').slice(0, 8);
   const cssVersions = [...read('settings.yaml').matchAll(/console\.css\?v=([^'")]+)/g)].map((m) => m[1]);
-  if (cssVersions.length !== 8 || cssVersions.some((v) => !/^\d+\.\d+\.\d+-[0-9a-f]{8}$/.test(v) || !v.endsWith(`-${cssHash}`))) {
-    fail(`settings.yaml 的 console.css?v= 必须 8 处同步为当前内容指纹（应为 <版本>-${cssHash}，实际 ${[...new Set(cssVersions)].join(', ')}）`);
+  if (cssVersions.length !== 0) {
+    fail(`settings.yaml 不得引用 console.css?v=（后台设置须恢复 Halo 默认样式），实际 ${cssVersions.length} 处`);
   }
   // 注释先剥掉，否则注释里的字样会让检查误判
   const consoleCss = consoleCssRaw.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -586,6 +586,26 @@ for (const [file, content] of [['templates/modules/layout.html', layout], ['temp
   // 不允许按页面类型自行推导——Halo 的「屏蔽搜索引擎」已经会注入 noindex。
   if (/<meta[^>]*name="robots"[^>]*seoRobots/.test(content) && !content.includes('theme.config.appearance?.noindex_')) {
     fail(`${file} 的 robots 只能由「SEO 与分享 → 首页 / 归档 noindex」开关显式驱动，不得按页面类型推导`);
+  }
+}
+// SEO 契约：所有日期 <time> 必须带机器可读 datetime；首屏 LCP 首图必须立即加载
+for (const file of walk('templates', '.html')) {
+  if (file.includes('/assets/')) continue;
+  for (const line of read(file).split('\n')) {
+    if (/<time\b/.test(line) && /#temporals\.format\((post|moment|recent)\./.test(line) && !/datetime=/.test(line)) {
+      fail(`${file} 的 <time> 缺少 datetime 属性：${line.trim().slice(0, 90)}`);
+    }
+  }
+}
+for (const file of [
+  'templates/post.html',
+  'templates/category-list.html',
+  'templates/fragments/post-special.html',
+  'templates/fragments/category-special.html',
+  'templates/index.html',
+]) {
+  if (!read(file).split('\n').some((l) => /loading="eager"/.test(l) && /fetchpriority="high"/.test(l))) {
+    fail(`${file} 缺少首屏 LCP 图片的 loading="eager" + fetchpriority="high"`);
   }
 }
 // 全局图片兜底：layout 注入占位图 URL，main.js 引入兜底模块；二者缺一图片失败时只会留空白
@@ -1773,6 +1793,23 @@ if (!indexTpl.includes('memberHasPinned or memberNoLimit or (groupOffset + mStat
 }
 if (!mainScript.includes('it.el.style.display = i >= remain ? \'none\' : \'\'')) {
   fail('initGridLimit 的 pinned 补足逻辑被改动，服务端裁剪的兼容前提不再成立');
+}
+
+// 模板安全门禁（借鉴 Sky Blog Theme SITE-PBT）：高发 Thymeleaf 异常与样式注入静态拦截
+for (const file of walk('templates', '.html')) {
+  if (file.includes('/assets/')) continue;
+  read(file).split('\n').forEach((line, idx) => {
+    const at = `${file}:${idx + 1}`;
+    if (/th:[\w-]+="[^"]*#[a-z]+\./.test(line) && !/th:[\w-]+="[^"]*\$\{/.test(line)) {
+      fail(`${at} Thymeleaf 工具对象调用必须包在 \${} 内：${line.trim().slice(0, 90)}`);
+    }
+    if (/th:with="[^"]*<!--/.test(line)) {
+      fail(`${at} th:with 属性内不得含 HTML 注释`);
+    }
+    if (/style="[^"]*url\(\$\{/.test(line)) {
+      fail(`${at} 内联 style 的 url() 不得直接插值变量：${line.trim().slice(0, 90)}`);
+    }
+  });
 }
 
 if (failures.length) {

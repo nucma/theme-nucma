@@ -50,7 +50,7 @@
               <th:block th:case="'festival'" th:text="#{template.category.youth.title}">青春现场</th:block>
               <th:block th:case="*" th:text="#{special.campaign.a1}">重点报道</th:block>
             </span>
-            <time th:text="${#temporals.format(post.spec?.publishTime, dateFmt)}"></time>
+            <time th:attr="datetime=${#temporals.format(post.spec?.publishTime, 'yyyy-MM-dd')}" th:text="${#temporals.format(post.spec?.publishTime, dateFmt)}"></time>
             <h2 th:text="${post.spec?.title}"></h2>
             <p th:if="${post.spec?.excerpt?.raw != null}" th:text="${post.spec.excerpt.raw}"></p>
             <span class="special-category__read" th:text="#{friends.readMore}">阅读全文</span>
@@ -69,7 +69,7 @@
             <div class="special-category__item-copy">
               <div class="special-category__meta">
                 <span th:text="${iter.count < 10 ? '0' + iter.count : iter.count}"></span>
-                <time th:text="${#temporals.format(post.spec?.publishTime, 'MM-dd')}"></time>
+                <time th:attr="datetime=${#temporals.format(post.spec?.publishTime, 'yyyy-MM-dd')}" th:text="${#temporals.format(post.spec?.publishTime, 'MM-dd')}"></time>
               </div>
               <h2 th:text="${post.spec?.title}"></h2>
               <p th:if="${post.spec?.excerpt?.raw != null}" th:text="${post.spec.excerpt.raw}"></p>

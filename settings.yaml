@@ -7,14 +7,6 @@ spec:
     - group: appearance
       label: 外观
       formSchema:
-        - $el: style
-          children: '@import url(''/themes/theme-nucma/assets/console/console.css?v=0.2.35-e675a500'');'
-        - $el: script
-          children: |
-            (function(){'use strict';if(window.__NC_CONSOLE_BOOT__)return;window.__NC_CONSOLE_BOOT__=1;var m='assets/console/console.css',r=document.documentElement,s=false;function p(){var a=[].some.call(document.querySelectorAll('style'),function(e){return(e.textContent||'').indexOf(m)>=0});if(a===s)return;s=a;r.classList.toggle('nc-console',a)}p();if(window.MutationObserver)new MutationObserver(p).observe(document,{childList:true,subtree:true,characterData:true})})();
-        - $el: script
-          attrs:
-            src: /themes/theme-nucma/assets/console/console.js
         - $el: details
           children:
             - $el: summary
@@ -183,14 +175,6 @@ spec:
     - group: navigation
       label: 页头
       formSchema:
-        - $el: style
-          children: '@import url(''/themes/theme-nucma/assets/console/console.css?v=0.2.35-e675a500'');'
-        - $el: script
-          children: |
-            (function(){'use strict';if(window.__NC_CONSOLE_BOOT__)return;window.__NC_CONSOLE_BOOT__=1;var m='assets/console/console.css',r=document.documentElement,s=false;function p(){var a=[].some.call(document.querySelectorAll('style'),function(e){return(e.textContent||'').indexOf(m)>=0});if(a===s)return;s=a;r.classList.toggle('nc-console',a)}p();if(window.MutationObserver)new MutationObserver(p).observe(document,{childList:true,subtree:true,characterData:true})})();
-        - $el: script
-          attrs:
-            src: /themes/theme-nucma/assets/console/console.js
         - $el: details
           children:
             - $el: summary
@@ -253,6 +237,14 @@ spec:
               help: 建议使用透明底 PNG/SVG。
               if: $get('logo_mode').value === 'image'
               key: nav-logo_image
+            - $formkit: attachment
+              name: dark_logo_image
+              label: 深色模式 Logo 图片
+              value: ''
+              accepts:
+                - image/*
+              help: 建议上传浅色底的透明 Logo；留空则优先取 Halo 2.28.1+ 站点深色 Logo，否则沿用浅色 Logo。
+              key: nav-dark_logo_image
             - $formkit: text
               name: brand_name
               label: 站名
@@ -370,14 +362,6 @@ spec:
     - group: home_hero
       label: 首页
       formSchema:
-        - $el: style
-          children: '@import url(''/themes/theme-nucma/assets/console/console.css?v=0.2.35-e675a500'');'
-        - $el: script
-          children: |
-            (function(){'use strict';if(window.__NC_CONSOLE_BOOT__)return;window.__NC_CONSOLE_BOOT__=1;var m='assets/console/console.css',r=document.documentElement,s=false;function p(){var a=[].some.call(document.querySelectorAll('style'),function(e){return(e.textContent||'').indexOf(m)>=0});if(a===s)return;s=a;r.classList.toggle('nc-console',a)}p();if(window.MutationObserver)new MutationObserver(p).observe(document,{childList:true,subtree:true,characterData:true})})();
-        - $el: script
-          attrs:
-            src: /themes/theme-nucma/assets/console/console.js
         - $el: details
           children:
             - $el: summary
@@ -1036,14 +1020,6 @@ spec:
     - group: categories_page
       label: 专题
       formSchema:
-        - $el: style
-          children: '@import url(''/themes/theme-nucma/assets/console/console.css?v=0.2.35-e675a500'');'
-        - $el: script
-          children: |
-            (function(){'use strict';if(window.__NC_CONSOLE_BOOT__)return;window.__NC_CONSOLE_BOOT__=1;var m='assets/console/console.css',r=document.documentElement,s=false;function p(){var a=[].some.call(document.querySelectorAll('style'),function(e){return(e.textContent||'').indexOf(m)>=0});if(a===s)return;s=a;r.classList.toggle('nc-console',a)}p();if(window.MutationObserver)new MutationObserver(p).observe(document,{childList:true,subtree:true,characterData:true})})();
-        - $el: script
-          attrs:
-            src: /themes/theme-nucma/assets/console/console.js
         - $formkit: select
           name: categories_layout
           label: 版式
@@ -1188,14 +1164,6 @@ spec:
     - group: sidebar
       label: 文章
       formSchema:
-        - $el: style
-          children: '@import url(''/themes/theme-nucma/assets/console/console.css?v=0.2.35-e675a500'');'
-        - $el: script
-          children: |
-            (function(){'use strict';if(window.__NC_CONSOLE_BOOT__)return;window.__NC_CONSOLE_BOOT__=1;var m='assets/console/console.css',r=document.documentElement,s=false;function p(){var a=[].some.call(document.querySelectorAll('style'),function(e){return(e.textContent||'').indexOf(m)>=0});if(a===s)return;s=a;r.classList.toggle('nc-console',a)}p();if(window.MutationObserver)new MutationObserver(p).observe(document,{childList:true,subtree:true,characterData:true})})();
-        - $el: script
-          attrs:
-            src: /themes/theme-nucma/assets/console/console.js
         - $el: details
           children:
             - $el: summary
@@ -1430,14 +1398,6 @@ spec:
     - group: footer
       label: 页脚
       formSchema:
-        - $el: style
-          children: '@import url(''/themes/theme-nucma/assets/console/console.css?v=0.2.35-e675a500'');'
-        - $el: script
-          children: |
-            (function(){'use strict';if(window.__NC_CONSOLE_BOOT__)return;window.__NC_CONSOLE_BOOT__=1;var m='assets/console/console.css',r=document.documentElement,s=false;function p(){var a=[].some.call(document.querySelectorAll('style'),function(e){return(e.textContent||'').indexOf(m)>=0});if(a===s)return;s=a;r.classList.toggle('nc-console',a)}p();if(window.MutationObserver)new MutationObserver(p).observe(document,{childList:true,subtree:true,characterData:true})})();
-        - $el: script
-          attrs:
-            src: /themes/theme-nucma/assets/console/console.js
         - $el: details
           children:
             - $el: summary
@@ -1656,14 +1616,6 @@ spec:
     - group: pages
       label: 页面
       formSchema:
-        - $el: style
-          children: '@import url(''/themes/theme-nucma/assets/console/console.css?v=0.2.35-e675a500'');'
-        - $el: script
-          children: |
-            (function(){'use strict';if(window.__NC_CONSOLE_BOOT__)return;window.__NC_CONSOLE_BOOT__=1;var m='assets/console/console.css',r=document.documentElement,s=false;function p(){var a=[].some.call(document.querySelectorAll('style'),function(e){return(e.textContent||'').indexOf(m)>=0});if(a===s)return;s=a;r.classList.toggle('nc-console',a)}p();if(window.MutationObserver)new MutationObserver(p).observe(document,{childList:true,subtree:true,characterData:true})})();
-        - $el: script
-          attrs:
-            src: /themes/theme-nucma/assets/console/console.js
         - $el: details
           children:
             - $el: summary
@@ -2103,14 +2055,6 @@ spec:
     - group: system_pages
       label: 系统
       formSchema:
-        - $el: style
-          children: '@import url(''/themes/theme-nucma/assets/console/console.css?v=0.2.35-e675a500'');'
-        - $el: script
-          children: |
-            (function(){'use strict';if(window.__NC_CONSOLE_BOOT__)return;window.__NC_CONSOLE_BOOT__=1;var m='assets/console/console.css',r=document.documentElement,s=false;function p(){var a=[].some.call(document.querySelectorAll('style'),function(e){return(e.textContent||'').indexOf(m)>=0});if(a===s)return;s=a;r.classList.toggle('nc-console',a)}p();if(window.MutationObserver)new MutationObserver(p).observe(document,{childList:true,subtree:true,characterData:true})})();
-        - $el: script
-          attrs:
-            src: /themes/theme-nucma/assets/console/console.js
         - $el: details
           children:
             - $el: summary
