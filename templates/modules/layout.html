@@ -211,7 +211,7 @@
             <div class="mobile-nav-section mobile-nav-section--menu" role="group" aria-label="菜单导航" th:aria-label="#{nav.menuAria}">
               <div class="mobile-menu-links">
                 <th:block th:each="item : ${menu.menuItems}"
-                          th:with="kids=${item.spec?.children},
+                          th:with="kids=${item.children},
                                    href=${item.status?.href ?: item.spec?.href},
                                    label=${item.status?.displayName ?: item.spec?.displayName}">
                   <button th:if="${kids != null and !#lists.isEmpty(kids)}"
@@ -466,48 +466,19 @@
           </div>
         </div>
 
-        <!-- 页脚菜单栏目：按后台「页脚菜单栏目」的配置顺序逐栏渲染。
-             菜单项的链接与显示名由 MenuItem.status 提供，但未调和的菜单项 status 为 null，
-             必须回退到 spec——否则会渲染出空 href／空文字，前端会误判为「没有配置菜单」而补默认导航。 -->
-        <th:block th:with="footerMenus = ${theme.config.footer?.footer_menus}">
-          <th:block th:with="footerColumns = ${footerMenus == null ? null : footerMenus.?[menu != null and !#strings.isEmpty(menu)]}">
-            <th:block th:if="${footerColumns != null and !#lists.isEmpty(footerColumns)}"
-                      th:with="footerMenuNames = ${footerColumns.![menu]},
-                               footerMenuVos = ${menuFinder.getByNames(footerMenuNames)}">
-              <div class="footer-col"
-                   th:each="menu : ${footerMenuVos}"
-                   th:if="${menu.menuItems != null and !#lists.isEmpty(menu.menuItems)}"
-                   th:with="footerColumnIndex = ${footerMenuNames.indexOf(menu.metadata.name)},
-                            footerColumn = ${footerColumnIndex >= 0 ? footerColumns[footerColumnIndex] : null}">
-                <div class="footer-col-title"
-                     th:text="${footerColumn != null and footerColumn.title != null and !#strings.isEmpty(footerColumn.title) ? footerColumn.title : #messages.msg('footer.quickNav')}">快捷导航</div>
-                <nav class="footer-nav">
-                  <a th:each="item : ${menu.menuItems}"
-                     th:if="${!#strings.isEmpty(item.status?.href ?: item.spec?.href)}"
-                     th:href="@{${item.status?.href ?: item.spec?.href}}"
-                     th:text="${item.status?.displayName ?: item.spec?.displayName}"
-                     th:target="${item.spec?.target?.value}"></a>
-                </nav>
-              </div>
+        <!-- 页脚菜单：遵循 Halo 后台菜单设置（MenuItemVo 树：spec.children 已迁为引用，子项走 VO.children）。
+             优先用「页脚菜单栏目」里挑选的 Halo 菜单；未配置时回退页头菜单。 -->
+        <th:block th:with="footerMenus = ${theme.config.footer?.footer_menus},
+                         footerColumns = ${footerMenus == null ? null : footerMenus.?[menu != null and !#strings.isEmpty(menu)]}">
+          <th:block th:if="${footerColumns != null and !#lists.isEmpty(footerColumns)}">
+            <th:block th:each="col : ${footerColumns}" th:with="menu = ${menuFinder.getByName(col.menu)}">
+              <th:block th:replace="~{modules/footer-menu :: block(${menu}, ${col.title != null ? col.title : ''})}"></th:block>
             </th:block>
-            <!-- 兼容：未配置新列表时，回退到页头菜单。
-                 页头菜单是站点自己的「站点」栏目，大多数站点只维护这一份菜单，
-                 页脚直接复用它，比凭空渲染一组内置链接更符合预期。 -->
-            <th:block th:unless="${footerColumns != null and !#lists.isEmpty(footerColumns)}"
-                      th:with="footerMenuName = ${#strings.defaultString(theme.config.navigation?.header_menu, '')}">
-              <div class="footer-col"
-                   th:if="${!#strings.isEmpty(footerMenuName)}"
-                   th:with="menu = ${menuFinder.getByName(footerMenuName)}">
-                <div class="footer-col-title"
-                     th:text="${menu?.spec?.displayName ?: #messages.msg('footer.quickNav')}">快捷导航</div>
-                <nav class="footer-nav" th:if="${menu != null and menu.menuItems != null and !#lists.isEmpty(menu.menuItems)}">
-                  <a th:each="item : ${menu.menuItems}"
-                     th:if="${!#strings.isEmpty(item.status?.href ?: item.spec?.href)}"
-                     th:href="@{${item.status?.href ?: item.spec?.href}}"
-                     th:text="${item.status?.displayName ?: item.spec?.displayName}"
-                     th:target="${item.spec?.target?.value}"></a>
-                </nav>
-              </div>
+          </th:block>
+          <th:block th:unless="${footerColumns != null and !#lists.isEmpty(footerColumns)}"
+                      th:with="footerHeaderMenu = ${#strings.defaultString(theme.config.navigation?.header_menu, '')}">
+            <th:block th:if="${!#strings.isEmpty(footerHeaderMenu)}" th:with="menu = ${menuFinder.getByName(footerHeaderMenu)}">
+              <th:block th:replace="~{modules/footer-menu :: block(${menu}, '')}"></th:block>
             </th:block>
           </th:block>
         </th:block>

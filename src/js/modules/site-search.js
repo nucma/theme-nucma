@@ -3,8 +3,8 @@
  *
  * 数据走 Halo 核心的索引检索接口，返回体里除了标题和摘要，还有 type、发布时间、
  * permalink，所以分组和日期柱都能在前端直接排。索引只有 post/page，成员与友情链接
- * 由服务端渲染成隐藏节点本地匹配；署名索引里没有（ownerName 是登录名），同样从
- * 服务端的 [data-ns-authors] 池按文章 ID 取，与归档页同一条回落链。
+ * 由弹层首次打开时懒加载的公开接口在本地匹配；署名索引里没有（ownerName 是登录名），
+ * 同样从文章公开接口取注解/默认署名，与归档页同一条回落链。
  *
  * 接口对高亮词的处理是「把你传的标签名原样包上」，因此先把除 mark 以外的标签剥掉、
  * 整体转义、再把 &lt;mark&gt; 还原，注入的一律是纯文本加 mark。
@@ -13,6 +13,11 @@ import { t } from './i18n.js';
 
 var ENDPOINT = '/apis/api.halo.run/v1alpha1/indices/-/search';
 var HIGHLIGHT_API = '/apis/api.plugin.halo.run/v1alpha1/plugins/PluginPostSignature/highlights';
+var MEMBERS_API = '/apis/api.plugin.halo.run/v1alpha1/plugins/PluginMembers/members';
+var MEMBER_GROUPS_API = '/apis/api.plugin.halo.run/v1alpha1/plugins/PluginMembers/membergroups';
+var LINKS_API = '/apis/api.link.halo.run/v1alpha1/links';
+var LINK_GROUPS_API = '/apis/api.link.halo.run/v1alpha1/linkgroups';
+var POSTS_API = '/apis/api.content.halo.run/v1alpha1/posts';
 /* 划线节选回填的最大字符数，与原生节选截断（132）同一口径 */
 var HL_EXCERPT_MAX = 132;
 var HISTORY_KEY = 'nucma.search.history';
@@ -122,28 +127,106 @@ export function initSiteSearch() {
   var chipsList = root.querySelector('[data-ns-chips-list]');
   var timeEl = root.querySelector('[data-ns-time]');
 
-  // 成员与链接由服务端渲染成隐藏节点（插件数据不在核心索引里，公开 REST 要登录）。
+  // 成员与友情链接不在核心索引里：首屏不渲染，弹层首次打开时按需拉公开接口（见 ensureExtra），
+  // 全站页面因此少掉一段隐藏 DOM，缓存由浏览器与浏览器前进后退复用。
   var pool = { member: [], link: [] };
-  Array.prototype.forEach.call(document.querySelectorAll('[data-ns-extra] [data-ns-kind]'), function (el) {
-    var kind = el.getAttribute('data-ns-kind');
-    if (!pool[kind]) return;
-    pool[kind].push({
-      name: el.getAttribute('data-name') || '',
-      desc: el.getAttribute('data-desc') || '',
-      group: el.getAttribute('data-group') || '',
-      school: el.getAttribute('data-school') || '',
-      avatar: el.getAttribute('data-avatar') || '',
-      logo: el.getAttribute('data-logo') || '',
-      url: el.getAttribute('data-url') || ''
-    });
-  });
-
-  // 文章/页面的署名同样靠服务端隐藏节点（索引接口只有登录名）。
+  // 文章署名同样靠公开接口取：注解 nucma.cn/author → 后台默认署名（theme.config.sidebar.author_text）。
   var authorMap = {};
-  Array.prototype.forEach.call(document.querySelectorAll('[data-ns-authors] [data-id]'), function (el) {
-    var name = el.getAttribute('data-author') || '';
-    if (name) authorMap[el.getAttribute('data-id')] = name;
-  });
+  var extraPromise = null;
+
+  function fetchJson(url) {
+    return fetch(url, { headers: { Accept: 'application/json' } }).then(function (resp) {
+      if (!resp.ok) throw new Error('http ' + resp.status);
+      return resp.json();
+    });
+  }
+
+  function nameOfGroup(group) {
+    var name = (group && group.metadata && group.metadata.name) || (group && group.name) || '';
+    var display = (group && group.spec && group.spec.displayName) || (group && group.displayName) || name;
+    return { name: name, display: display };
+  }
+
+  function loadExtra() {
+    var membersJob = Promise.all([
+      fetchJson(MEMBERS_API + '?page=1&size=100'),
+      fetchJson(MEMBER_GROUPS_API).catch(function () { return []; })
+    ]).then(function (res) {
+      var groupNames = {};
+      var groups = res[1];
+      if (groups && !Array.isArray(groups)) groups = groups.items || [];
+      (groups || []).forEach(function (g) {
+        var pair = nameOfGroup(g);
+        if (pair.name) groupNames[pair.name] = pair.display;
+      });
+      var items = (res[0] && res[0].items) || [];
+      pool.member = items.map(function (m) {
+        var spec = m.spec || {};
+        var avatar = spec.avatar || '';
+        if (avatar && avatar.indexOf('qlogo.cn') >= 0) avatar = avatar.replace('s=640', 's=160');
+        var name = (m.metadata && m.metadata.name) || '';
+        return {
+          name: spec.displayName || '',
+          desc: '',
+          group: groupNames[spec.groupName] || '',
+          school: spec.school || '',
+          avatar: avatar,
+          logo: '',
+          url: name ? '/members?badge=' + encodeURIComponent(name) : '/members'
+        };
+      });
+    }).catch(function () { /* 插件缺失或接口异常：成员组自然为空 */ });
+
+    var linksJob = Promise.all([
+      fetchJson(LINKS_API + '?page=1&size=100'),
+      fetchJson(LINK_GROUPS_API).catch(function () { return []; })
+    ]).then(function (res) {
+      var groupNames = {};
+      var groups = res[1];
+      if (groups && !Array.isArray(groups)) groups = groups.items || [];
+      (groups || []).forEach(function (g) {
+        var pair = nameOfGroup(g);
+        if (pair.name) groupNames[pair.name] = pair.display;
+      });
+      var data = res[0];
+      var items = Array.isArray(data) ? data : ((data && data.items) || []);
+      pool.link = items.map(function (l) {
+        var spec = l.spec || {};
+        return {
+          name: spec.displayName || '',
+          desc: spec.description || '',
+          group: groupNames[spec.groupName] || '',
+          school: '',
+          avatar: '',
+          logo: spec.logo || '',
+          url: spec.url || ''
+        };
+      });
+    }).catch(function () { /* PluginLinks 不可用或旧版无公共接口：友链组自然为空 */ });
+
+    var postsJob = fetchJson(POSTS_API + '?page=1&size=100').then(function (data) {
+      var items = (data && data.items) || [];
+      var fallback = root.dataset.nsDefaultAuthor || '';
+      items.forEach(function (p) {
+        var name = p.metadata && p.metadata.name;
+        if (!name) return;
+        var ann = (p.metadata && p.metadata.annotations) || {};
+        var author = ann['nucma.cn/author'] || fallback;
+        if (author) authorMap[name] = author;
+      });
+    }).catch(function () { /* 文章接口不可用：署名留空，只留节选 */ });
+
+    return Promise.all([membersJob, linksJob, postsJob]);
+  }
+
+  /** 懒加载只触发一次；给个 5s 兜底，接口卡死不拖住搜索结果显示。 */
+  function ensureExtra() {
+    if (!extraPromise) extraPromise = loadExtra();
+    return Promise.race([
+      extraPromise,
+      new Promise(function (resolve) { window.setTimeout(resolve, 5000); })
+    ]);
+  }
 
   var items = [];
   var sel = -1;
@@ -419,7 +502,11 @@ export function initSiteSearch() {
       return res.json();
     }).then(function (data) {
       if (token !== seq) return;
-      render(data.hits || [], Date.now() - started, keyword);
+      /* 成员/友链/署名池可能还在加载：等它就绪再渲染，避免首次搜索漏掉本地分组 */
+      return ensureExtra().then(function () {
+        if (token !== seq) return;
+        render(data.hits || [], Date.now() - started, keyword);
+      });
     }).catch(function () {
       if (token !== seq) return;
       setState(t('search.error'), '');
@@ -457,6 +544,8 @@ export function initSiteSearch() {
     /* 先把「收起态」落一帧再切 is-open，否则同一帧里改两次 class 过渡不会触发。 */
     void root.offsetWidth;
     root.classList.add('is-open');
+    // 首次打开就预取成员/友链/署名池，和用户输入并行，不占首屏
+    ensureExtra();
     // 重开时保留上一次的关键词并直接回到那份结果，只有空输入才显示提示/最近搜索。
     if (input.value.trim()) onInput(); else setIdle();
     window.setTimeout(function () { input.focus(); }, 30);
