@@ -559,6 +559,11 @@ button { font-family: inherit; line-height: 1.4; }
   transition: transform 340ms cubic-bezier(.3,.9,.35,1.15), opacity 200ms ease;
   will-change: transform, opacity;
   padding-bottom: env(safe-area-inset-bottom, 0px);
+  /* 展开二级菜单或横屏矮视口时内容会超过一屏：抽屉自身可滚动，避免下方子项被裁掉点不到 */
+  max-height: calc(100% - 16px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 .mobile-menu.is-open .mobile-menu-overlay { opacity: 1; }
 .mobile-menu.is-open .mobile-menu-content { opacity: 1; transform: scale(1); }
@@ -10450,6 +10455,21 @@ html.ns-open { overflow: hidden; }
   border-color: #e5484d;
   outline-color: rgba(229, 72, 77, 0.22);
 }
+.submit-code-row { display: flex; gap: 0.6rem; align-items: stretch; }
+.submit-code-row .submit-field__input { flex: 1; min-width: 0; }
+.submit-code-btn {
+  flex: 0 0 auto;
+  padding: 0.7rem 1.1rem;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--primary);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+.submit-code-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.submit-code-hint { margin: 0.4rem 0 0; font-size: 0.82rem; color: var(--text-secondary); }
 .submit-field__label {
   flex-wrap: wrap;
 }

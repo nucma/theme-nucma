@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="https://www.thymeleaf.org">
+<body>
+<!--
+  页脚菜单渲染片段（官方菜单树驱动）
+  ------------------------------------------------------------------
+  入参：
+    menu  —— menuFinder.getByName(...) 返回的 MenuVo
+    title —— 可选栏目标题（来自「页脚菜单栏目」配置）；空则取菜单显示名
+
+  渲染规则（遵循 Halo 后台菜单层级）：
+    · 顶层项带有子项（MenuItemVo.children 非空）→ 每项渲染成独立栏目，
+      栏目标题为该项显示名，链接为其子项；
+    · 顶层叶子项 → 合并渲染成一个栏目，标题取 title / 菜单名 / 「快捷导航」。
+  ------------------------------------------------------------------
+-->
+<th:block th:fragment="block(menu, title)"
+          th:if="${menu != null and menu.menuItems != null and !#lists.isEmpty(menu.menuItems)}"
+          th:with="groups=${menu.menuItems.?[children != null and !#lists.isEmpty(children)]},
+                   leaves=${menu.menuItems.?[children == null or #lists.isEmpty(children)]}">
+  <div class="footer-col" th:each="group : ${groups}">
+    <div class="footer-col-title"
+         th:text="${group.status?.displayName ?: group.spec?.displayName}">栏目</div>
+    <nav class="footer-nav">
+      <a th:each="kid : ${group.children}"
+         th:if="${!#strings.isEmpty(kid.status?.href ?: kid.spec?.href)}"
+         th:href="@{${kid.status?.href ?: kid.spec?.href}}"
+         th:text="${kid.status?.displayName ?: kid.spec?.displayName}"
+         th:target="${kid.spec?.target?.value}"></a>
+    </nav>
+  </div>
+  <div class="footer-col" th:if="${leaves != null and !#lists.isEmpty(leaves)}">
+    <div class="footer-col-title"
+         th:text="${title != null and !#strings.isEmpty(title) ? title : (#strings.isEmpty(menu.spec?.displayName) ? #messages.msg('footer.quickNav') : menu.spec?.displayName)}">快捷导航</div>
+    <nav class="footer-nav">
+      <a th:each="item : ${leaves}"
+         th:if="${!#strings.isEmpty(item.status?.href ?: item.spec?.href)}"
+         th:href="@{${item.status?.href ?: item.spec?.href}}"
+         th:text="${item.status?.displayName ?: item.spec?.displayName}"
+         th:target="${item.spec?.target?.value}"></a>
+    </nav>
+  </div>
+</th:block>
+</body>
+</html>
