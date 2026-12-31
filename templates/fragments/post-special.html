@@ -11,7 +11,7 @@
         <h1 th:text="${post.spec?.title}"></h1>
         <p th:if="${post.spec?.excerpt?.raw != null}" th:text="${post.spec.excerpt.raw}"></p>
         <div class="special-post__meta">
-          <time th:text="${#temporals.format(post.spec?.publishTime, dateFmt)}"></time>
+          <time th:attr="datetime=${#temporals.format(post.spec?.publishTime, 'yyyy-MM-dd')}" th:text="${#temporals.format(post.spec?.publishTime, dateFmt)}"></time>
           <span th:if="${post.owner != null}" th:text="${post.owner?.displayName}"></span>
           <span th:if="${post.stats?.visit != null}" th:text="${#messages.msg('post.viewsSuffix', post.stats.visit)}"></span>
         </div>

@@ -96,6 +96,37 @@ import { initCategoryNumeral } from './modules/category-numeral.js';
     Array.prototype.forEach.call(menu.querySelectorAll('[data-search-open]'), function(button) {
       button.addEventListener('click', function() { closeMenu(false); });
     });
+    // 高亮当前页并展开所属分组（与桌面首帧高亮同源，按 pathname 判定）
+    function markCurrent() {
+      var here = location.pathname.replace(/\/+$/, '') || '/';
+      Array.prototype.forEach.call(menu.querySelectorAll('[data-mobile-nav-link]'), function (link) {
+        var raw = link.getAttribute('href') || '';
+        var p = raw.replace(/^https?:\/\/[^/]+/i, '').split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+        var matched = p === here || (p !== '/' && here.indexOf(p + '/') === 0);
+        link.classList.toggle('on', matched);
+        if (matched) {
+          link.setAttribute('aria-current', 'page');
+          var sub = link.closest('.mobile-nav-sublinks');
+          if (sub) {
+            sub.classList.add('is-expanded');
+            var group = sub.parentElement && sub.parentElement.querySelector('[data-mobile-group-toggle]');
+            if (group) group.setAttribute('aria-expanded', 'true');
+          }
+        } else {
+          link.removeAttribute('aria-current');
+        }
+      });
+    }
+    markCurrent();
+    Array.prototype.forEach.call(menu.querySelectorAll('[data-mobile-group-toggle]'), function (btn) {
+      btn.addEventListener('click', function () {
+        var sub = btn.parentElement && btn.parentElement.querySelector('.mobile-nav-sublinks');
+        if (!sub) return;
+        var expanded = btn.getAttribute('aria-expanded') === 'true';
+        btn.setAttribute('aria-expanded', String(!expanded));
+        sub.classList.toggle('is-expanded', !expanded);
+      });
+    });
     desktop.addEventListener('change', function(event) {
       if (event.matches) closeMenu(false);
     });
@@ -1202,6 +1233,76 @@ import { initCategoryNumeral } from './modules/category-numeral.js';
   // 1) 同一个 figure 里的多张图、后台连续插入的两张横图 → 收成 .prose-gallery：
   //    桌面并排（每图各带说明），手机自动改上下排列。
   // 2) 原图比版心窄时最多放大到原图的 1.25 倍 —— 模糊的图不再被拉满整栏，宁可小一点居中。
+  // ===== 正文图片懒加载：首图豁免，其余 SSR 后立即补 loading="lazy" =====
+  function initProseLazy() {
+    var hasLcp = !!document.querySelector('img[fetchpriority="high"]');
+    Array.prototype.forEach.call(document.querySelectorAll('.prose, .page-content:not(.prose)'), function (scope) {
+      var firstEager = !hasLcp;
+      Array.prototype.forEach.call(scope.querySelectorAll('img'), function (img) {
+        if (img.hasAttribute('loading')) return;
+        if (firstEager) {
+          img.setAttribute('loading', 'eager');
+          img.setAttribute('fetchpriority', 'high');
+          firstEager = false;
+        } else {
+          img.setAttribute('loading', 'lazy');
+          img.setAttribute('decoding', 'async');
+        }
+      });
+    });
+  }
+
+  // ===== 正文表格：包一层横向滚动容器，避免窄屏超宽表格被裁切 =====
+  function initProseTables() {
+    Array.prototype.forEach.call(document.querySelectorAll('.prose table'), function (table) {
+      if (table.closest('.prose-table-wrap')) return;
+      var wrap = document.createElement('div');
+      wrap.className = 'prose-table-wrap';
+      table.parentNode.insertBefore(wrap, table);
+      wrap.appendChild(table);
+    });
+  }
+
+  // ===== 侧栏双向粘滞：短侧栏停顶，长侧栏随滚动露出下方/上方 =====
+  function initStickySidebar() {
+    var sidebar = document.querySelector('.post-sidebar');
+    var layout = document.querySelector('.post-layout');
+    if (!sidebar || !layout) return;
+    var desktop = window.matchMedia('(min-width: 1200px)');
+    var baseTop = 86;
+    var gap = 24;
+    var offset = baseTop;
+    var lastY = window.scrollY;
+    var ticking = false;
+
+    function apply() {
+      ticking = false;
+      if (!desktop.matches) {
+        if (sidebar.style.top) sidebar.style.top = '';
+        return;
+      }
+      var y = window.scrollY;
+      var delta = y - lastY;
+      lastY = y;
+      var h = sidebar.offsetHeight;
+      var minTop = Math.min(baseTop, window.innerHeight - h - gap);
+      if (minTop >= baseTop) {
+        offset = baseTop;
+      } else {
+        offset = Math.max(minTop, Math.min(baseTop, offset - delta));
+      }
+      sidebar.style.top = offset + 'px';
+    }
+    function onScroll() {
+      if (ticking) return;
+      ticking = true;
+      window.requestAnimationFrame(apply);
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    desktop.addEventListener('change', function () { offset = baseTop; sidebar.style.top = ''; });
+    window.addEventListener('resize', function () { offset = baseTop; }, { passive: true });
+  }
+
   function initContentImages() {
     var content = document.querySelector('.post-content.prose');
     if (!content) return;
@@ -1946,6 +2047,9 @@ import { initCategoryNumeral } from './modules/category-numeral.js';
     initSectionOrdering();
     initPostTypography();
     initPostCredit();
+    initProseLazy();
+    initProseTables();
+    initStickySidebar();
     initContentImages();
     initHighlight();
     initReadingProgress();

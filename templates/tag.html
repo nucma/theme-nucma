@@ -15,7 +15,7 @@
                sizes="(max-width: 640px) 92vw, (max-width: 1024px) 44vw, 320px" width="320" height="180" />
         </div>
         <div class="post-info">
-          <time th:text="${#temporals.format(post.spec?.publishTime, dateFmt)}"></time>
+          <time th:attr="datetime=${#temporals.format(post.spec?.publishTime, 'yyyy-MM-dd')}" th:text="${#temporals.format(post.spec?.publishTime, dateFmt)}"></time>
           <h3 class="post-title" th:text="${post.spec?.title}"></h3>
         </div>
       </a>

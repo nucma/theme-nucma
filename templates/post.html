@@ -30,7 +30,7 @@
              th:href="@{${cat.status?.permalink}}"
              th:text="${cat.spec?.displayName}"></a>
           <span class="post-kicker-sep" aria-hidden="true">·</span>
-          <time th:text="${#temporals.format(post.spec?.publishTime, postDatePattern)}"></time>
+          <time th:attr="datetime=${#temporals.format(post.spec?.publishTime, 'yyyy-MM-dd')}" th:text="${#temporals.format(post.spec?.publishTime, postDatePattern)}"></time>
           <th:block th:if="${theme.config.sidebar?.show_views != false and post.stats?.visit != null}">
             <span class="post-kicker-sep" aria-hidden="true">·</span>
             <span th:text="${#messages.msg('post.viewsSuffix', post.stats?.visit)}"></span>

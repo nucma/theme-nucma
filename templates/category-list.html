@@ -96,7 +96,7 @@
             <h2 th:text="${post.spec?.title}">标题</h2>
             <div class="sxx-card__meta">
               <b th:if="${!#strings.isEmpty(cardAuthor)}" th:text="${cardAuthor}" th:title="${cardAuthor}">作者</b>
-              <time th:text="${#temporals.format(post.spec?.publishTime, 'MM-dd')}">08-01</time>
+              <time th:attr="datetime=${#temporals.format(post.spec?.publishTime, 'yyyy-MM-dd')}" th:text="${#temporals.format(post.spec?.publishTime, 'MM-dd')}">08-01</time>
             </div>
           </div>
         </a>
