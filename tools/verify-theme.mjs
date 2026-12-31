@@ -1759,15 +1759,19 @@ for (const tpl of ['templates/modules/layout.html', 'templates/layout.html', 'te
    因为 member.spec.avatar 本身就是带 s=640 的完整 URL）；JS 生成点也直接用 s=160。
    ========================================================================== */
 const seoTpl = read('templates/modules/seo.html');
-const searchTpl = read('templates/modules/search-overlay.html');
 const overlaysTpl = read('templates/modules/member-overlays.html');
 const avatarScript = read('src/js/modules/avatar.js');
+const searchScript = read('src/js/modules/site-search.js');
 const err404Script = read('src/err404/err404.js');
-for (const [label, src] of [['成员卡', cardsTemplate], ['SEO 结构化数据', seoTpl], ['站内搜索', searchTpl], ['工牌成员池', overlaysTpl]]) {
+for (const [label, src] of [['成员卡', cardsTemplate], ['SEO 结构化数据', seoTpl], ['工牌成员池', overlaysTpl]]) {
   if (!src.includes("'s=160'")) fail(`${label}头像 fallback 必须直接用 s=160`);
   if (!src.includes("#strings.replace(") || !src.includes("'qlogo.cn'")) {
     fail(`${label}必须先把已存 avatar 里的 qlogo s=640 归一为 s=160`);
   }
+}
+/* 站内搜索弹层改为首次打开懒加载公开接口，头像归一从模板搬到 site-search.js */
+if (!searchScript.includes("'s=160'") || !searchScript.includes("'qlogo.cn'") || !searchScript.includes("'s=640'")) {
+  fail('站内搜索脚本必须把 qlogo 头像 s=640 归一为 s=160');
 }
 if (!avatarScript.includes("'&s=160'")) fail('defaultQqAvatar 必须产出 s=160');
 if (!err404Script.includes("'&s=160'") || !err404Script.includes('s=640/g')) {

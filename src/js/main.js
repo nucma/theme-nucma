@@ -54,9 +54,9 @@ import { initCategoryNumeral } from './modules/category-numeral.js';
     var closeButton = menu.querySelector('[data-mobile-menu-close]');
     var overlay = menu.querySelector('.mobile-menu-overlay');
     var links = menu.querySelectorAll('a');
-    // 与 CSS 的移动端断点（max-width: 900px）保持同一档位：CSS 在 ≤900 显示汉堡，
-    // JS 就以 ≥901 为桌面；769/900 混用的旧写法会在 769-900 区间出现抽屉悬空。
-    var desktop = window.matchMedia('(min-width: 901px)');
+    // 与 CSS 的移动端断点（max-width: 1023px）保持同一档位：CSS 在 ≤1023px 隐藏 .nh-nav、
+    // 显示汉堡 #mobileMenuToggle；JS 就以 ≥1024px 为桌面，跨档时自动收起抽屉。
+    var desktop = window.matchMedia('(min-width: 1024px)');
     var lastFocused = null;
 
     function openMenu() {
@@ -109,8 +109,12 @@ import { initCategoryNumeral } from './modules/category-numeral.js';
           var sub = link.closest('.mobile-nav-sublinks');
           if (sub) {
             sub.classList.add('is-expanded');
-            var group = sub.parentElement && sub.parentElement.querySelector('[data-mobile-group-toggle]');
-            if (group) group.setAttribute('aria-expanded', 'true');
+            // 分组按钮紧挨在子项容器前面；不能用 parentElement.querySelector 找，
+            // 同一容器里有多个分组时会永远命中第一组的按钮 / 子项。
+            var group = sub.previousElementSibling;
+            if (group && group.hasAttribute && group.hasAttribute('data-mobile-group-toggle')) {
+              group.setAttribute('aria-expanded', 'true');
+            }
           }
         } else {
           link.removeAttribute('aria-current');
@@ -120,8 +124,9 @@ import { initCategoryNumeral } from './modules/category-numeral.js';
     markCurrent();
     Array.prototype.forEach.call(menu.querySelectorAll('[data-mobile-group-toggle]'), function (btn) {
       btn.addEventListener('click', function () {
-        var sub = btn.parentElement && btn.parentElement.querySelector('.mobile-nav-sublinks');
-        if (!sub) return;
+        // 只取本按钮后面的那一组子项，避免多组菜单时串到第一组
+        var sub = btn.nextElementSibling;
+        if (!sub || !sub.classList.contains('mobile-nav-sublinks')) return;
         var expanded = btn.getAttribute('aria-expanded') === 'true';
         btn.setAttribute('aria-expanded', String(!expanded));
         sub.classList.toggle('is-expanded', !expanded);
@@ -515,6 +520,7 @@ import { initCategoryNumeral } from './modules/category-numeral.js';
       const order = drops.map(function(d) { return d.getAttribute('data-nh-drop'); });
       let openKey = null;
       let openedScrollY = 0;
+      let openedAt = 0;
       let openTimer = null;
       let closeTimer = null;
 
@@ -544,6 +550,7 @@ import { initCategoryNumeral } from './modules/category-numeral.js';
         const dir = prevKey && prevIdx >= 0 ? (nextIdx > prevIdx ? 1 : -1) : 0;
         openKey = key;
         openedScrollY = window.scrollY;
+        openedAt = window.performance && performance.now ? performance.now() : Date.now();
         panels.forEach(function(p) {
           const on = p === panel;
           p.classList.remove('is-open', 'slide-from-right', 'slide-from-left');
@@ -655,7 +662,15 @@ import { initCategoryNumeral } from './modules/category-numeral.js';
         if (window.innerWidth <= 1023 && openKey) closeDrop(false);
       }, { passive: true });
       subscribeScroll(function() {
-        if (openKey && Math.abs(window.scrollY - openedScrollY) > 36) closeDrop(false);
+        if (!openKey) return;
+        var now = window.performance && performance.now ? performance.now() : Date.now();
+        // 展开瞬间页面若还在平滑滚动（如刚点完目录/锚点），先跟随滚动基准，不立刻收面板；
+        // 过了这个窗口后再按滚动距离判断是否关闭。
+        if (now - openedAt < 450) {
+          openedScrollY = window.scrollY;
+          return;
+        }
+        if (Math.abs(window.scrollY - openedScrollY) > 36) closeDrop(false);
       });
 
       // 当前页高亮：子卡片命中当前路径时，卡片与所属一级按钮一起亮红；

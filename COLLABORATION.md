@@ -114,34 +114,32 @@ tag 名直接用版本号，**不加 `v` 前缀**。`--follow-tags` 只推送 an
 
 | 平台 | 本仓库地址 | 用途 |
 |---|---|---|
-| **Gitee（主）** | `https://gitee.com/nucma/theme-nucma.git` | 日常协作，分支与 PR 都在这里 |
-| GitHub（镜像） | `https://github.com/chenhufei/theme-nucma.git` | 只读分发，由 Gitee 镜像自动同步 |
+| **GitHub（主）** | `https://github.com/nucma/theme-nucma.git` | 日常协作，分支与 PR 都在这里 |
+| Gitee（镜像） | `https://gitee.com/nucma/theme-nucma.git` | 镜像同步，供国内访问与备份 |
 
-> **只在 Gitee 提 PR。** GitHub 端由 Gitee 的 Push 镜像强制覆盖，直接推到 GitHub 的提交会在下次同步时被冲掉。
+> **主仓库在 GitHub，Gitee 作为镜像。** PR 默认提到 GitHub；两端同时维护时按双端分支流程处理。
 
 同级的另外两个仓库：
 
-- `https://gitee.com/nucma/plugin-members.git`
-- `https://gitee.com/nucma/plugin-link-submit-next.git`
+- `https://github.com/nucma/plugin-members.git`
 
 ### 步骤
 
-1. 在 Gitee 上申请本仓库协作者权限（由维护者在「仓库 → 管理 → 仓库成员管理」邀请，角色选**开发者**），或直接 fork。
+1. 在 GitHub（或 Gitee 镜像）上申请本仓库协作者权限（由维护者在「仓库 → 管理 → 仓库成员管理」邀请，角色选**开发者**），或直接 fork。
 2. 把三个仓库 clone 到**同一父目录**（三者互不嵌套，但联调时需要并排放置）：
 
    ```bash
-   git clone https://gitee.com/nucma/theme-nucma.git
-   git clone https://gitee.com/nucma/plugin-members.git
-   git clone https://gitee.com/nucma/plugin-link-submit-next.git
+   git clone https://github.com/nucma/theme-nucma.git
+   git clone https://github.com/nucma/plugin-members.git
    ```
 
    Windows 下可用工作区脚本一次拉齐：`.\scripts\clone-all.ps1 -Owner nucma`
 
 3. 环境要求：主题需 Node.js ≥ 22.12；插件需 JDK 21（用仓库自带的 `./gradlew`，无需全局安装 Gradle）。
-4. 可选：挂一个 GitHub 远程，方便对照上游
+4. 可选：挂一个 Gitee 远程，方便对照国内镜像
 
    ```bash
-   git remote add github https://github.com/chenhufei/theme-nucma.git
+   git remote add gitee https://gitee.com/nucma/theme-nucma.git
    ```
 
 5. 通读本文件与仓库 README。`AGENTS.md` / `ARCHITECTURE.md` 位于维护者的主工作区，不随本仓库分发；其核心约束已在前面的「防冲突铁律」中列出。

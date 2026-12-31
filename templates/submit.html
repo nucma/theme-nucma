@@ -143,6 +143,19 @@
                    th:placeholder="#{submit.web.formEmailPlaceholder}" placeholder="请输入你的邮箱，方便我们联系你" maxlength="200" autocomplete="email" />
             <div class="submit-email-suggest" data-email-suggest role="listbox" hidden></div>
           </div>
+          <div class="submit-field">
+            <label for="submitEmailCode" class="submit-field__label">
+              <span th:text="#{submit.web.codeLabel}">邮箱验证码</span><i aria-hidden="true">*</i>
+            </label>
+            <div class="submit-code-row">
+              <input type="text" id="submitEmailCode" name="emailCode" class="submit-field__input"
+                     th:placeholder="#{submit.web.codePlaceholder}" placeholder="请输入 6 位邮箱验证码"
+                     inputmode="numeric" maxlength="6" autocomplete="one-time-code" />
+              <button type="button" id="submitSendCode" class="submit-code-btn"
+                      th:text="#{submit.web.codeSend}">获取验证码</button>
+            </div>
+            <p class="submit-code-hint" id="submitCodeHint" hidden></p>
+          </div>
         </div>
         <div class="submit-field">
           <label for="submitContent" class="submit-field__label">

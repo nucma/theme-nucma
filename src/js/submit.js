@@ -397,10 +397,63 @@ import { initEmailSuggest } from './modules/email-suggest.js';
     }
   }
 
-  [urlInput, titleInput, authorInput, contactInput, contentInput].forEach(function(input) {
+  var codeInput = formEl.querySelector('#submitEmailCode');
+  var sendCodeBtn = formEl.querySelector('#submitSendCode');
+  var codeHint = formEl.querySelector('#submitCodeHint');
+
+  [urlInput, titleInput, authorInput, contactInput, contentInput, codeInput].forEach(function(input) {
     if (!input) return;
     input.addEventListener('input', function() { clearInvalid(input); });
   });
+
+  var codeCountdown = 0;
+  function showCodeHint(text) {
+    if (!codeHint) return;
+    codeHint.textContent = text || '';
+    codeHint.hidden = !text;
+  }
+  if (sendCodeBtn) {
+    sendCodeBtn.addEventListener('click', async function() {
+      if (codeCountdown > 0) return;
+      var email = (contactInput.value || '').trim();
+      if (!email || !EMAIL_PATTERN.test(email)) {
+        markInvalid(contactInput, t('submit.web.emailInvalid'));
+        focusInvalid(contactInput);
+        return;
+      }
+      sendCodeBtn.disabled = true;
+      showCodeHint('');
+      try {
+        var response = await fetch(API_BASE + '/submissions/send-code', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({ email: email })
+        });
+        if (!response.ok) {
+          var errBody = await response.json().catch(function() { return {}; });
+          throw new Error(errBody.message || ('HTTP ' + response.status));
+        }
+        showCodeHint(t('submit.web.codeSent'));
+        if (codeInput) codeInput.focus();
+        codeCountdown = 60;
+        var timer = window.setInterval(function() {
+          codeCountdown -= 1;
+          if (codeCountdown <= 0) {
+            window.clearInterval(timer);
+            codeCountdown = 0;
+            sendCodeBtn.disabled = false;
+            sendCodeBtn.textContent = t('submit.web.codeSend');
+          } else {
+            sendCodeBtn.textContent = codeCountdown + 's';
+          }
+        }, 1000);
+        sendCodeBtn.textContent = '60s';
+      } catch (error) {
+        showCodeHint(error && error.message ? error.message : t('submit.web.errorRetry'));
+        sendCodeBtn.disabled = false;
+      }
+    });
+  }
 
   async function submitForm() {
     clearAllInvalid();
@@ -427,6 +480,8 @@ import { initEmailSuggest } from './modules/email-suggest.js';
     } else if (!EMAIL_PATTERN.test(contact)) {
       // 联系方式已改为邮箱，前端做一次格式校验，服务端仍会二次校验兜底。
       firstInvalid = { input: contactInput, message: t('submit.web.emailInvalid') };
+    } else if (!codeInput || !/^\d{6}$/.test((codeInput.value || '').trim())) {
+      firstInvalid = { input: codeInput, message: t('submit.web.codeInvalid') };
     } else if (!content) {
       firstInvalid = { input: contentInput, message: t('submit.web.contentRequired') };
     }
@@ -454,6 +509,7 @@ import { initEmailSuggest } from './modules/email-suggest.js';
           content: content,
           author: author,
           contact: contact,
+          emailCode: (codeInput.value || '').trim(),
           type: type,
           url: url || undefined
         })

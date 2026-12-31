@@ -2,7 +2,7 @@
 
 > 面向校园、青年组织与公共服务门户的多风格 Halo 主题，提供专题化内容模板、成员与友链展示、中英双语界面和完整的响应式阅读体验。
 
-当前版本 **0.2.58**（Halo `>= 2.27.0`；申请 Widget 浮动标签需 plugin-members `>= 0.0.54`；工作证金箔设置需 plugin-members `>= 0.0.68`；插件统一 QQ 兜底跳转链接需 plugin-members `>= 0.0.96`，QQ 短链二维码兜底推荐搭配 `>= 0.0.106`；晚安计划报名页需 plugin-goodnight `>= 0.0.2`）。变更见 [CHANGELOG.md](CHANGELOG.md)，版本号规则见工作区根 `docs/versioning.md`（跨仓文档，不随本仓发布）。
+当前版本 **0.2.59**（Halo `>= 2.27.0`；投稿页邮箱验证码需 plugin-post-signature `>= 0.0.19`；申请 Widget 浮动标签需 plugin-members `>= 0.0.54`；工作证金箔设置需 plugin-members `>= 0.0.68`；插件统一 QQ 兜底跳转链接需 plugin-members `>= 0.0.96`，QQ 短链二维码兜底推荐搭配 `>= 0.0.106`；晚安计划报名页需 plugin-goodnight `>= 0.0.2`）。变更见 [CHANGELOG.md](CHANGELOG.md)，版本号规则见工作区根 `docs/versioning.md`（跨仓文档，不随本仓发布）。
 
 前台所有填写框（成员认领/下架、独立认领页、友链申请、投稿表单）统一为浮动标签：空值时标签在框内占位，聚焦或有值时缩小上浮，外框尺寸与同表单的下拉、按钮保持等高。
 
@@ -199,7 +199,7 @@ NUCMA 只负责展示、布局和调用公开 Widget / Finder，不在主题内�
 
 | 组件 | 在主题中的作用 | 未安装时的表现 |
 | --- | --- | --- |
-| [成员管理](https://gitee.com/nucma/plugin-members) | 成员页、首页成员公示、`MemberApplyWidget` 申请入口、认领页、404 工牌取人 | 成员区块与申请入口安全降级，404 工牌回落到内置示例，不影响其他页面 |
+| [成员管理](https://github.com/nucma/plugin-members) | 成员页、首页成员公示、`MemberApplyWidget` 申请入口、认领页、404 工牌取人 | 成员区块与申请入口安全降级，404 工牌回落到内置示例，不影响其他页面 |
 | [官方链接管理 PluginLinks](https://www.halo.run/store/apps/app-hfbQg) | 友链数据、分组、展示和官方申请表单 | 仅官方插件存在时，主题使用原生同源申请；未启用时显示安全引导，不会另建数据存储 |
 | [友链申请增强](https://gitee.com/nucma/plugin-link-submit-next) | `/links` 页官方申请表单的「获取信息」按钮 | 插件缺失或后台关闭时，表单仍按官方契约完整手动填写 |
 | PluginSearchWidget | 不再需要：页头搜索改由主题自带弹层提供（覆盖文章 / 页面 / 成员 / 友情链接） | 搜索照常可用，不依赖任何插件 |
@@ -269,22 +269,22 @@ dist/theme-nucma-<version>.zip
 
 | 平台 | 地址 | 用途 |
 | --- | --- | --- |
-| Gitee（主） | <https://gitee.com/nucma/theme-nucma> | 日常开发、分支与 PR、发行版与安装包 |
-| GitHub（镜像） | <https://github.com/chenhufei/theme-nucma> | 只读镜像，由 Gitee Push 镜像自动同步分支与 tag |
+| GitHub（主） | <https://github.com/nucma/theme-nucma> | 日常开发、分支与 PR、发行版与安装包 |
+| Gitee（镜像） | <https://gitee.com/nucma/theme-nucma> | 只读镜像，由 GitHub 自动同步分支与 tag |
 
-发版只推 Gitee，GitHub 侧由镜像自动跟上；发行版资产不会镜像，需要 GitHub Release 时单独补。
+发版以 GitHub 为主，Gitee 作为镜像同步；发行版与安装包以 GitHub Release 为准。
 
 **参与开发前先读 [CONTRIBUTING.md](CONTRIBUTING.md)**：环境准备、归属判定、硬约束、验证命令、版本分级与发版铁律都在那一份里，协作者按它执行即可。仓库边界与协作者接入细节见 [COLLABORATION.md](COLLABORATION.md)。
 
 ## 来源与致谢
 
-- 原始项目：NUCMA 主题，由 [chenhufei](https://github.com/chenhufei) 为全国高校自媒体联盟站点创建。
-- 当前维护：NUCMA / chenhufei，仓库中的专题模板、主题设置、成员与友链展示适配均在此项目内持续演进。
+- 原始项目：NUCMA 主题，由 [NUCMA](https://github.com/nucma) 为全国高校自媒体联盟站点创建。
+- 当前维护：NUCMA，仓库中的专题模板、主题设置、成员与友链展示适配均在此项目内持续演进。
 - 本主题不包含或复制成员、友链提交和正式友链存储的业务代码；相关能力分别来自已启用插件的公开接口。
 
 ## 反馈与许可
 
 - 站点：<https://nucma.cn>
-- 仓库：<https://gitee.com/nucma/theme-nucma>
+- 仓库：<https://github.com/nucma/theme-nucma>
 - 问题反馈：<https://qm.qq.com/q/YEqkx4fa0M>
 - 许可证：[GPL-3.0](LICENSE)

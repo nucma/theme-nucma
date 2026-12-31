@@ -11,10 +11,11 @@
   返回体里带 title / description / permalink / type / creationTimestamp，
   比插件那两行渲染能用的字段多；行为在 src/js/modules/site-search.js，样式在 main.css 尾段。
   第 6 套「筛选条」：顶部类型 chips 带计数、点一下只留那一组；文章/页面是日期柱行，
-  成员/友情链接是站点同款卡片。署名与成员、链接都靠服务端隐藏池取，避免把中文写进脚本。
+  成员/友情链接是站点同款卡片。成员、链接、署名在弹层首次打开时按需懒加载公开接口，首屏不渲染。
 -->
 <th:block th:fragment="overlay">
-  <div class="ns" id="nucma-search" hidden>
+  <div class="ns" id="nucma-search" hidden
+       th:attr="data-ns-default-author=${theme.config.sidebar?.author_text != null and !#strings.isEmpty(theme.config.sidebar.author_text) ? theme.config.sidebar.author_text : ''}">
     <div class="ns__veil" data-ns-close></div>
 
     <section class="ns__panel" role="dialog" aria-modal="true" th:aria-label="#{search.title}">
@@ -70,51 +71,9 @@
   </div>
 
   <!--
-    成员与友情链接不在核心索引里（PluginMembers / PluginLinks 自己的数据），
-    公开 REST 需要登录，所以服务端渲染成隐藏节点给前端本地匹配；两个插件都可用
-    pluginFinder 判存在，缺一个就那一组自然为空。只出已通过成员，和首页/404 同源。
-    成员链接带 ?badge=成员ID：members.js 认这个参数，落地直接把那张吊带工牌弹出来。
+    成员 / 友情链接 / 文章署名不再在首屏服务端渲染隐藏节点：弹层首次打开时
+    由 site-search.js 按需拉取公开接口（PluginMembers、PluginLinks、api.content.halo.run）。
   -->
-  <div class="ns__extra" data-ns-extra hidden
-       th:with="extraMemberGroups=${pluginFinder.available('PluginMembers') ? memberFinder.listApprovedMembers() : null},
-               extraLinkGroups=${pluginFinder.available('PluginLinks') ? linkFinder?.groupBy() : null}">
-    <th:block th:if="${extraMemberGroups != null and extraMemberGroups.items != null}">
-      <th:block th:each="group : ${extraMemberGroups.items}">
-        <span th:each="member : ${group.members}" data-ns-kind="member"
-              th:with="nsAvatarRaw=${member.spec?.avatar != null and !#strings.isEmpty(member.spec.avatar) ? member.spec.avatar : (member.spec?.qq != null and !#strings.isEmpty(member.spec.qq) ? 'https://q1.qlogo.cn/g?b=qq&amp;nk=' + member.spec.qq + '&amp;s=160' : '')},
-                       nsAvatar=${!#strings.isEmpty(nsAvatarRaw) and #strings.contains(nsAvatarRaw, 'qlogo.cn') ? #strings.replace(nsAvatarRaw, 's=640', 's=160') : nsAvatarRaw}"
-              th:attr="data-name=${member.spec?.displayName},
-                       data-desc=${member.spec?.description},
-                       data-group=${group.spec?.displayName},
-                       data-school=${member.spec?.school},
-                       data-avatar=${nsAvatar},
-                       data-url=@{/members(badge=${member.metadata?.name})}"></span>
-      </th:block>
-    </th:block>
-    <th:block th:if="${extraLinkGroups != null}">
-      <th:block th:each="group : ${extraLinkGroups}">
-        <span th:each="link : ${group?.links}" data-ns-kind="link"
-              th:attr="data-name=${link.spec?.displayName},
-                       data-desc=${link.spec?.description},
-                       data-group=${group.spec?.displayName},
-                       data-logo=${link.spec?.logo},
-                       data-url=${link.spec?.url}"></span>
-      </th:block>
-    </th:block>
-  </div>
-
-  <!--
-    署名不在核心索引里：索引接口只给 ownerName（登录名），而本站的署名规则是
-    「单篇注解 nucma.cn/author → 后台默认署名 → 注册作者显示名」（和归档页同一条链），
-    所以服务端把这篇映射渲成隐藏节点给前端查。列表取前 100 篇，超出的回落后台默认署名，
-    默认也没填就不显示署名、只留节选。
-  -->
-  <div class="ns__authors" data-ns-authors hidden
-       th:with="authorPosts=${postFinder.list({page: 1, size: 100})}">
-    <span th:each="ap : ${authorPosts?.items}"
-          th:attr="data-id=${ap.metadata?.name},
-                  data-author=${ap.metadata?.annotations != null and !#strings.isEmpty(ap.metadata.annotations['nucma.cn/author']) ? ap.metadata.annotations['nucma.cn/author'] : (theme.config.sidebar?.author_text != null and !#strings.isEmpty(theme.config.sidebar.author_text) ? theme.config.sidebar.author_text : ap.owner?.displayName)}"></span>
-  </div>
 </th:block>
 </body>
 </html>

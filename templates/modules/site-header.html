@@ -65,7 +65,7 @@
   <nav class="nh-nav" th:aria-label="#{nav.mainAria}">
     <th:block th:if="${useMenu}">
       <th:block th:each="item, st : ${navMenu.menuItems}"
-                th:with="kids=${item.spec?.children},
+                th:with="kids=${item.children},
                          href=${item.status?.href ?: item.spec?.href},
                          label=${item.status?.displayName ?: item.spec?.displayName},
                          hasKids=${kids != null and !#lists.isEmpty(kids)}">
@@ -201,7 +201,7 @@
        放在 .nh-hd 直属子级（相对页头全宽定位），不放进 .nh-nav 避免受右栏宽度限制。 -->
   <th:block th:if="${useMenu}">
     <th:block th:each="item, st : ${navMenu.menuItems}"
-              th:with="kids=${item.spec?.children}, hasKids=${kids != null and !#lists.isEmpty(kids)}">
+              th:with="kids=${item.children}, hasKids=${kids != null and !#lists.isEmpty(kids)}">
       <div class="nh-mega" th:if="${hasKids}"
            th:id="${'nhMega' + st.count}" role="region"
            th:aria-labelledby="${'nhMegaBtn' + st.count}" hidden>
