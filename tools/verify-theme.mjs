@@ -389,7 +389,7 @@ if (/^templates\/$/m.test(gitignore)) {
 if (packageJson.version !== theme.spec.version) {
   fail(`版本不一致：package.json=${packageJson.version}，theme.yaml=${theme.spec.version}`);
 }
-if (theme.spec.requires !== '>=2.27.0 <3.0.0') {
+if (theme.spec.requires !== '>=2.27.0') {
   fail(`Halo 最低版本未经预期维护：${theme.spec.requires}`);
 }
 if (theme.metadata.name !== packageJson.name) {
