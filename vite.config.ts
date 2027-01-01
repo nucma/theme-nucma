@@ -36,6 +36,8 @@ export default defineConfig({
         // 分包文件名带 hash，逐个删除会让上一轮的死分包留在包里，只能整目录重建。
         rmSync(resolve(rootDir, 'templates/assets/js'), { recursive: true, force: true })
         rmSync(resolve(rootDir, 'templates/assets/fonts/KuaiKanShiJieTi.woff2'), { force: true })
+        // 已下线且无任何源码引用的 1.8MB 手写体（HALO-007）
+        rmSync(resolve(rootDir, 'templates/assets/css/GnWenKai.woff2'), { force: true })
         rmSync(resolve(rootDir, 'templates/assets/data'), { recursive: true, force: true })
         rmSync(resolve(rootDir, 'templates/assets/err404'), { recursive: true, force: true })
         rmSync(resolve(rootDir, 'templates/assets/auth'), { recursive: true, force: true })
@@ -44,12 +46,6 @@ export default defineConfig({
         rmSync(resolve(rootDir, 'templates/assets/build-info.json'), { force: true })
       },
       closeBundle: async () => {
-        // 晚安页手写体：从 src 拷到产物目录（templates/assets/css 被 gitignore，必须对源负责）
-        const gnFontSrc = resolve(rootDir, 'src/fonts/GnWenKai.woff2')
-        if (existsSync(gnFontSrc)) {
-          mkdirSync(resolve(rootDir, 'templates/assets/css'), { recursive: true })
-          copyFileSync(gnFontSrc, resolve(rootDir, 'templates/assets/css/GnWenKai.woff2'))
-        }
         // 喜茶风晚安页稚笔字体：按实际用字子集化后外置，避免 2.39MB base64 内嵌拖慢首屏
         const zhibiSrc = resolve(rootDir, 'src/fonts/Zhibi-subset.woff2')
         if (existsSync(zhibiSrc)) {

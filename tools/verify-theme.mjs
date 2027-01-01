@@ -389,8 +389,8 @@ if (/^templates\/$/m.test(gitignore)) {
 if (packageJson.version !== theme.spec.version) {
   fail(`版本不一致：package.json=${packageJson.version}，theme.yaml=${theme.spec.version}`);
 }
-if (theme.spec.requires !== '>=2.27.0') {
-  fail(`Halo 最低版本未经预期维护：${theme.spec.requires}`);
+if (theme.spec.requires !== '^2.27.0') {
+  fail(`Halo 兼容范围未经预期维护：${theme.spec.requires}`);
 }
 if (theme.metadata.name !== packageJson.name) {
   fail('theme.yaml metadata.name 必须与 package.json name 一致');
@@ -455,11 +455,17 @@ for (const item of unconsumedSettings) {
 
 // 资源版本参数只保留一种机制：源码模板不手写 v=（避免与 Halo 自动追加的版本叠加），
 // 由 tools/pack-theme.mjs 打包时统一给 @{/assets/...} 注入内容指纹。
+// HALO-207：旧写法有两类 —— 查询串 ?v= 与 Thymeleaf 参数 (v=${...}) / (v='...')；
+// 且只约束资源链接（/assets/），合法非资源业务链接带 ?v= 不应误报。
+const vParamInAssetLink = /(?:(?:[?&]v=)|(?:\(\s*v\s*=)|(?:,\s*v\s*=))[^"'&\s)]*/;
 for (const path of templates) {
   const source = read(path);
-  for (const match of source.matchAll(/([?&])v=[^"'&\s)]*/g)) {
-    if (!path.includes('assets')) {
-      fail(path + ' 源码模板不得手写 v= 资源版本参数，交由打包脚本注入指纹：' + match[0]);
+  for (const link of source.matchAll(/@\{([^{}]*)\}/g)) {
+    const expr = link[1];
+    if (!expr.includes('/assets/')) continue;
+    const match = expr.match(vParamInAssetLink);
+    if (match) {
+      fail(path + ' 源码模板不得手写 v= 资源版本参数，交由打包脚本注入指纹：' + link[0]);
     }
   }
 }
@@ -1806,6 +1812,103 @@ for (const file of walk('templates', '.html')) {
       fail(`${at} 内联 style 的 url() 不得直接插值变量：${line.trim().slice(0, 90)}`);
     }
   });
+}
+
+/* ==========================================================================
+   第三轮复检残留清零契约（HALO-007/010/011/013/134/135/183/184/206/207/208/209/226）
+   ========================================================================== */
+{
+  const readme = read('README.md');
+  const searchJs = read('src/js/modules/site-search.js');
+  const highlightJs = read('src/js/modules/highlight.js');
+  const submitJs = read('src/js/submit.js');
+  const membersJs = read('src/js/members.js');
+  const zhMessages = read('i18n/default.properties');
+  const enMessages = read('i18n/en.properties');
+
+  // HALO-007：字体子集化 + 移除未使用的大字体，防止体积回归
+  if (existsSync(join(root, 'src/fonts/GnWenKai.woff2')) || existsSync(join(root, 'templates/assets/css/GnWenKai.woff2'))) {
+    fail('未使用的 GnWenKai.woff2（1.8MB）应移除，不得再随包分发');
+  }
+  for (const [fontPath, maxBytes] of [
+    ['src/fonts/KuaiKanShiJieTi.woff2', 750 * 1024],
+    ['templates/assets/fonts/poxiao-pixel-12px-square.woff2', 200 * 1024],
+  ]) {
+    if (existsSync(join(root, fontPath)) && statSync(join(root, fontPath)).size > maxBytes) {
+      fail(`${fontPath} 超过子集化上限 ${maxBytes} 字节，请重新执行 tools/subset-fonts.mjs`);
+    }
+  }
+
+  // HALO-010：Halo 2.27 核心没有 /author、/search 页面路由；主题用署名文本 + 搜索弹层。
+  // 守住模板不得生成这两个会 404 的链接（作者信息与搜索均由弹层/归档承担）。
+  for (const path of templates) {
+    const tpl = read(path);
+    for (const link of tpl.matchAll(/th:href="@\{\/([a-z-]+)(?:[?#)][^{}]*)?\}"?/g)) {
+      if (link[1] === 'author' || link[1] === 'search') {
+        fail(`${path} 链接到 Halo 核心不存在的 /${link[1]} 页面路由`);
+      }
+    }
+  }
+
+  // HALO-011：认证页片段由 Halo 核心 templates/gateway_fragments/common.html 提供
+  // （已在 2.27.1 jar 内核实 basicStaticResources 定义），不得改名为仓库内不存在的片段。
+  if (!read(gatewayLayoutPath).includes('gateway_fragments/common::basicStaticResources')) {
+    fail('认证页布局不得移除 Halo 核心 basicStaticResources 片段引用');
+  }
+
+  // HALO-013：Halo 2.27 的 java-semver 0.10.2 不接受复合区间 ">=2.27.0 <3.0.0"，
+  // 支持单表达式 ^2.27.0（等价 2.x 上界）；requires 变动时必须保持 2.27 可安装。
+  if (theme.spec.requires !== '>=2.27.0' && !/^(?:>=2\.27\.0|\^2\.27\.0|\*)$/.test(theme.spec.requires)) {
+    fail(`requires 必须是 Halo 2.27 java-semver 可解析的单表达式（如 ^2.27.0），实际：${theme.spec.requires}`);
+  }
+
+  // HALO-134：Halo ThemeSpec 没有 pluginDependencies 字段；依赖下限以 README 声明 +
+  // 接口能力探测 + 友好降级实现，并在 theme.yaml 防止误加无效字段。
+  if ('pluginDependencies' in (theme.spec || {})) {
+    fail('theme.yaml 不得声明 ThemeSpec 不支持的 pluginDependencies 字段');
+  }
+  if (!readme.includes('plugin-post-signature') || !readme.includes('0.0.19')) {
+    fail('README 缺少投稿验证码所需的 plugin-post-signature >= 0.0.19 声明');
+  }
+  if (!submitJs.includes('codeUnavailable') || !submitJs.includes('404') || !zhMessages.includes('submit.web.codeUnavailable')) {
+    fail('投稿验证码接口缺失时必须有明确的降级提示');
+  }
+
+  // HALO-184：认领/撤回 ?purpose= 从 plugin-members 0.0.109 起支持，旧版需友好报错。
+  if (!membersJs.includes('purpose=claim') || !membersJs.includes('purpose=withdraw')) {
+    fail('成员认领/撤回图形码缺少 purpose 参数');
+  }
+  if (!membersJs.includes('members.captchaVersionOutdated') || !zhMessages.includes('members.captchaVersionOutdated') || !enMessages.includes('members.captchaVersionOutdated')) {
+    fail('旧版 plugin-members 不支持 purpose 时必须给出最低版本提示');
+  }
+  if (!readme.includes('0.0.106')) {
+    fail('README 缺少 plugin-members 版本兼容说明');
+  }
+
+  // HALO-135 / 183 / 206：搜索分组失败不吞错、触顶有提示、超时提示不粘滞
+  if (searchJs.includes('extraError')) fail('site-search.js 仍使用粘滞的 extraError 字符串（HALO-206）');
+  for (const marker of ['extraFailed', 'extraTruncated', 'extraTimedOut', 'partialNotice()']) {
+    if (!searchJs.includes(marker)) fail(`site-search.js 缺少搜索完整性状态标记：${marker}`);
+  }
+
+  // HALO-208 / 226：旧短 sign 一次性迁移取消；划线列表兼容数组与分页对象
+  for (const marker of ['LEGACY_SIGN_KEY', 'loadLegacySigns()', 'tryCancel(0)']) {
+    if (!highlightJs.includes(marker)) fail(`highlight.js 缺少旧 sign 迁移标记：${marker}`);
+  }
+  if (!highlightJs.includes('Array.isArray(data)') || !highlightJs.includes('data.hasMore === true')) {
+    fail('highlight.js 必须同时兼容划线列表数组与分页对象（HALO-226）');
+  }
+
+  // HALO-136：老配置无 Java 启动钩子，改为迁移脚本的离线/在线旧结构检测 + 一键无损迁移
+  const migrateScript = read('tools/migrate-theme-settings.mjs');
+  for (const marker of ['--config-file', '--check', '自动备份', '新组已有值不覆盖']) {
+    if (!migrateScript.includes(marker)) fail(`迁移脚本缺少旧配置检测/保护能力：${marker}`);
+  }
+
+  // HALO-209：CHANGELOG 0.2.61 的「清零收尾」口径以本仓 docs/fix-table-status.md 为准
+  if (!existsSync(join(root, 'docs/fix-table-status.md'))) {
+    fail('缺少 docs/fix-table-status.md（澄清 0.2.61 修复总表口径）');
+  }
 }
 
 if (failures.length) {

@@ -12,6 +12,8 @@
  *   node tools/migrate-theme-settings.mjs                       # 只看计划（默认）
  *   node tools/migrate-theme-settings.mjs --apply                # 执行迁移
  *   node tools/migrate-theme-settings.mjs --apply --base-url https://nucma.cn
+ *   node tools/migrate-theme-settings.mjs --config-file backup.json --check   # 离线检测旧结构
+ *   node tools/migrate-theme-settings.mjs --config-file backup.json --apply --out migrated.json
  *
  * 认证：环境变量 HALO_BASE_URL + HALO_TOKEN（Halo 个人访问令牌），或命令行 --base-url/--token。
  *
@@ -40,10 +42,16 @@ function parseArgs(argv) {
     pass: process.env.HALO_PASS,
     backupDir: path.join(ROOT, '.backup'),
     prune: false,
+    configFile: null,
+    out: null,
+    check: false,
   };
   for (let i = 2; i < argv.length; i += 1) {
     const a = argv[i];
     if (a === '--apply') args.apply = true;
+    else if (a === '--check') args.check = true;
+    else if (a === '--config-file') args.configFile = argv[++i];
+    else if (a === '--out') args.out = argv[++i];
     else if (a === '--prune-unknown-groups') args.prune = true;
     else if (a === '--base-url') args.baseUrl = argv[++i];
     else if (a === '--token') args.token = argv[++i];
@@ -60,18 +68,18 @@ if (args.help) {
   console.log(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('*/')[0].replace(/^\/\*\*?/, ''));
   process.exit(0);
 }
-if (!args.baseUrl) {
-  console.error('需要 --base-url（或设置环境变量 HALO_BASE_URL）');
+if (!args.configFile && !args.baseUrl) {
+  console.error('需要 --base-url（或设置环境变量 HALO_BASE_URL），或 --config-file 离线检测/迁移');
   process.exit(1);
 }
-if (!args.token && !(args.user && args.pass)) {
+if (!args.configFile && !args.token && !(args.user && args.pass)) {
   console.error('需要 --token（个人访问令牌）或 --user/--pass（管理员账号）');
   process.exit(1);
 }
 
 const { LEGACY_GROUP, LEGACY_FIELD_MAP, MERGED_GROUPS, FIELD_MOVES } = await import(`file://${MAP_FILE.replace(/\\/g, '/')}`);
 
-const base = args.baseUrl.replace(/\/+$/, '');
+const base = (args.baseUrl || '').replace(/\/+$/, '');
 const cookies = new Map();
 const headers = {
   'Content-Type': 'application/json',
@@ -130,23 +138,31 @@ async function api(method, url, body) {
   return { status: res.status, json };
 }
 
-if (!args.token) {
-  try {
-    await login(args.user, args.pass);
-    console.log(`已登录 ${args.user}@${base}`);
-  } catch (e) {
-    console.error(e.message);
+let current;
+if (args.configFile) {
+  // 离线模式：直接读备份的 ConfigMap JSON（支持 {data:{...}} 或纯 {group: jsonStr}）
+  const raw = JSON.parse(fs.readFileSync(args.configFile, 'utf8'));
+  current = raw && typeof raw === 'object' && raw.data ? raw : { data: raw };
+  console.log(`离线读取配置：${args.configFile}`);
+} else {
+  if (!args.token) {
+    try {
+      await login(args.user, args.pass);
+      console.log(`已登录 ${args.user}@${base}`);
+    } catch (e) {
+      console.error(e.message);
+      process.exit(1);
+    }
+  }
+  const res = await api('GET', CONFIGMAP);
+  if (res.status !== 200) {
+    console.error('读取配置失败：', res.status, JSON.stringify(res.json).slice(0, 200));
     process.exit(1);
   }
+  current = res.json;
 }
 
-const current = await api('GET', CONFIGMAP);
-if (current.status !== 200) {
-  console.error('读取配置失败：', current.status, JSON.stringify(current.json).slice(0, 200));
-  process.exit(1);
-}
-
-const data = { ...(current.json?.data ?? {}) };
+const data = { ...(current.data ?? {}) };
 
 /** 当前 settings.yaml 声明的分组。 */
 function declaredGroups() {
@@ -360,16 +376,22 @@ if (otherLegacy.length) {
 }
 
 if (!args.apply) {
-  console.log('\n当前是 dry-run，加 --apply 才会真正写入。');
-  process.exit(0);
+  console.log('\n检测到老配置结构时请先执行迁移：node tools/migrate-theme-settings.mjs --apply'
+    + (args.configFile ? ` --config-file ${args.configFile} --out <migrated.json>` : ' --base-url <url> --token <pat>')
+    + '（自动备份、新组已有值不覆盖）。');
+  console.log('当前是 dry-run，加 --apply 才会真正写入。');
+  process.exit(args.check ? 2 : 0);
 }
 
-// 备份
-fs.mkdirSync(args.backupDir, { recursive: true });
-const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-const backupFile = path.join(args.backupDir, `theme-config-backup-${stamp}.json`);
-fs.writeFileSync(backupFile, JSON.stringify(current.json, null, 2), 'utf8');
-console.log(`\n已备份原配置：${backupFile}`);
+// 备份（在线模式自动备份到 .backup/；离线模式原文件本身即备份，不会改动）
+let backupFile = args.configFile || '';
+if (!args.configFile) {
+  fs.mkdirSync(args.backupDir, { recursive: true });
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+  backupFile = path.join(args.backupDir, `theme-config-backup-${stamp}.json`);
+  fs.writeFileSync(backupFile, JSON.stringify(current, null, 2), 'utf8');
+  console.log(`\n已备份原配置：${backupFile}`);
+}
 
 // 写回：新组用合并后的值，content 分组删除
 const nextData = {};
@@ -378,6 +400,12 @@ for (const [name, raw] of Object.entries(data)) {
   if (mergedFrom.includes(name)) continue;
   if (staleGroups.includes(name)) continue;
   nextData[name] = groups[name] === null ? rawGroups[name] : JSON.stringify(groups[name] ?? {});
+}
+if (args.configFile) {
+  const outFile = args.out || `${args.configFile}.migrated.json`;
+  fs.writeFileSync(outFile, JSON.stringify({ ...current, data: nextData }, null, 2), 'utf8');
+  console.log(`离线迁移结果已写入：${outFile}（原文件未改动）`);
+  process.exit(0);
 }
 const saved = await api('PUT', CONFIGMAP, { ...current.json, data: nextData });
 if (saved.status !== 200) {
