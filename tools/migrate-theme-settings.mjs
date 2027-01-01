@@ -15,6 +15,8 @@
  *   node tools/migrate-theme-settings.mjs --config-file backup.json --check   # 离线检测旧结构
  *   node tools/migrate-theme-settings.mjs --config-file backup.json --apply --out migrated.json
  *
+ * --check 退出码：检出老结构/可清理僵尸组退出 2，配置干净退出 0（HALO-273）。
+ *
  * 认证：环境变量 HALO_BASE_URL + HALO_TOKEN（Halo 个人访问令牌），或命令行 --base-url/--token。
  *
  * 规则：
@@ -375,12 +377,20 @@ if (otherLegacy.length) {
   console.log(`以下分组模板仍在读取，本次不动：${otherLegacy.join(', ')}`);
 }
 
+// --check 退出码只反映是否检出老结构/可清理僵尸组；模板仍在读但未声明的组不算待迁移项（HALO-273）
+const detectedLegacy = Boolean(data[LEGACY_GROUP]) || mergeSourcesLeft.length > 0
+  || fieldMovesLeft.length > 0 || staleGroups.length > 0;
+
 if (!args.apply) {
+  if (args.check && !detectedLegacy) {
+    console.log('配置结构干净，无需迁移（--check 退出码 0）。');
+    process.exit(0);
+  }
   console.log('\n检测到老配置结构时请先执行迁移：node tools/migrate-theme-settings.mjs --apply'
     + (args.configFile ? ` --config-file ${args.configFile} --out <migrated.json>` : ' --base-url <url> --token <pat>')
     + '（自动备份、新组已有值不覆盖）。');
   console.log('当前是 dry-run，加 --apply 才会真正写入。');
-  process.exit(args.check ? 2 : 0);
+  process.exit(args.check && detectedLegacy ? 2 : 0);
 }
 
 // 备份（在线模式自动备份到 .backup/；离线模式原文件本身即备份，不会改动）
@@ -407,7 +417,9 @@ if (args.configFile) {
   console.log(`离线迁移结果已写入：${outFile}（原文件未改动）`);
   process.exit(0);
 }
-const saved = await api('PUT', CONFIGMAP, { ...current.json, data: nextData });
+// 在线 GET 返回的 current 已是 ConfigMap 响应体本身（含 apiVersion/kind/metadata），
+// 不能直接取 current.json；展开 current 才能保留 metadata.name/resourceVersion（HALO-272）。
+const saved = await api('PUT', CONFIGMAP, { ...current, data: nextData });
 if (saved.status !== 200) {
   console.error('写回失败：', saved.status, JSON.stringify(saved.json).slice(0, 200));
   console.error('可用备份文件手动恢复：', backupFile);

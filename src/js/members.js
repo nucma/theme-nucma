@@ -1583,6 +1583,9 @@ import { filterGlider } from './modules/filter-glider.js';
           return resp.json();
         })
         .then(function(data) {
+          /* 旧版 members 忽略 ?purpose= 仍返回 200+apply 图形码，校验永远失败；
+             新版在响应里回显 purpose，回显缺失或不一致即判旧版并提示（HALO-184）。 */
+          if (!data || data.purpose !== 'claim') throw new Error('purpose-unsupported');
           captchaChallengeId = data.challengeId || '';
           if (data.image) captchaImg.src = data.image;
           // 成功时不写说明文字：这张图放在「发送验证码」旁边，位置本身已经说明用途
@@ -2205,6 +2208,8 @@ import { filterGlider } from './modules/filter-glider.js';
           return resp.json();
         })
         .then(function(data) {
+          /* 同上：校验响应 purpose 回显，识别静默忽略 purpose 的旧版插件（HALO-184） */
+          if (!data || data.purpose !== 'withdraw') throw new Error('purpose-unsupported');
           challengeId = data.challengeId || '';
           if (data.image) captchaImg.src = data.image;
           if (captchaLoading) captchaLoading.hidden = true;

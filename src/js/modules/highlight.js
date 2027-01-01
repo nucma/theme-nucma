@@ -171,11 +171,14 @@ export function initHighlight() {
 
   /* 从署名插件拉全网划线。失败或插件缺失时静默回落，只显示本地记录。
      兼容两种返回：旧版裸数组；新版分页对象 {items,total,page,size,hasMore}（HALO-226），
-     按页拉全，避免一篇文章超过一页时只看到第一页划线。 */
+     按页拉全，避免一篇文章超过一页时只看到第一页划线。
+     中途某页失败时保留已收集部分并提示；50 页上限触顶也给出截断提示（HALO-274）。 */
   function fetchRemoteMarks() {
     if (!showOthers || !postName) return Promise.resolve([]);
     var collected = [];
     var seen = {};
+    var partial = false;
+    var truncated = false;
     function next(page) {
       var url = HIGHLIGHT_API + '?postName=' + encodeURIComponent(postName) + '&page=' + page + '&size=100';
       return window.fetch(url, { headers: { 'Accept': 'application/json' } })
@@ -194,10 +197,20 @@ export function initHighlight() {
           });
           var hasMore = !Array.isArray(data) && data && (data.hasMore === true ||
             (typeof data.total === 'number' && collected.length < data.total));
-          return (hasMore && added > 0 && page < 50) ? next(page + 1) : collected;
+          if (hasMore && added > 0) {
+            if (page < 50) return next(page + 1);
+            truncated = true;
+          }
+          return collected;
+        })
+        .catch(function () {
+          /* 单页失败不再把已拉取的分页整表丢掉，保留部分结果并提示（HALO-274） */
+          partial = true;
+          return collected;
         });
     }
     return next(1).then(function (list) {
+      if (partial || truncated) announce(t('hl.partialRemote'));
       return list.map(function (item) {
         return {
           id: 'r' + item.name,
@@ -213,8 +226,6 @@ export function initHighlight() {
         return typeof item.start === 'number' && typeof item.end === 'number'
           && item.end > item.start && !goneNames[item.name];
       });
-    }).catch(function () {
-      return [];
     });
   }
 
@@ -593,7 +604,10 @@ export function initHighlight() {
         return;
       }
       cancelRemote(record && record.name, record && record.text, candidates[index]).then(function (result) {
-        if (record && record.name && result && result.removed) {
+        /* 后端只在「该 sign 确实移除或记录已不存在」时返回 200 JSON 的 removed 布尔值；
+           多人划过同一句时记录保留、removed=false，但这一份计数已经减掉了，同样算取消成功
+           （HALO-276），必须立即停试探并设 gone 标记。 */
+        if (record && record.name && result && typeof result.removed === 'boolean') {
           goneNames[record.name] = Date.now() + GONE_TTL;
           try {
             window.localStorage.setItem(GONE_KEY, JSON.stringify(goneNames));
