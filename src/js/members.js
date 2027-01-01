@@ -1573,7 +1573,13 @@ import { filterGlider } from './modules/filter-glider.js';
         body: '{}'
       })
         .then(function(resp) {
-          if (!resp.ok) throw new Error('captcha');
+          if (!resp.ok) {
+            // 旧版 members 不认 purpose 参数：400/404/405 直接给出最低版本提示，别让用户反复重试
+            if (resp.status === 400 || resp.status === 404 || resp.status === 405) {
+              throw new Error('purpose-unsupported');
+            }
+            throw new Error('captcha');
+          }
           return resp.json();
         })
         .then(function(data) {
@@ -1583,10 +1589,14 @@ import { filterGlider } from './modules/filter-glider.js';
           captchaHint.textContent = '';
           captchaHint.classList.remove('text-error');
         })
-        .catch(function() {
+        .catch(function(err) {
           captchaChallengeId = '';
-          captchaHint.textContent = t('members.captchaFailed');
+          var outdated = err && err.message === 'purpose-unsupported';
+          captchaHint.textContent = t(outdated ? 'members.captchaVersionOutdated' : 'members.captchaFailed');
           captchaHint.classList.add('text-error');
+          if (outdated && window.console && console.warn) {
+            console.warn('[nucma-members] purpose=claim requires plugin-members >= 0.0.109', err);
+          }
         });
     }
 
@@ -2186,7 +2196,12 @@ import { filterGlider } from './modules/filter-glider.js';
         body: '{}'
       })
         .then(function(resp) {
-          if (!resp.ok) throw new Error('captcha');
+          if (!resp.ok) {
+            if (resp.status === 400 || resp.status === 404 || resp.status === 405) {
+              throw new Error('purpose-unsupported');
+            }
+            throw new Error('captcha');
+          }
           return resp.json();
         })
         .then(function(data) {
@@ -2194,12 +2209,16 @@ import { filterGlider } from './modules/filter-glider.js';
           if (data.image) captchaImg.src = data.image;
           if (captchaLoading) captchaLoading.hidden = true;
         })
-        .catch(function() {
+        .catch(function(err) {
           challengeId = '';
           if (captchaLoading) captchaLoading.hidden = true;
           if (captchaHint) {
-            captchaHint.textContent = t('members.captchaFailed');
+            var outdated = err && err.message === 'purpose-unsupported';
+            captchaHint.textContent = t(outdated ? 'members.captchaVersionOutdated' : 'members.captchaFailed');
             captchaHint.classList.add('text-error');
+            if (outdated && window.console && console.warn) {
+              console.warn('[nucma-members] purpose=withdraw requires plugin-members >= 0.0.109', err);
+            }
           }
         });
     }
