@@ -3,7 +3,7 @@
       th:replace="~{modules/layout :: html(title=|晚安计划 · 报名 - ${site.title}|, content=~{::content}, headExtra=~{::headExtra}, description='晚安计划报名 · 跨年的五个夜晚，五封信', canonical=${singlePage?.status?.permalink}, image=${singlePage?.spec?.cover}, pageType='website', robots=null)}">
 <head th:fragment="headExtra">
     <!-- 锁定缩放：防止装饰层溢出时浏览器缩小整页、也防止聚焦输入框时自动放大 -->
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- 本页为深色夜空设计：声明 dark，让系统深色/浅色下浏览器都不强制反色，页面用自身写死的深色配色 -->
     <meta name="color-scheme" content="dark">
     <meta name="theme-color" content="#0b1330">
@@ -575,7 +575,7 @@
     /* 站点 layout 会先输出一个不带缩放锁定的 viewport，浏览器只认第一个。
        这里把所有 viewport meta 统一成锁定值，防止装饰层溢出时整页缩小、聚焦输入框时放大。 */
     Array.prototype.forEach.call(document.querySelectorAll('meta[name=viewport]'),function(m){
-      m.setAttribute('content','width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no');
+      m.setAttribute('content','width=device-width, initial-scale=1.0');
     });
     var form=document.getElementById('gnSignup');
     if(!form) return;

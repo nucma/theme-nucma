@@ -123,12 +123,14 @@ spec:
         - $formkit: code
           name: custom_css
           label: 高级 · 自定义 CSS
+          help: 仅站点管理员可修改；内容会原样输出到全站页面，请确认代码来源可信
           placeholder: 直接输入 CSS 代码，无需 <style> 标签
           language: css
           height: 240px
         - $formkit: code
           name: custom_js
           label: 自定义 JS
+          help: 仅站点管理员可修改；脚本会原样输出并在每个页面执行，请确认代码来源可信
           placeholder: 直接输入 JavaScript 代码，无需 <script> 标签
           language: javascript
           height: 240px
