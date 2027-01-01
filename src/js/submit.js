@@ -80,8 +80,10 @@ import { initEmailSuggest } from './modules/email-suggest.js';
     if (closedEl) closedEl.hidden = shown !== 0;
   }
 
-  /* 插件缺失或版本过低时主动给出版本提示，避免投稿者直到点了「发送验证码」才知道原因（HALO-134） */
+  /* 插件缺失或版本过低时主动给出版本提示，避免投稿者直到点了「发送验证码」才知道原因（HALO-134）；
+     loadChannels 是异步的，提示必须在 catch 里触发，同步判断会因竞态恒不生效。 */
   var channelsUnavailable = false;
+  var onChannelsUnavailable = null;
 
   function loadChannels() {
     var controller = typeof AbortController === 'function' ? new AbortController() : null;
@@ -113,6 +115,10 @@ import { initEmailSuggest } from './modules/email-suggest.js';
         channelsUnavailable = !!(err && /^HTTP (404|405)$/.test(err.message));
         // 静默回退：保持两张卡原样，不弹任何错误提示。
         applyChannels({ email: true, web: true });
+        // 版本提示在异步 catch 中派发，注册早于/晚于 fetch 返回都能命中（HALO-134）。
+        if (channelsUnavailable && typeof onChannelsUnavailable === 'function') {
+          onChannelsUnavailable();
+        }
       });
   }
 
@@ -416,7 +422,8 @@ import { initEmailSuggest } from './modules/email-suggest.js';
     codeHint.textContent = text || '';
     codeHint.hidden = !text;
   }
-  if (channelsUnavailable) showCodeHint(t('submit.web.codeUnavailable'));
+  onChannelsUnavailable = function() { showCodeHint(t('submit.web.codeUnavailable')); };
+  if (channelsUnavailable) onChannelsUnavailable();
   if (sendCodeBtn) {
     sendCodeBtn.addEventListener('click', async function() {
       if (codeCountdown > 0) return;

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html xmlns:th="https://www.thymeleaf.org"
+      th:replace="~{modules/layout :: html(title=|${(author?.spec?.displayName ?: name ?: #messages.msg('author.heading'))} - ${site.title}|, content=~{::content}, headExtra=~{modules/layout :: noHead}, description=|${#messages.msg('author.description')}|, canonical=null, image=${site.logo}, pageType='website', robots=null)}">
+<th:block th:fragment="content">
+  <!-- Halo 2.27 核心 AuthorPostsRouteFactory 提供 /authors/{name} 路由并渲染 author.html，
+       传入 name / author(UserVo) / posts(UrlContextListResult<ListedPostVo>)（HALO-010）。 -->
+  <div class="page-header">
+    <h1 class="page-title" th:text="${author?.spec?.displayName ?: name ?: #messages.msg('author.heading')}">Author</h1>
+  </div>
+
+  <div class="article-grid article-grid--portalflow archives-flow"
+       th:if="${posts != null and posts.items != null and !posts.items.isEmpty()}">
+    <article class="article-card"
+             th:each="post : ${posts.items}"
+             th:with="hasCover = ${post.spec?.cover != null and !#strings.isEmpty(post.spec?.cover)}">
+      <a class="article-link" th:href="@{${post.status?.permalink}}">
+        <div class="article-cover" th:if="${hasCover}">
+          <img th:src="${post.spec?.cover}" th:alt="${post.spec?.title}" loading="lazy" decoding="async"
+               sizes="(max-width: 767px) 80px, 152px" width="152" height="95" />
+        </div>
+        <div class="article-cover article-cover--empty" th:unless="${hasCover}" aria-hidden="true"><span>NUCMA</span></div>
+        <div class="article-body">
+          <div class="article-meta">
+            <time th:attr="datetime=${#temporals.format(post.spec?.publishTime, 'yyyy-MM-dd')}" class="article-date"
+                  th:text="${#temporals.format(post.spec?.publishTime, 'MM-dd')}">01-01</time>
+          </div>
+          <h2 class="article-title" th:text="${post.spec?.title}">Post</h2>
+          <span class="article-more"><span th:text="#{home.heroReadMore}">Read more</span><i aria-hidden="true">→</i></span>
+        </div>
+      </a>
+    </article>
+  </div>
+
+  <div class="alert alert-soft alert-vertical empty-state"
+       th:if="${posts == null or posts.items == null or posts.items.isEmpty()}">
+    <p th:text="#{author.emptyPosts}">No posts.</p>
+  </div>
+
+  <nav class="join pagination" th:if="${posts != null and (posts.hasPrevious() or posts.hasNext())}">
+    <a th:if="${posts.hasPrevious()}" th:href="${posts.prevUrl}" class="btn btn-outline btn-sm join-item page-btn" th:text="#{common.previousPage}">Previous</a>
+    <span class="pagination-info" th:if="${posts.totalPages > 1}" th:text="|${posts.page} / ${posts.totalPages}|">1 / 1</span>
+    <a th:if="${posts.hasNext()}" th:href="${posts.nextUrl}" class="btn btn-outline btn-sm join-item page-btn" th:text="#{common.nextPage}">Next</a>
+  </nav>
+</th:block>
+</html>
