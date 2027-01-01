@@ -133,12 +133,45 @@ export function initSiteSearch() {
   // 文章署名同样靠公开接口取：注解 nucma.cn/author → 后台默认署名（theme.config.sidebar.author_text）。
   var authorMap = {};
   var extraPromise = null;
+  var extraError = '';
 
   function fetchJson(url) {
     return fetch(url, { headers: { Accept: 'application/json' } }).then(function (resp) {
       if (!resp.ok) throw new Error('http ' + resp.status);
       return resp.json();
     });
+  }
+
+  /* 分页拉全：成员/友链/文章接口默认一页 100 条，只拉第 1 页会让第 100 条之后的条目搜不到。
+     逐页拉到没有下一页或达到上限为止；同页无新条目、或接口忽略分页参数时立即收敛，防止死循环。 */
+  function fetchAll(url, pageSize, cap) {
+    var size = pageSize || 100;
+    var limit = cap || 2000;
+    var maxPages = Math.max(1, Math.ceil(limit / size)) + 1;
+    var collected = [];
+    var seen = {};
+    function next(page) {
+      var sep = url.indexOf('?') >= 0 ? '&' : '?';
+      return fetchJson(url + sep + 'page=' + page + '&size=' + size).then(function (data) {
+        var items = Array.isArray(data) ? data : ((data && data.items) || []);
+        var added = 0;
+        items.forEach(function (it) {
+          var meta = (it && it.metadata) || {};
+          var spec = (it && it.spec) || {};
+          var key = meta.name || spec.url || spec.displayName || (it && it.name) || '';
+          if (!key) key = '@' + page + '-' + added;
+          if (seen[key]) return;
+          seen[key] = 1;
+          collected.push(it);
+          added += 1;
+        });
+        var total = data && typeof data.total === 'number' ? data.total : -1;
+        var more = added > 0 && items.length >= size && collected.length < limit &&
+          (total >= 0 ? collected.length < total : true);
+        return (more && page < maxPages) ? next(page + 1) : collected;
+      });
+    }
+    return next(1);
   }
 
   function nameOfGroup(group) {
@@ -149,7 +182,7 @@ export function initSiteSearch() {
 
   function loadExtra() {
     var membersJob = Promise.all([
-      fetchJson(MEMBERS_API + '?page=1&size=100'),
+      fetchAll(MEMBERS_API, 100, 2000),
       fetchJson(MEMBER_GROUPS_API).catch(function () { return []; })
     ]).then(function (res) {
       var groupNames = {};
@@ -175,10 +208,14 @@ export function initSiteSearch() {
           url: name ? '/members?badge=' + encodeURIComponent(name) : '/members'
         };
       });
-    }).catch(function () { /* 插件缺失或接口异常：成员组自然为空 */ });
+    }).catch(function (err) {
+      /* 插件缺失或接口异常：成员组自然为空，但要让人知道结果不完整 */
+      extraError = t('search.partialData');
+      if (window.console && console.warn) console.warn('[ns-search] members failed', err);
+    });
 
     var linksJob = Promise.all([
-      fetchJson(LINKS_API + '?page=1&size=100'),
+      fetchAll(LINKS_API, 100, 2000),
       fetchJson(LINK_GROUPS_API).catch(function () { return []; })
     ]).then(function (res) {
       var groupNames = {};
@@ -202,10 +239,13 @@ export function initSiteSearch() {
           url: spec.url || ''
         };
       });
-    }).catch(function () { /* PluginLinks 不可用或旧版无公共接口：友链组自然为空 */ });
+    }).catch(function (err) {
+      extraError = t('search.partialData');
+      if (window.console && console.warn) console.warn('[ns-search] links failed', err);
+    });
 
-    var postsJob = fetchJson(POSTS_API + '?page=1&size=100').then(function (data) {
-      var items = (data && data.items) || [];
+    var postsJob = fetchAll(POSTS_API, 100, 2000).then(function (items) {
+      items = items || [];
       var fallback = root.dataset.nsDefaultAuthor || '';
       items.forEach(function (p) {
         var name = p.metadata && p.metadata.name;
@@ -214,7 +254,10 @@ export function initSiteSearch() {
         var author = ann['nucma.cn/author'] || fallback;
         if (author) authorMap[name] = author;
       });
-    }).catch(function () { /* 文章接口不可用：署名留空，只留节选 */ });
+    }).catch(function (err) {
+      extraError = t('search.partialData');
+      if (window.console && console.warn) console.warn('[ns-search] posts failed', err);
+    });
 
     return Promise.all([membersJob, linksJob, postsJob]);
   }
@@ -275,8 +318,8 @@ export function initSiteSearch() {
     show(hintEl, false);
     show(recentEl, false);
     stateMain.textContent = main;
-    stateSub.textContent = sub || '';
-    show(stateSub, !!sub);
+    stateSub.textContent = [sub || '', extraError].filter(Boolean).join(' · ');
+    show(stateSub, !!(sub || extraError));
     show(stateEl, true);
     countEl.textContent = '';
   }
@@ -375,7 +418,7 @@ export function initSiteSearch() {
       return '<button type="button" class="ns__chip" data-ns-filter="' + esc(c.key) + '">' +
         esc(c.label) + '<span class="ns__chipN">' + c.n + '</span></button>';
     }).join('');
-    timeEl.textContent = millis + ' ms';
+    timeEl.textContent = millis + ' ms' + (extraError ? ' · ' + extraError : '');
     show(chipsEl, true);
   }
 

@@ -2,10 +2,10 @@
 <html xmlns:th="https://www.thymeleaf.org"
       th:replace="~{modules/layout :: html(title=|${#messages.msg('common.categories')} - ${site.title}|, content=~{::content}, headExtra=~{modules/layout :: noHead}, description=|${#messages.msg('categories.description')}|, canonical=${site.routes.categoriesUri}, image=${site.logo}, pageType='website', robots=null)}">
 <th:block th:fragment="content">
-  <th:block th:with="catLayout=${theme.config.categories_page.categories_layout ?: 'edge'},
-                     catShowCount=${theme.config.categories_page.categories_show_count},
-                     catEyebrow=${theme.config.categories_page.categories_eyebrow},
-                     catCovers=${theme.config.categories_page.categories_covers},
+  <th:block th:with="catLayout=${theme.config.categories_page?.categories_layout ?: 'edge'},
+                     catShowCount=${theme.config.categories_page?.categories_show_count},
+                     catEyebrow=${theme.config.categories_page?.categories_eyebrow},
+                     catCovers=${theme.config.categories_page?.categories_covers},
                      catHasList=${categories != null and !categories.isEmpty()}">
     <div class="cat-page">
       <div class="page-header cat-head">
