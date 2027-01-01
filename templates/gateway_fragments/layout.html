@@ -65,7 +65,7 @@
 
   <th:block th:if="${authOn}">
     <!-- 字体 728KB，交给 auth.css 的 @font-face（font-display: swap）按需加载，不做 preload -->
-    <link rel="stylesheet" th:href="@{/assets/auth/auth.css(v=${theme.spec.version})}" />
+    <link rel="stylesheet" th:href="@{/assets/auth/auth.css}" />
     <style th:text="|#auth-ui{--auth-primary:${primaryColor};--auth-radius:${authRadius}px;}|"></style>
   </th:block>
 
