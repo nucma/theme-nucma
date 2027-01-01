@@ -10,6 +10,7 @@ spec:
         - $formkit: select
           name: default_theme_mode
           label: 默认明暗模式
+          help: 从 0.2.58 及更早版本升级且设置项显示异常时，请先运行主题 tools/migrate-theme-settings.mjs --check 检测老结构，再按提示 --apply 无损迁移（HALO-136）。
           value: system
           options:
             - label: 跟随系统

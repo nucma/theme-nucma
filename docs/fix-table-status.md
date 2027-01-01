@@ -1,6 +1,6 @@
-# 主题修复总表状态口径（0.2.61 / 0.2.62 澄清与第四轮清零）
+# 主题修复总表状态口径（0.2.61 / 0.2.62 / 0.2.63 澄清与第五轮处置）
 
-> 本文件仅描述 **theme-nucma** 单仓状态，用于校正 `CHANGELOG.md` 0.2.61 与 0.2.62 标题中的「清零」表述。
+> 本文件仅描述 **theme-nucma** 单仓状态，用于校正 `CHANGELOG.md` 0.2.61 / 0.2.62 / 0.2.63 标题中的「清零」表述。
 > 修复总表与复检清单保存在工作区 `.local-halo/`，不随主题安装包分发。
 
 ## 口径更正
@@ -29,6 +29,28 @@
 | HALO-274 | 已闭合 | `src/js/modules/highlight.js` `fetchRemoteMarks` 逐页 `catch` 保留已收集部分并提示、50 页触顶设 `truncated` 并提示（`hl.partialRemote` 双语 i18n） |
 | HALO-275 | 已闭合（分工标注） | 本文件已与总表口径一致；`CHANGELOG.md` 0.2.62 标题由主代理更正，本轮按分工不改 CHANGELOG |
 | HALO-276 | 已闭合 | `src/js/modules/highlight.js` `tryCancel` 以后端 200 JSON（`typeof result.removed === 'boolean'`）为取消成功信号；后端 `HighlightsEndpoint.java:224-253` 仅在 sign 确实移除或记录不存在时返回 200，多人划线 `removed=false` 已减计数即停试探并设 gone 标记 |
+
+## 第五轮复检 17 条逐条处置
+
+| 编号 | 处置 | 证据与改动 |
+|---|---|---|
+| HALO-007 | 已闭合 | 快看世界体按 `unicode-range` 分 3 片（72440 / 159416 / 195960 B，原单片 417380 B），首屏按命中字符下载；`src/css/main.css`、`src/auth/auth.css` 同步声明；gzip ≤120KB 守卫纳入默认 `npm run check`（不再仅 `--built`） |
+| HALO-010 | 已闭合（核心源码证据，实机未做） | 核验本地 `halo-2.27.1.jar` 的 `AuthorPostsRouteFactory.class`（`/authors/{name}`、`author` 变量）与 `halo-api-2.27.1.jar` 的 `UrlContextListResult` / `ListResult`（`prevUrl/nextUrl/hasPrevious()/hasNext()/totalPages/page/items`），`templates/author.html` 字段与核心一致；verify 锁定 |
+| HALO-011 | 已闭合（核心源码证据，实机未做） | 核验 `halo-2.27.1.jar` 的 `BOOT-INF/classes/templates/gateway_fragments/common.html:1` 定义 `th:fragment="basicStaticResources"`，主题引用保持不变 |
+| HALO-134 | 已闭合（平台限制已标注） | ThemeSpec 无 `pluginDependencies`；`src/js/submit.js` 在 `loadChannels` 异步 catch 派发 `submit.web.codeUnavailable` 提示，行为断言锁定 |
+| HALO-135 | 已闭合（行为断言，匿名实机未做） | `src/js/modules/search-status.js` 抽出 `createExtraState/partialNotice/extractListItems`；成员/友链 401/403、404 均设 `extra.failed` → `partialData`，`tools/verify-behavior.mjs` 断言 |
+| HALO-136 | 已闭合（平台能力已标注） | `settings.yaml` 首组增加 `tools/migrate-theme-settings.mjs --check/--apply` 迁移提示；主题无 Java 启动钩子，配合脚本检测与迁移指引 |
+| HALO-181 | 沿用 100% | `src/js/modules/site-search.js` 使用 `extractListItems(memberData)` 兼容裸数组与 `{items}`；行为断言覆盖两种响应 |
+| HALO-183 | 沿用 100% | 超时/触顶/真实失败三态分离，`clearTimedOut` 只清超时态；行为断言覆盖 |
+| HALO-184 | 已闭合 | `src/js/modules/captcha-purpose.js` 区分缺回显（0.0.109/0.0.110 → 降级告警）与用途错配（硬失败），警告版本改为 `>= 0.0.111`；行为断言覆盖 |
+| HALO-208 | 已闭合（历史数据约束已标注） | `src/js/modules/highlight-cancel.js` 从本机划线记录回收旧短 sign（留档上限 5 → 10）；仅当浏览器 localStorage 已清空且无留档时历史 sign 不可恢复 |
+| HALO-275 | 主题侧无法闭合（需主代理配合） | `CHANGELOG.md` 0.2.63 标题「主题侧清零」本轮约束禁改；本文件与总表口径一致，并已核验 0.2.62/0.2.63 标题复发记录 |
+| HALO-276 | 已闭合 | `buildCancelCandidates` 已知身份（记录 sign、当前 sign）优先，`acceptCancelResult` 只在已知身份返回 `removed=false` 或任意候选 `removed=true` 时停试并设 gone |
+| HALO-277 | 已闭合 | 猜测的历史 sign 返回 `removed=false` 不再误停，继续试正确候选；全试完未确认时用 `cancelReflectedInRemote` 按远端计数兜底，避免误标 gone；行为断言覆盖 `[错误sign, 正确sign]` 且多人划过场景 |
+| HALO-278 | 已闭合（同 HALO-184） | 不改 README 前提下降级 purpose 缺回显为告警，0.0.109/0.0.110 不再被误判，警告指向 `>= 0.0.111` |
+| HALO-279 | 主题侧无法闭合（需主代理配合） | 同 HALO-275：`CHANGELOG.md` 0.2.63 标题受本轮禁改约束，需主代理更正为「第四轮复检处置」类表述 |
+| HALO-280 | 已闭合 | `shouldAnnouncePartialRemote(status, collectedCount)`：404 且 `collected === 0` 静默回落；已有划线后续分页失败或非 404 错误仍 announce `hl.partialRemote`；行为断言覆盖 |
+| HALO-281 | 已闭合 | 完整显示源字体随仓归档至 `_archive/fonts-src/KuaiKanShiJieTi-full.woff2`（不进安装包）；`docs/font-source-archive.md` 注明 `.backup/fonts/` 不随仓与外部源获取方式；`tools/subset-fonts.mjs` 以 `SUBSET_HASHES` fail-closed 拒绝二次子集化，并提供 `--restore` / `--source-dir` |
 
 ## 平台硬约束与如实标注
 

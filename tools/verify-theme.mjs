@@ -777,14 +777,34 @@ if (!mainCss.includes('@media (prefers-reduced-motion: reduce)')) {
 for (const marker of [
   "font-family: 'KuaiKanShiJieTi'",
   "url('../fonts/KuaiKanShiJieTi.woff2')",
+  "url('../fonts/KuaiKanShiJieTi-1.woff2')",
+  "url('../fonts/KuaiKanShiJieTi-2.woff2')",
+  'unicode-range: U+0000-007F, U+2000-206F, U+3000-303F, U+4E00-57FF, U+FF00-FFEF',
+  'unicode-range: U+5800-71FF',
+  'unicode-range: U+7200-9FFF',
   "--font-display: 'KuaiKanShiJieTi'",
 ]) {
   if (!mainCss.includes(marker)) fail(`快看世界体源码声明缺少：${marker}`);
 }
-// 728KB 字体不做全站 preload：@font-face + font-display:swap 按需加载即可；
+const authCssSource = read('src/auth/auth.css');
+for (const marker of [
+  'assets/css/KuaiKanShiJieTi.woff2',
+  'assets/css/KuaiKanShiJieTi-1.woff2',
+  'assets/css/KuaiKanShiJieTi-2.woff2',
+  'unicode-range:U+5800-71FF',
+  'unicode-range:U+7200-9FFF',
+]) {
+  if (!authCssSource.includes(marker)) fail(`认证页字体分片声明缺少：${marker}`);
+}
+// HALO-007：默认 check 也守住主 CSS 的 gzip 体积，不再只在 --built 时生效
+const srcCssGzip = gzipSync(Buffer.from(mainCss, 'utf8')).length;
+if (srcCssGzip > 120 * 1024) {
+  fail(`src/css/main.css gzip 体积 ${srcCssGzip} B 超过 120KB 上限`);
+}
+// 字体分片不做全站 preload：@font-face + font-display:swap 按字符按需加载；
 // 全站预载会白耗带宽，并触发 Chrome「preloaded but not used」提示。
 if (pageLayout.includes('as="font"') || pageLayout.includes('assets/css/KuaiKanShiJieTi.woff2')) {
-  fail('快看世界体不得做全站 preload（728KB 应交给 @font-face 按需加载）');
+  fail('快看世界体不得做全站 preload（应按 unicode-range 按需加载）');
 }
 for (const marker of [
   '@import "tailwindcss" source(none)',
@@ -1488,8 +1508,15 @@ if (existsSync(join(root, 'i18n/default.properties'))) {
 }
 
 if (built) {
-  for (const path of ['templates/assets/css/main.css', 'templates/assets/css/KuaiKanShiJieTi.woff2', 'templates/assets/js/main.js', 'templates/assets/js/members.js', 'templates/assets/js/links.js', 'templates/assets/build-info.json', 'templates/assets/placeholder.svg']) {
+  for (const path of ['templates/assets/css/main.css', 'templates/assets/css/KuaiKanShiJieTi.woff2', 'templates/assets/css/KuaiKanShiJieTi-1.woff2', 'templates/assets/css/KuaiKanShiJieTi-2.woff2', 'templates/assets/js/main.js', 'templates/assets/js/members.js', 'templates/assets/js/links.js', 'templates/assets/build-info.json', 'templates/assets/placeholder.svg']) {
     if (!existsSync(join(root, path))) fail(`构建产物不存在：${path}`);
+  }
+  // HALO-007：字体按 unicode-range 分片后，任一单片不得超过 220KB
+  for (const name of ['KuaiKanShiJieTi.woff2', 'KuaiKanShiJieTi-1.woff2', 'KuaiKanShiJieTi-2.woff2']) {
+    const p = join(root, 'templates/assets/css', name);
+    if (existsSync(p) && statSync(p).size > 220 * 1024) {
+      fail(`字体分片 ${name} 超过 220KB 上限，请重新执行 tools/subset-fonts.mjs`);
+    }
   }
   // 404 专用资源：模板按文件名引用，缺一个页面就整块失效
   for (const path of ['templates/assets/err404/err404.css', 'templates/assets/err404/err404.js', 'templates/assets/err404/qrcode.js', 'templates/assets/err404/duck.png', 'templates/assets/err404/foil-loop.webm']) {
@@ -1849,28 +1876,44 @@ for (const file of walk('templates', '.html')) {
   const zhMessages = read('i18n/default.properties');
   const enMessages = read('i18n/en.properties');
 
-  // HALO-007：字体子集化 + 移除未使用的大字体，防止体积回归
+  // HALO-007 / 281：显示字体按 unicode-range 分片，单片 < 220KB；未使用的大字体不得回归
   if (existsSync(join(root, 'src/fonts/GnWenKai.woff2')) || existsSync(join(root, 'templates/assets/css/GnWenKai.woff2'))) {
     fail('未使用的 GnWenKai.woff2（1.8MB）应移除，不得再随包分发');
   }
-  for (const [fontPath, maxBytes] of [
-    ['src/fonts/KuaiKanShiJieTi.woff2', 450 * 1024],
-    ['templates/assets/fonts/poxiao-pixel-12px-square.woff2', 200 * 1024],
+  for (const fontPath of [
+    'src/fonts/KuaiKanShiJieTi.woff2',
+    'src/fonts/KuaiKanShiJieTi-1.woff2',
+    'src/fonts/KuaiKanShiJieTi-2.woff2',
   ]) {
-    if (existsSync(join(root, fontPath)) && statSync(join(root, fontPath)).size > maxBytes) {
-      fail(`${fontPath} 超过子集化上限 ${maxBytes} 字节，请重新执行 tools/subset-fonts.mjs`);
+    if (existsSync(join(root, fontPath)) && statSync(join(root, fontPath)).size > 220 * 1024) {
+      fail(`${fontPath} 超过分片上限 220KB，请重新执行 tools/subset-fonts.mjs`);
     }
   }
-  // 源字体留档由 subset-fonts.mjs 在首次覆盖前自动写入本地 .backup/fonts/（gitignore，不进包）
+  if (existsSync(join(root, 'templates/assets/fonts/poxiao-pixel-12px-square.woff2'))
+      && statSync(join(root, 'templates/assets/fonts/poxiao-pixel-12px-square.woff2')).size > 200 * 1024) {
+    fail('poxiao-pixel 字体超过 200KB 上限，请重新执行 tools/subset-fonts.mjs');
+  }
+  // 完整源字体随仓归档（不进安装包）+ 子集脚本 fail-closed 防二次子集化
   const subsetScript = read('tools/subset-fonts.mjs');
-  if (!subsetScript.includes('mkdirSync(archiveDir') || !subsetScript.includes("'--no-hinting'")) {
-    fail('tools/subset-fonts.mjs 缺少留档与显示字体去 hinting 逻辑（HALO-007）');
+  for (const marker of ['SUBSET_HASHES', 'findFullSource', '_archive', 'fonts-src', '--restore', '拒绝二次子集化']) {
+    if (!subsetScript.includes(marker)) fail(`tools/subset-fonts.mjs 缺少完整源防丢/恢复逻辑：${marker}（HALO-281）`);
+  }
+  if (!existsSync(join(root, '_archive/fonts-src/KuaiKanShiJieTi-full.woff2'))
+      || !existsSync(join(root, 'docs/font-source-archive.md'))) {
+    fail('缺少完整源字体随仓归档与说明文档（HALO-281）');
   }
 
   // HALO-010：Halo 2.27 核心 AuthorPostsRouteFactory 提供 /authors/{name} → author.html，
   // 但核心没有 /author、/search 这两个页面路由；主题自带 author.html 承接作者归档、搜索弹层承担搜索。
   if (!existsSync(join(root, 'templates/author.html'))) {
     fail('缺少 templates/author.html：Halo 核心 /authors/{name} 路由会回落到无样式默认模板');
+  } else {
+    // Halo v2.27.1 halo-api.jar: UrlContextListResult(prevUrl,nextUrl,page,total,items)
+    // 与 ListResult(hasPrevious,hasNext,totalPages) 已核实，author.html 只应使用这些真实字段
+    const authorTpl = read('templates/author.html');
+    for (const field of ['posts.items', 'posts.hasPrevious()', 'posts.hasNext()', 'posts.prevUrl', 'posts.nextUrl', 'posts.totalPages', 'posts.page']) {
+      if (!authorTpl.includes(field)) fail(`templates/author.html 缺少核心分页字段引用：${field}`);
+    }
   }
   for (const path of templates) {
     const tpl = read(path);
@@ -1913,12 +1956,16 @@ for (const file of walk('templates', '.html')) {
     fail('投稿页主动版本提示必须挂在 loadChannels 的异步 catch 中（不得用同步 if 死代码）');
   }
 
-  // HALO-184：认领/撤回 ?purpose= 从 plugin-members 0.0.109 起支持，旧版需友好报错。
+  // HALO-184 / 278：?purpose= 从 plugin-members 0.0.109 起支持，回显 0.0.111 起才有；
+  // 缺回显降级告警，避免声明支持的 0.0.109/0.0.110 被硬判旧版。
   if (!membersJs.includes('purpose=claim') || !membersJs.includes('purpose=withdraw')) {
     fail('成员认领/撤回图形码缺少 purpose 参数');
   }
-  if (!membersJs.includes("data.purpose !== 'claim'") || !membersJs.includes("data.purpose !== 'withdraw'")) {
-    fail('认领/撤回图形码必须校验响应 purpose 回显，以识别忽略 purpose 的旧版插件');
+  if (!membersJs.includes('checkCaptchaPurpose(')) {
+    fail('认领/撤回图形码必须通过 checkCaptchaPurpose 区分缺回显与用途错配');
+  }
+  if (!membersJs.includes('>= 0.0.111')) {
+    fail('成员验证码版本提示必须写 >= 0.0.111（purpose 回显引入版）');
   }
   if (!membersJs.includes('members.captchaVersionOutdated') || !zhMessages.includes('members.captchaVersionOutdated') || !enMessages.includes('members.captchaVersionOutdated')) {
     fail('旧版 plugin-members 不支持 purpose 时必须给出最低版本提示');
@@ -1927,27 +1974,30 @@ for (const file of walk('templates', '.html')) {
     fail('README 缺少 plugin-members 版本兼容说明');
   }
 
-  // HALO-135 / 183 / 206：搜索分组失败不吞错、触顶有提示、超时提示不粘滞
+  // HALO-135 / 181 / 183 / 206：搜索分组失败不吞错、数组/对象兼容、触顶有提示、超时提示不粘滞
   if (searchJs.includes('extraError')) fail('site-search.js 仍使用粘滞的 extraError 字符串（HALO-206）');
-  for (const marker of ['extraFailed', 'extraTruncated', 'extraTimedOut', 'partialNotice()']) {
+  for (const marker of ['extra.failed', 'extra.truncated', 'extra.timedOut', 'partialNotice(extra', 'clearTimedOut(extra', 'extractListItems(']) {
     if (!searchJs.includes(marker)) fail(`site-search.js 缺少搜索完整性状态标记：${marker}`);
   }
 
-  // HALO-208 / 226：旧短 sign 一次性迁移取消；划线列表兼容数组与分页对象
-  for (const marker of ['LEGACY_SIGN_KEY', 'loadLegacySigns()', 'tryCancel(0)']) {
+  // HALO-208 / 226：旧短 sign 一次性迁移取消（含本机记录回收）；划线列表兼容数组与分页对象
+  for (const marker of ['LEGACY_SIGN_KEY', 'loadLegacySigns()', 'extractLegacySigns(', 'tryCancel(0)']) {
     if (!highlightJs.includes(marker)) fail(`highlight.js 缺少旧 sign 迁移标记：${marker}`);
   }
   if (!highlightJs.includes('Array.isArray(data)') || !highlightJs.includes('data.hasMore === true')) {
     fail('highlight.js 必须同时兼容划线列表数组与分页对象（HALO-226）');
   }
-  // HALO-274 / 276：分页中途失败保留已收集部分+触顶提示；取消只看 200 JSON，不再只认 removed=true
-  for (const marker of ['partial = true', 'truncated = true', 'hl.partialRemote', "typeof result.removed === 'boolean'"]) {
+  // HALO-274 / 276 / 277 / 280：分页容错、404 静默回落、候选身份感知的取消判定
+  for (const marker of ['partial = true', 'truncated = true', 'hl.partialRemote', 'shouldAnnouncePartialRemote(', 'buildCancelCandidates(', 'acceptCancelResult(', 'cancelReflectedInRemote(']) {
     if (!highlightJs.includes(marker) && !zhMessages.includes(marker) && !enMessages.includes(marker)) {
-      fail(`highlight.js / i18n 缺少划线分页容错与取消判定标记：${marker}`);
+      fail(`highlight.js / i18n 缺少划线分页与取消判定标记：${marker}`);
     }
   }
 
-  // HALO-136 / 272 / 273：老配置无 Java 启动钩子，改为迁移脚本的离线/在线旧结构检测 + 一键无损迁移
+  // HALO-136 / 272 / 273：后台设置页迁移提示 + 离线/在线旧结构检测 + 一键无损迁移
+  if (!read('settings.yaml').includes('tools/migrate-theme-settings.mjs --check')) {
+    fail('settings.yaml 缺少老配置迁移提示文案（HALO-136）');
+  }
   const migrateScript = read('tools/migrate-theme-settings.mjs');
   for (const marker of ['--config-file', '--check', '自动备份', '新组已有值不覆盖']) {
     if (!migrateScript.includes(marker)) fail(`迁移脚本缺少旧配置检测/保护能力：${marker}`);

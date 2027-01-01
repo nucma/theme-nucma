@@ -187,6 +187,10 @@
                   <input class="gn-checkbox" type="checkbox" id="gnConsent" name="consent">
                   <span class="txt" data-gn-html="agree.text">我已阅读并同意<a href="#" data-gn-open="privacy">《隐私说明》</a></span>
                 </label>
+                <label class="gn-agree">
+                  <input class="gn-checkbox" type="checkbox" id="gnExchangeSelected" name="exchangeSelected">
+                  <span class="txt" data-gn="agree.exchange">我愿意让寄出的晚安信进入「抽卡翻信」交换卡池（未勾选不影响收信，可联系管理员补录）</span>
+                </label>
                 <button class="gn-btn" type="submit">
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
                   <span class="gn-btn-desktop" data-gn="submit.text">写下晚安 · 收下第一封信</span><span class="gn-btn-mobile">报名晚安计划</span>
@@ -2040,9 +2044,10 @@
       var code=getCode();
       if(code.length!==6){setCodeErr(true);msg.textContent=tx('err.code','请填写 6 位验证码');return;}
       submitting=true;
+      var exchangeEl=document.getElementById('gnExchangeSelected');
       var payload={email:email.value.trim(),code:code,nickname:nick.value.trim(),
         school:school.value,wall:wallInput.value.trim(),wish:document.getElementById('gnWish').value.trim(),
-        deviceId:deviceId()};
+        deviceId:deviceId(),exchangeSelected:!!(exchangeEl&&exchangeEl.checked)};
       fetch(GN_SIGNUP_URL,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
         .then(function(r){return r.json().then(function(d){return {ok:r.ok,status:r.status,data:d};});})
         .then(function(res){

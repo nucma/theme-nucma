@@ -17,6 +17,14 @@
  */
 import { createShareCard } from './share-card.js';
 import { t } from './i18n.js';
+import {
+  MAX_LEGACY_SIGNS,
+  extractLegacySigns,
+  buildCancelCandidates,
+  acceptCancelResult,
+  shouldAnnouncePartialRemote,
+  cancelReflectedInRemote
+} from './highlight-cancel.js';
 
 var KEY_PREFIX = 'nucma.hl.v1:';
 var SIGN_KEY = 'nucma.hl.sign';
@@ -82,7 +90,7 @@ function loadLegacySigns() {
   try {
     var raw = window.localStorage.getItem(LEGACY_SIGN_KEY);
     var list = raw ? JSON.parse(raw) : [];
-    return Array.isArray(list) ? list.filter(function (s) { return typeof s === 'string' && s; }).slice(-5) : [];
+    return Array.isArray(list) ? list.filter(function (s) { return typeof s === 'string' && s; }).slice(-MAX_LEGACY_SIGNS) : [];
   } catch (error) {
     return [];
   }
@@ -90,7 +98,7 @@ function loadLegacySigns() {
 
 function saveLegacySigns(signs) {
   try {
-    window.localStorage.setItem(LEGACY_SIGN_KEY, JSON.stringify(signs.slice(-5)));
+    window.localStorage.setItem(LEGACY_SIGN_KEY, JSON.stringify(signs.slice(-MAX_LEGACY_SIGNS)));
   } catch (error) {
     /* 隐私模式下写不进去，只在本次会话内兼容 */
   }
@@ -143,6 +151,16 @@ export function initHighlight() {
   var goneNames = loadGone();
   var marks = [];        // 渲染用的合并列表（含 count / own）
   var localMarks = loadMarks();  // 本机划过记录
+  // 0.2.61 升级时没留档旧短 sign 的用户，本地划线记录里仍带提交时 sign，回收进留档（HALO-208）
+  var recoveredSigns = extractLegacySigns(localMarks, 33);
+  if (recoveredSigns.length) {
+    var archivedSigns = loadLegacySigns();
+    var mergedSigns = archivedSigns.slice();
+    recoveredSigns.forEach(function (sign) {
+      if (mergedSigns.indexOf(sign) < 0) mergedSigns.push(sign);
+    });
+    if (mergedSigns.length > archivedSigns.length) saveLegacySigns(mergedSigns);
+  }
   var state = null;
   var selectionTimer = null;
   var pendingShare = null;
@@ -183,7 +201,11 @@ export function initHighlight() {
       var url = HIGHLIGHT_API + '?postName=' + encodeURIComponent(postName) + '&page=' + page + '&size=100';
       return window.fetch(url, { headers: { 'Accept': 'application/json' } })
         .then(function (resp) {
-          if (!resp.ok) throw new Error('bad status ' + resp.status);
+          if (!resp.ok) {
+            var httpError = new Error('bad status ' + resp.status);
+            httpError.status = resp.status;
+            throw httpError;
+          }
           return resp.json();
         })
         .then(function (data) {
@@ -203,8 +225,10 @@ export function initHighlight() {
           }
           return collected;
         })
-        .catch(function () {
-          /* 单页失败不再把已拉取的分页整表丢掉，保留部分结果并提示（HALO-274） */
+        .catch(function (error) {
+          /* 单页失败保留已收集部分（HALO-274）；插件缺失 / 404 且无已收集数据时
+             静默回落，避免每篇文章都播报「部分加载」（HALO-280）。 */
+          if (!shouldAnnouncePartialRemote(error && error.status, collected.length)) return collected;
           partial = true;
           return collected;
         });
@@ -593,33 +617,47 @@ export function initHighlight() {
     }
     hideToolbar();
     // 后端把自己那一份计数减掉；旧短 sign 升级成 128-bit 后，本地记录可能没带 sign，
-    // 依次用「记录 sign → 历史短 sign → 当前 sign」取消，命中一次即停（HALO-208）。
-    var candidates = [];
-    [record && record.sign].concat(loadLegacySigns(), [deviceSign]).forEach(function (sign) {
-      if (sign && candidates.indexOf(sign) < 0) candidates.push(sign);
-    });
+    // 依次用「记录 sign → 当前 sign → 历史短 sign」取消，命中一次即停（HALO-208）。
+    // 已知身份的 removed=false 可判成功（多人划过已减计数）；猜测的历史 sign 返回
+    // removed=false 无法与 no-op 区分，必须继续试探（HALO-276 / 277）。
+    var built = buildCancelCandidates(record, loadLegacySigns(), deviceSign);
+    var candidates = built.candidates;
+    var knownSigns = built.known;
+    var sawUncertain = false;
+    function markGone() {
+      if (!record || !record.name) return;
+      goneNames[record.name] = Date.now() + GONE_TTL;
+      try {
+        window.localStorage.setItem(GONE_KEY, JSON.stringify(goneNames));
+      } catch (error) {
+        /* 隐私模式下写不进去，只在本次会话内挡一下 */
+      }
+      // 立即从渲染列表摘掉，不等后端异步 GC 完成
+      marks = marks.filter(function (item) { return item.name !== record.name; });
+      paintAll();
+      refreshMarks();
+    }
     function tryCancel(index) {
       if (index >= candidates.length) {
-        refreshMarks();
+        /* 全试完仍未确认（例如旧版后端对正确历史 sign 返回 removed=false 且多人划过），
+           用远端计数是否真的减少兜底，避免误标 gone（HALO-277）。 */
+        if (sawUncertain && record && record.name) {
+          fetchRemoteMarks().then(function (remote) {
+            if (cancelReflectedInRemote(record.count, remote, record.name)) markGone();
+            else refreshMarks();
+          });
+        } else {
+          refreshMarks();
+        }
         return;
       }
-      cancelRemote(record && record.name, record && record.text, candidates[index]).then(function (result) {
-        /* 后端只在「该 sign 确实移除或记录已不存在」时返回 200 JSON 的 removed 布尔值；
-           多人划过同一句时记录保留、removed=false，但这一份计数已经减掉了，同样算取消成功
-           （HALO-276），必须立即停试探并设 gone 标记。 */
-        if (record && record.name && result && typeof result.removed === 'boolean') {
-          goneNames[record.name] = Date.now() + GONE_TTL;
-          try {
-            window.localStorage.setItem(GONE_KEY, JSON.stringify(goneNames));
-          } catch (error) {
-            /* 隐私模式下写不进去，只在本次会话内挡一下 */
-          }
-          // 立即从渲染列表摘掉，不等后端异步 GC 完成
-          marks = marks.filter(function (item) { return item.name !== record.name; });
-          paintAll();
-          refreshMarks();
+      var candidate = candidates[index];
+      cancelRemote(record && record.name, record && record.text, candidate).then(function (result) {
+        if (acceptCancelResult(result, candidate, knownSigns)) {
+          markGone();
           return;
         }
+        if (result && result.removed === false && knownSigns.indexOf(candidate) < 0) sawUncertain = true;
         tryCancel(index + 1);
       });
     }
