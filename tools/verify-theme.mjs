@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { gzipSync } from 'node:zlib';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import * as yaml from 'js-yaml';
@@ -17,6 +18,24 @@ function read(path) {
 
 function fail(message) {
   failures.push(message);
+}
+
+/** 按花括号配平提取 Thymeleaf @{...} 链接；内层 ${...} 不会再让正则漏匹配（HALO-207）。 */
+function thymeleafLinks(source) {
+  const out = [];
+  let i = 0;
+  while ((i = source.indexOf('@{', i)) >= 0) {
+    let depth = 1;
+    let j = i + 2;
+    while (j < source.length && depth > 0) {
+      if (source[j] === '{') depth += 1;
+      else if (source[j] === '}') depth -= 1;
+      j += 1;
+    }
+    if (depth === 0) out.push({ raw: source.slice(i, j), expr: source.slice(i + 2, j - 1) });
+    i = j;
+  }
+  return out;
 }
 
 function walk(directory, extension) {
@@ -460,12 +479,11 @@ for (const item of unconsumedSettings) {
 const vParamInAssetLink = /(?:(?:[?&]v=)|(?:\(\s*v\s*=)|(?:,\s*v\s*=))[^"'&\s)]*/;
 for (const path of templates) {
   const source = read(path);
-  for (const link of source.matchAll(/@\{([^{}]*)\}/g)) {
-    const expr = link[1];
-    if (!expr.includes('/assets/')) continue;
-    const match = expr.match(vParamInAssetLink);
+  for (const link of thymeleafLinks(source)) {
+    if (!link.expr.includes('/assets/')) continue;
+    const match = link.expr.match(vParamInAssetLink);
     if (match) {
-      fail(path + ' 源码模板不得手写 v= 资源版本参数，交由打包脚本注入指纹：' + link[0]);
+      fail(path + ' 源码模板不得手写 v= 资源版本参数，交由打包脚本注入指纹：' + link.raw);
     }
   }
 }
@@ -1503,6 +1521,11 @@ if (built) {
     if (/url\(["']?\/css\/KuaiKanShiJieTi\.woff2/.test(builtCss)) {
       fail('快看世界体被错误构建为站点根路径');
     }
+    // HALO-007：确认构建压缩产物口径（Vite 已 minify，gzip 后约 86KB），不按未压缩体积误判
+    const gzipBytes = gzipSync(Buffer.from(builtCss, 'utf8')).length;
+    if (gzipBytes > 120 * 1024) {
+      fail(`构建后的 main.css gzip 体积 ${gzipBytes} B 超过 120KB 上限，请检查 CSS 拆分或压缩配置`);
+    }
   }
   if (existsSync(join(root, 'templates/assets/build-info.json'))) {
     const info = JSON.parse(read('templates/assets/build-info.json'));
@@ -1831,27 +1854,37 @@ for (const file of walk('templates', '.html')) {
     fail('未使用的 GnWenKai.woff2（1.8MB）应移除，不得再随包分发');
   }
   for (const [fontPath, maxBytes] of [
-    ['src/fonts/KuaiKanShiJieTi.woff2', 750 * 1024],
+    ['src/fonts/KuaiKanShiJieTi.woff2', 450 * 1024],
     ['templates/assets/fonts/poxiao-pixel-12px-square.woff2', 200 * 1024],
   ]) {
     if (existsSync(join(root, fontPath)) && statSync(join(root, fontPath)).size > maxBytes) {
       fail(`${fontPath} 超过子集化上限 ${maxBytes} 字节，请重新执行 tools/subset-fonts.mjs`);
     }
   }
+  // 源字体留档由 subset-fonts.mjs 在首次覆盖前自动写入本地 .backup/fonts/（gitignore，不进包）
+  const subsetScript = read('tools/subset-fonts.mjs');
+  if (!subsetScript.includes('mkdirSync(archiveDir') || !subsetScript.includes("'--no-hinting'")) {
+    fail('tools/subset-fonts.mjs 缺少留档与显示字体去 hinting 逻辑（HALO-007）');
+  }
 
-  // HALO-010：Halo 2.27 核心没有 /author、/search 页面路由；主题用署名文本 + 搜索弹层。
-  // 守住模板不得生成这两个会 404 的链接（作者信息与搜索均由弹层/归档承担）。
+  // HALO-010：Halo 2.27 核心 AuthorPostsRouteFactory 提供 /authors/{name} → author.html，
+  // 但核心没有 /author、/search 这两个页面路由；主题自带 author.html 承接作者归档、搜索弹层承担搜索。
+  if (!existsSync(join(root, 'templates/author.html'))) {
+    fail('缺少 templates/author.html：Halo 核心 /authors/{name} 路由会回落到无样式默认模板');
+  }
   for (const path of templates) {
     const tpl = read(path);
-    for (const link of tpl.matchAll(/th:href="@\{\/([a-z-]+)(?:[?#)][^{}]*)?\}"?/g)) {
-      if (link[1] === 'author' || link[1] === 'search') {
-        fail(`${path} 链接到 Halo 核心不存在的 /${link[1]} 页面路由`);
+    for (const link of thymeleafLinks(tpl)) {
+      const m = /^\/([a-z-]+)(?:[?#)]|$)/.exec(link.expr);
+      if (m && (m[1] === 'author' || m[1] === 'search')) {
+        fail(`${path} 链接到 Halo 核心不存在的 /${m[1]} 页面路由`);
       }
     }
   }
 
   // HALO-011：认证页片段由 Halo 核心 templates/gateway_fragments/common.html 提供
-  // （已在 2.27.1 jar 内核实 basicStaticResources 定义），不得改名为仓库内不存在的片段。
+  // （官方 v2.27.0 / v2.27.1 源码第 1 行均定义 th:fragment="basicStaticResources"），
+  // 不得改名为仓库内不存在的片段；认证页实机流程仍受无 Halo 实例约束。
   if (!read(gatewayLayoutPath).includes('gateway_fragments/common::basicStaticResources')) {
     fail('认证页布局不得移除 Halo 核心 basicStaticResources 片段引用');
   }
@@ -1873,10 +1906,19 @@ for (const file of walk('templates', '.html')) {
   if (!submitJs.includes('codeUnavailable') || !submitJs.includes('404') || !zhMessages.includes('submit.web.codeUnavailable')) {
     fail('投稿验证码接口缺失时必须有明确的降级提示');
   }
+  // HALO-134 行为断言：版本提示必须在异步 loadChannels 的 catch 中派发，同步 if 判断是死代码
+  if (!/\.catch\(function\s*\(err\)\s*\{[\s\S]*?onChannelsUnavailable\(\)\s*;\s*\}/.test(submitJs)
+      || !/onChannelsUnavailable\s*=\s*function\(\)\s*\{\s*showCodeHint\(/.test(submitJs)
+      || /if\s*\(\s*channelsUnavailable\s*\)\s*showCodeHint\(/.test(submitJs)) {
+    fail('投稿页主动版本提示必须挂在 loadChannels 的异步 catch 中（不得用同步 if 死代码）');
+  }
 
   // HALO-184：认领/撤回 ?purpose= 从 plugin-members 0.0.109 起支持，旧版需友好报错。
   if (!membersJs.includes('purpose=claim') || !membersJs.includes('purpose=withdraw')) {
     fail('成员认领/撤回图形码缺少 purpose 参数');
+  }
+  if (!membersJs.includes("data.purpose !== 'claim'") || !membersJs.includes("data.purpose !== 'withdraw'")) {
+    fail('认领/撤回图形码必须校验响应 purpose 回显，以识别忽略 purpose 的旧版插件');
   }
   if (!membersJs.includes('members.captchaVersionOutdated') || !zhMessages.includes('members.captchaVersionOutdated') || !enMessages.includes('members.captchaVersionOutdated')) {
     fail('旧版 plugin-members 不支持 purpose 时必须给出最低版本提示');
@@ -1898,11 +1940,23 @@ for (const file of walk('templates', '.html')) {
   if (!highlightJs.includes('Array.isArray(data)') || !highlightJs.includes('data.hasMore === true')) {
     fail('highlight.js 必须同时兼容划线列表数组与分页对象（HALO-226）');
   }
+  // HALO-274 / 276：分页中途失败保留已收集部分+触顶提示；取消只看 200 JSON，不再只认 removed=true
+  for (const marker of ['partial = true', 'truncated = true', 'hl.partialRemote', "typeof result.removed === 'boolean'"]) {
+    if (!highlightJs.includes(marker) && !zhMessages.includes(marker) && !enMessages.includes(marker)) {
+      fail(`highlight.js / i18n 缺少划线分页容错与取消判定标记：${marker}`);
+    }
+  }
 
-  // HALO-136：老配置无 Java 启动钩子，改为迁移脚本的离线/在线旧结构检测 + 一键无损迁移
+  // HALO-136 / 272 / 273：老配置无 Java 启动钩子，改为迁移脚本的离线/在线旧结构检测 + 一键无损迁移
   const migrateScript = read('tools/migrate-theme-settings.mjs');
   for (const marker of ['--config-file', '--check', '自动备份', '新组已有值不覆盖']) {
     if (!migrateScript.includes(marker)) fail(`迁移脚本缺少旧配置检测/保护能力：${marker}`);
+  }
+  if (!migrateScript.includes('{ ...current, data: nextData }') || /\.\.\.\s*current\.json\b/.test(migrateScript)) {
+    fail('迁移脚本在线写回必须保留完整 ConfigMap 响应体（不得用 current.json，HALO-272）');
+  }
+  if (!migrateScript.includes('process.exit(args.check && detectedLegacy ? 2 : 0)')) {
+    fail('迁移脚本 --check 退出码必须按是否检出老结构决定（HALO-273）');
   }
 
   // HALO-209：CHANGELOG 0.2.61 的「清零收尾」口径以本仓 docs/fix-table-status.md 为准

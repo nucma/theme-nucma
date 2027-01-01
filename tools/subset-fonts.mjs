@@ -11,12 +11,15 @@
  * 自动回落到系统字体，不会白屏。
  *
  * 产出：
- *   src/fonts/KuaiKanShiJieTi.woff2                 745KB → ~708KB
+ *   src/fonts/KuaiKanShiJieTi.woff2                 708KB → ~408KB（--no-hinting，仅大字号标题/画布使用，无需点阵 hinting）
  *   templates/assets/fonts/poxiao-pixel-12px-square.woff2  1.26MB → ~168KB
  * 未使用的 src/fonts/GnWenKai.woff2（1.8MB）已删除，构建不再拷贝。
+ *
+ * 防丢字形（HALO-007）：脚本原地覆盖字体，重跑会基于已删字形的子集继续缩。
+ * 首次覆盖前把原始字体留档到 .backup/fonts/（已 gitignore），后续可随时从留档恢复重跑。
  */
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -61,16 +64,26 @@ const tmp = mkdtempSync(join(tmpdir(), 'nucma-fonts-'));
 try {
   const textFile = join(tmp, 'chars.txt');
   writeFileSync(textFile, collectText(), 'utf8');
+  const archiveDir = join(root, '.backup', 'fonts');
   for (const rel of sources) {
     const src = join(root, rel);
     if (!existsSync(src)) continue;
     const out = join(tmp, 'subset.woff2');
     const before = statSync(src).size;
-    execFileSync(PYSUBSET, [src, `--text-file=${textFile}`, '--flavor=woff2', `--output-file=${out}`], { stdio: 'pipe' });
+    // 显示字体只用于大字号标题/画布，去掉 hinting 可省约 41%，字符集与字形一个不减
+    const extra = rel.endsWith('KuaiKanShiJieTi.woff2') ? ['--no-hinting'] : [];
+    execFileSync(PYSUBSET, [src, `--text-file=${textFile}`, '--flavor=woff2', `--output-file=${out}`, ...extra], { stdio: 'pipe' });
     const after = statSync(out).size;
     if (after >= before) {
       console.log(`${rel}: ${before} B（子集未变小，跳过覆盖）`);
       continue;
+    }
+    // 首次覆盖前留档当前文件，避免重跑无法恢复已删字形（HALO-007）
+    const archive = join(archiveDir, rel.replace(/[\\/]/g, '__'));
+    if (!existsSync(archive)) {
+      mkdirSync(archiveDir, { recursive: true });
+      copyFileSync(src, archive);
+      console.log(`${rel}: 已留档原始字体 → ${archive}`);
     }
     copyFileSync(out, src);
     console.log(`${rel}: ${before} B → ${after} B（-${Math.round((1 - after / before) * 100)}%）`);
