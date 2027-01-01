@@ -9,6 +9,7 @@ import { renderBadgeShare } from './modules/badge-share.js';
 import { createFoil } from './modules/foil.js';
 import { scrollEdgeFade } from './modules/scroll-edge-fade.js';
 import { filterGlider } from './modules/filter-glider.js';
+import { checkCaptchaPurpose } from './modules/captcha-purpose.js';
 
 (function() {
   'use strict';
@@ -1583,9 +1584,13 @@ import { filterGlider } from './modules/filter-glider.js';
           return resp.json();
         })
         .then(function(data) {
-          /* 旧版 members 忽略 ?purpose= 仍返回 200+apply 图形码，校验永远失败；
-             新版在响应里回显 purpose，回显缺失或不一致即判旧版并提示（HALO-184）。 */
-          if (!data || data.purpose !== 'claim') throw new Error('purpose-unsupported');
+          /* 0.0.111 起回显 purpose；0.0.109/0.0.110 支持 purpose 参数但不回显，
+             缺回显降级为告警而非硬失败，避免按声明安装却被误判旧版（HALO-184 / 278）。 */
+          var purposeState = checkCaptchaPurpose(data, 'claim');
+          if (purposeState === 'error') throw new Error('purpose-unsupported');
+          if (purposeState === 'warn' && window.console && console.warn) {
+            console.warn('[nucma-members] purpose=claim echo missing (plugin-members 0.0.109/0.0.110); >= 0.0.111 recommended');
+          }
           captchaChallengeId = data.challengeId || '';
           if (data.image) captchaImg.src = data.image;
           // 成功时不写说明文字：这张图放在「发送验证码」旁边，位置本身已经说明用途
@@ -1598,7 +1603,7 @@ import { filterGlider } from './modules/filter-glider.js';
           captchaHint.textContent = t(outdated ? 'members.captchaVersionOutdated' : 'members.captchaFailed');
           captchaHint.classList.add('text-error');
           if (outdated && window.console && console.warn) {
-            console.warn('[nucma-members] purpose=claim requires plugin-members >= 0.0.109', err);
+            console.warn('[nucma-members] purpose=claim requires plugin-members >= 0.0.111', err);
           }
         });
     }
@@ -2208,8 +2213,12 @@ import { filterGlider } from './modules/filter-glider.js';
           return resp.json();
         })
         .then(function(data) {
-          /* 同上：校验响应 purpose 回显，识别静默忽略 purpose 的旧版插件（HALO-184） */
-          if (!data || data.purpose !== 'withdraw') throw new Error('purpose-unsupported');
+          /* 同上：0.0.109/0.0.110 不回显 purpose 时降级告警，回显不一致才硬失败（HALO-184 / 278） */
+          var purposeState = checkCaptchaPurpose(data, 'withdraw');
+          if (purposeState === 'error') throw new Error('purpose-unsupported');
+          if (purposeState === 'warn' && window.console && console.warn) {
+            console.warn('[nucma-members] purpose=withdraw echo missing (plugin-members 0.0.109/0.0.110); >= 0.0.111 recommended');
+          }
           challengeId = data.challengeId || '';
           if (data.image) captchaImg.src = data.image;
           if (captchaLoading) captchaLoading.hidden = true;
@@ -2222,7 +2231,7 @@ import { filterGlider } from './modules/filter-glider.js';
             captchaHint.textContent = t(outdated ? 'members.captchaVersionOutdated' : 'members.captchaFailed');
             captchaHint.classList.add('text-error');
             if (outdated && window.console && console.warn) {
-              console.warn('[nucma-members] purpose=withdraw requires plugin-members >= 0.0.109', err);
+              console.warn('[nucma-members] purpose=withdraw requires plugin-members >= 0.0.111', err);
             }
           }
         });

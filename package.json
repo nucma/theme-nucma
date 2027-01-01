@@ -1,6 +1,6 @@
 {
   "name": "theme-nucma",
-  "version": "0.2.63",
+  "version": "0.2.64",
   "description": "面向校园、青年组织与公共服务门户的多风格 Halo 主题，提供专题模板与响应式阅读体验",
   "license": "GPL-3.0-only",
   "type": "module",
@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "vite build --watch",
     "i18n": "node tools/gen-i18n-dict.mjs",
-    "check": "node tools/verify-theme.mjs",
+    "check": "node tools/verify-theme.mjs && node tools/verify-behavior.mjs",
     "build": "npm run check && vite build && node tools/verify-theme.mjs --built",
     "package": "npm run build && node tools/pack-theme.mjs && node tools/verify-package.mjs"
   },

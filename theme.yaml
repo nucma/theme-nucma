@@ -12,7 +12,7 @@ spec:
   homepage: https://nucma.cn
   repo: https://github.com/nucma/theme-nucma
   issues: https://github.com/nucma/theme-nucma/issues
-  version: "0.2.63"
+  version: "0.2.64"
   requires: "^2.27.0"
   settingName: theme-nucma-setting
   configMapName: theme-nucma-config
