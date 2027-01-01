@@ -80,6 +80,9 @@ import { initEmailSuggest } from './modules/email-suggest.js';
     if (closedEl) closedEl.hidden = shown !== 0;
   }
 
+  /* 插件缺失或版本过低时主动给出版本提示，避免投稿者直到点了「发送验证码」才知道原因（HALO-134） */
+  var channelsUnavailable = false;
+
   function loadChannels() {
     var controller = typeof AbortController === 'function' ? new AbortController() : null;
     var timer = 0;
@@ -106,7 +109,8 @@ import { initEmailSuggest } from './modules/email-suggest.js';
       .then(function(data) {
         applyChannels(data && typeof data === 'object' ? data : null);
       })
-      .catch(function() {
+      .catch(function(err) {
+        channelsUnavailable = !!(err && /^HTTP (404|405)$/.test(err.message));
         // 静默回退：保持两张卡原样，不弹任何错误提示。
         applyChannels({ email: true, web: true });
       });
@@ -412,6 +416,7 @@ import { initEmailSuggest } from './modules/email-suggest.js';
     codeHint.textContent = text || '';
     codeHint.hidden = !text;
   }
+  if (channelsUnavailable) showCodeHint(t('submit.web.codeUnavailable'));
   if (sendCodeBtn) {
     sendCodeBtn.addEventListener('click', async function() {
       if (codeCountdown > 0) return;

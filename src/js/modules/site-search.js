@@ -133,9 +133,16 @@ export function initSiteSearch() {
   // 文章署名同样靠公开接口取：注解 nucma.cn/author → 后台默认署名（theme.config.sidebar.author_text）。
   var authorMap = {};
   var extraPromise = null;
-  var extraError = '';
+  /* 三类「结果不完整」分开记，避免超时先设提示、后到数据补齐提示却粘滞不清（HALO-206）：
+     extraFailed = 分组/成员/友链/文章接口真实失败；extraTruncated = fetchAll 触顶；
+     extraTimedOut = 5s 兜底超时（仅临时态，数据补齐后必须清除）。 */
+  var extraFailed = false;
   var extraTruncated = false;
   var extraTimedOut = false;
+
+  function partialNotice() {
+    return (extraFailed || extraTruncated || extraTimedOut) ? t('search.partialData') : '';
+  }
 
   function fetchJson(url) {
     return fetch(url, { headers: { Accept: 'application/json' } }).then(function (resp) {
@@ -188,7 +195,7 @@ export function initSiteSearch() {
     var membersJob = Promise.all([
       fetchAll(MEMBERS_API, 100, 2000),
       fetchJson(MEMBER_GROUPS_API).catch(function (err) {
-        extraError = t('search.partialData');
+        extraFailed = true;
         if (window.console && console.warn) console.warn('[ns-search] member groups failed', err);
         return [];
       })
@@ -219,14 +226,14 @@ export function initSiteSearch() {
       });
     }).catch(function (err) {
       /* 插件缺失或接口异常：成员组自然为空，但要让人知道结果不完整 */
-      extraError = t('search.partialData');
+      extraFailed = true;
       if (window.console && console.warn) console.warn('[ns-search] members failed', err);
     });
 
     var linksJob = Promise.all([
       fetchAll(LINKS_API, 100, 2000),
       fetchJson(LINK_GROUPS_API).catch(function (err) {
-        extraError = t('search.partialData');
+        extraFailed = true;
         if (window.console && console.warn) console.warn('[ns-search] link groups failed', err);
         return [];
       })
@@ -253,7 +260,7 @@ export function initSiteSearch() {
         };
       });
     }).catch(function (err) {
-      extraError = t('search.partialData');
+      extraFailed = true;
       if (window.console && console.warn) console.warn('[ns-search] links failed', err);
     });
 
@@ -268,12 +275,13 @@ export function initSiteSearch() {
         if (author) authorMap[name] = author;
       });
     }).catch(function (err) {
-      extraError = t('search.partialData');
+      extraFailed = true;
       if (window.console && console.warn) console.warn('[ns-search] posts failed', err);
     });
 
-    return Promise.all([membersJob, linksJob, postsJob]).then(function () {
-      if (extraTruncated) extraError = t('search.partialData');
+    return Promise.all([membersJob, linksJob, postsJob]).catch(function (err) {
+      extraFailed = true;
+      if (window.console && console.warn) console.warn('[ns-search] extra sources failed', err);
     });
   }
 
@@ -285,10 +293,7 @@ export function initSiteSearch() {
       var finish = function (timedOut) {
         if (done) return;
         done = true;
-        if (timedOut && !extraTimedOut) {
-          extraTimedOut = true;
-          extraError = t('search.partialData');
-        }
+        if (timedOut && !extraTimedOut) extraTimedOut = true;
         resolve();
       };
       extraPromise.then(function () { finish(false); }, function () { finish(false); });
@@ -343,8 +348,9 @@ export function initSiteSearch() {
     show(hintEl, false);
     show(recentEl, false);
     stateMain.textContent = main;
-    stateSub.textContent = [sub || '', extraError].filter(Boolean).join(' · ');
-    show(stateSub, !!(sub || extraError));
+    var notice = partialNotice();
+    stateSub.textContent = [sub || '', notice].filter(Boolean).join(' · ');
+    show(stateSub, !!(sub || notice));
     show(stateEl, true);
     countEl.textContent = '';
   }
@@ -443,7 +449,8 @@ export function initSiteSearch() {
       return '<button type="button" class="ns__chip" data-ns-filter="' + esc(c.key) + '">' +
         esc(c.label) + '<span class="ns__chipN">' + c.n + '</span></button>';
     }).join('');
-    timeEl.textContent = millis + ' ms' + (extraError ? ' · ' + extraError : '');
+    var notice = partialNotice();
+    timeEl.textContent = millis + ' ms' + (notice ? ' · ' + notice : '');
     show(chipsEl, true);
   }
 
@@ -576,6 +583,11 @@ export function initSiteSearch() {
         render(data.hits || [], Date.now() - started, keyword);
         if (extraTimedOut) {
           extraPromise.then(function () {
+            if (token !== seq) return;
+            /* 超时只是临时态：数据补齐后清掉它，是否仍提示「部分数据」由真实失败/触顶决定（HALO-206） */
+            extraTimedOut = false;
+            render(data.hits || [], Date.now() - started, keyword);
+          }, function () {
             if (token !== seq) return;
             extraTimedOut = false;
             render(data.hits || [], Date.now() - started, keyword);

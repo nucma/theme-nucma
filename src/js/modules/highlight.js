@@ -20,6 +20,7 @@ import { t } from './i18n.js';
 
 var KEY_PREFIX = 'nucma.hl.v1:';
 var SIGN_KEY = 'nucma.hl.sign';
+var LEGACY_SIGN_KEY = 'nucma.hl.legacySigns.v1';
 var GONE_KEY = 'nucma.hl.gone.v1';
 var GONE_TTL = 120000;
 var MAX_MARKS = 200;
@@ -75,11 +76,38 @@ function randomSign() {
   return out.slice(0, 33);
 }
 
+/* 升级前用过的短 sign：必须留档，否则后端 signers 里仍是旧 sign，
+   取消划线时带新 sign 删不掉计数、重划会重复计数（HALO-208）。 */
+function loadLegacySigns() {
+  try {
+    var raw = window.localStorage.getItem(LEGACY_SIGN_KEY);
+    var list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list.filter(function (s) { return typeof s === 'string' && s; }).slice(-5) : [];
+  } catch (error) {
+    return [];
+  }
+}
+
+function saveLegacySigns(signs) {
+  try {
+    window.localStorage.setItem(LEGACY_SIGN_KEY, JSON.stringify(signs.slice(-5)));
+  } catch (error) {
+    /* 隐私模式下写不进去，只在本次会话内兼容 */
+  }
+}
+
 function ensureSign() {
   try {
     var sign = window.localStorage.getItem(SIGN_KEY);
-    /* 旧版本生成的短 sign 熵不足，升级后重新生成（旧划线按本地记录仍可展示/取消） */
+    /* 旧版本生成的短 sign 熵不足，升级后重新生成；旧值留档供一次性取消迁移 */
     if (!sign || sign.length < 33) {
+      if (sign && sign.length >= 3) {
+        var legacy = loadLegacySigns();
+        if (legacy.indexOf(sign) < 0) {
+          legacy.push(sign);
+          saveLegacySigns(legacy);
+        }
+      }
       sign = randomSign();
       window.localStorage.setItem(SIGN_KEY, sign);
     }
@@ -141,36 +169,53 @@ export function initHighlight() {
     }
   }
 
-  /* 从署名插件拉全网划线。失败或插件缺失时静默回落，只显示本地记录。 */
+  /* 从署名插件拉全网划线。失败或插件缺失时静默回落，只显示本地记录。
+     兼容两种返回：旧版裸数组；新版分页对象 {items,total,page,size,hasMore}（HALO-226），
+     按页拉全，避免一篇文章超过一页时只看到第一页划线。 */
   function fetchRemoteMarks() {
     if (!showOthers || !postName) return Promise.resolve([]);
-    var url = HIGHLIGHT_API + '?postName=' + encodeURIComponent(postName);
-    return window.fetch(url, { headers: { 'Accept': 'application/json' } })
-      .then(function (resp) {
-        if (!resp.ok) throw new Error('bad status ' + resp.status);
-        return resp.json();
-      })
-      .then(function (data) {
-        var list = Array.isArray(data) ? data : ((data && data.items) || []);
-        return list.map(function (item) {
-          return {
-            id: 'r' + item.name,
-            name: item.name,
-            start: item.start,
-            end: item.end,
-            text: item.text,
-            count: item.count,
-            remote: true,
-            own: false
-          };
-        }).filter(function (item) {
-          return item && typeof item.start === 'number' && typeof item.end === 'number'
-            && item.end > item.start && !goneNames[item.name];
+    var collected = [];
+    var seen = {};
+    function next(page) {
+      var url = HIGHLIGHT_API + '?postName=' + encodeURIComponent(postName) + '&page=' + page + '&size=100';
+      return window.fetch(url, { headers: { 'Accept': 'application/json' } })
+        .then(function (resp) {
+          if (!resp.ok) throw new Error('bad status ' + resp.status);
+          return resp.json();
+        })
+        .then(function (data) {
+          var list = Array.isArray(data) ? data : ((data && data.items) || []);
+          var added = 0;
+          list.forEach(function (item) {
+            if (!item || !item.name || seen[item.name]) return;
+            seen[item.name] = 1;
+            collected.push(item);
+            added += 1;
+          });
+          var hasMore = !Array.isArray(data) && data && (data.hasMore === true ||
+            (typeof data.total === 'number' && collected.length < data.total));
+          return (hasMore && added > 0 && page < 50) ? next(page + 1) : collected;
         });
-      })
-      .catch(function () {
-        return [];
+    }
+    return next(1).then(function (list) {
+      return list.map(function (item) {
+        return {
+          id: 'r' + item.name,
+          name: item.name,
+          start: item.start,
+          end: item.end,
+          text: item.text,
+          count: item.count,
+          remote: true,
+          own: false
+        };
+      }).filter(function (item) {
+        return typeof item.start === 'number' && typeof item.end === 'number'
+          && item.end > item.start && !goneNames[item.name];
       });
+    }).catch(function () {
+      return [];
+    });
   }
 
   /* 提交一条划线到后端；文本相同由后端合并，并由匿名 sign 去重。
@@ -193,13 +238,14 @@ export function initHighlight() {
       });
   }
 
-  /* 取消自己的那一次划线：后端从 signers 里移除本机 sign 并同步 count。 */
-  function cancelRemote(name, text) {
+  /* 取消自己的那一次划线：后端从 signers 里移除指定 sign 并同步 count。
+     sign 可显式传入：旧短 sign 升级后需要按提交时的身份取消一次。 */
+  function cancelRemote(name, text, sign) {
     if (!postName || !name) return Promise.resolve(null);
     return window.fetch(HIGHLIGHT_API + '/cancel', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify({ postName: postName, name: name, text: text, sign: deviceSign })
+      body: JSON.stringify({ postName: postName, name: name, text: text, sign: sign || deviceSign })
     })
       .then(function (resp) {
         if (!resp.ok) throw new Error('bad status ' + resp.status);
@@ -493,7 +539,7 @@ export function initHighlight() {
       return mark.end <= start || mark.start >= end;
     });
     var localId = 'h' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
-    var record = { id: localId, start: start, end: end, text: text };
+    var record = { id: localId, start: start, end: end, text: text, sign: deviceSign };
     localMarks.push(record);
     localMarks.sort(function (a, b) { return a.start - b.start; });
     saveMarks();
@@ -535,21 +581,35 @@ export function initHighlight() {
       saveMarks();
     }
     hideToolbar();
-    // 后端把自己那一份计数减掉；减到 0 时后端直接删记录，全网都不再显示
-    cancelRemote(record && record.name, record && record.text).then(function (result) {
-      if (record && record.name && result && result.removed) {
-        goneNames[record.name] = Date.now() + GONE_TTL;
-        try {
-          window.localStorage.setItem(GONE_KEY, JSON.stringify(goneNames));
-        } catch (error) {
-          /* 隐私模式下写不进去，只在本次会话内挡一下 */
-        }
-        // 立即从渲染列表摘掉，不等后端异步 GC 完成
-        marks = marks.filter(function (item) { return item.name !== record.name; });
-        paintAll();
-      }
-      refreshMarks();
+    // 后端把自己那一份计数减掉；旧短 sign 升级成 128-bit 后，本地记录可能没带 sign，
+    // 依次用「记录 sign → 历史短 sign → 当前 sign」取消，命中一次即停（HALO-208）。
+    var candidates = [];
+    [record && record.sign].concat(loadLegacySigns(), [deviceSign]).forEach(function (sign) {
+      if (sign && candidates.indexOf(sign) < 0) candidates.push(sign);
     });
+    function tryCancel(index) {
+      if (index >= candidates.length) {
+        refreshMarks();
+        return;
+      }
+      cancelRemote(record && record.name, record && record.text, candidates[index]).then(function (result) {
+        if (record && record.name && result && result.removed) {
+          goneNames[record.name] = Date.now() + GONE_TTL;
+          try {
+            window.localStorage.setItem(GONE_KEY, JSON.stringify(goneNames));
+          } catch (error) {
+            /* 隐私模式下写不进去，只在本次会话内挡一下 */
+          }
+          // 立即从渲染列表摘掉，不等后端异步 GC 完成
+          marks = marks.filter(function (item) { return item.name !== record.name; });
+          paintAll();
+          refreshMarks();
+          return;
+        }
+        tryCancel(index + 1);
+      });
+    }
+    tryCancel(0);
     announce(toolbar.dataset.tipRemoved);
   }
 
