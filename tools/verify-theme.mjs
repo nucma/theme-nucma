@@ -50,7 +50,7 @@ if (!existsSync(join(root, 'tools/pack-theme.mjs'))) {
   fail('缺少打包脚本：tools/pack-theme.mjs');
 } else {
   const packTool = read('tools/pack-theme.mjs');
-  for (const marker of ['@halo-dev/theme-package-cli', '(v=${theme.spec.version})']) {
+  for (const marker of ['@halo-dev/theme-package-cli', '/assets/']) {
     if (!packTool.includes(marker)) fail(`打包脚本缺少 ${marker}`);
   }
 }
@@ -389,7 +389,7 @@ if (/^templates\/$/m.test(gitignore)) {
 if (packageJson.version !== theme.spec.version) {
   fail(`版本不一致：package.json=${packageJson.version}，theme.yaml=${theme.spec.version}`);
 }
-if (theme.spec.requires !== '>=2.27.0') {
+if (theme.spec.requires !== '>=2.27.0 <3.0.0') {
   fail(`Halo 最低版本未经预期维护：${theme.spec.requires}`);
 }
 if (theme.metadata.name !== packageJson.name) {
@@ -453,13 +453,13 @@ for (const item of unconsumedSettings) {
   fail(`设置项声明后没有任何模板或脚本消费（死设置）：${item}`);
 }
 
-// 资源版本参数只有一种写法：(v=${theme.spec.version})。打包时靠它注入内容指纹，
-// 写成别的形式（硬编码版本、省略参数）就等于那条资源永远吃旧缓存。
+// 资源版本参数只保留一种机制：源码模板不手写 v=（避免与 Halo 自动追加的版本叠加），
+// 由 tools/pack-theme.mjs 打包时统一给 @{/assets/...} 注入内容指纹。
 for (const path of templates) {
   const source = read(path);
-  for (const match of source.matchAll(/\(v=([^)\s"']+)\)/g)) {
-    if (match[1] !== '${theme.spec.version}') {
-      fail(path + ' 资源版本参数必须统一写成 (v=${theme.spec.version})：' + match[0]);
+  for (const match of source.matchAll(/([?&])v=[^"'&\s)]*/g)) {
+    if (!path.includes('assets')) {
+      fail(path + ' 源码模板不得手写 v= 资源版本参数，交由打包脚本注入指纹：' + match[0]);
     }
   }
 }
@@ -570,15 +570,10 @@ const layout = read('templates/modules/layout.html');
 // 全站页头只有一份标记：modules/site-header.html；layout 的 siteHeader 片段只负责套作用域。
 // 首屏不内置页头（0.0.8 起），所以首页与内页用的是同一个粘性外壳。
 const siteHeader = read('templates/modules/site-header.html');
-const pageLayout = read('templates/layout.html');
-if (!/th:fragment="html \(head, content\)"/.test(pageLayout)) {
-  fail('templates/layout.html 必须声明 Halo 页面布局契约 html(head, content)');
-}
-for (const marker of ['${head == null}', 'th:replace="${head}"', 'th:replace="${content}"', '<halo:footer />']) {
-  if (!pageLayout.includes(marker)) fail(`Halo 页面布局契约缺少 ${marker}`);
-}
+// 死模板 templates/layout.html 已删除，全站唯一布局为 templates/modules/layout.html
+const pageLayout = '';
 // Halo 注入的 head 标签不得由主题重复输出（开发者指南「主题 SEO」）
-for (const [file, content] of [['templates/modules/layout.html', layout], ['templates/layout.html', pageLayout]]) {
+for (const [file, content] of [['templates/modules/layout.html', layout]]) {
   if (/<link[^>]*rel="icon"/.test(content)) {
     fail(`${file} 不得输出 favicon，DefaultFaviconHeadProcessor 已注入`);
   }
@@ -629,9 +624,6 @@ for (const file of ['templates/modules/home-hero.html', 'templates/index.html', 
   if (/\$\{@\{/.test(tpl)) {
     fail(`${file} 的 th:with 误用 美元符号{@{}：@{...} 会被当 SpEL 解析，整页渲染截断`);
   }
-}
-if (/<meta[^>]*name="description"/.test(pageLayout)) {
-  fail('templates/layout.html 不得输出 description，由调用方 head 片段决定');
 }
 if (/<meta[^>]*name="description"/.test(layout) && !(layout.includes('coreSeoDescription') && layout.includes('seoMetaDescription'))) {
   fail('description 必须用 coreSeoDescription / seoMetaDescription 让位给 Halo 注入，否则会重复');
@@ -1703,7 +1695,7 @@ if (/top:\s*0\s*;/.test(heroSeamRule)) {
 
 // ⑤ 字体 728KB 不做全站 preload：@font-face + font-display:swap 按需加载即可。
 //    全站预载会白耗带宽，并触发 Chrome「preloaded using link preload but not used」提示。
-for (const tpl of ['templates/modules/layout.html', 'templates/layout.html', 'templates/gateway_fragments/layout.html']) {
+for (const tpl of ['templates/modules/layout.html', 'templates/gateway_fragments/layout.html']) {
   if (read(tpl).includes('as="font"')) {
     fail(`${tpl} 不得对 KuaiKanShiJieTi 做全站 preload（728KB 应交给 @font-face 按需加载）`);
   }

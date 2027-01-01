@@ -12,8 +12,8 @@ spec:
   homepage: https://nucma.cn
   repo: https://github.com/nucma/theme-nucma
   issues: https://github.com/nucma/theme-nucma/issues
-  version: "0.2.60"
-  requires: ">=2.27.0"
+  version: "0.2.61"
+  requires: ">=2.27.0 <3.0.0"
   settingName: theme-nucma-setting
   configMapName: theme-nucma-config
   license:

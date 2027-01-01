@@ -134,6 +134,8 @@ export function initSiteSearch() {
   var authorMap = {};
   var extraPromise = null;
   var extraError = '';
+  var extraTruncated = false;
+  var extraTimedOut = false;
 
   function fetchJson(url) {
     return fetch(url, { headers: { Accept: 'application/json' } }).then(function (resp) {
@@ -166,8 +168,10 @@ export function initSiteSearch() {
           added += 1;
         });
         var total = data && typeof data.total === 'number' ? data.total : -1;
-        var more = added > 0 && items.length >= size && collected.length < limit &&
+        var hasMoreByApi = added > 0 && items.length >= size &&
           (total >= 0 ? collected.length < total : true);
+        if (hasMoreByApi && (collected.length >= limit || page >= maxPages)) extraTruncated = true;
+        var more = hasMoreByApi && collected.length < limit;
         return (more && page < maxPages) ? next(page + 1) : collected;
       });
     }
@@ -183,7 +187,11 @@ export function initSiteSearch() {
   function loadExtra() {
     var membersJob = Promise.all([
       fetchAll(MEMBERS_API, 100, 2000),
-      fetchJson(MEMBER_GROUPS_API).catch(function () { return []; })
+      fetchJson(MEMBER_GROUPS_API).catch(function (err) {
+        extraError = t('search.partialData');
+        if (window.console && console.warn) console.warn('[ns-search] member groups failed', err);
+        return [];
+      })
     ]).then(function (res) {
       var groupNames = {};
       var groups = res[1];
@@ -192,7 +200,8 @@ export function initSiteSearch() {
         var pair = nameOfGroup(g);
         if (pair.name) groupNames[pair.name] = pair.display;
       });
-      var items = (res[0] && res[0].items) || [];
+      var memberData = res[0];
+      var items = Array.isArray(memberData) ? memberData : ((memberData && memberData.items) || []);
       pool.member = items.map(function (m) {
         var spec = m.spec || {};
         var avatar = spec.avatar || '';
@@ -216,7 +225,11 @@ export function initSiteSearch() {
 
     var linksJob = Promise.all([
       fetchAll(LINKS_API, 100, 2000),
-      fetchJson(LINK_GROUPS_API).catch(function () { return []; })
+      fetchJson(LINK_GROUPS_API).catch(function (err) {
+        extraError = t('search.partialData');
+        if (window.console && console.warn) console.warn('[ns-search] link groups failed', err);
+        return [];
+      })
     ]).then(function (res) {
       var groupNames = {};
       var groups = res[1];
@@ -259,16 +272,28 @@ export function initSiteSearch() {
       if (window.console && console.warn) console.warn('[ns-search] posts failed', err);
     });
 
-    return Promise.all([membersJob, linksJob, postsJob]);
+    return Promise.all([membersJob, linksJob, postsJob]).then(function () {
+      if (extraTruncated) extraError = t('search.partialData');
+    });
   }
 
-  /** 懒加载只触发一次；给个 5s 兜底，接口卡死不拖住搜索结果显示。 */
+  /** 懒加载只触发一次；给个 5s 兜底，接口卡死不拖住搜索结果显示，超时先提示、后到再补渲染。 */
   function ensureExtra() {
     if (!extraPromise) extraPromise = loadExtra();
-    return Promise.race([
-      extraPromise,
-      new Promise(function (resolve) { window.setTimeout(resolve, 5000); })
-    ]);
+    return new Promise(function (resolve) {
+      var done = false;
+      var finish = function (timedOut) {
+        if (done) return;
+        done = true;
+        if (timedOut && !extraTimedOut) {
+          extraTimedOut = true;
+          extraError = t('search.partialData');
+        }
+        resolve();
+      };
+      extraPromise.then(function () { finish(false); }, function () { finish(false); });
+      window.setTimeout(function () { finish(true); }, 5000);
+    });
   }
 
   var items = [];
@@ -549,6 +574,13 @@ export function initSiteSearch() {
       return ensureExtra().then(function () {
         if (token !== seq) return;
         render(data.hits || [], Date.now() - started, keyword);
+        if (extraTimedOut) {
+          extraPromise.then(function () {
+            if (token !== seq) return;
+            extraTimedOut = false;
+            render(data.hits || [], Date.now() - started, keyword);
+          });
+        }
       });
     }).catch(function () {
       if (token !== seq) return;

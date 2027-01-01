@@ -7,7 +7,7 @@
     <!-- 本页为深色夜空设计：声明 dark，让系统深色/浅色下浏览器都不强制反色，页面用自身写死的深色配色 -->
     <meta name="color-scheme" content="dark">
     <meta name="theme-color" content="#0b1330">
-    <link rel="stylesheet" th:href="@{/assets/css/goodnight-page.css(v=${theme.spec.version})}">
+    <link rel="stylesheet" th:href="@{/assets/css/goodnight-page.css}">
     <script>
       /* 刷新后浏览器默认会恢复上次的滚动位置；报名页必须从首屏开始。
          manual 关掉自动恢复，load 时再显式归零（预览成功态的滚动在后面单独做）。 */
@@ -39,7 +39,7 @@
       });
     </script>
 
-    <script th:src="@{/assets/js/qr-encoder.js(v=${theme.spec.version})}"></script>
+    <script th:src="@{/assets/js/qr-encoder.js}"></script>
     <script>
       /* 预览态要在第一帧就定下来：等 DOMContentLoaded 再藏表单，
          刷新时会先闪一下报名表单、再被小票顶掉，整页跟着跳。 */
@@ -54,8 +54,8 @@
       /* 海报二维码指向 goodnight 首页：优先用站点对外地址，没有就退回当前域名 */
       window.GN_SITE_BASE = /*[[${site.url}]]*/ '';
     </script>
-    <script defer th:src="@{/assets/js/goodnight-sky.js(v=${theme.spec.version})}"></script>
-    <script defer th:src="@{/assets/js/goodnight-foil.js(v=${theme.spec.version})}"></script>
+    <script defer th:src="@{/assets/js/goodnight-sky.js}"></script>
+    <script defer th:src="@{/assets/js/goodnight-foil.js}"></script>
 </head>
 <body>
 <!-- 变量定义必须放在实际渲染的 content 片段上：外层 body 会被 layout 装饰器替换，

@@ -339,7 +339,7 @@
       </filter>
     </defs>
   </svg>
-  <link rel="stylesheet" th:href="@{/assets/err404/err404.css(v=${theme.spec.version})}" />
+  <link rel="stylesheet" th:href="@{/assets/err404/err404.css}" />
 
   <div class="member-badge" id="memberBadge" role="dialog" aria-modal="true" tabindex="-1"
        th:aria-label="#{members.viewDetail}"
@@ -357,7 +357,7 @@
          即使选了 Canvas/关闭，浏览器也会先拉一段元数据。
          不支持 WebM/自动播放被拒时回退上面的 canvas。 -->
     <video class="member-badge-foil-video" aria-hidden="true" muted loop playsinline preload="none"
-           th:data-src="@{/assets/err404/foil-loop.webm(v=${theme.spec.version})}"></video>
+           th:data-src="@{/assets/err404/foil-loop.webm}"></video>
 
     <div class="err404-main member-badge-physics">
       <div class="err404-wrap member-badge-wrap">
@@ -471,8 +471,8 @@
       members: ''
     };
   </script>
-  <script th:src="@{/assets/err404/qrcode.js(v=${theme.spec.version})}"></script>
-  <script th:src="@{/assets/err404/err404.js(v=${theme.spec.version})}"></script>
+  <script th:src="@{/assets/err404/qrcode.js}"></script>
+  <script th:src="@{/assets/err404/err404.js}"></script>
 
   <!--
     成员页交互（眼睛开工牌 / 网格⇄星图切换 / 筛选 / 二维码）全在 members.js 这一个
@@ -487,8 +487,8 @@
   -->
   <script th:if="${pluginFinder.available('PluginMembers')}" th:inline="javascript">
     (function () {
-      var modUrl = /*[[@{/assets/js/members.js(v=${theme.spec.version})}]]*/ '/assets/js/members.js';
-      var legacyUrl = /*[[@{/assets/js/members.legacy.js(v=${theme.spec.version})}]]*/ '/assets/js/members.legacy.js';
+      var modUrl = /*[[@{/assets/js/members.js}]]*/ '/assets/js/members.js';
+      var legacyUrl = /*[[@{/assets/js/members.legacy.js}]]*/ '/assets/js/members.legacy.js';
       var legacyLoading = false;
 
       function booted() {

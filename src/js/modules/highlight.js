@@ -57,16 +57,35 @@ function loadGone() {
 }
 
 /* 本浏览器的匿名标识：不登录也算一位读者，但同一浏览器重复提交不会重复计数。 */
+function randomSign() {
+  /* 至少 128-bit 随机（HALO-111）：用 crypto 生成 16 字节十六进制，无 crypto 时多次取样兜底 */
+  if (window.crypto && window.crypto.getRandomValues) {
+    var bytes = new Uint8Array(16);
+    window.crypto.getRandomValues(bytes);
+    var hex = '';
+    for (var i = 0; i < bytes.length; i++) {
+      hex += (bytes[i] < 16 ? '0' : '') + bytes[i].toString(16);
+    }
+    return 's' + hex;
+  }
+  var out = 's';
+  for (var j = 0; j < 6; j++) {
+    out += Math.random().toString(36).slice(2, 12);
+  }
+  return out.slice(0, 33);
+}
+
 function ensureSign() {
   try {
     var sign = window.localStorage.getItem(SIGN_KEY);
-    if (!sign) {
-      sign = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+    /* 旧版本生成的短 sign 熵不足，升级后重新生成（旧划线按本地记录仍可展示/取消） */
+    if (!sign || sign.length < 33) {
+      sign = randomSign();
       window.localStorage.setItem(SIGN_KEY, sign);
     }
     return sign;
   } catch (error) {
-    return 's' + Math.random().toString(36).slice(2, 10);
+    return randomSign();
   }
 }
 
@@ -132,7 +151,7 @@ export function initHighlight() {
         return resp.json();
       })
       .then(function (data) {
-        var list = Array.isArray(data) ? data : [];
+        var list = Array.isArray(data) ? data : ((data && data.items) || []);
         return list.map(function (item) {
           return {
             id: 'r' + item.name,
