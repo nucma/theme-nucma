@@ -1567,7 +1567,7 @@ import { filterGlider } from './modules/filter-glider.js';
       captchaHint.classList.remove('text-error');
       captchaHint.textContent = '';
       captchaChallengeId = '';
-      fetch(CAPTCHA_ENDPOINT, {
+      fetch(CAPTCHA_ENDPOINT + '?purpose=claim', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: '{}'
@@ -2180,7 +2180,7 @@ import { filterGlider } from './modules/filter-glider.js';
         captchaHint.classList.remove('text-error');
         captchaHint.textContent = t('members.claimCaptchaHint');
       }
-      fetch(CAPTCHA_ENDPOINT, {
+      fetch(CAPTCHA_ENDPOINT + '?purpose=withdraw', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: '{}'

@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html xmlns:th="https://www.thymeleaf.org"
-      th:replace="~{modules/layout :: html(title=|${singlePage.spec.title ?: #messages.msg('about.heading')} - ${site.title}|, content=~{::content}, headExtra=~{modules/layout :: noHead}, description=${singlePage?.spec?.excerpt?.raw}, canonical=${singlePage?.status?.permalink}, image=${singlePage?.spec?.cover}, pageType='website', robots=null)}">
+      th:replace="~{modules/layout :: html(title=|${singlePage?.spec?.title ?: #messages.msg('about.heading')} - ${site.title}|, content=~{::content}, headExtra=~{modules/layout :: noHead}, description=${singlePage?.spec?.excerpt?.raw}, canonical=${singlePage?.status?.permalink}, image=${singlePage?.spec?.cover}, pageType='website', robots=null)}">
 <th:block th:fragment="content"
           th:with="memberGroups = ${pluginFinder.available('PluginMembers') ? memberFinder.listApprovedMembers() : null}">
   <article class="page about-page">
     <header class="page-header">
-      <h1 class="page-title" th:text="${singlePage.spec.title ?: #messages.msg('about.heading')}">关于</h1>
+      <h1 class="page-title" th:text="${singlePage?.spec?.title ?: #messages.msg('about.heading')}">关于</h1>
       <p class="page-desc"
-         th:if="${singlePage.spec.excerpt != null and singlePage.spec.excerpt.raw != null and !#strings.isEmpty(singlePage.spec.excerpt.raw)}"
-         th:text="${singlePage.spec.excerpt.raw}"></p>
+         th:if="${singlePage?.spec?.excerpt?.raw != null and !#strings.isEmpty(singlePage.spec.excerpt.raw)}"
+         th:text="${singlePage?.spec?.excerpt?.raw}"></p>
     </header>
 
     <th:block th:with="aboutBlocks = ${theme.config.pages?.about_blocks}">
@@ -19,9 +19,9 @@
         - 每个区块都在没有实际内容时隐藏，避免出现空白容器。
       -->
       <th:block th:if="${aboutBlocks == null or #lists.isEmpty(aboutBlocks)}">
-        <section class="about-section" th:if="${singlePage.content?.content != null and !#strings.isEmpty(singlePage.content.content)}">
+        <section class="about-section" th:if="${singlePage?.content?.content != null and !#strings.isEmpty(singlePage?.content?.content)}">
           <div class="section-header-bar"><h2 class="section-title-bar" th:text="#{about.siteIntro}">站点介绍</h2></div>
-          <div class="page-content prose" th:utext="${singlePage.content.content}"></div>
+          <div class="page-content prose" th:utext="${singlePage?.content?.content}"></div>
         </section>
 
         <section class="about-section about-stats"
@@ -154,10 +154,10 @@
       </th:block>
 
       <th:block th:unless="${aboutBlocks == null or #lists.isEmpty(aboutBlocks)}" th:each="block : ${aboutBlocks}">
-        <section th:if="${block.type == 'content' and singlePage.content?.content != null and !#strings.isEmpty(singlePage.content.content)}" class="about-section">
+        <section th:if="${block.type == 'content' and singlePage?.content?.content != null and !#strings.isEmpty(singlePage?.content?.content)}" class="about-section">
           <div class="section-header-bar"><h2 class="section-title-bar" th:text="${block.title ?: #messages.msg('about.siteIntro')}"></h2></div>
           <div class="page-content prose"
-               th:utext="${singlePage.content?.content != null and !#strings.isEmpty(singlePage.content.content) ? singlePage.content.content : ''}"></div>
+               th:utext="${singlePage?.content?.content != null and !#strings.isEmpty(singlePage?.content?.content) ? singlePage?.content?.content : ''}"></div>
         </section>
 
         <section th:if="${block.type == 'stats'}" class="about-section about-stats"
