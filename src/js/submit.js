@@ -430,8 +430,11 @@ import { initEmailSuggest } from './modules/email-suggest.js';
           body: JSON.stringify({ email: email })
         });
         if (!response.ok) {
+          if (response.status === 404 || response.status === 405) {
+            throw new Error(t('submit.web.codeUnavailable'));
+          }
           var errBody = await response.json().catch(function() { return {}; });
-          throw new Error(errBody.message || ('HTTP ' + response.status));
+          throw new Error(errBody.message || t('submit.web.errorRetry'));
         }
         showCodeHint(t('submit.web.codeSent'));
         if (codeInput) codeInput.focus();
@@ -449,7 +452,11 @@ import { initEmailSuggest } from './modules/email-suggest.js';
         }, 1000);
         sendCodeBtn.textContent = '60s';
       } catch (error) {
-        showCodeHint(error && error.message ? error.message : t('submit.web.errorRetry'));
+        var sendMessage = (error && error.message) || '';
+        if (!sendMessage || /^HTTP \d+$/.test(sendMessage) || /Failed to fetch|NetworkError|Load failed|network/i.test(sendMessage)) {
+          sendMessage = t('submit.web.codeUnavailable');
+        }
+        showCodeHint(sendMessage);
         sendCodeBtn.disabled = false;
       }
     });

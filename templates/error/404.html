@@ -14,7 +14,7 @@
 <th:block th:fragment="err404Head">
   <link rel="stylesheet"
         th:if="${theme.config.system_pages?.error404_style != 'classic'}"
-        th:href="@{/assets/err404/err404.css(v=${theme.spec.version})}" />
+        th:href="@{/assets/err404/err404.css}" />
 </th:block>
 
 <th:block th:fragment="content"
@@ -55,7 +55,7 @@
               <img class="fw-duck" th:if="${!#strings.isEmpty(ep?.error404_art)}"
                    th:src="${ep.error404_art}" th:alt="#{error404.artAlt}" width="116" height="116" />
               <img class="fw-duck" th:unless="${!#strings.isEmpty(ep?.error404_art)}"
-                   th:src="@{/assets/err404/duck.png(v=${theme.spec.version})}"
+                   th:src="@{/assets/err404/duck.png}"
                    th:alt="#{error404.duckAlt}" width="116" height="116" />
             </div>
 
@@ -132,8 +132,8 @@
         members: /*[[${#strings.defaultString(ep?.error404_badge_members, '')}]]*/ ''
       };
     </script>
-    <script th:src="@{/assets/err404/qrcode.js(v=${theme.spec.version})}"></script>
-    <script th:src="@{/assets/err404/err404.js(v=${theme.spec.version})}"></script>
+    <script th:src="@{/assets/err404/qrcode.js}"></script>
+    <script th:src="@{/assets/err404/err404.js}"></script>
   </th:block>
 
   <!-- ===================== 简洁版（error404_style=classic） ===================== -->

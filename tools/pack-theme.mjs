@@ -1,5 +1,5 @@
-// 主题打包：先算资源指纹，再在「暂存区」里把模板的 (v=${theme.spec.version})
-// 换成 (v=<版本>-<指纹>)，最后交给本地固定版本的 theme-package 打 zip。
+// 主题打包：先算资源指纹，再在「暂存区」里给模板内所有 @{/assets/...} 链接
+// 注入 (v=<版本>-<指纹>)，最后交给本地固定版本的 theme-package 打 zip。
 //
 // 为什么必须这么做：
 // Halo 把 /assets/** 当不可变资源，浏览器按「完整 URL」缓存。模板里只带版本号时，
@@ -7,8 +7,8 @@
 // CSS/JS —— 表现为「改了没生效」「样式错乱」。改成内容指纹后，只要构建产物字节变了，
 // URL 就变，缓存自然失效；内容没变则指纹不变，正常复用缓存。
 //
-// 源码模板保持原样（永远写 v=${theme.spec.version}），指纹只存在于安装包里，
-// 所以本地改模板不会污染工作区，check 阶段也能稳定校验写法。
+// 源码模板保持原样（不手写任何 v= 参数，避免与 Halo 自动追加的版本参数叠加），
+// 指纹只存在于安装包里，所以本地改模板不会污染工作区。
 
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -21,7 +21,6 @@ const root = process.cwd();
 const stage = join(root, '.pack-stage');
 // 清单放在暂存目录之外：暂存目录会被打包工具整体收进 zip，清单不能混进去。
 const manifestPath = join(root, '.pack-stage-manifest.json');
-const TOKEN = '(v=${theme.spec.version})';
 const CLI = join(root, 'node_modules/@halo-dev/theme-package-cli/index.js');
 
 function fail(message) {
@@ -125,21 +124,26 @@ for (const rel of desired) utimesSync(join(stage, rel), FIXED_TIME, FIXED_TIME);
 writeFileSync(manifestPath, `${JSON.stringify([...desired].sort(), null, 2)}\n`, 'utf8');
 
 // ── 3. 盖章 ────────────────────────────────────────────────────
-// 只替换 (v=${theme.spec.version}) 这一种写法（Thymeleaf 链接表达式里的版本参数），
-// 页面里 data-theme-version 之类的真实版本号保持原值，不受影响。
+// 源码模板不手写版本参数；打包时给所有 Thymeleaf 资源链接 @{.../assets/...} 统一注入
+// 内容指纹参数（版本值必须带引号：裸写会被 Thymeleaf 解析成减法）。页面里
+// data-theme-version 之类的真实版本号保持原值，不受影响。
 let stamped = 0;
 const untouched = [];
+const ASSET_LINK = /@\{([^{}]*?\/assets\/[^{}()]*?)\}/g;
 for (const file of walk(join(stage, 'templates'))) {
   if (!file.endsWith('.html')) continue;
   const source = readFileSync(file, 'utf8');
-  const count = source.split(TOKEN).length - 1;
+  let count = 0;
+  const next = source.replace(ASSET_LINK, (full, expr) => {
+    count += 1;
+    return `@{${expr}(v='${assetVersion}')}`;
+  });
   if (!count) continue;
-  // 版本值必须带引号：裸写 0.0.8-96594138 会被 Thymeleaf 解析成减法（数字指纹时必炸）
-  writeFileSync(file, source.split(TOKEN).join(`(v='${assetVersion}')`), 'utf8');
+  writeFileSync(file, next, 'utf8');
   stamped += count;
   untouched.push(relative(stage, file).replaceAll('\\', '/'));
 }
-if (!stamped) fail(`暂存模板里没找到任何 ${TOKEN}，检查模板是否改了资源引用写法`);
+if (!stamped) fail('暂存模板里没找到任何 @{/assets/...} 资源引用，检查模板是否改了资源引用写法');
 
 // ── 4. 打包 ────────────────────────────────────────────────────
 try {

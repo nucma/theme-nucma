@@ -83,7 +83,7 @@
   <!-- KuaiKanShiJieTi 单文件约 728KB，仅少数标题/画布用到：不做全站 preload。
        全站预载会在多数页面白耗带宽，并触发 Chrome「preloaded using link preload but not used」提示；
        字体已由 main.css 的 @font-face（font-display: swap）在真正用到时按需加载。 -->
-  <link rel="stylesheet" th:href="@{/assets/css/main.css(v=${theme.spec.version})}" />
+  <link rel="stylesheet" th:href="@{/assets/css/main.css}" />
   <script th:inline="javascript">
     (function() {
       var html = document.documentElement;
@@ -419,7 +419,7 @@
           id="shareCardDialog"
           class="share-card-dialog"
           aria-labelledby="shareCardTitle"
-          th:attr="data-qr-script=@{/assets/js/qr-encoder.js(v=${theme.spec.version})},
+          th:attr="data-qr-script=@{/assets/js/qr-encoder.js},
                    data-logo=${theme.config.navigation?.logo_mode == 'image' and !#strings.isEmpty(theme.config.navigation?.logo_image) ? theme.config.navigation.logo_image : (site.logo ?: '')},
                    data-brand=#{shareCard.brand},
                    data-brand-short=#{shareCard.brandShort},
@@ -544,7 +544,7 @@
     </div>
     <!-- 页脚样式「样式一」：样式与行为已外置到 src/footer/，模板只留开关与站点数据注入 -->
     <th:block th:if="${theme.config.footer?.footer_style == 'style12'}">
-      <link rel="stylesheet" th:href="@{/assets/footer/style12.css(v=${theme.spec.version})}" />
+      <link rel="stylesheet" th:href="@{/assets/footer/style12.css}" />
       <script th:inline="javascript">
         window.__NUCMA_FOOTER_12 = {
           archivesUri: /*[[${#strings.defaultString(site.routes?.archivesUri, '/archives')}]]*/ '/archives',
@@ -561,11 +561,11 @@
           copyright: /*[[${#strings.defaultString(theme.config.footer?.copyright, '')}]]*/ ''
         };
       </script>
-      <script defer th:src="@{/assets/footer/style12.js(v=${theme.spec.version})}"></script>
+      <script defer th:src="@{/assets/footer/style12.js}"></script>
     </th:block>
     <!-- 页脚样式「样式三」：样式与行为已外置到 src/footer/，模板只留开关与站点数据注入 -->
     <th:block th:if="${theme.config.footer?.footer_style == 'style33'}">
-      <link rel="stylesheet" th:href="@{/assets/footer/style33.css(v=${theme.spec.version})}" />
+      <link rel="stylesheet" th:href="@{/assets/footer/style33.css}" />
       <script th:inline="javascript">
         window.__NUCMA_FOOTER_33 = {
           archivesUri: /*[[${#strings.defaultString(site.routes?.archivesUri, '/archives')}]]*/ '/archives',
@@ -582,7 +582,7 @@
           copyright: /*[[${#strings.defaultString(theme.config.footer?.copyright, '')}]]*/ ''
         };
       </script>
-      <script defer th:src="@{/assets/footer/style33.js(v=${theme.spec.version})}"></script>
+      <script defer th:src="@{/assets/footer/style33.js}"></script>
     </th:block>
   </footer>
 
@@ -596,7 +596,7 @@
       placeholder: /*[[@{/assets/placeholder.svg}]]*/ "/assets/placeholder.svg"
     };
   </script>
-  <script defer th:src="@{/assets/js/main.js(v=${theme.spec.version})}"></script>
+  <script defer th:src="@{/assets/js/main.js}"></script>
   <th:block th:with="customJs=${theme.config.appearance?.custom_js}">
     <script th:if="${customJs != null and !#strings.isEmpty(customJs)}" th:utext="${customJs}"></script>
   </th:block>
