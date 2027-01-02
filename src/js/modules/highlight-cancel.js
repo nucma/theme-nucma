@@ -35,9 +35,12 @@ export function buildCancelCandidates(record, legacySigns, deviceSign) {
   return { known: known, candidates: candidates };
 }
 
-/** 是否可以把本次候选视为取消成功（从而停试探并设 gone 标记）。 */
+/** 是否可以把本次候选视为取消成功（从而停试探并设 gone 标记）。
+ *  优先采纳后端可选的 removedSign：明确回报实际移除的 sign，避免「已知 sign 他端已取消、
+ *  removed=false 仍被当成重复成功」的歧义（HALO-276）；旧版后端没有该字段时维持原判定。 */
 export function acceptCancelResult(result, candidate, knownSigns) {
   if (!result || typeof result !== 'object') return false;
+  if (typeof result.removedSign === 'string') return result.removedSign === candidate;
   if (result.removed === true) return true;
   return typeof result.removed === 'boolean' && (knownSigns || []).indexOf(candidate) >= 0;
 }

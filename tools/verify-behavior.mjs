@@ -131,6 +131,26 @@ check('HALO-276/277 错误候选不误停、正确候选停试且只减一次计
   assert.equal(cancelReflectedInRemote(1, [], 'hl-1'), true);
 });
 
+// HALO-276：后端若回 removedSign，以实际移除的 sign 为唯一停试信号（消除已知 sign 歧义）
+check('HALO-276 removedSign 精确匹配候选，缺字段时维持旧判定', () => {
+  const sign = 's' + 'd'.repeat(32);
+  assert.equal(acceptCancelResult({ removedSign: sign, removed: false }, sign, [sign]), true);
+  assert.equal(acceptCancelResult({ removedSign: 'other_sign', removed: true }, sign, [sign]), false);
+  assert.equal(acceptCancelResult({ removedSign: '', removed: false }, sign, [sign]), false);
+  assert.equal(acceptCancelResult({ removed: false }, sign, [sign]), true);
+  assert.equal(acceptCancelResult({ removed: false }, 'guess', [sign]), false);
+});
+
+// HALO-319：agree.exchange 主题侧双语兜底随界面语言切换，且不影响 exchangeSelected 传值
+check('HALO-319 agree.exchange 双语兜底与勾选传值不变', () => {
+  const gnTpl = read('templates/page_goodnight.html');
+  assert.match(gnTpl, /data-gn="agree\.exchange"\s+th:text="#\{goodnight\.agree\.exchange\}"/);
+  assert.match(gnTpl, /k==='agree\.exchange'&&lang\.indexOf\('zh'\)!==0/);
+  assert.match(gnTpl, /exchangeSelected:!!\(exchangeEl&&exchangeEl\.checked\)/);
+  assert.match(read('i18n/default.properties'), /^goodnight\.agree\.exchange=.+/m);
+  assert.match(read('i18n/en.properties'), /^goodnight\.agree\.exchange=.+/m);
+});
+
 // HALO-280：插件缺失/404 静默回落；已有划线后续分页失败或非 404 错误仍提示
 check('HALO-280 404 无数据静默、分页失败或非 404 错误仍提示', () => {
   assert.equal(shouldAnnouncePartialRemote(404, 0), false);

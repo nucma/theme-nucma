@@ -84,6 +84,13 @@
        全站预载会在多数页面白耗带宽，并触发 Chrome「preloaded using link preload but not used」提示；
        字体已由 main.css 的 @font-face（font-display: swap）在真正用到时按需加载。 -->
   <link rel="stylesheet" th:href="@{/assets/css/main.css}" />
+  <!-- HALO-007：main.css 按页拆分，下面只加载当前模板真正需要的分包，首屏不再下载全站样式 -->
+  <link rel="stylesheet" th:if="${_templateId == 'index' or _templateId == 'members' or _templateId == 'page_goodnight' or _templateId == 'page_gn-preview' or _templateId == 'page_claim'}" th:href="@{/assets/css/page-members.css}" />
+  <link rel="stylesheet" th:if="${_templateId == 'index' or _templateId == 'members' or _templateId == 'page_goodnight' or _templateId == 'page_gn-preview' or _templateId == 'page_claim'}" th:href="@{/assets/css/page-claim.css}" />
+  <link rel="stylesheet" th:if="${_templateId == 'submit'}" th:href="@{/assets/css/page-submit.css}" />
+  <link rel="stylesheet" th:if="${#strings.startsWith(_templateId, 'category') or _templateId == 'categories' or #strings.startsWith(_templateId, 'post') or #strings.startsWith(_templateId, 'page')}" th:href="@{/assets/css/page-topics.css}" />
+  <link rel="stylesheet" th:if="${_templateId == 'archives' or _templateId == 'author' or _templateId == 'tags' or _templateId == 'tag' or _templateId == 'moments' or _templateId == 'photos' or _templateId == 'photo' or #strings.startsWith(_templateId, 'category')}" th:href="@{/assets/css/page-archive.css}" />
+  <link rel="stylesheet" th:if="${_templateId == 'post' or #strings.startsWith(_templateId, 'post') or _templateId == 'page' or _templateId == 'page_about' or _templateId == 'doc'}" th:href="@{/assets/css/page-post.css}" />
   <script th:inline="javascript">
     (function() {
       var html = document.documentElement;
@@ -142,13 +149,19 @@
                hdrBrandEn=${navCfg?.brand_en},
                hdrCtaText=${navCfg?.header_cta_text},
                hdrCtaUrl=${#strings.defaultString(navCfg?.header_cta_url, '/members')},
-               hdrLogoChar=${!#strings.isEmpty(navCfg?.brand_en) ? #strings.substring(navCfg.brand_en, 0, 1) : (!#strings.isEmpty(navCfg?.brand_name) ? #strings.substring(navCfg.brand_name, 0, 1) : 'N')}"
+               hdrLogoChar=${!#strings.isEmpty(navCfg?.brand_en) ? #strings.substring(navCfg.brand_en, 0, 1) : (!#strings.isEmpty(navCfg?.brand_name) ? #strings.substring(navCfg.brand_name, 0, 1) : 'N')},
+               legacyCfg=${theme.config.content != null or theme.config.home != null or theme.config.globe != null or theme.config.error_page != null or theme.config.auth_page != null or theme.config.seo != null or theme.config.about != null or theme.config.submit != null}"
       th:classappend="${(seoPageType == 'article' ? ' page-article' : '') + (siteBgStyle == 'off' ? ' site-bg-off' : '') + (siteBgStyle == 'auto' and !heroKeepsTint ? ' site-bg-white' : '')}"
       th:data-template="${_templateId}"
       th:data-theme-version="${theme.spec.version}"
       th:style="${'--site-paper:' + (#strings.defaultString(theme.config.appearance?.site_bg_color, '#FFFFFF'))}">
   <div class="site-bg" aria-hidden="true"
        th:classappend="${' site-bg--' + siteBgStyle + (siteBgStyle == 'auto' ? ' site-bg--h-' + bgLayout : '')}"></div>
+  <!-- HALO-136：渲染期启动检测——老配置分组仍在 ConfigMap 时，站长无需打开设置页即可看到迁移指引 -->
+  <div th:if="${legacyCfg}" class="legacy-settings-banner" role="alert">
+    <span th:text="#{settings.legacyNotice}">检测到旧版主题配置结构，部分设置可能取默认值，请运行迁移脚本。</span>
+    <button type="button" class="legacy-settings-banner__close" th:aria-label="#{common.close}">&times;</button>
+  </div>
   <a class="skip-link" href="#mainContent" th:text="#{a11y.skipToContent}">跳到主要内容</a>
   <div th:if="${seoPageType == 'article'}"
        id="readingProgress"

@@ -1,0 +1,1653 @@
+/* 由 src/css/main.css 按页拆分生成（HALO-007）；仅在该页面模板按需加载 */
+
+/* ===== 成员网格 ===== */
+.members-list { display: flex; flex-direction: column; gap: var(--space-2xl); }
+/* 本页切换分组 / 搜索结果变化：列表先淡出并轻微上移，换完内容再淡入
+   （.is-group-switching / .is-search-switching 由 members.js 的 swapList 挂上） */
+.members-list { transition: opacity 160ms ease, transform 200ms cubic-bezier(0.22, 1, 0.36, 1); }
+.members-list.is-group-switching,
+.members-list.is-search-switching { opacity: 0; transform: translateY(6px); pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .members-list { transition: none; }
+  .members-list.is-group-switching,
+  .members-list.is-search-switching { transform: none; }
+}
+.member-group { }
+/* 无脚本兜底：?group= 落地时非当前分组先藏起来。
+   只在没跑脚本时生效 —— 有脚本时分组显示由 members.js 的 recompute 统一写 display，
+   两边都写会互相盖（内联 display 清掉后又会掉回这里的 display:none） */
+.member-group-title { display: flex; align-items: center; gap: var(--space-sm); font-size: 1rem; font-weight: 600; color: var(--text-primary); margin: 0 0 var(--space-md); }
+.member-group-count { font-size: 0.6875rem; padding: 1px 6px; border-radius: 999px; background: var(--bg-secondary); color: var(--text-tertiary); font-weight: 500; }
+/* 分组折叠：标题本身就是开关（整段文字 + 计数都是点击区），文字前的小三角
+   默认 ▼（展开），收起后转成 ▶；收起 = .is-folded，网格 display:none。
+   搜索/筛选时（.is-filtering）强制露出网格，避免搜到的人被折叠藏住。 */
+.member-group-toggle {
+  position: relative;
+  /* 快看世界体行框下沿空 5px，墨迹中心比行框中心高 2px；整块内容（文字 + 三角 + 计数）
+     往下挪 2px，视觉中心才落在左侧红条的中间（红条 = h2 边框，中心在 h2 盒中心） */
+  top: 2px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+/* 视觉上还是 36px 高的胶囊，但点击热区上下各外扩 8px、左右 6px（约 149×44），
+   手机上手指按得中；伪元素在按钮内部，点它等同点按钮，不改变布局尺寸 */
+.member-group-toggle::after {
+  content: '';
+  position: absolute;
+  inset: -8px -6px;
+}
+.member-group-toggle:focus-visible { outline: 2px solid var(--primary); outline-offset: 3px; border-radius: var(--radius-sm); }
+.member-group-caret {
+  flex: 0 0 auto;
+  width: 0;
+  height: 0;
+  border-left: 6px solid var(--primary);
+  border-top: 4.5px solid transparent;
+  border-bottom: 4.5px solid transparent;
+  /* 快看世界体的行框下沿空了约 5px（fontBoundingBox 22/6，实际墨迹只有 21/1），
+     glyph 的视觉中心比行框中心高 2px，三角只按 flex 居中会看起来偏低 —— 往上提 2px 才对得上文字 */
+  transform: translateY(-2px) rotate(90deg);
+  transform-origin: center;
+  transition: transform var(--transition-fast);
+}
+.member-group.is-folded .member-group-caret { transform: translateY(-2px) rotate(0deg); }
+.member-group.is-folded .member-grid { display: none; }
+.member-group.is-filtering .member-grid { display: grid; }
+@media (prefers-reduced-motion: reduce) {
+  .member-group-caret { transition: none; }
+}
+/* members / links 卡片样式统一为 links 风格 */
+/* 每行列数由后台「卡片每行列数」控制（默认 4），通过 --card-cols 变量注入 */
+.member-grid, .link-grid { display: grid; grid-template-columns: repeat(var(--card-cols, 4), minmax(0, 1fr)); gap: var(--space-md); min-width: 0; width: 100%; }
+.member-card, .link-card {
+  display: flex; flex-direction: row; align-items: center; gap: var(--space-md);
+  padding: var(--space-md); background: var(--bg-secondary);
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  transition: transform var(--transition-normal), border-color var(--transition-normal), box-shadow var(--transition-normal), background-color var(--transition-normal);
+  text-decoration: none;
+  box-shadow: var(--shadow-xs);
+  position: relative;
+  overflow: visible;
+  min-width: 0;
+  width: 100%;
+}
+.member-card {
+  --member-card-height: 84px;
+  min-height: var(--member-card-height);
+  /* 方案 A 精修横卡：头像 50px + 上下内距 14px + 边框 2px = 80px，卡高兜底 84px（与二维码浮层等高同源） */
+  gap: 10px;
+  padding: 14px 12px;
+  border-radius: 12px;
+}
+.member-card::before, .link-card::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px;
+  z-index: 2;
+  background: linear-gradient(180deg, var(--primary) 0%, var(--primary-light) 100%);
+  transform: scaleY(0); transform-origin: center;
+  transition: transform var(--transition-normal);
+  border-radius: 3px 0 0 3px;
+}
+.member-card:hover::before, .member-card:focus-visible::before, .member-card.is-badge-return::before,
+.link-card:hover::before, .link-card:focus-visible::before { transform: scaleY(1); }
+.member-card:hover, .member-card:focus-visible, .member-card.is-badge-return,
+.link-card:hover, .link-card:focus-visible {
+  border-color: rgba(var(--primary-rgb, 209,62,67), 0.45);
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-card-hover);
+}
+/* 悬停卡片需要排在相邻卡片之上，否则二维码浮层会被后绘制的卡片盖住 */
+.member-card:hover,
+.member-card:focus-within {
+  z-index: 3;
+}
+.member-avatar, .link-logo {
+  width: 48px; height: 48px;
+  border-radius: var(--radius-sm); object-fit: cover;
+  background: var(--bg-secondary);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 700; color: var(--primary); flex-shrink: 0; font-size: 1rem;
+  overflow: hidden;
+  transition: transform var(--transition-normal), box-shadow var(--transition-normal);
+}
+.member-card:hover .member-avatar,
+.link-card:hover .link-logo {
+  transform: scale(1.05);
+  box-shadow: 0 4px 10px rgba(var(--primary-rgb,209,62,67),0.15);
+}
+.member-avatar svg, .link-logo svg { width: 20px; height: 20px; color: var(--text-tertiary); }
+.member-avatar img, .link-logo img { width: 100%; height: 100%; border-radius: var(--radius-sm); object-fit: cover; }
+/* 认证徽章要压在头像右下角上层，头像自身不能裁切，改为只裁切头像图片 */
+.member-avatar { overflow: visible; }
+.member-avatar img { clip-path: inset(0 round var(--radius-sm)); }
+.member-info, .link-body { flex: 1 1 auto; min-width: 0; max-width: 100%; overflow: hidden; }
+/* 成员信息区改成纵向 flex：只为让「名称 + 徽章」那一行在 school/alias 模式（名称隐藏）时
+   能靠 order 排到学校名下面。块级布局下 order 无效，观感会变成徽章压在学校名上方。 */
+.member-card .member-info { display: flex; flex-direction: column; }
+/* 成员卡：默认显示成员名（「名称 + 学校」模式）；「只显示学校」模式（school/alias）时
+   模板会给 .member-name 追加 member-name-hidden 隐藏它，此时学校名升为主标识。
+   成员名即使隐藏仍留在 DOM，供工牌/搜索/签名读取 textContent。 */
+.member-name-hidden {
+  display: none;
+}
+.member-name, .link-name {
+  /* 这两处在模板里是 h3（成员名 / 友链名要进标题层级），
+     全局 h1-h6 会套 --font-display 与 700，这里显式拉回正文族与 600 */
+  font-family: var(--font-sans);
+  font-weight: 600; color: var(--text-primary);
+  font-size: 0.95rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  margin-bottom: 0.2rem;
+  transition: color var(--transition-fast);
+  overflow-wrap: anywhere;
+}
+.member-card:hover .member-name,
+.link-card:hover .link-name { color: var(--primary); }
+.member-name-row {
+  display: flex; align-items: center; gap: 6px;
+  min-width: 0; margin-bottom: 0.2rem;
+}
+.member-name-row .member-name { margin-bottom: 0; flex: 0 1 auto; min-width: 0; }
+.member-status-badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  /* 徽章跟在成员名后面（.member-name-row 里的普通子项）。
+     以前绝对定位钉在右下角 —— 那个角现在是「申请下架」垃圾桶，徽章再待在那里
+     就会把学校名截在路中间，学校名排不到垃圾桶前。 */
+  margin-top: 0;
+  /* 横向内距 6px→4px：三字徽章窄 4px，这 4px 全给名字 */
+  padding: 2px 4px;
+  font-size: 0.625rem;
+  font-weight: 600;
+  line-height: 1.3;
+  letter-spacing: 0.02em;
+  border-radius: 999px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.member-status-badge--verified {
+  color: #047857;
+  background: rgba(16, 185, 129, 0.1);
+  border-color: rgba(16, 185, 129, 0.24);
+}
+.member-status-badge--pending {
+  color: #b45309;
+  background: rgba(245, 158, 11, 0.12);
+  border-color: rgba(245, 158, 11, 0.3);
+}
+/* ---------- 「已认证」徽标的黑金款 ----------
+   沿用工作证黑金版（err404.css 的 .idcard.is-gold）那一套值，不另起一套金，
+   但按 20px 高、10px 字的小药丸尺度重新分过工：炭黑渐变卡面 + 金箔字 +
+   一枚带光的金色小点（工牌黑金版 .badge-status.is-vip 的同款记号，一眼能认出同一族）。
+   刻意不做镶边和高光：20px 的块上叠金框 + 镜面斜光会糊成一团，只留一层很淡的暖色描边。
+   后台「成员 → 认证标识」的「模板」列可逐成员切换；全局默认在插件设置里。 */
+.member-status-badge--verified-gold {
+  color: #f2d9a0;
+  /* 炭黑底：亮区带一点暖褐，纯中性灰会显得像塑料 */
+  background: linear-gradient(166deg, #0f0d0a 0%, #1c1812 24%, #322619 54%, #16110b 100%);
+  border-color: rgba(178, 148, 92, 0.34);
+  box-shadow: 0 1px 1.5px rgba(28, 18, 8, 0.18);
+}
+.member-status-badge--verified-gold::before {
+  content: "";
+  flex-shrink: 0;
+  width: 3px;
+  height: 3px;
+  margin-right: 3px;
+  border-radius: 50%;
+  background: #ffeab8;
+  box-shadow: 0 0 4px rgba(255, 234, 184, 0.8), 0 0 1px rgba(255, 255, 255, 0.9);
+}
+[data-theme="dark"] .member-status-badge--verified {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.34);
+}
+[data-theme="dark"] .member-status-badge--pending {
+  color: #fcd34d;
+  background: rgba(245, 158, 11, 0.16);
+  border-color: rgba(245, 158, 11, 0.36);
+}
+/* ⚠️ 必须排在上面那条暗色绿之后：两者特异性都是 0,2,0，写在前面会被暗色绿盖掉，
+   黑金徽标在暗色主题下会变成一枚绿胶囊（实测踩过）。 */
+[data-theme="dark"] .member-status-badge--verified-gold {
+  color: #f6e0b0;
+  /* 暗色下卡面本身就很深，底色整体提一档才分得开；描边同步压暗一档，不做亮金框 */
+  background: linear-gradient(166deg, #241e15 0%, #2f2618 26%, #3d3020 56%, #1d1710 100%);
+  border-color: rgba(178, 148, 92, 0.3);
+}
+.member-school, .link-desc {
+  font-size: 0.78rem; color: var(--text-tertiary);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+/* 学校行右侧只给右下角的垃圾桶让位（24px 宽 + right:6px = 30px）。
+   卡片内距 16px + .member-info 右内距 16px 已经把学校盒推到 32px 之外，
+   这里再补 4px（合计 36px）就够 —— 以前留 3.8rem 是给悬在右下角的徽章用的，
+   徽章搬走后再留那么多，学校名就会在离垃圾桶还有一大截的地方被截成省略号。 */
+.member-card .member-school {
+  padding-right: 0.25rem;
+}
+/* 首页成员区用的是扁平卡（.member-grid--plain 去掉了 .member-info 的 1.4rem 右内距），
+   那边学校行得自己把垃圾桶那 30px 让出来，否则长学校名会排到垃圾桶底下 */
+.member-grid--plain .member-card .member-school {
+  padding-right: 1.4rem;
+}
+/* 名称隐藏（school/alias）模式：学校行是主标识，样式升一级 */
+.member-card .member-info:has(.member-name-hidden) .member-school {
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  line-height: 1.35;
+  margin-bottom: 0;
+}
+/* 名称隐藏（school/alias）模式：卡片只剩学校一行文字。徽章现在跟名字同一行（那一行是空的），
+   直接留在前面会跑到学校名上方；把整行挪到最后，徽章仍排在学校名下面，与两行模式的观感一致。 */
+.member-card .member-info:has(.member-name-hidden) .member-name-row {
+  order: 2;
+  margin-bottom: 0;
+  margin-top: 0.32rem;
+}
+.member-card .member-info:has(.member-name-hidden) .member-school {
+  padding-right: 0;
+}
+.member-school-empty { color: var(--text-tertiary); opacity: 0.6; }
+
+/* 成员卡片认证状态：文字徽章在姓名行内，取代原先含义不清的头像角标 */
+.member-card-verified {
+  position: relative;
+}
+/* 点不动的卡（没 QQ 也没好友链接）：只把边框改成虚线（底色仍是白，跟可点卡一致），
+   鼠标放上去也不再抬起 / 变红 / 亮红条 —— 之前它有整套 hover 反馈，看着能点、点了没反应。 */
+.link-logo-text { font-weight: 800; color: var(--primary); font-size: 1.15rem; text-transform: uppercase; letter-spacing: 0.02em; }
+
+/* 友链 / 成员 分组与筛选 */
+.link-filters, .member-filters {
+  display: flex; flex-wrap: wrap; gap: 0.6rem;
+  margin-bottom: var(--space-xl);
+}
+.directory-filter-item {
+  display: inline-flex;
+  min-height: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  padding: 0.35rem 0.85rem;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-primary);
+  color: var(--text-secondary);
+  line-height: 1.2;
+  text-decoration: none;
+  transition: color var(--transition-fast), background-color var(--transition-fast),
+    border-color var(--transition-fast), box-shadow var(--transition-fast),
+    transform var(--transition-fast);
+}
+.link-filter-item, .member-filter-item,
+.photo-filter-item, .moment-tag {
+  gap: 6px;
+  border-radius: 999px;
+  font-size: 0.82rem; font-weight: 500;
+  white-space: nowrap;
+}
+.link-filter-item:hover, .member-filter-item:hover,
+.photo-filter-item:hover, .moment-tag:hover {
+  border-color: rgba(var(--primary-rgb,209,62,67),0.45);
+  color: var(--primary);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(var(--primary-rgb,209,62,67),0.08);
+}
+.link-filter-item.is-active, .member-filter-item.is-active,
+.photo-filter-item.is-active, .moment-tag.active {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--color-primary-content);
+  box-shadow: 0 5px 14px rgba(var(--primary-rgb,209,62,67),0.18);
+  transform: translateY(-1px);
+  /* 选中态除颜色外加粗：色盲用户不依赖红底色也能分辨当前项 */
+  font-weight: 700;
+}
+.link-filter-item.is-active:hover, .member-filter-item.is-active:hover {
+  border-color: var(--primary-dark);
+  background: var(--primary-dark);
+  color: var(--color-primary-content);
+}
+.link-filter-count, .member-filter-count,
+.photo-filter-count, .moment-tag-count {
+  font-size: 0.6875rem; padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(0,0,0,0.05);
+  font-weight: 600;
+}
+.link-filter-item.is-active .link-filter-count, .link-filter-item.is-active .member-filter-count,
+.member-filter-item.is-active .link-filter-count, .member-filter-item.is-active .member-filter-count,
+.photo-filter-item.is-active .photo-filter-count,
+.moment-tag.active .moment-tag-count {
+  background: rgba(255,255,255,0.28);
+  color: var(--white);
+}
+
+.link-groups { display: flex; flex-direction: column; gap: var(--space-2xl); }
+
+.directory-content { padding-inline: clamp(0.5rem, 2vw, 2rem); }
+/* 消掉容器内的第二层左右内距：外层 .container 已有 --content-gutter（24px），
+   再叠 2vw 会让筛选条/卡片/申请按钮比页头 logo 和页标题内缩 28.5px（页头与正文对不齐）。 */
+.container > .directory-content { padding-inline: 0; }
+.page-search {
+  width: clamp(260px, 28vw, 360px);
+  min-height: 44px;
+  margin: 0;
+  padding-inline: 0.85rem 0.55rem;
+  gap: 0.6rem;
+  color: var(--text-tertiary);
+  box-shadow: var(--shadow-xs);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast);
+}
+.page-search:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(var(--primary-rgb,209,62,67),0.12);
+}
+.page-search > svg { flex: 0 0 auto; }
+.page-search input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 42px;
+  border: 0;
+  outline: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.9rem;
+}
+.page-search input:focus-visible {
+  border-radius: 0;
+  box-shadow: none;
+}
+.page-search input::-webkit-search-cancel-button { display: none; }
+.link-search__count {
+  flex: 0 0 auto;
+  color: var(--text-tertiary);
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.link-search__clear {
+  width: 30px;
+  height: 30px;
+  flex: 0 0 30px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: color var(--transition-fast), background var(--transition-fast);
+}
+.link-search__clear:hover { color: var(--primary); background: rgba(var(--primary-rgb,209,62,67),0.09); }
+.link-card[hidden], .link-group[hidden] { display: none !important; }
+.link-search-empty { margin-top: 0; }
+.link-group-title, .member-group-title {
+  display: inline-flex; align-items: center; gap: var(--space-sm);
+  font-size: 1.02rem; font-weight: 700;
+  color: var(--text-primary); margin: 0 0 var(--space-md);
+  padding: 0.25rem 0.75rem 0.25rem 0.85rem;
+  border-left: 3px solid var(--primary);
+  background: rgba(var(--primary-rgb,209,62,67), 0.03);
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+}
+.link-group-count, .member-group-count {
+  font-size: 0.72rem; padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  color: var(--text-tertiary); font-weight: 600;
+}
+.link-group-title .link-group-count,
+.member-group-title .member-group-count {
+  background: rgba(var(--primary-rgb,209,62,67), 0.12);
+  color: var(--primary);
+}
+
+/* ===== 成员卡片容器与详情入口 ===== */
+.member-card-slot { position: relative; display: flex; min-width: 0; }
+.member-card-slot > .member-card { flex: 1 1 auto; }
+/* 16px：右上角眼睛按钮 24px 宽、right:6px，扣掉卡片自身 16px 内距后只需要 16px 就能让
+   名字不被按钮压住（以前给 1.4rem 白占 6px 名字宽度） */
+.member-card-slot .member-info { padding-right: 1rem; }
+/* 首页成员区块用紧凑卡（不带详情预览按钮），去掉为按钮预留的右内距 */
+.member-grid--plain .member-card-slot .member-info { padding-right: 0; }
+.member-preview-trigger {
+  position: absolute;
+  top: 6px;
+  right: 6px;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--transition-fast), color var(--transition-fast),
+    background-color var(--transition-fast), border-color var(--transition-fast);
+}
+.member-preview-trigger svg { width: 13px; height: 13px; }
+/* ⚠️ 悬停类规则必须关在「真鼠标」的门里（11-15）：
+   iOS Safari 的规矩是「带 :hover 样式的元素，第一次点只给悬停、第二次才触发动作」——
+   眼睛按钮有 :hover（换主色 + 白底圈），于是在手机上第一次点眼睛只是把圈点亮，卡片不弹，
+   用户就以为要「点两次」。把 :hover 全部收进 (hover:hover)+(pointer:fine) 后，
+   触屏端匹配不到任何悬停样式，第一次点就是真点击。
+   同理，靠 :hover 才显形的显隐也一起收进来 —— 触屏那边用「常显 / 选中后显」另一套。 */
+@media (hover: hover) and (pointer: fine) {
+  .member-card-slot:hover .member-preview-trigger,
+  .member-card-slot:has(:focus-visible) .member-preview-trigger,
+  .member-preview-trigger:focus-visible {
+    opacity: 1;
+  }
+  .member-preview-trigger:hover {
+    color: var(--primary);
+    background: var(--bg-primary);
+    border-color: rgba(var(--primary-rgb, 209, 62, 67), 0.35);
+  }
+}
+.member-preview-trigger:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+/* 申请下架：与眼睛按钮同尺寸、同显隐规则、同配色，一个在右下角一个在右上角。
+   破坏性入口靠位置区分就够，不要用实心红抢视觉——两块红会让人以为卡片有两个主按钮。 */
+.member-withdraw-trigger {
+  position: absolute;
+  right: 6px;
+  bottom: 6px;
+  top: auto;
+  z-index: 4;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity var(--transition-fast), color var(--transition-fast),
+    background-color var(--transition-fast), border-color var(--transition-fast);
+}
+.member-withdraw-trigger svg { width: 13px; height: 13px; }
+/* 同眼睛按钮：悬停显隐 + 悬停配色只给真鼠标，触屏靠下面「选中后显」 */
+@media (hover: hover) and (pointer: fine) {
+  .member-card-slot:hover .member-withdraw-trigger,
+  .member-card-slot:has(:focus-visible) .member-withdraw-trigger,
+  .member-withdraw-trigger:focus-visible {
+    opacity: 1;
+  }
+  .member-withdraw-trigger:hover {
+    /* 与 .member-preview-trigger:hover 完全一致：同一个圈、同一个主色 */
+    color: var(--primary);
+    background: var(--bg-primary);
+    border-color: rgba(var(--primary-rgb, 209, 62, 67), 0.35);
+  }
+}
+.member-withdraw-trigger:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+/* 触屏 / 窄屏：没有 hover，两个入口只能靠常显才点得到；但一排卡片各挂两个图标，
+   列表就变成一片开关。于是分工：
+     眼睛（查看详情）—— 常显，最常用的动作一步到位；
+     点卡片本体 —— 一下直接跳转（不再拦截第一次点击做选中）；
+     垃圾桶（申请下架）—— 触屏端卡片上不挂，入口放进工牌底栏（.member-badge-withdraw）。
+     卡片 touch-action: manipulation 关掉双击缩放等待，触屏 :hover 浮起复位防回列表后卡片粘住悬停。 */
+@media (hover: none), (max-width: 640px) {
+  /* 手指按上去的落点误差比鼠标大得多：视觉还是 13px 的图标，热区放大到 32px，
+     并且关掉 touch-action 的缩放/双击语义（多出来的这一圈不会压住名字，见下面 padding） */
+  .member-preview-trigger,
+  .member-withdraw-trigger {
+    width: 32px;
+    height: 32px;
+    top: 3px;
+    right: 3px;
+    touch-action: manipulation;
+  }
+  .member-withdraw-trigger { bottom: 3px; top: auto; }
+  .member-preview-trigger svg,
+  .member-withdraw-trigger svg { width: 15px; height: 15px; }
+  .member-preview-trigger { opacity: 1; }
+  .member-withdraw-trigger { opacity: 0; pointer-events: none; }
+  .member-card { touch-action: manipulation; }
+  .member-card:hover { transform: none; box-shadow: var(--shadow-xs); }
+  /* 仅无跳转目标的 <div> 卡保留点一下露出下架图标（JS 只为这类卡挂 .is-picked） */
+  .member-card-slot.is-picked .member-withdraw-trigger { opacity: 1; pointer-events: auto; }
+  /* 眼睛常显后要给名字让位，否则长名字会被右上角按钮压住。
+     用 :has() 限定「真有这个按钮」的卡（首页紧凑卡不带） */
+  .member-card-slot:has(.member-preview-trigger:not(.member-preview-trigger--hidden)) .member-info { padding-right: 2rem; }
+}
+/* 上面那套的「不靠媒体查询」副本：媒体查询只认浏览器自报的 hover/pointer，
+   笔电、平板、安卓笔、App 内置浏览器经常报错（把触屏报成 hover:hover）。
+   members.js 一旦收到真实 touchstart 就给 <html> 挂 .is-touch，走同一套规则。
+   选择器多带一层 .member-card-slot 是为了压过上面的 :hover 显隐（同为 0,3,x）。 */
+html.is-touch .member-card-slot .member-preview-trigger { opacity: 1; }
+html.is-touch .member-card-slot .member-withdraw-trigger { opacity: 0; pointer-events: none; }
+html.is-touch .member-card { touch-action: manipulation; }
+html.is-touch .member-card:hover { transform: none; box-shadow: var(--shadow-xs); }
+html.is-touch .member-card-slot.is-picked .member-withdraw-trigger { opacity: 1; pointer-events: auto; }
+html.is-touch .member-card-slot .member-preview-trigger,
+html.is-touch .member-card-slot .member-withdraw-trigger { touch-action: manipulation; }
+.no-js .member-withdraw-trigger { display: none; }
+
+/* ===== 成员卡「方案 A 精修横卡」（0.2.50） =====
+   定稿要点：
+   1. 眼睛（右上，开工作证）与垃圾桶（右下，申请下架）上下同列对齐：同宽 26px、同 right:8px，裸图标无圆圈；
+   2. 垃圾桶默认隐藏（且 pointer-events:none 不挡点击），鼠标指向卡片槽位才浮现；触屏保持选中 .is-picked 后露出；
+   3. 「已认证 / 待补全」胶囊原位留在名字后面（含黑金款），无头像成员用柔和配色字标替代灰色人形剪影；
+   4. 悬停去掉左侧红条、头像放大与名字变红，只留描边变红 + 轻抬 2px + 柔和投影；不可点卡仍保持虚线框不动。 */
+html .member-card.member-card,
+html [data-visual-style="portal"] .member-card {
+  --member-card-height: 84px;
+  min-height: var(--member-card-height);
+  padding: 14px 12px;
+  gap: 10px;
+  border-radius: 12px;
+  background: var(--bg-primary);
+  box-shadow: 0 1px 2px rgba(20, 24, 40, 0.03);
+}
+html .member-card.member-card::before { display: none; }
+html .member-card.member-card:hover,
+html .member-card.member-card:focus-visible,
+html .member-card.member-card.is-badge-return,
+html [data-visual-style="portal"] .member-card.member-card:hover,
+html [data-visual-style="portal"] .member-card.member-card:focus-visible {
+  border-color: rgba(var(--primary-rgb, 209, 62, 67), 0.38);
+  background: var(--bg-primary);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px -14px rgba(30, 25, 40, 0.16);
+}
+html .member-card.member-card:hover .member-name,
+html .member-card.member-card:focus-visible .member-name,
+html [data-visual-style="portal"] .member-card:hover .member-name { color: var(--text-primary); }
+html .member-card.member-card:hover .member-avatar,
+html .member-card.member-card:focus-visible .member-avatar { transform: none; box-shadow: none; }
+
+.member-card .member-avatar {
+  width: 50px; height: 50px; border-radius: 11px;
+}
+.member-card .member-avatar img {
+  border-radius: 11px;
+  clip-path: inset(0 round 11px);
+}
+.member-avatar-mono {
+  width: 100%; height: 100%; border-radius: inherit;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14.5px; font-weight: 650; letter-spacing: -0.5px;
+  line-height: 1; user-select: none; flex: none;
+}
+.member-avatar-mono--0 { background: #fdf1f0; color: #b85652; }
+.member-avatar-mono--1 { background: #f0f5fd; color: #4a6da7; }
+.member-avatar-mono--2 { background: #f2f8f3; color: #4b8560; }
+.member-avatar-mono--3 { background: #fbf6ec; color: #9c7a38; }
+.member-avatar-mono--4 { background: #f5f2fb; color: #715c9e; }
+.member-avatar-mono--5 { background: #eef8f8; color: #3f7e80; }
+.member-avatar-mono--6 { background: #fdf2f7; color: #a85b7e; }
+.member-avatar-mono--7 { background: #f4f7ef; color: #647f3d; }
+[data-theme="dark"] .member-avatar-mono--0 { background: rgba(232, 120, 115, 0.14); color: #f2a6a1; }
+[data-theme="dark"] .member-avatar-mono--1 { background: rgba(114, 162, 232, 0.14); color: #a3c4f2; }
+[data-theme="dark"] .member-avatar-mono--2 { background: rgba(110, 200, 140, 0.13); color: #9adbb4; }
+[data-theme="dark"] .member-avatar-mono--3 { background: rgba(224, 182, 98, 0.14); color: #e8c98b; }
+[data-theme="dark"] .member-avatar-mono--4 { background: rgba(166, 142, 228, 0.15); color: #c7b3f0; }
+[data-theme="dark"] .member-avatar-mono--5 { background: rgba(100, 198, 200, 0.13); color: #97dcde; }
+[data-theme="dark"] .member-avatar-mono--6 { background: rgba(228, 130, 178, 0.14); color: #eda8c9; }
+[data-theme="dark"] .member-avatar-mono--7 { background: rgba(162, 196, 108, 0.13); color: #bdd697; }
+.member-card .member-status-badge {
+  padding: 1.5px 5px;
+  border-radius: 5px;
+  font-size: 0.625rem;
+  line-height: 1.4;
+}
+.member-card .member-status-badge--pending,
+.member-status-badge--pending {
+  color: #9c7440;
+  background: rgba(232, 182, 104, 0.16);
+  border-color: rgba(224, 170, 88, 0.32);
+}
+[data-theme="dark"] .member-card .member-status-badge--pending {
+  color: #e5c48e;
+  background: rgba(224, 178, 100, 0.15);
+  border-color: rgba(224, 178, 100, 0.28);
+}
+.member-card .member-claim-pill {
+  cursor: pointer;
+  flex: none;
+  position: relative;
+  z-index: 2;
+  user-select: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.member-card .member-claim-pill:hover {
+  color: #92400e;
+  background: rgba(245, 158, 11, 0.24);
+  border-color: rgba(245, 158, 11, 0.5);
+}
+[data-theme="dark"] .member-card .member-claim-pill:hover {
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.26);
+  border-color: rgba(245, 158, 11, 0.5);
+}
+.member-card .member-claim-pill:focus-visible {
+  outline: 2px solid rgba(245, 158, 11, 0.55);
+  outline-offset: 1px;
+}
+.member-preview-trigger.member-preview-trigger--hidden { display: none !important; }
+.member-card-slot .member-info { padding-right: 20px; }
+.member-card .member-name-row { gap: 5px; }
+.member-card .member-name { font-size: 0.9375rem; }
+.member-card .member-school,
+.member-grid--plain .member-card .member-school { padding-right: 0; }
+
+.member-preview-trigger,
+.member-withdraw-trigger {
+  width: 26px; height: 26px;
+  right: 8px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-tertiary);
+  display: grid;
+  place-items: center;
+  transition: opacity var(--transition-fast), color var(--transition-fast), transform var(--transition-normal);
+}
+.member-preview-trigger {
+  top: 7px; bottom: auto;
+  opacity: 1; pointer-events: auto;
+}
+.member-withdraw-trigger {
+  bottom: 7px; top: auto;
+  opacity: 0; pointer-events: none;
+}
+.member-preview-trigger svg,
+.member-withdraw-trigger svg { width: 14px; height: 14px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .member-preview-trigger:hover,
+  .member-withdraw-trigger:hover,
+  .member-card-slot:hover .member-preview-trigger:hover,
+  .member-card-slot:hover .member-withdraw-trigger:hover {
+    color: var(--primary);
+    background: transparent;
+    border-color: transparent;
+  }
+  .member-card-slot:hover .member-withdraw-trigger,
+  .member-card-slot:focus-within .member-withdraw-trigger,
+  .member-withdraw-trigger:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+  /* 指针落在眼睛/垃圾桶（卡的兄弟节点）上也算悬停这张卡：卡片与两枚图标一起抬 2px，绝不掉队 */
+  html:not(.is-touch) .member-card-slot:hover .member-card.member-card,
+  html:not(.is-touch) .member-card-slot:focus-within .member-card.member-card {
+    transform: translateY(-2px);
+  }
+  html:not(.is-touch) .member-card-slot:hover .member-preview-trigger,
+  html:not(.is-touch) .member-card-slot:hover .member-withdraw-trigger,
+  html:not(.is-touch) .member-card-slot:focus-within .member-preview-trigger,
+  html:not(.is-touch) .member-card-slot:focus-within .member-withdraw-trigger,
+  html:not(.is-touch) .member-card-slot:has(.member-card.is-badge-return) .member-preview-trigger,
+  html:not(.is-touch) .member-card-slot:has(.member-card.is-badge-return) .member-withdraw-trigger {
+    transform: translateY(-2px);
+  }
+}
+
+@media (hover: none), (max-width: 640px) {
+  .member-preview-trigger,
+  .member-withdraw-trigger {
+    width: 32px; height: 32px; right: 4px;
+    touch-action: manipulation;
+  }
+  .member-preview-trigger { top: 4px; bottom: auto; }
+  .member-withdraw-trigger { bottom: 4px; top: auto; }
+  .member-preview-trigger svg,
+  .member-withdraw-trigger svg { width: 15px; height: 15px; }
+}
+
+/* ===== 成员筛选条 ===== */
+.member-filter-bar {
+  /* 标签栏吸顶：JS 把 --members-filter-sticky-top 同步为站点吸顶页头的实际底边高度，避开页头。
+     未吸顶用与共用底板同参数的毛玻璃；吸顶后自身透明，透出 body::before 那块与页头共用的毛玻璃，零接缝、无底线。 */
+  position: sticky;
+  top: var(--members-filter-sticky-top, 70px);
+  z-index: 50;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-lg);
+  padding: 0.5rem 0 0.55rem;
+  border-bottom: 0;
+  background: color-mix(in srgb, var(--frost-bg, var(--bg-primary)) 80%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+  box-shadow: none;
+  transition: background-color 0.2s ease;
+}
+.member-filter-bar.is-stuck {
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  border-bottom: 0;
+  box-shadow: none;
+}
+.member-filter-bar .member-filters {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  /* 分组标签多了改为单行横向左右滑动；隐藏细滚动条 */
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  /* 给胶囊阴影（0 5px 14px）留出 18px 纵向 / 16px 横向弥散空间，避免 overflow 与 mask 把红色光晕裁成方框；
+     用等量负外边距抵消新增内边距，保持筛选条总高、首个胶囊左缘与右侧搜索框位置完全不变。 */
+  padding: 18px 16px;
+  margin: calc(-18px + 0.08rem) -16px;
+}
+.member-filter-bar .member-filters::-webkit-scrollbar { width: 0; height: 0; display: none; }
+.member-filter-bar .member-filters .member-filter-item {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  /* 边框与字重直接在首帧就定型，不等 JS 加 .glider-ready，避免刷新瞬间先闪一下灰色描边再消失；
+     背景色不在此动，保证无脚本时 .is-active 的红底仍然生效。 */
+  border-color: transparent;
+  box-shadow: none;
+  font-weight: 600;
+}
+
+/* ===== 标签选中红底共享滑块（丝滑切换过渡） ===== */
+.member-filter-bar .member-filters {
+  position: relative;
+}
+.member-filter-glider {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  border-radius: 999px;
+  background: var(--primary);
+  box-shadow: 0 5px 14px rgba(var(--primary-rgb, 209, 62, 67), 0.18);
+  pointer-events: none;
+  opacity: 1;
+  will-change: transform, width;
+  transition:
+    transform 420ms cubic-bezier(0.22, 1.08, 0.36, 1),
+    width 420ms cubic-bezier(0.22, 1.08, 0.36, 1),
+    height 420ms cubic-bezier(0.22, 1.08, 0.36, 1),
+    opacity 0.2s ease;
+}
+.member-filter-glider.no-anim {
+  transition: none !important;
+}
+.member-filter-glider.is-empty {
+  opacity: 0;
+}
+.member-filter-bar .member-filters .member-filter-item {
+  position: relative;
+  z-index: 1;
+}
+/* 未启用共享滑块时保留原 .is-active 红底兜底；定位完成加 .glider-ready 后胶囊底色透明，露出下方滑行红块 */
+.member-filter-bar .member-filters.glider-ready .member-filter-item {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  /* 选中前后字重保持一致，避免 500↔700 切换导致胶囊宽度跳动、相邻胶囊位移抖动 */
+  font-weight: 600;
+  transition: color 0.2s cubic-bezier(0.4, 0, 0.2, 1), background-color 0.2s ease;
+}
+.member-filter-bar .member-filters.glider-ready .member-filter-item:hover {
+  background-color: rgba(var(--primary-rgb, 209, 62, 67), 0.06);
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+}
+.member-filter-bar .member-filters.glider-ready .member-filter-item.is-active,
+.member-filter-bar .member-filters.glider-ready .member-filter-item.is-active:hover {
+  background-color: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: var(--color-primary-content, #fff);
+  font-weight: 600;
+  transform: none;
+}
+.member-filter-bar .member-filters .member-filter-item:hover {
+  border-color: transparent;
+  box-shadow: none;
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .member-filter-glider {
+    transition: none;
+  }
+  .member-filter-bar .member-filters.glider-ready .member-filter-item {
+    transition: none;
+  }
+}
+@media (max-width: 640px) {
+  .member-filter-bar { padding: 0.4rem 0 0.45rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .member-filter-bar { transition: none; }
+}
+
+/* ===== 标签栏边缘渐隐（Scroll edge fade，fadeSize 36px / duration 200ms） =====
+   三段式 mask：底层实色块 exclude 掉左右两条渐变透明带，只作用在容器自身的 alpha 上，
+   半透明地透出吸顶栏实底或页面背景；不裁切胶囊内容，未溢出或脚本未跑时 --sef-left/right 为 0px（内容完全可见）。 */
+@property --sef-left {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+@property --sef-right {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+.member-filter-bar .member-filters.sef {
+  --sef-fade-size: 36px;
+  --sef-duration: 200ms;
+  --sef-dir: right;
+  --sef-start-pos: 0;
+  --sef-end-pos: 100%;
+  scroll-padding-inline: var(--sef-fade-size);
+}
+
+.member-filter-bar .member-filters.sef:dir(rtl) {
+  --sef-dir: left;
+  --sef-start-pos: 100%;
+  --sef-end-pos: 0;
+}
+
+.member-filter-bar .member-filters.sef {
+  -webkit-mask-image: linear-gradient(#000, #000), linear-gradient(to var(--sef-dir), #000, transparent), linear-gradient(to var(--sef-dir), transparent, #000);
+  -webkit-mask-position: 0 0, var(--sef-start-pos) 0, var(--sef-end-pos) 0;
+  -webkit-mask-size: 100% 100%, var(--sef-left) 100%, var(--sef-right) 100%;
+  -webkit-mask-repeat: repeat, no-repeat, no-repeat;
+  mask-image: linear-gradient(#000, #000), linear-gradient(to var(--sef-dir), #000, transparent), linear-gradient(to var(--sef-dir), transparent, #000);
+  mask-position: 0 0, var(--sef-start-pos) 0, var(--sef-end-pos) 0;
+  mask-size: 100% 100%, var(--sef-left) 100%, var(--sef-right) 100%;
+  mask-repeat: repeat, no-repeat, no-repeat;
+  mask-mode: alpha;
+  mask-composite: subtract, add, add;
+}
+
+/* 有脚本时：JS 直接写 --sef-left / --sef-right，用 @property 注册的 <length> 过渡平滑跟随（200ms） */
+.member-filter-bar .member-filters.sef.sef-js {
+  transition: --sef-left var(--sef-duration) ease-out, --sef-right var(--sef-duration) ease-out;
+}
+
+/* 无脚本渐进增强：支持 scroll(self inline) 的浏览器直接由 CSS 时间轴驱动；不支持时保持初始 0px 全显 */
+@supports (animation-timeline: scroll()) {
+  .member-filter-bar .member-filters.sef:not(.sef-js) {
+    animation: sef-reveal-start linear both, sef-hide-end linear both;
+    /* 滚动驱动动画显式 auto 时长：简写默认 0s 会让关键帧范围退化，必须显式声明 */
+    animation-duration: auto;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 var(--sef-fade-size), calc(100% - var(--sef-fade-size)) 100%;
+  }
+
+  @keyframes sef-reveal-start {
+    to { --sef-left: var(--sef-fade-size); }
+  }
+
+  @keyframes sef-hide-end {
+    from { --sef-right: var(--sef-fade-size); }
+  }
+}
+
+/* 减少动态：取消带宽过渡与 CSS 时间轴动画，直接静态呈现（有脚本时按当前可滚状态立即切带宽，无脚本时全显） */
+@media (prefers-reduced-motion: reduce) {
+  .member-filter-bar .member-filters.sef {
+    animation: none;
+    transition: none;
+  }
+}
+
+/* ===== 分批加载提示 ===== */
+.member-feed-sentinel {
+  padding: var(--space-lg) 0 var(--space-sm);
+  text-align: center;
+}
+.member-feed-sentinel[hidden] { display: none; }
+.member-feed-status { font-size: 0.78rem; color: var(--text-tertiary); }
+/* 拼音资源加载失败提示：页头搜索框下方，错误色 + 行内重试按钮（#16） */
+.member-pinyin-hint {
+  margin: var(--space-sm) 0 0;
+  font-size: 0.78rem;
+  color: var(--color-error);
+}
+.member-pinyin-hint button {
+  border: 0;
+  background: none;
+  padding: 0;
+  margin-left: var(--space-xs);
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+.member-pinyin-hint button:focus-visible { outline: 2px solid var(--color-error); outline-offset: 2px; }
+
+/* ===== 成员详情 · 复用 404 挂绳工牌场景 ===== */
+/* 弹窗打开时锁背景滚动。不能用 html/body 的 overflow:hidden —— 那会破坏
+   内页 sticky 吸顶页头（.nh-hd-shell），让页头被顶出视口（表现为「header 消失」）。
+   改由 JS 在打开时给 body 记 scrollY 并置 position:fixed 冻结滚动，关闭时还原。 */
+html.member-badge-open body {
+  position: fixed;
+  inset: 0 0 auto 0;
+  width: 100%;
+  overflow: hidden;
+}
+
+.member-badge {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-badge);
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  /* 金箔视频按「不小于录制尺寸」渲染，小屏时元素会超出视口，这里负责裁掉 */
+  overflow: hidden;
+  /* 关闭时等淡出跑完再藏；打开时不延迟，否则首帧不可见、focus() 会落空 */
+  transition: opacity 0.3s ease, visibility 0s linear 0.3s;
+}
+.member-badge:focus {
+  /* 深链落地时焦点交给弹层容器（不是返回按钮），容器只负责把焦点收进弹层，不画环 */
+  outline: none;
+}
+.member-badge.is-open {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0.3s ease, visibility 0s;
+}
+/* 操作条等卡片落稳再淡入：入场是「从卡扣处松手往下掉」，下落途中卡片会短暂掠过
+   屏幕底部这一段，按钮这时已经在那儿就会显得「压在卡上」。延迟 0.45s 正好错过下落段。
+   ⚠️ 必须排除 is-previewing：animation 的 both 收尾态会盖掉 .is-previewing 的 opacity:0，
+   预览分享图时操作条就藏不住了。 */
+.member-badge.is-open:not(.is-previewing) .member-badge-bar {
+  animation: memberBadgeBarIn 0.28s ease 0.45s both;
+}
+@keyframes memberBadgeBarIn {
+  from { opacity: 0; transform: translate(-50%, 10px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .member-badge.is-open:not(.is-previewing) .member-badge-bar { animation: none; }
+}
+
+.member-badge-shade {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  /* 纯中性压暗：之前叠了一层红色径向光，像为了烘托气氛硬打的灯，撤掉 */
+  background: rgba(14, 12, 12, 0.78);
+  /* 11-16 性能：blur 7px + saturate 全屏每帧重算，拖动时整页掉帧。
+     降到 4px、去掉 saturate；黑金卡那档直接关掉（见下方 is-gold 覆盖）。 */
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+}
+
+/* 黑金氛围层：金箔碎屑飘落，盖在遮罩之上、工牌之下。
+   三层 z 轴：遮罩 0 → 金箔 1 → 工牌物理层 2 → 底部操作条 3。
+   pointer-events:none 是硬要求：这层铺满全屏，否则会把「点遮罩关闭」和卡片拖拽全吃掉。 */
+.member-badge-foil {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  opacity: 0;
+  /* 跟着弹层一起淡入，但要比遮罩快：金屑是「从上沿喷下来」的，
+     层淡入拖到 0.45s 会把入场最猛的前半段盖掉，看得只剩后段飘落 */
+  transition: opacity 0.26s ease 0.02s;
+}
+/* 只有黑金卡（is-gold）才飘金箔：用户 11-15 口径。
+   两个类都要（is-open 控制生命周期、is-gold 控制配色），别写成只判 is-gold ——
+   那样关弹层时不会淡出；也要和 members.js 里「只在 gold 时 start()」配套，
+   这条只是兜样式（万一有别的入口把 is-gold 后加/后摘，画面也不会露馅）。 */
+.member-badge.is-open.is-gold .member-badge-foil { opacity: 1; }
+
+/* 金箔循环片：原版画质逐帧预录（VP9 带真 alpha、恒定 60fps、10s 严格周期首尾同帧），
+   硬解码，主线程零粒子计算。素材自带透明通道（WebM 的 ALPHA_MODE=1），直接叠即可 ——
+   ⚠️ 绝不能加 mix-blend-mode:screen：screen 在这套 stacking 里会把成员页整个吃成黑色
+   （11-16 踩坑）。透明片直接叠，碎片间透出遮罩下的成员页，才是通透的观感。
+   不支持 WebM / 自动播放被拒时 JS 不加 .is-foil-video，继续用上面的 canvas。 */
+.member-badge-foil-video {
+  position: absolute;
+  /* 跨设备适配（11-16 用户口径：录一个尺寸、按设备放大，保观感）：
+     录制基准 1920×990 是「1 个 CSS px = 1 个粒子像素」的标定尺寸。
+     宽高都取 max(视口, 基准)（用 width/height:100% + min-width/min-height 实现，比
+     max() 在绝对定位元素上可靠），再由 object-fit:cover 等比填满 ——
+     等价于缩放系数 = max(1, cover)：小屏/笔记本永远 1:1（粒子物理大小与 canvas 版完全一致，
+     只是视野裁掉边缘），只有视口超过 1920×990 的大屏才等比放大。
+     ⚠️ 不要退回 width/height:100% + cover：那在小屏会把视频缩小（粒子跟着变小），
+        正是「金箔变小了」的根因。 */
+  left: 50%;
+  top: 50%;
+  width: 100%;
+  height: 100%;
+  min-width: 1920px;
+  min-height: 990px;
+  max-width: none;
+  max-height: none;
+  transform: translate(-50%, -50%);
+  z-index: 1;
+  display: block;
+  object-fit: cover;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.26s ease 0.02s;
+  /* 入场：从上往下揭开，模拟 Canvas 版金屑从上方飘落铺满，而非一打开就满屏。
+     mask-size 是标准可动画属性（自定义属性默认不能过渡）；纯黑 mask 从上往下展开。
+     mask 只盖视频层，不影响卡片与遮罩；展开完成后停在 100%，不占额外合成。 */
+  -webkit-mask-image: linear-gradient(#000, #000);
+  mask-image: linear-gradient(#000, #000);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: top;
+  mask-position: top;
+  -webkit-mask-size: 100% 0%;
+  mask-size: 100% 0%;
+}
+.member-badge.is-open.is-gold.is-foil-video .member-badge-foil-video {
+  opacity: 1;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  transition: opacity 0.26s ease 0.02s, -webkit-mask-size 1.35s cubic-bezier(.22, .68, .3, 1) 0.04s,
+    mask-size 1.35s cubic-bezier(.22, .68, .3, 1) 0.04s;
+}
+.member-badge.is-foil-video .member-badge-foil { display: none; }
+/* 入场揭开结束就把 mask 摘掉：带 mask 的图层每来一帧视频都要重做一次遮罩混合，
+   拖动时这笔开销全部压在合成线程上（用户反馈「拖动有点掉帧」）。
+   1.45s 后（揭开 1.35s + 余量）由 JS 挂上 is-foil-ready，视频层回归普通图层。 */
+.member-badge.is-foil-ready .member-badge-foil-video {
+  -webkit-mask-image: none;
+  mask-image: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .member-badge-foil-video { display: none; }
+}
+/* 系统要求减少动效时整层不出现：canvas 里虽然也不跑，但留一块不透明画布反而更脏 */
+@media (prefers-reduced-motion: reduce) {
+  .member-badge-foil { display: none; }
+}
+
+/* 黑金卡（is-gold）专用：径向遮罩——中心（工牌背后）留暗底给金箔反光，
+   四周放开透出成员公示页，避免整屏死黑、像盖了块黑布。
+   screen 混合的金箔在纯黑上看不出层次，需要底下隐约透出页面才有通透感。 */
+#memberBadge.is-gold .member-badge-shade {
+  background: radial-gradient(ellipse 85% 75% at 50% 46%,
+    rgba(11, 9, 8, 0.985) 0%,
+    rgba(13, 11, 10, 0.96) 44%,
+    rgba(16, 13, 12, 0.92) 76%,
+    rgba(18, 15, 14, 0.88) 100%);
+  /* 全屏 backdrop 每帧重算是拖动卡顿主因，金卡档直接关掉。 */
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+/* 底色黑下去以后金屑要跟着「更有金属味」，而不是更亮：
+   原来 brightness(1.12) 把贝壳金推成了白色，一屏白点正是雪花感的来源。
+   现在只提饱和、亮度几乎不动（1.02）—— 金是黄的，不是白的。 */
+#memberBadge.is-gold .member-badge-foil {
+  filter: brightness(1.02) saturate(1.14);
+}
+
+/* 404 物理宿主铺满整屏：织带画布跟随视口，卡片甩到哪都不断绳 */
+.member-badge .err404-main {
+  position: absolute;
+  inset: 0;
+  z-index: 2;   /* 必须高于金箔层（.member-badge-foil 1），否则碎屑会飘在工牌前面 */
+  display: block;
+  min-height: 0;
+  overflow-x: clip;
+}
+.member-badge .err404-wrap {
+  display: block;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  /* 静息时卡片落在屏幕中央：吊带从屏幕顶边垂下来，锚点按卡片高度上移 */
+  padding: max(0px, calc(50vh - 394px)) 0 0;
+}
+.member-badge-scene { width: 100%; }
+
+/* ===== 底部操作条：状态行 → 按钮 → 提示小字 =====
+   「返回成员列表」「保存工作证」原分挂左右上角，会压住吊带入口；
+   按用户口径统一挪到卡片下方，并保持「按钮在提示小字上方」。 */
+.member-badge-bar {
+  position: absolute;
+  left: 50%;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: min(560px, calc(100vw - 32px));
+  /* 只有按钮吃点击：空白处仍交给遮罩关闭 / 卡片拖拽 */
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+}
+/* 分享图预览层不再自带黑底，工牌的操作条会露在下面、和预览层自己的按钮撞车。
+   预览期间先把整条淡出，视觉上就只剩「翻到另一页」。 */
+.member-badge.is-previewing .member-badge-bar {
+  opacity: 0;
+  pointer-events: none;
+}
+/* 工牌本体同样淡掉：不然背后「真工牌 + 分享图」两张重影，
+   手机端提示文字还会压在浅色卡片上直接看不见。 */
+.member-badge-physics { transition: opacity 0.2s ease; }
+.member-badge.is-previewing .member-badge-physics {
+  opacity: 0;
+  pointer-events: none;
+}
+.member-badge-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  pointer-events: auto;
+}
+
+.member-badge-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 18px 0 14px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-radius: 999px;
+  background: rgba(22, 18, 18, 0.62);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  transition: background-color 0.2s ease, border-color 0.2s ease, transform 0.2s ease;
+}
+.member-badge-back:hover {
+  background: rgba(255, 255, 255, 0.16);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+.member-badge-back:active { transform: translateY(1px); }
+.member-badge-back:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.member-badge-back svg { width: 16px; height: 16px; }
+
+/* 申请下架（工牌底栏次级按钮）：默认隐藏，只在触屏端显示；桌面端仍用卡片右下角悬停垃圾桶 */
+.member-badge-withdraw { display: none; }
+@media (hover: none), (max-width: 640px) {
+  .member-badge-withdraw {
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 38px; padding: 0 15px; border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(22, 18, 18, 0.52);
+    color: rgba(255, 255, 255, 0.88); font-size: 0.78rem; font-weight: 600;
+    cursor: pointer; backdrop-filter: blur(10px); touch-action: manipulation;
+  }
+}
+html.is-touch .member-badge-withdraw { display: inline-flex; }
+.member-badge-withdraw:active { background: rgba(255, 255, 255, 0.2); }
+.member-badge-withdraw:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.75); outline-offset: 3px; }
+
+/* 保存工作证：卡片落定后再淡入，避免和入场抢视线 */
+.member-badge-save {  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 42px;
+  padding: 0 20px 0 16px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 999px;
+  background: linear-gradient(135deg, #cf4045, #a8262b);
+  color: #fff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  opacity: 0;
+  /* 从下方浮起来（原先是压在上方，位置变了方向也跟着翻） */
+  transform: translateY(6px);
+  pointer-events: none;
+  box-shadow: 0 12px 26px -14px rgba(140, 18, 18, 0.9);
+  transition: opacity 0.3s ease, transform 0.3s ease, filter 0.2s ease;
+}
+.member-badge.is-open .member-badge-save {
+  opacity: 1;
+  transform: none;
+  pointer-events: auto;
+  transition-delay: 0.55s;
+}
+.member-badge-save:hover { filter: brightness(1.08); }
+.member-badge-save:active { transform: translateY(1px); }
+/* 邮件里的「点击获取工作证分享图」落地后，给「保存工作证」点一圈呼吸光：
+   引导用户点这里出图，比页面加载就替用户渲染分享图安全得多（低端机会卡主线程）。 */
+.member-badge-save.is-hint { animation: badge-save-hint 1.8s ease-in-out infinite; }
+@keyframes badge-save-hint {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(226, 178, 74, 0.55); }
+  55% { box-shadow: 0 0 0 8px rgba(226, 178, 74, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .member-badge-save.is-hint { animation: none; box-shadow: 0 0 0 3px rgba(226, 178, 74, 0.55); }
+}
+.member-badge-save:disabled { cursor: progress; filter: saturate(0.7); }
+.member-badge-save:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.member-badge-save svg { width: 16px; height: 16px; }
+
+.member-badge-save-status {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-align: center;
+  pointer-events: none;
+}
+/* 空字符串时不要留一行空白，否则按钮组会跟着上下跳 */
+.member-badge-save-status:empty { display: none; }
+
+/* ---------- 金卡时的按钮皮肤（#memberBadge 上的 is-gold 由 members.js 挂） ----------
+   主按钮取香槟金渐变 + 深棕字：金卡是浅底，白字按钮压在深色遮罩上会和卡面抢亮度，
+   改成「金底深字」后按钮、卡面、挂绳是同一族色。返回是次级按钮，只做金边不铺满，
+   免得两颗金疙瘩并排分不出主次。 */
+#memberBadge.is-gold .member-badge-save {
+  border-color: rgba(255, 250, 232, 0.6);
+  background: linear-gradient(135deg, #f5e5bb 0%, #e2c78c 46%, #c9a65e 100%);
+  color: #3b2c0e;
+  box-shadow:
+    0 12px 26px -14px rgba(96, 66, 10, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72),
+    inset 0 -1px 0 rgba(126, 94, 34, 0.26);
+}
+#memberBadge.is-gold .member-badge-save:hover { filter: brightness(1.06); }
+#memberBadge.is-gold .member-badge-save:disabled { filter: saturate(0.55) brightness(0.94); }
+#memberBadge.is-gold .member-badge-save:focus-visible { outline-color: #f0debc; }
+
+#memberBadge.is-gold .member-badge-back {
+  border-color: rgba(240, 222, 184, 0.34);
+  background: rgba(58, 46, 22, 0.56);
+  color: #f6ecd4;
+}
+#memberBadge.is-gold .member-badge-back:hover {
+  background: rgba(240, 222, 184, 0.18);
+  border-color: rgba(240, 222, 184, 0.62);
+}
+#memberBadge.is-gold .member-badge-back:focus-visible { outline-color: #f0debc; }
+#memberBadge.is-gold .member-badge-save-status { color: rgba(246, 236, 212, 0.76); }
+
+.member-badge-hint {
+  margin: 0;
+  color: rgba(255, 255, 255, 0.58);
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* 卡片落定后的一次「可以拖」提示：小字上扫过一道光，配合卡片自己被拨一下再弹回。
+   只扫一次（animation 1 次，不是 infinite）—— 常驻闪烁会把工牌的气质拉成广告。 */
+.member-badge.is-hinting .member-badge-hint {
+  /* 暗部取 52%（常态是 58%）：扫光结束后摘掉类时只有 6 个点的跳变，看不出突亮；
+     亮带仍是纯白，对比够（实测亮带像素 243 vs 常态 133）。 */
+  background-image: linear-gradient(100deg,
+    rgba(255, 255, 255, 0.52) 0% 44%,
+    #fff 50%,
+    rgba(255, 255, 255, 0.52) 56% 100%);
+  /* 尺寸取 200%、位移走 125% → -25%：position 的百分比是按「图像宽 − 容器宽」算的，
+     280%/120%→-40% 那套会让亮带整趟都停在文字外面（实测文字恒为均匀 42% 白，
+     一条亮线都没出现过）。200% 时亮带正好在图像正中，p=125% 时它在文字左外、
+     p=-25% 时在右外，行程与文字宽度无关，中英文文案都能扫全。 */
+  background-size: 200% 100%;
+  background-position: 125% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  /* 扫两次：第一次跟着卡片被拨出去，第二次在回弹收住时再补一下。
+     4s 一次动画里排两趟（而不是 iteration-count:2）—— 循环边界会硬跳回起点，
+     能看出「闪」；一条 keyframes 里往返就平滑。
+     缓动必须 linear：带 ease 时中段一掠而过（实测 0.7s 就走完大半），
+     眼睛只看到「好像亮了一下」；匀速扫过才认得出是「一道光」在移动。 */
+  animation: badgeHintSheen 4.4s linear 0.1s 1 both;
+}
+@keyframes badgeHintSheen {
+  0%   { background-position: 125% 0; }
+  42%  { background-position: -25% 0; }
+  50%  { background-position: 125% 0; }
+  92%  { background-position: -25% 0; }
+  100% { background-position: 125% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .member-badge.is-hinting .member-badge-hint {
+    background-image: none;
+    color: rgba(255, 255, 255, 0.58);
+    animation: none;
+  }
+}
+
+/* ===== 吊带旁的「按住工作证往下拖」提示 =====
+   自动演示的视觉部分（渐显 / 隐去 / 下坠三个状态都由 err404.js 挂类）。
+   top 由 measure() 按吊带静息长度写（0.42·L0），横向 --phx 让开织带本身：
+   织带半宽约 13px，再留一段呼吸才放箭头，箭头尖朝下、正对卡片方向。
+   pointer-events:none —— 它是提示，不是控件，别抢「点卡片翻面」。 */
+.member-badge-pullhint {
+  --phx: 34px;
+  position: absolute;
+  left: 50%;
+  top: 72px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  /* ⚠️ transform 只写 translateX，不做位移过渡：
+     .is-shake 是 animation，动画会整块接管 transform —— 一旦这里还挂着 transition，
+     文字第二次出现时就会先被过渡拽到一半、再被动画从 0% 重来（用户 11-15 说
+     「渐显渐隐不顺」，一半是这处属性打架）。出现/隐去只走透明度，位移交给 .is-shake。 */
+  transform: translateX(var(--phx));
+  color: #f3e6cd;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  /* 渐隐：略快、带一点收势（overlay 里的东西退场不该拖泥带水） */
+  transition: opacity 0.34s cubic-bezier(0.4, 0, 0.55, 1);
+  will-change: opacity, transform;
+}
+/* 渐显比渐隐慢一档，出得快收得慢 —— 0.26s 的等速淡入在 12px 小字上像「闪了一下」，
+   拉开到 0.52s 才有「浮上来」的呼吸感 */
+.member-badge-pullhint.is-on {
+  opacity: 1;
+  transition: opacity 0.52s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+/* 金箔会从字上飘过：一层极淡的暗边把字托起来，别靠加深颜色（会变成广告牌） */
+.member-badge-pullhint-text {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55), 0 0 12px rgba(0, 0, 0, 0.32);
+}
+/* 指示针：细长一根，长度按 30px 排（宽度只到 16，粗细和原来一致，纯粹把竖线拉长）。
+   animation 不写在基态、只写在 is-on 上 —— 这样每一轮加类都从头比划一次；
+   写成「基态 animation + play-state 暂停」的话，暂停位置会被记住，每轮的节奏都不一样。 */
+.member-badge-pullhint-arrow {
+  display: block;
+  flex: none;
+  width: 16px;
+  height: 30px;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.5));
+}
+.member-badge-pullhint.is-on .member-badge-pullhint-arrow {
+  animation: badgePullArrow 1.3s cubic-bezier(0.45, 0, 0.4, 1) infinite;
+}
+/* 箭头自己轻轻下沉再回来 —— 把「往下拉」这句没说出口的话先比划一次。
+   opacity 不参与循环（原来 0.6→1 会和容器的淡入叠成两层闪动） */
+@keyframes badgePullArrow {
+  0%, 100% { transform: translateY(-2px); }
+  55%      { transform: translateY(4px); }
+}
+/* 回弹那一下：文字回来时跟着吊带回弹的节拍坠两下。
+   0.92s / 三段递减幅度 = 阻尼余振（和弹簧同一种「越抖越小」的脾气），
+   原来是 0.62s 硬抖两下，跟卡片自己的回弹对不上拍，看着各动各的。
+   峰值放在 26%（≈0.24s）而不是 16%：那时渐显刚过半（op≈0.55），才看得见这记下坠；
+   再早一点字太淡，动也是白动。 */
+.member-badge-pullhint.is-shake {
+  animation: badgePullShake 0.92s cubic-bezier(0.33, 0.66, 0.4, 1) 1 both;
+}
+@keyframes badgePullShake {
+  0%   { transform: translateX(var(--phx)) translateY(0); }
+  26%  { transform: translateX(var(--phx)) translateY(7px); }
+  48%  { transform: translateX(var(--phx)) translateY(0.5px); }
+  64%  { transform: translateX(var(--phx)) translateY(3.4px); }
+  80%  { transform: translateX(var(--phx)) translateY(0); }
+  92%  { transform: translateX(var(--phx)) translateY(1.3px); }
+  100% { transform: translateX(var(--phx)) translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  /* ⚠️ 选择器要和 is-on 那条同权重，否则被它盖掉（媒体查询不提升优先级） */
+  .member-badge-pullhint.is-on .member-badge-pullhint-arrow,
+  .member-badge-pullhint.is-shake { animation: none; }
+}
+
+/* ==========================================================================
+   成员页页头搜索 · Gooey Search（圆钮 → 拉伸成搜索框）
+   造型参照 https://ui.wensity.com/components/gooey-search ：收起时一枚圆钮，点开后
+   用带回弹的宽度过渡拉成胶囊。材质沿用站点自己的输入框（白底 + 1px 描边 + 轻投影，
+   见 ::before），暗色跟随 token；聚焦不加任何彩色发光环。底层另有一层实心浅灰胶囊，
+   只在开合 0.6 秒里挂 SVG goo 滤镜，给边缘一点液体拉伸感；不甩水珠。
+   ========================================================================== */
+.gooey-search {
+  --gs-spring: cubic-bezier(0.34, 1.42, 0.64, 1);
+  --gs-edge: rgba(15, 23, 42, 0.16);
+  --gs-edge-hover: rgba(15, 23, 42, 0.28);
+  --gs-goo: #eef0f4;
+  /* 收起态的圆钮底色：白底上只靠 1px 浅灰圈几乎看不见，给一层淡灰底 + 深一档的放大镜 */
+  --gs-fill: #f3f4f6;
+  position: relative;
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  width: 46px;
+  height: 46px;
+  border-radius: 999px;
+  transition: width 520ms var(--gs-spring);
+}
+.gooey-search.is-open { width: 340px; }
+[data-theme="dark"] .gooey-search {
+  --gs-edge: rgba(255, 255, 255, 0.2);
+  --gs-edge-hover: rgba(255, 255, 255, 0.34);
+  --gs-goo: #25272c;
+  --gs-fill: #22252a;
+}
+
+/* —— 清晰层：站点输入框材质（白底 + 描边 + 轻投影），位置跟随包裹层宽度变化 —— */
+.gooey-search::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: 999px;
+  background: var(--bg-primary);
+  box-shadow: inset 0 0 0 1px var(--gs-edge), 0 1px 2px rgba(15, 23, 42, 0.05);
+  pointer-events: none;
+  transition: box-shadow 0.2s ease;
+}
+.gooey-search:not(.is-open):hover::before {
+  box-shadow: inset 0 0 0 1px var(--gs-edge-hover), 0 1px 2px rgba(15, 23, 42, 0.05);
+}
+/* 收起时圆钮铺一层淡灰底（展开成搜索框后回到白底），一眼能看出是可点的按钮 */
+.gooey-search:not(.is-open)::before { background: var(--gs-fill); }
+.gooey-search.is-open::before {
+  box-shadow: inset 0 0 0 1px var(--gs-edge), 0 2px 6px rgba(15, 23, 42, 0.06);
+}
+[data-theme="dark"] .gooey-search::before { box-shadow: inset 0 0 0 1px var(--gs-edge); }
+
+/* —— 液体层：只在 morphing 时挂滤镜，常驻时被清晰层完全盖住（只画胶囊，不画水珠） —— */
+.gooey-search-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.gooey-search-shapes {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.gooey-search.is-morphing .gooey-search-shapes { filter: url(#gooeySearchGoo); }
+.gooey-search-blob {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 46px;
+  border-radius: 999px;
+  background: var(--gs-goo);
+}
+
+/* 收起态的圆钮 */
+.gooey-search-trigger {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: opacity 0.16s ease, transform 0.3s var(--gs-spring), color 0.2s ease;
+}
+.gooey-search-trigger:hover { color: var(--text-primary); }
+.gooey-search-trigger:focus-visible {
+  outline: 2px solid var(--text-tertiary);
+  outline-offset: 2px;
+}
+.gooey-search.is-open .gooey-search-trigger {
+  opacity: 0;
+  pointer-events: none;
+  transform: scale(0.6);
+}
+/* 展开后的输入层 */
+.gooey-search-field {
+  /* 绝对定位铺满外层：收起时外层只有 46px，普通流里的输入框+关闭键会把横向撑出页面 */
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 46px;
+  padding: 0 8px 0 14px;
+  overflow: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+}
+.gooey-search.is-open .gooey-search-field {
+  opacity: 1;
+  pointer-events: auto;
+  transition-delay: 100ms;
+}
+.gooey-search-icon { flex: 0 0 auto; color: var(--text-tertiary); }
+.gooey-search-field input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.9rem;
+}
+.gooey-search-field input::placeholder { color: var(--text-tertiary); }
+.gooey-search-field input:focus-visible { outline: none; box-shadow: none; }
+.gooey-search-field input::-webkit-search-cancel-button { display: none; }
+.gooey-search-clear {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  transition: background-color 0.18s ease, color 0.18s ease, transform 0.18s var(--gs-spring);
+}
+.gooey-search-clear:hover {
+  background: rgba(15, 23, 42, 0.07);
+  color: var(--text-primary);
+}
+.gooey-search-clear:active { transform: scale(0.9); }
+.gooey-search-clear:focus-visible {
+  outline: 2px solid var(--text-tertiary);
+  outline-offset: 1px;
+}
+[data-theme="dark"] .gooey-search-clear:hover { background: rgba(255, 255, 255, 0.1); }
+@media (max-width: 640px) {
+  /* 手机上展开后占满剩余宽度（右侧仍留「申请加入」），但 CSS 里不能写 width:auto：
+     46px → auto 不可插值会直接瞬间撑开。展开像素宽度由 members.js 计算并写入 style.width，
+     关闭时清掉 style.width 回落到基础 width:46px，保证开合都是 px → px 弹簧过渡。 */
+  .gooey-search.is-open { flex: 0 1 auto; min-width: 0; }
+  /* 成员页手机端：搜索圆钮与「成员公示」标题同一行；展开时紧贴标题右侧拉伸占满剩余宽度 */
+  .page-header--members .page-header-row--with-tools {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+  .page-header--members .page-header-row--with-tools > div:first-child {
+    flex: 0 0 auto;
+    white-space: nowrap;
+    max-width: 360px;
+    height: 46px;
+    overflow: hidden;
+    transition: max-width 520ms var(--gs-spring), opacity 0.2s ease;
+  }
+  .page-header--members .page-header-row--with-tools.is-search-open > div:first-child {
+    max-width: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  .page-header--members .page-header-tools {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    margin-left: auto;
+    justify-content: flex-end;
+  }
+  .page-header--members .gooey-search { margin-left: auto; }
+  .page-header--members .gooey-search.is-open {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: 100%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gooey-search { transition: width 0.01ms; }
+  .gooey-search.is-morphing .gooey-search-shapes { filter: none; }
+  .gooey-search-trigger,
+  .gooey-search-clear { transition: opacity 0.15s ease; }
+}
