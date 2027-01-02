@@ -6,13 +6,20 @@
        传入 name / author(UserVo) / posts(UrlContextListResult<ListedPostVo>)（HALO-010）。 -->
   <div class="page-header">
     <h1 class="page-title" th:text="${author?.spec?.displayName ?: name ?: #messages.msg('author.heading')}">Author</h1>
+    <!-- Halo v2.27.1 UserVo.spec 实有 displayName / avatar / bio；隐私字段 email 不展示（HALO-010） -->
+    <img th:if="${author?.spec?.avatar != null and !#strings.isEmpty(author.spec.avatar)}"
+         th:src="${author.spec.avatar}" alt="" loading="lazy" decoding="async"
+         class="author-avatar" width="64" height="64" />
+    <p th:if="${author?.spec?.bio != null and !#strings.isEmpty(author.spec.bio)}"
+       class="author-bio" th:text="${author.spec.bio}"></p>
   </div>
 
   <div class="article-grid article-grid--portalflow archives-flow"
        th:if="${posts != null and posts.items != null and !posts.items.isEmpty()}">
     <article class="article-card"
              th:each="post : ${posts.items}"
-             th:with="hasCover = ${post.spec?.cover != null and !#strings.isEmpty(post.spec?.cover)}">
+             th:with="hasCover = ${post.spec?.cover != null and !#strings.isEmpty(post.spec?.cover)},
+                      pubDate = ${post.spec?.publishTime != null ? #temporals.format(post.spec.publishTime, 'yyyy-MM-dd') : null}">
       <a class="article-link" th:href="@{${post.status?.permalink}}">
         <div class="article-cover" th:if="${hasCover}">
           <img th:src="${post.spec?.cover}" th:alt="${post.spec?.title}" loading="lazy" decoding="async"
@@ -21,8 +28,8 @@
         <div class="article-cover article-cover--empty" th:unless="${hasCover}" aria-hidden="true"><span>NUCMA</span></div>
         <div class="article-body">
           <div class="article-meta">
-            <time th:attr="datetime=${#temporals.format(post.spec?.publishTime, 'yyyy-MM-dd')}" class="article-date"
-                  th:text="${#temporals.format(post.spec?.publishTime, 'MM-dd')}">01-01</time>
+            <time th:if="${pubDate != null}" th:attr="datetime=${pubDate}" class="article-date"
+                  th:text="${#strings.substring(pubDate, 5)}">01-01</time>
           </div>
           <h2 class="article-title" th:text="${post.spec?.title}">Post</h2>
           <span class="article-more"><span th:text="#{home.heroReadMore}">Read more</span><i aria-hidden="true">→</i></span>

@@ -2043,12 +2043,21 @@ import { initCategoryNumeral } from './modules/category-numeral.js';
     });
   }
 
+  // HALO-136：老配置迁移提示条可关闭（模板禁止内联 onclick，统一在脚本里绑定）
+  function initLegacySettingsBanner() {
+    var banner = document.querySelector('.legacy-settings-banner');
+    var close = banner && banner.querySelector('.legacy-settings-banner__close');
+    if (!close) return;
+    close.addEventListener('click', function () { banner.remove(); });
+  }
+
   // ===== 初始化 =====
   function initTheme() {
     if (document.documentElement.dataset.nucmaInitialized === 'true') return;
     document.documentElement.dataset.nucmaInitialized = 'true';
 
     initDiagnostics();
+    initLegacySettingsBanner();
     initThemeToggle();
     initArticleActions();
     initImageAccessibility();

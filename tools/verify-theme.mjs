@@ -527,7 +527,8 @@ for (const [legacyField, target] of Object.entries(LEGACY_FIELD_MAP)) {
     fail(`老配置映射表指向了不存在的设置字段：${target.group}.${target.field}（来自 content.${legacyField}）`);
   }
 }
-if (allTemplates.includes(`theme.config.${LEGACY_GROUP}`)) {
+// 只禁止从老组读字段的回落表达式；layout 里的 `theme.config.content != null` 是 HALO-136 启动检测，允许保留。
+if (new RegExp(`theme\\.config\\.${LEGACY_GROUP}\\s*\\??\\.[A-Za-z_]`).test(allTemplates)) {
   fail(`模板仍引用已迁移的老配置组 ${LEGACY_GROUP}：迁移完成后必须撤掉回落表达式`);
 }
 
@@ -688,7 +689,17 @@ if (!allTemplates.includes("pluginFinder.available('PluginLinks', '>=2.5.0')")) 
   fail('友链申请能力必须用插件版本范围守卫（PluginLinks >=2.5.0）');
 }
 const mainCss = read('src/css/main.css');
-if (/transition:\s*all\b/i.test(mainCss)) {
+// HALO-007：main.css 按页拆分；内容契约看全量样式，首屏体积守卫只看 layout 必载的 main.css
+const splitCssPaths = [
+  'src/css/pages/members.css',
+  'src/css/pages/claim.css',
+  'src/css/pages/submit.css',
+  'src/css/pages/topics.css',
+  'src/css/pages/archive.css',
+  'src/css/pages/post.css',
+];
+const allCss = [mainCss, ...splitCssPaths.map(read)].join('\n');
+if (/transition:\s*all\b/i.test(allCss)) {
   fail('样式不得使用 transition: all');
 }
 // 竖向基线：画框（页头页脚）必须比版心（正文）宽，两者不得合一
@@ -705,8 +716,8 @@ if (contentMax == null || frameMax == null) {
   fail(`画框必须比版心宽：--frame-max(${frameMax}) 应大于 --content-max(${contentMax})`);
 }
 for (const [selector, css] of [
-  ['.site-header .container', mainCss],
-  ['.site-footer .container', mainCss],
+  ['.site-header .container', allCss],
+  ['.site-footer .container', allCss],
 ]) {
   const rule = css.match(new RegExp(`${selector.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\s*\\{[^}]*\\}`, 's'))?.[0] || '';
   if (!rule.includes('max-width: var(--content-max)')) {
@@ -846,7 +857,7 @@ if (!layout.includes("setProperty('--primary-rgb'")) {
   fail('自定义主色未同步 primary-rgb');
 }
 for (const style of ['youth', 'civic', 'editorial']) {
-  if (mainCss.includes(`[data-visual-style="${style}"]`)) {
+  if (allCss.includes(`[data-visual-style="${style}"]`)) {
     fail(`主样式不应再包含已下线的视觉预设 ${style}`);
   }
 }
@@ -1047,11 +1058,11 @@ if (!existsSync(join(root, authCssPath))) {
     fail('认证页样式引用了不存在的 var(--header-height)');
   }
 }
-const sidebarRule = mainCss.match(/\.post-sidebar\s*\{[^}]*\}/s)?.[0] || '';
+const sidebarRule = read('src/css/pages/post.css').match(/^\.post-sidebar\s*\{[^}]*\}/m)?.[0] || '';
 if (!sidebarRule.includes('position: sticky') || !sidebarRule.includes('top: 86px') || !sidebarRule.includes('overflow: visible') || !sidebarRule.includes('max-height: none')) {
   fail('桌面文章侧栏必须保持粘性定位，且不得创建独立滚动容器');
 }
-if (mainCss.includes('.post-sidebar.post-sidebar--flow') || mainScript.includes('initPostSidebar()')) {
+if (allCss.includes('.post-sidebar.post-sidebar--flow') || mainScript.includes('initPostSidebar()')) {
   fail('文章侧栏不得因内容高度自动取消粘性定位');
 }
 if (mainScript.includes('initPostSidebarSizing') || mainScript.includes('--post-sidebar-sticky-top')) {
@@ -1093,17 +1104,17 @@ for (const [feature, source, markers] of [
   ['友链拼音搜索', linksTemplate + linksScript, ['data-link-search', 'id="linkSearchEmpty"', 'initLinkSearch', "import('pinyin-pro')", "pattern: 'first'", 'assets/js/links.js']],
   ['成员本地搜索', membersTemplate + memberOverlaysTemplate + membersScript, ['id="memberSearchInput"', "import('pinyin-pro')", 'initMemberFilters', 'recompute', 'assets/js/members.js']],
   ['成员本地二维码', membersTemplate + cardsTemplate + membersScript, ['data-member-qr', 'data-qr-text', "import('qrcode')", 'initMemberQrPopups', "removeProperty('width')", "removeProperty('height')", "setAttribute('aria-hidden'", 'pointerleave', 'focusout']],
-  ['弹窗滚动条稳定', mainCss, ['scrollbar-gutter: stable']],
-  ['认领弹窗表单节奏', membersTemplate + memberOverlaysTemplate + mainCss, ['claim-modal-form', 'claim-modal-field', 'claim-modal-label', 'claim-modal-input', 'claim-modal-actions', 'id="claimCodeHint"']],
-  ['认领资料编辑与只读 QQ 头像', membersTemplate + memberOverlaysTemplate + claimTemplate + membersScript + claimScript + mainCss,
+  ['弹窗滚动条稳定', allCss, ['scrollbar-gutter: stable']],
+  ['认领弹窗表单节奏', membersTemplate + memberOverlaysTemplate + allCss, ['claim-modal-form', 'claim-modal-field', 'claim-modal-label', 'claim-modal-input', 'claim-modal-actions', 'id="claimCodeHint"']],
+  ['认领资料编辑与只读 QQ 头像', membersTemplate + memberOverlaysTemplate + claimTemplate + membersScript + claimScript + allCss,
     ['claim-profile', 'data-claim-avatar-preview', 'defaultQqAvatar',
      'setAvatarPreview', 'claim-mini-btn', 'id="claimName"', 'id="claimDisplayName"',
      'id="claimSchool"']],
   // 卡片不再放「补全」按钮：有 qm 链接用它，没有则用 QQ 号拼兜底链接（PC tencent://、手机 ti.qq.com）
-  ['成员卡片 QQ 兜底链接', membersTemplate + cardsTemplate + membersScript + mainCss,
+  ['成员卡片 QQ 兜底链接', membersTemplate + cardsTemplate + membersScript + allCss,
     ['memberQqFallback', 'ti.qq.com/open_qq/index2.html', 'data-qq-fallback', 'qqContactLink', 'member-claim-pill']],
   ['成员默认 QQ 头像', membersTemplate + cardsTemplate, ['q1.qlogo.cn', 'member-avatar-default']],
-  ['成员状态徽章', membersTemplate + cardsTemplate + mainCss, ['member-status-badge--verified', 'member-status-badge--pending', '.member-name-row']],
+  ['成员状态徽章', membersTemplate + cardsTemplate + allCss, ['member-status-badge--verified', 'member-status-badge--pending', '.member-name-row']],
   ['成员加入时间', membersTemplate + cardsTemplate + membersScript, ['spec.joinedAt', 'memberJoinedAt']],
   ['QQ 加好友链接校验', membersScript + claimScript + qqLinkScript,
     ['normalizeQqLink', 'qm.qq.com', 'cgi-bin/qm/qr', 'decodeQrFromFile']],
@@ -1119,12 +1130,12 @@ for (const [feature, source, markers] of [
 // 现在改为「点击补全」小胶囊按钮（members.claimPill）：点胶囊开补全弹窗，点兜底卡空白处跳 QQ；
 // 卡片外观与正常卡一致（虚线 member-card-incomplete 不再使用）。
 const claimBtnLeak = ['member-claim-btn', 'member-info-with-claim']
-  .filter((marker) => (cardsTemplate + mainCss).includes(marker));
+  .filter((marker) => (cardsTemplate + allCss).includes(marker));
 if (claimBtnLeak.length) fail(`成员卡片不应再有独立补全按钮：${claimBtnLeak.join(', ')}`);
 for (const marker of ['data-claim-modal-open', 'data-claim-name', 'data-claim-school']) {
   if (!cardsTemplate.includes(marker)) fail(`「点击补全」小胶囊缺少打开补全弹窗属性：${marker}`);
 }
-if (cardsTemplate.includes('member-card-incomplete') || (cardsTemplate + mainCss).includes('member-card-incomplete')) {
+if (cardsTemplate.includes('member-card-incomplete') || (cardsTemplate + allCss).includes('member-card-incomplete')) {
   fail('卡片不应再使用虚线 member-card-incomplete 整卡按钮样式');
 }
 if (!cardsTemplate.includes('members.claimPill')) fail('补全小胶囊文案必须使用 members.claimPill（点击补全）');
@@ -1210,13 +1221,13 @@ for (const marker of ['data-gooey-search', 'id="memberSearchInput"', 'gooeySearc
   if (!membersTemplate.includes(marker)) fail(`成员页 Gooey 搜索缺少标记：${marker}`);
 }
 for (const marker of ['.gooey-search.is-open', 'transition: width 520ms', 'url(#gooeySearchGoo)']) {
-  if (!mainCss.includes(marker)) fail(`Gooey 搜索样式缺少标记：${marker}`);
+  if (!allCss.includes(marker)) fail(`Gooey 搜索样式缺少标记：${marker}`);
 }
 if (!membersScript.includes('initGooeySearch')) fail('成员页 Gooey 搜索缺少初始化函数');
 if (linksTemplate.indexOf('data-link-search') > linksTemplate.indexOf('class="link-filters"')) {
   fail('友链搜索框应与成员页一致放在页头工具栏');
 }
-if (!mainCss.includes('.page-search input:focus-visible')) {
+if (!allCss.includes('.page-search input:focus-visible')) {
   fail('page search input focus style is not isolated');
 }
 const footerForm = groups.find((form) => form.group === 'footer');
@@ -1273,7 +1284,7 @@ for (const marker of [
   'width: var(--member-card-height)',
   'height: var(--member-card-height)',
 ]) {
-  if (!mainCss.includes(marker)) fail(`成员二维码等高尺寸缺少样式：${marker}`);
+  if (!allCss.includes(marker)) fail(`成员二维码等高尺寸缺少样式：${marker}`);
 }
 
 // ===== i18n 契约：文案只住在 i18n/*.properties，模板与脚本不得写死中文 =====
@@ -1536,6 +1547,11 @@ if (built) {
     fail('认证页样式未构建：templates/assets/auth/auth.css');
   } else if (!read('templates/assets/auth/auth.css').includes('#auth-ui')) {
     fail('构建后的认证页样式缺少 #auth-ui');
+  }
+  for (const bundle of ['page-members', 'page-claim', 'page-submit', 'page-topics', 'page-archive', 'page-post']) {
+    const p = join(root, `templates/assets/css/${bundle}.css`);
+    if (!existsSync(p)) fail(`按页分包未构建：templates/assets/css/${bundle}.css（HALO-007）`);
+    else if (gzipSync(read(`templates/assets/css/${bundle}.css`)).length > 60 * 1024) fail(`${bundle}.css 构建体积超过 60KB gzip 上限`);
   }
   if (existsSync(join(root, 'templates/assets/css/main.css'))) {
     const builtCss = read('templates/assets/css/main.css');
@@ -1914,6 +1930,13 @@ for (const file of walk('templates', '.html')) {
     for (const field of ['posts.items', 'posts.hasPrevious()', 'posts.hasNext()', 'posts.prevUrl', 'posts.nextUrl', 'posts.totalPages', 'posts.page']) {
       if (!authorTpl.includes(field)) fail(`templates/author.html 缺少核心分页字段引用：${field}`);
     }
+    // Halo v2.27.1 UserVo.spec 实有 displayName / avatar / bio（不含 email 展示，避免泄露隐私）
+    for (const field of ['author?.spec?.displayName', 'author.spec.avatar', 'author.spec.bio']) {
+      if (!authorTpl.includes(field)) fail(`templates/author.html 缺少核心作者字段引用：${field}`);
+    }
+    if (!authorTpl.includes('pubDate != null')) {
+      fail('templates/author.html 发布日期必须做 null 安全处理（HALO-010）');
+    }
   }
   for (const path of templates) {
     const tpl = read(path);
@@ -2007,6 +2030,21 @@ for (const file of walk('templates', '.html')) {
   }
   if (!migrateScript.includes('process.exit(args.check && detectedLegacy ? 2 : 0)')) {
     fail('迁移脚本 --check 退出码必须按是否检出老结构决定（HALO-273）');
+  }
+  // HALO-136：渲染期启动检测，站长不看设置页也能看到老配置迁移指引
+  const pageLayoutSource = read('templates/modules/layout.html');
+  for (const marker of ['legacyCfg=', 'class="legacy-settings-banner"', '#{settings.legacyNotice}']) {
+    if (!pageLayoutSource.includes(marker)) fail(`layout 缺少老配置启动检测标记：${marker}（HALO-136）`);
+  }
+  if (!read('src/css/main.css').includes('.legacy-settings-banner')) {
+    fail('主样式缺少老配置迁移提示样式（HALO-136）');
+  }
+
+  // HALO-007 回归：错误页（404）渲染时 _templateId 为 null，#strings.startsWith 会抛异常
+  for (const line of pageLayoutSource.split('\n')) {
+    if (line.includes('#strings.startsWith(_templateId') && !line.includes('_templateId != null and')) {
+      fail('layout 的 #strings.startsWith(_templateId, ...) 必须带 _templateId != null 守卫（否则 404 页 500）');
+    }
   }
 
   // HALO-209：CHANGELOG 0.2.61 的「清零收尾」口径以本仓 docs/fix-table-status.md 为准
