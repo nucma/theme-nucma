@@ -88,9 +88,9 @@
   <link rel="stylesheet" th:if="${_templateId == 'index' or _templateId == 'members' or _templateId == 'page_goodnight' or _templateId == 'page_gn-preview' or _templateId == 'page_claim'}" th:href="@{/assets/css/page-members.css}" />
   <link rel="stylesheet" th:if="${_templateId == 'index' or _templateId == 'members' or _templateId == 'page_goodnight' or _templateId == 'page_gn-preview' or _templateId == 'page_claim'}" th:href="@{/assets/css/page-claim.css}" />
   <link rel="stylesheet" th:if="${_templateId == 'submit'}" th:href="@{/assets/css/page-submit.css}" />
-  <link rel="stylesheet" th:if="${#strings.startsWith(_templateId, 'category') or _templateId == 'categories' or #strings.startsWith(_templateId, 'post') or #strings.startsWith(_templateId, 'page')}" th:href="@{/assets/css/page-topics.css}" />
-  <link rel="stylesheet" th:if="${_templateId == 'archives' or _templateId == 'author' or _templateId == 'tags' or _templateId == 'tag' or _templateId == 'moments' or _templateId == 'photos' or _templateId == 'photo' or #strings.startsWith(_templateId, 'category')}" th:href="@{/assets/css/page-archive.css}" />
-  <link rel="stylesheet" th:if="${_templateId == 'post' or #strings.startsWith(_templateId, 'post') or _templateId == 'page' or _templateId == 'page_about' or _templateId == 'doc'}" th:href="@{/assets/css/page-post.css}" />
+  <link rel="stylesheet" th:if="${_templateId != null and (#strings.startsWith(_templateId, 'category') or _templateId == 'categories' or #strings.startsWith(_templateId, 'post') or #strings.startsWith(_templateId, 'page'))}" th:href="@{/assets/css/page-topics.css}" />
+  <link rel="stylesheet" th:if="${_templateId != null and (_templateId == 'archives' or _templateId == 'author' or _templateId == 'tags' or _templateId == 'tag' or _templateId == 'moments' or _templateId == 'photos' or _templateId == 'photo' or #strings.startsWith(_templateId, 'category'))}" th:href="@{/assets/css/page-archive.css}" />
+  <link rel="stylesheet" th:if="${_templateId != null and (_templateId == 'post' or #strings.startsWith(_templateId, 'post') or _templateId == 'page' or _templateId == 'page_about' or _templateId == 'doc')}" th:href="@{/assets/css/page-post.css}" />
   <script th:inline="javascript">
     (function() {
       var html = document.documentElement;
