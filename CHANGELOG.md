@@ -4,6 +4,12 @@
 
 ---
 
+## 0.2.69 · 2027-01-02（HALO-007 按页分包加载条件修复）
+
+*影响面：修复 /members、/submit、/links、/claim、/about、/goodnight 等页因分包条件失配导致样式包未加载、卡片与表单版面错乱；主题 8 组配置键名与取值零变化。*
+- 【高】HALO-007：`layout.html` 分包条件原来只认 `members`/`submit`/`page_claim` 等模板名，实际插件页面 `_templateId` 是 `plugin:PluginMembers:members`、`plugin:PluginPostSignature:submit`，自定义单页统一是 `page`（具体模板在 `singlePage.spec.template`），导致 `page-members.css`、`page-claim.css`、`page-submit.css` 整包未加载，成员卡片挤出网格、投稿页与友链页失去版面样式；改为统一判定变量（`cssMembers`/`cssClaim`/`cssSubmit`），同时覆盖插件前缀、自定义单页模板与友链页，`verify-theme` 增静态回归断言。
+- 【验证】`npm run check` → `build` → `package` 通过；生产升级后 /members 加载 page-members.css + page-claim.css、/submit 加载 page-submit.css、/links 加载 page-members.css、/claim 加载 page-claim.css，卡片样式恢复。
+
 ## 0.2.68 · 2027-01-02（HALO-007 404 页 500 修复）
 
 *影响面：仅修复 404 等错误页渲染 500；正常页面与主题 8 组配置键名/取值零变化。*
