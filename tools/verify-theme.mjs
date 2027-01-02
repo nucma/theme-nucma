@@ -2040,6 +2040,13 @@ for (const file of walk('templates', '.html')) {
     fail('主样式缺少老配置迁移提示样式（HALO-136）');
   }
 
+  // HALO-007 回归：错误页（404）渲染时 _templateId 为 null，#strings.startsWith 会抛异常
+  for (const line of pageLayoutSource.split('\n')) {
+    if (line.includes('#strings.startsWith(_templateId') && !line.includes('_templateId != null and')) {
+      fail('layout 的 #strings.startsWith(_templateId, ...) 必须带 _templateId != null 守卫（否则 404 页 500）');
+    }
+  }
+
   // HALO-209：CHANGELOG 0.2.61 的「清零收尾」口径以本仓 docs/fix-table-status.md 为准
   if (!existsSync(join(root, 'docs/fix-table-status.md'))) {
     fail('缺少 docs/fix-table-status.md（澄清 0.2.61 修复总表口径）');

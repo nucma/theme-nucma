@@ -4,6 +4,12 @@
 
 ---
 
+## 0.2.68 · 2027-01-02（HALO-007 404 页 500 修复）
+
+*影响面：仅修复 404 等错误页渲染 500；正常页面与主题 8 组配置键名/取值零变化。*
+- 【高】HALO-007：layout 分包加载条件里的 `#strings.startsWith(_templateId, ...)` 在错误页 `_templateId` 为 null 时抛出 `IllegalArgumentException: Cannot apply startsWith on null`，导致 404 返回 500 空响应；全部补 `_templateId != null and (...)` 守卫，`verify-theme` 增静态回归断言。
+- 【验证】`npm run check` → `build` → `package` 通过；生产升级后 404 页恢复 404 完整 HTML。
+
 ## 0.2.67 · 2027-01-02（第六轮总表主题侧处置）
 
 *影响面：首屏 CSS 分包、作者页与 404 页模板、晚安报名页交换同意文案、旧版配置迁移提示条、划线取消停试；主题 8 组配置键名与取值零变化。*
