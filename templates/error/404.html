@@ -12,6 +12,10 @@
   简化版（error404_style=classic）保留原来的极简 404，作为可回退方案。
 -->
 <th:block th:fragment="err404Head">
+  <!-- 工牌场景样式已按页拆到 page-members.css（HALO-007）；仅非简化版 404 需要 -->
+  <link rel="stylesheet"
+        th:if="${theme.config.system_pages?.error404_style != 'classic'}"
+        th:href="@{/assets/css/page-members.css}" />
   <link rel="stylesheet"
         th:if="${theme.config.system_pages?.error404_style != 'classic'}"
         th:href="@{/assets/err404/err404.css}" />

@@ -189,7 +189,8 @@
                 </label>
                 <label class="gn-agree">
                   <input class="gn-checkbox" type="checkbox" id="gnExchangeSelected" name="exchangeSelected">
-                  <span class="txt" data-gn="agree.exchange">我愿意让寄出的晚安信进入「抽卡翻信」交换卡池（未勾选不影响收信，可联系管理员补录）</span>
+                  <!-- HALO-319：主题内置双语兜底，随 Halo 界面语言切换；不依赖插件 texts 字典 -->
+                  <span class="txt" data-gn="agree.exchange" th:text="#{goodnight.agree.exchange}">我愿意让寄出的晚安信进入「抽卡翻信」交换卡池（未勾选不影响收信，可联系管理员补录）</span>
                 </label>
                 <button class="gn-btn" type="submit">
                   <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
@@ -821,8 +822,20 @@
       }
       box.hidden=false;
     }
-    /* 用后台文案覆盖页面可见文字（data-gn 纯文本 / data-gn-html 富文本 / data-gn-ph 占位） */
-    function tx(k,fallback){var t=gnConfig.texts||{};return (t[k]!==undefined&&t[k]!==null)?t[k]:fallback;}
+    /* 用后台文案覆盖页面可见文字（data-gn 纯文本 / data-gn-html 富文本 / data-gn-ph 占位）。
+       HALO-319：agree.exchange 的主题侧双语兜底由 th:text="#{goodnight.agree.exchange}" 按界面语言渲染；
+       插件 texts 缺该键、或仍只下发中文兜底时，英文界面保留英文而不被中文覆盖。 */
+    function tx(k,fallback){
+      var t=gnConfig.texts||{};
+      var val=(t[k]!==undefined&&t[k]!==null)?String(t[k]):null;
+      var lang=(document.documentElement.lang||'').toLowerCase();
+      if(k==='agree.exchange'&&lang.indexOf('zh')!==0){
+        var en=t['agree.exchange.en'];
+        if(en&&!/[\u3400-\u9fff]/.test(en))return en;
+        if(val===null||/[\u3400-\u9fff]/.test(val))return fallback;
+      }
+      return val!==null?val:fallback;
+    }
     /* 吸顶头部：滚过首屏后补不透明底，避免透明头部和表单文字叠在一起 */
     (function(){
       var pending=false;

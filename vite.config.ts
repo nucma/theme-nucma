@@ -18,6 +18,13 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(rootDir, 'src/css/main.css'),
+        // HALO-007：按页拆分的样式，只在对应页面模板按需 <link>，首屏不再下载全站 CSS
+        'page-members': resolve(rootDir, 'src/css/pages/members.css'),
+        'page-claim': resolve(rootDir, 'src/css/pages/claim.css'),
+        'page-submit': resolve(rootDir, 'src/css/pages/submit.css'),
+        'page-topics': resolve(rootDir, 'src/css/pages/topics.css'),
+        'page-archive': resolve(rootDir, 'src/css/pages/archive.css'),
+        'page-post': resolve(rootDir, 'src/css/pages/post.css'),
       },
       output: {
         assetFileNames: 'css/[name].[ext]',
@@ -271,7 +278,7 @@ export default defineConfig({
         }
         writeFileSync(
           resolve(rootDir, 'templates/assets/build-info.json'),
-          `${JSON.stringify({ theme: packageJson.name, version: packageJson.version, assets: ['css/main.css', 'css/goodnight-page.css', 'js/main.js', 'js/members.js', 'js/members.legacy.js', 'js/links.js', 'js/claim.js', 'js/submit.js', 'err404/err404.css', 'err404/err404.js', 'err404/foil-loop.webm', 'js/qr-encoder.js', 'auth/auth.css', 'footer/style12.css', 'footer/style12.js', 'footer/style33.css', 'footer/style33.js', 'console/console.css', 'console/console.js'] }, null, 2)}\n`,
+          `${JSON.stringify({ theme: packageJson.name, version: packageJson.version, assets: ['css/main.css', 'css/page-members.css', 'css/page-claim.css', 'css/page-submit.css', 'css/page-topics.css', 'css/page-archive.css', 'css/page-post.css', 'css/goodnight-page.css', 'js/main.js', 'js/members.js', 'js/members.legacy.js', 'js/links.js', 'js/claim.js', 'js/submit.js', 'err404/err404.css', 'err404/err404.js', 'err404/foil-loop.webm', 'js/qr-encoder.js', 'auth/auth.css', 'footer/style12.css', 'footer/style12.js', 'footer/style33.css', 'footer/style33.js', 'console/console.css', 'console/console.js'] }, null, 2)}\n`,
           'utf8',
         )
         console.log('\nJS bundle completed!')

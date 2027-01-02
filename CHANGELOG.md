@@ -4,6 +4,16 @@
 
 ---
 
+## 0.2.67 · 2027-01-02（第六轮总表主题侧处置）
+
+*影响面：首屏 CSS 分包、作者页与 404 页模板、晚安报名页交换同意文案、旧版配置迁移提示条、划线取消停试；主题 8 组配置键名与取值零变化。*
+- 【中】HALO-007：主样式拆出 members/claim/submit/topics/archive/post 六个路由分包，`main.css` 509KB→约 353KB（gzip 首屏合计 -17.3%），由 `_templateId` 条件加载，`verify-theme` 增分包 gzip 守卫。
+- 【中】HALO-010：作者页补 avatar/bio 与 null 安全；404 页补 members 分包。
+- 【中】HALO-319：晚安报名页交换同意文案改 `th:text` + `tx()`，兼容 `agree.exchange` / `agree.exchange.en`。
+- 【低】HALO-136：旧版主题配置读取时展示迁移提示条；HALO-276：划线取消支持 `removedSign` 精确停试（与投稿仓 0.0.25 闭合）。
+- 【残留】HALO-010/011/134/135 待实机验证；HALO-208 历史短 sign 不可恢复。
+- 【验证】`npm run check` → `build` → `package`，64 模板、4 组插件契约、10 组行为断言通过。
+
 ## 0.2.66 · 2027-01-02（HALO-150 验证码 purpose warning 消费）
 
 *影响面：认领/撤回图形验证码提示文案；主题 8 组配置键名与取值零变化。*
