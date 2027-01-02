@@ -1,5 +1,12 @@
 # 更新日志
 
+## 0.2.70 · 2027-01-02（HALO-007 回归：成员卡片二维码浮层样式补齐到 page-members）
+
+*影响面：成员页、友链页、首页、晚安页等加载 page-members.css 的页面；卡片高度与悬停二维码恢复。*
+- 【高】0.2.69 修复按页分包后，`.member-qr-popup` / `.member-qr-sheet` / `.member-qr-status` 及 `memberQrPour`/`memberQrArrow`/`memberQrMelt` 动画只存在于 `page-post.css`，/members、/links、/、/goodnight 未加载 page-post.css，二维码浮层退回文档流把 84px 横卡撑成 297px 近方形，画布无样式呈空白。
+- 【改】将二维码浮层样式块同步进 `src/css/pages/members.css`（page-post.css 保留供文章页成员卡使用）；`verify-theme` 增加 page-members.css 必须包含二维码浮层样式的回归断言。
+- 【验证】npm run check / package 通过；生产 0.2.70 升级后 /members 卡片高度恢复 84px 级别、悬停 canvas `data-qr-state=ready` 二维码渲染正常。
+
 规则见工作区根 `docs/versioning.md`（跨仓文档，不随本仓发布）：`0.MINOR.PATCH`，**大** → 升 `MINOR` 归零 `PATCH`，**中 / 小** → 升 `PATCH`，级别写在条目标题里。
 
 ---

@@ -1553,6 +1553,13 @@ if (built) {
     if (!existsSync(p)) fail(`按页分包未构建：templates/assets/css/${bundle}.css（HALO-007）`);
     else if (gzipSync(read(`templates/assets/css/${bundle}.css`)).length > 60 * 1024) fail(`${bundle}.css 构建体积超过 60KB gzip 上限`);
   }
+  // HALO-007 回归：成员卡片二维码浮层样式只放在 page-post 时，/members 等页卡片会被浮层撑成方形且二维码空白
+  if (existsSync(join(root, 'templates/assets/css/page-members.css'))) {
+    const membersBundleCss = read('templates/assets/css/page-members.css');
+    for (const marker of ['.member-qr-popup{', '.member-qr-sheet{', '.member-qr-status{', 'memberQrPour', 'memberQrMelt']) {
+      if (!membersBundleCss.includes(marker)) fail(`page-members.css 缺少成员卡片二维码浮层样式：${marker}（HALO-007 回归）`);
+    }
+  }
   if (existsSync(join(root, 'templates/assets/css/main.css'))) {
     const builtCss = read('templates/assets/css/main.css');
     if (!builtCss.includes('@font-face') || !builtCss.includes('KuaiKanShiJieTi.woff2')) {

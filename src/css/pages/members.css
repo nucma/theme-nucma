@@ -1651,3 +1651,200 @@ html.is-touch .member-badge-withdraw { display: inline-flex; }
   .gooey-search-trigger,
   .gooey-search-clear { transition: opacity 0.15s ease; }
 }
+
+/* ===== 成员卡片 QQ 二维码浮层（与 page-post 共用；0.2.70 起 page-members 也需自带，HALO-007 回归） ===== */
+/* QQ 二维码悬停显示（Gooey：二维码牌从卡片里被「吸」出来）
+   不用异色液体层：白卡与白面板之间夹一块灰会在白底上被读成阴影/脏点。
+   改为面板自己做「液滴」——从卡片边缘以细胶囊冒出，被抽出后回弹胀成圆角方块，
+   白底 + 投影全程跟着轮廓走，粘稠感来自形状与速度而不是颜色。 */
+.member-qr-popup {
+  /* --qr-w 是面板收尾时的边长（与卡片高一致 + 12 的浮层内距）
+     --qr-from 是起手位置（面板窄胶囊藏在卡片盒内，由 clip-path 沿卡片边缘裁掉）
+     --qr-pop 是拉断那一下的外冲量 */
+  --qr-w: calc(var(--member-card-height) + 12px);
+  --qr-from: -40px;
+  --qr-pop: 5px;
+  --qr-clip-l: -12px;
+  --qr-clip-r: -60px;
+  /* 静止时 display:none：弹窗 absolute 挂在卡片右侧（left: 100%+12px），
+     只用 visibility:hidden 依旧占布局，右列卡片的弹窗会把视口撑出横向滚动。
+     显示/隐藏由 :hover/:focus 切 display，翻转逻辑（is-flipped/is-inside）在 pointerenter 时照常量宽。 */
+  display: none;
+  position: absolute;
+  top: 50%; left: calc(100% + 12px);
+  transform: translate(0, -50%);
+  width: var(--qr-w);
+  height: var(--qr-w);
+  z-index: 10;
+  pointer-events: none;
+  opacity: 0;
+  visibility: hidden;
+  clip-path: inset(-60px var(--qr-clip-r) -60px var(--qr-clip-l));
+}
+/* 只在「真鼠标」环境响应悬停/聚焦：iPad 的 Safari / 夸克会把一次触摸留在 :hover 上，
+   而 JS 侧按 pointer: fine 判定不生成画布，于是浮层永远停在「生成中」并盖住卡片
+   （11-16 用户反馈「每个成员都这样」）。样式条件必须与 members.js 的 desktopMedia 完全一致。 */
+@media (hover: hover) and (pointer: fine) {
+  .member-card:hover .member-qr-popup,
+  .member-card:focus .member-qr-popup,
+  .member-card:focus-visible .member-qr-popup {
+    display: block;
+    opacity: 1;
+    visibility: visible;
+  }
+  /* 面板自己当液滴：细胶囊被抽出来 → 胀开成圆角方块 → 回弹收方；
+     时长 640ms、linear + 手写关键帧（速度曲线直接写在帧里） */
+  .member-card:hover .member-qr-popup .member-qr-sheet,
+  .member-card:focus .member-qr-popup .member-qr-sheet,
+  .member-card:focus-visible .member-qr-popup .member-qr-sheet {
+    animation: memberQrPour 640ms linear both;
+  }
+  /* 箭头等胀圆之后才出现：还连着细胶囊时先画箭头会像挂在边上的一枚钉 */
+  .member-card:hover .member-qr-popup::after,
+  .member-card:focus .member-qr-popup::after,
+  .member-card:focus-visible .member-qr-popup::after {
+    animation: memberQrArrow 640ms linear both;
+  }
+}
+/* 关闭工牌后的高亮期间不弹二维码：刚看完工牌，卡边再挂一张码是重复信息 */
+.member-card.is-badge-return:focus .member-qr-popup,
+.member-card.is-badge-return:focus-visible .member-qr-popup {
+  opacity: 0;
+  visibility: hidden;
+}
+
+/* 白底面板：不出颜色戏法，只做形状与投影；overflow:hidden 让码面和白垫随圆角裁切 */
+.member-qr-sheet {
+  position: absolute;
+  top: 0; left: 0;
+  height: 100%;
+  width: var(--qr-w);
+  box-sizing: border-box;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background: var(--bg-primary);
+  box-shadow: var(--shadow-lg);
+  transform-origin: left center;
+}
+/* canvas 画的是透明底码点（goo 滤镜要靠 alpha 才糊得开），白底垫在这一层，
+   暗色下面板底色是深色，码点也得落在白纸上才看得清 */
+.member-qr-sheet::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border-radius: var(--radius-sm);
+  background: #fff;
+}
+.member-qr-popup canvas {
+  position: absolute;
+  top: 6px; left: 6px;
+  z-index: 1;
+  display: block;
+  width: var(--member-card-height) !important;
+  height: var(--member-card-height) !important;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  opacity: 0;
+  transition: opacity var(--transition-fast);
+}
+.member-qr-popup.is-ready canvas { opacity: 1; }
+.member-qr-status {
+  position: absolute;
+  z-index: 2;
+  inset: 6px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-sm);
+  color: #666;
+  background: #fff;
+  font-size: 0.72rem;
+  text-align: center;
+}
+.member-qr-popup.is-ready .member-qr-status { display: none; }
+.member-qr-popup.is-error .member-qr-status { color: #b4232d; }
+.member-qr-popup::after {
+  content: ''; position: absolute; z-index: 3; right: 100%; top: 50%; transform: translateY(-50%);
+  border: 6px solid transparent; border-right-color: var(--bg-primary);
+}
+/* 右侧空间不足时由脚本翻转，避免浮层超出视口或覆盖卡片自身内容 */
+.member-qr-popup.is-flipped {
+  left: auto;
+  right: calc(100% + 12px);
+  --qr-from: 40px;
+  --qr-pop: -5px;
+  --qr-clip-l: -60px;
+  --qr-clip-r: -12px;
+}
+.member-qr-popup.is-flipped .member-qr-sheet {
+  left: auto;
+  right: 0;
+  transform-origin: right center;
+}
+.member-qr-popup.is-flipped canvas { left: auto; right: 6px; }
+.member-qr-popup.is-flipped::after {
+  right: auto;
+  left: 100%;
+  border-right-color: transparent;
+  border-left-color: var(--bg-primary);
+}
+/* 单列布局两侧都放不下时收进卡片右侧，箭头失去指向意义 */
+.member-qr-popup.is-inside {
+  left: auto;
+  right: 12px;
+  --qr-from: -20px;
+  --qr-pop: 0px;
+  --qr-clip-l: -60px;
+  --qr-clip-r: -60px;
+}
+.member-qr-popup.is-inside .member-qr-sheet { transform-origin: center; }
+.member-qr-popup.is-inside::after { display: none; }
+
+/* 被吸出来：0–12% 只在卡片边缘冒一线细胶囊，12–36% 一下被抽出去（位移速度峰值），
+   36–58% 胀成略宽的圆角块（表面张力回弹），58–100% 收方落定 */
+@keyframes memberQrPour {
+  0% { opacity: 0; width: 22px; border-radius: 47px; transform: translateX(var(--qr-from)); }
+  9% { opacity: 1; }
+  12% { width: 24px; border-radius: 47px; transform: translateX(calc(var(--qr-from) * 0.6)); }
+  24% { width: 30px; border-radius: 46px; transform: translateX(calc(var(--qr-from) * 0.25)); }
+  36% { width: 52px; border-radius: 34px; transform: translateX(calc(var(--qr-from) * -0.05)); }
+  48% { width: 88px; border-radius: 14px; transform: translateX(var(--qr-pop)); }
+  58% { width: 100px; border-radius: 11px; transform: translateX(var(--qr-pop)); }
+  74% { width: 92px; border-radius: var(--radius-md); transform: translateX(0); }
+  88% { width: 95px; border-radius: var(--radius-md); transform: translateX(0); }
+  100% { opacity: 1; width: var(--qr-w); border-radius: var(--radius-md); transform: translateX(0); }
+}
+@keyframes memberQrArrow {
+  0%, 68% { opacity: 0; }
+  100% { opacity: 1; }
+}
+/* 二维码本体也过一遍液体：码点经 #memberQrMelt 的扰动+模糊+alpha 阈值并成墨滴，
+   再叠外层 blur 与轻微拉伸回弹，0.64 秒里从「一摊墨」收干成方块码；
+   is-qr-pouring 到点摘掉后回到原样清晰码 */
+.member-card.is-qr-pouring .member-qr-popup canvas {
+  animation: memberQrMelt 640ms cubic-bezier(0.22, 0.7, 0.3, 1) both;
+}
+@keyframes memberQrMelt {
+  0% { filter: url(#memberQrMelt) blur(5px); transform: scale(1.16, 0.82) skewX(-4deg); opacity: 0.2; }
+  22% { filter: url(#memberQrMelt) blur(3.2px); transform: scale(1.09, 0.92) skewX(2.5deg); opacity: 1; }
+  46% { filter: url(#memberQrMelt) blur(1.6px); transform: scale(0.96, 1.045) skewX(-1.5deg); }
+  70% { filter: url(#memberQrMelt) blur(0.7px); transform: scale(1.02, 0.985) skewX(1deg); }
+  88% { filter: url(#memberQrMelt) blur(0.2px); transform: scale(0.995, 1.005); }
+  100% { filter: url(#memberQrMelt) blur(0); transform: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .member-card:hover .member-qr-popup .member-qr-sheet,
+  .member-card:focus .member-qr-popup .member-qr-sheet,
+  .member-card:focus-visible .member-qr-popup .member-qr-sheet { animation: none; }
+  .member-card:hover .member-qr-popup::after,
+  .member-card:focus .member-qr-popup::after,
+  .member-card:focus-visible .member-qr-popup::after { animation: none; }
+  .member-card.is-qr-pouring .member-qr-popup canvas { animation: none; filter: none; }
+}
+
+/* 二维码悬浮是 hover 桌面行为：≤900（平板及以下）一律不渲染，
+   与 members.js 的 desktopMedia（min-width: 901px）同档位；
+   弹窗 absolute 挂在卡片右侧，不隐藏会把视口撑出横向滚动。 */
+@media (max-width: 900px) {
+  .member-qr-popup { display: none !important; }
+}
+
