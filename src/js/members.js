@@ -1593,8 +1593,8 @@ import { checkCaptchaPurpose } from './modules/captcha-purpose.js';
           }
           captchaChallengeId = data.challengeId || '';
           if (data.image) captchaImg.src = data.image;
-          // 成功时不写说明文字：这张图放在「发送验证码」旁边，位置本身已经说明用途
-          captchaHint.textContent = '';
+          // 消费后端 purpose 降级 warning；无 warning 时不写说明文字（HALO-150）
+          captchaHint.textContent = typeof data.warning === 'string' ? data.warning : '';
           captchaHint.classList.remove('text-error');
         })
         .catch(function(err) {
@@ -2221,6 +2221,10 @@ import { checkCaptchaPurpose } from './modules/captcha-purpose.js';
           }
           challengeId = data.challengeId || '';
           if (data.image) captchaImg.src = data.image;
+          if (captchaHint && typeof data.warning === 'string') {
+            captchaHint.textContent = data.warning;
+            captchaHint.classList.remove('text-error');
+          }
           if (captchaLoading) captchaLoading.hidden = true;
         })
         .catch(function(err) {
