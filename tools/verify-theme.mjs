@@ -2046,6 +2046,20 @@ for (const file of walk('templates', '.html')) {
       fail('layout 的 #strings.startsWith(_templateId, ...) 必须带 _templateId != null 守卫（否则 404 页 500）');
     }
   }
+  // HALO-007 回归：分包条件必须覆盖插件模板前缀（plugin:<插件>:<模板>）与自定义单页模板，
+  // 否则 /members、/submit、/claim、/links 等页整包样式不加载，卡片与表单版面会崩
+  for (const marker of [
+    'PluginMembers:members',
+    'PluginPostSignature:submit',
+    'singlePage?.spec?.template',
+    "tplCustom == 'page_goodnight.html'",
+    "tplCustom == 'page_claim.html'",
+    "th:if=\"${cssMembers}\"",
+    "th:if=\"${cssClaim}\"",
+    "th:if=\"${cssSubmit}\"",
+  ]) {
+    if (!pageLayoutSource.includes(marker)) fail(`layout 按页分包缺少模板识别标记：${marker}（HALO-007）`);
+  }
 
   // HALO-209：CHANGELOG 0.2.61 的「清零收尾」口径以本仓 docs/fix-table-status.md 为准
   if (!existsSync(join(root, 'docs/fix-table-status.md'))) {
